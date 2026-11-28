@@ -1,0 +1,34 @@
+# Shared VTT setup
+
+The VTT runs as a local board until you configure Supabase. A shared room starts empty, and opening it in a new tab keeps any local board open in the original tab.
+
+## In Supabase
+
+1. Create a **New project** in your Supabase organization and wait for it to finish provisioning.
+2. Open **Authentication → Sign In / Providers**. Enable **Allow anonymous sign-ins** and leave **Allow new users to sign up** enabled so the DM and guests can get browser sessions. [Supabase Auth settings](https://supabase.com/docs/guides/auth/general-configuration)
+3. Open **SQL Editor → New query**. Paste the entire contents of [supabase.sql](supabase.sql) and click **Run**. The script creates the room tables, room permissions, private `vtt-media` bucket, and Realtime publication entry. It can be run again if the same project needs setup reapplied.
+4. Open the project's **Connect** dialog. Copy the **Project URL** and **Publishable key**. You can also find the key under **Settings → API Keys**. Use the key that starts with `sb_publishable_`. Keep the secret and `service_role` keys out of browser code. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+
+## In the repository
+
+Fill in [supabase-config.js](supabase-config.js) with the two values from your project.
+
+```js
+window.VTT_SUPABASE = {
+  url: "https://YOUR-PROJECT-REF.supabase.co",
+  publishableKey: "sb_publishable_YOUR_KEY",
+};
+```
+
+For a local test, run this from the repository root and open [the VTT](http://localhost:8000/VTT/).
+
+```powershell
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+1. Click **Create shared room**, then **Open DM room**. Upload a map. Set the grid, click **Apply grid**, and add two tokens.
+2. Click **Copy player invite**. Open that link in a private window or a different browser profile. A normal tab in the same profile uses the same sign-in.
+3. Check that the player sees the map and can move tokens, while only the DM can edit the map, grid, and portraits. Move different tokens from both windows, then refresh to check that both moves were saved.
+4. When the configured site is deployed, create your play room on the hosted HTTPS URL and copy the invite from there. Players need that hosted URL to join from their own devices.
+
+Guests can move any token in the first version. Anyone you share the invite with can join. Bookmark the DM room URL and keep the browser profile you used to create it. DM access belongs to that browser's anonymous Supabase session and is lost if its site data is cleared. Maps and portraits stay in the private bucket, including previously used uploads.

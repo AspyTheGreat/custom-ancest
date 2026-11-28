@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Virtual Tabletop | Nat 1 Archive</title>
+  <link rel="icon" href="../assets/favicon.ico">
+  <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/forgore">
+  <link rel="stylesheet" href="../css/main_styles.css">
+  <link rel="stylesheet" href="vtt.css">
+  <script src="supabase-config.js" defer></script>
+  <script src="vtt-sync.js" defer></script>
+  <script src="vtt.js" defer></script>
+</head>
+<body class="vtt">
+  <main class="vtt-layout">
+    <header class="vtt-header">
+      <a class="back" href="../index.html">Back to archive</a>
+      <h1>Virtual Tabletop</h1>
+    </header>
+
+    <section class="vtt-room" aria-label="Shared room">
+      <button class="tile" id="create-room" type="button" hidden>Create shared room</button>
+      <a class="tile" id="open-room" target="_blank" rel="noopener" hidden>Open DM room</a>
+      <button class="tile" id="copy-invite" type="button" hidden>Copy player invite</button>
+      <input id="invite-link" aria-label="Player invite link" readonly hidden>
+      <p id="room-status" role="status"></p>
+    </section>
+
+    <div class="vtt-tools">
+      <div class="vtt-map-picker">
+        <label for="map-file">Map image</label>
+        <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp" disabled>
+      </div>
+
+      <fieldset class="vtt-grid-settings" id="grid-settings" disabled>
+        <legend>Grid (image pixels)</legend>
+        <label>Cell size <input id="cell-size" type="number" value="50" min="1" step="1"></label>
+        <label>X offset <input id="offset-x" type="number" value="0" step="1"></label>
+        <label>Y offset <input id="offset-y" type="number" value="0" step="1"></label>
+        <button class="tile" id="apply-grid" type="button" hidden>Apply grid</button>
+      </fieldset>
+
+      <form class="vtt-token-form" id="token-form">
+        <label>Token label
+          <input id="token-label" type="text" maxlength="8" autocomplete="off" placeholder="Optional" disabled>
+        </label>
+        <button class="tile" id="add-token" type="submit" disabled>Add token</button>
+      </form>
+
+      <fieldset class="vtt-image-settings" id="token-image-settings" disabled>
+        <legend>Token image</legend>
+        <label for="token-image-file" id="token-image-label">Select a token</label>
+        <input id="token-image-file" type="file" accept="image/png,image/jpeg,image/webp">
+        <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
+      </fieldset>
+    </div>
+
+    <div class="vtt-workspace">
+      <p class="vtt-empty" id="empty-board">Choose a map image to start.</p>
+      <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
+        <img id="map-image" alt="" draggable="false">
+        <div class="vtt-grid" aria-hidden="true"></div>
+        <div class="vtt-tokens" id="tokens"></div>
+      </div>
+    </div>
+    <p class="vtt-help" id="board-help" hidden>Select a token to edit its image. Drag it or use the arrow keys to move it.</p>
+    <p class="vtt-status" id="status" role="status"></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,650 @@
+(() => {
+  "use strict";
+
+  const mapInput = document.getElementById("map-file");
+  const gridSettings = document.getElementById("grid-settings");
+  const sizeInput = document.getElementById("cell-size");
+  const xInput = document.getElementById("offset-x");
+  const yInput = document.getElementById("offset-y");
+  const applyGridButton = document.getElementById("apply-grid");
+  const tokenForm = document.getElementById("token-form");
+  const labelInput = document.getElementById("token-label");
+  const addButton = document.getElementById("add-token");
+  const imageSettings = document.getElementById("token-image-settings");
+  const imageLabel = document.getElementById("token-image-label");
+  const tokenImageInput = document.getElementById("token-image-file");
+  const removeImageButton = document.getElementById("remove-token-image");
+  const board = document.getElementById("board");
+  const image = document.getElementById("map-image");
+  const tokenLayer = document.getElementById("tokens");
+  const status = document.getElementById("status");
+  const emptyBoard = document.getElementById("empty-board");
+  const boardHelp = document.getElementById("board-help");
+  const createRoomButton = document.getElementById("create-room");
+  const openRoomLink = document.getElementById("open-room");
+  const copyInviteButton = document.getElementById("copy-invite");
+  const inviteLink = document.getElementById("invite-link");
+  const roomStatus = document.getElementById("room-status");
+
+  const colors = ["#c4b5fd", "#7dd3fc", "#86efac", "#fda4af", "#fcd34d"];
+  const directions = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+
+  const tokens = new Map();
+  const sharedTokens = new Map();
+  const roomUrl = new URL(location.href);
+  const roomId = roomUrl.searchParams.get("room");
+  const sync = window.VttSync;
+  let room = null;
+  let roomState = null;
+  let selectedToken = null;
+  let map = null;
+  let mapRequest = 0;
+  let grid = { size: sizeInput.valueAsNumber, x: 0, y: 0 };
+  let drag = null;
+
+  function canEditBoard() {
+    return roomId === null || room?.isOwner;
+  }
+
+  function showError(error) {
+    status.textContent = error?.message || "Could not complete that board update.";
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  // Grid geometry lives in image pixels, independent of the displayed size.
+  function axis(length, size, offset) {
+    const remainder = offset % size;
+    const origin = remainder < 0 ? remainder + size : remainder;
+    return {
+      length,
+      size,
+      origin,
+      first: Math.floor(-origin / size),
+      last: Math.ceil((length - origin) / size) - 1,
+    };
+  }
+
+  function axes() {
+    return [axis(map.width, grid.size, grid.x), axis(map.height, grid.size, grid.y)];
+  }
+
+  function cellAt(point, line) {
+    return clamp(Math.floor((point - line.origin) / line.size), line.first, line.last);
+  }
+
+  function cellBounds(index, line) {
+    const start = line.origin + index * line.size;
+    return [Math.max(start, 0), Math.min(start + line.size, line.length)];
+  }
+
+  function tokenPosition(token, [columns, rows]) {
+    const [left, right] = cellBounds(token.column, columns);
+    const [top, bottom] = cellBounds(token.row, rows);
+    return {
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+      diameter: Math.min(right - left, bottom - top) * 0.78,
+    };
+  }
+
+  function placeToken(element, x, y) {
+    element.style.left = `${x / map.width * 100}%`;
+    element.style.top = `${y / map.height * 100}%`;
+  }
+
+  function renderToken(element, token, lines = axes()) {
+    const { x, y, diameter } = tokenPosition(token, lines);
+    placeToken(element, x, y);
+    element.style.width = `${diameter / map.width * 100}%`;
+    const column = token.column - lines[0].first + 1;
+    const row = token.row - lines[1].first + 1;
+    element.setAttribute("aria-label", `${token.label}, column ${column}, row ${row}`);
+  }
+
+  function renderGrid() {
+    if (!map) return;
+    const scale = board.getBoundingClientRect().width / map.width;
+    if (!scale) return;
+    const [columns, rows] = axes();
+    const step = grid.size * scale;
+    board.style.setProperty("--grid-step", `${step}px`);
+    board.style.setProperty("--grid-line", `${Math.min(1, step / 5)}px`);
+    board.style.setProperty("--grid-x", `${columns.origin * scale}px`);
+    board.style.setProperty("--grid-y", `${rows.origin * scale}px`);
+  }
+
+  function cancelDrag() {
+    if (!drag) return;
+    const { element, pointerId } = drag;
+    drag = null;
+    element.classList.remove("is-dragging");
+    if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
+    renderToken(element, tokens.get(element));
+  }
+
+  async function decodeImage(file) {
+    const url = URL.createObjectURL(file);
+    const candidate = new Image();
+    candidate.src = url;
+    try {
+      await candidate.decode();
+      return candidate;
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      throw error;
+    }
+  }
+
+  function showMap() {
+    board.style.width = `${map.width}px`;
+    board.style.aspectRatio = `${map.width} / ${map.height}`;
+    emptyBoard.hidden = true;
+    board.hidden = false;
+    boardHelp.hidden = false;
+    gridSettings.disabled = !canEditBoard();
+    labelInput.disabled = !canEditBoard();
+    addButton.disabled = !canEditBoard();
+    renderGrid();
+  }
+
+  mapInput.addEventListener("change", async () => {
+    const file = mapInput.files[0];
+    if (!file || !canEditBoard()) return;
+    const request = ++mapRequest;
+    mapInput.value = "";
+    status.textContent = "Loading map…";
+    let candidate;
+    try {
+      candidate = await decodeImage(file);
+    } catch {
+      if (request === mapRequest) {
+        status.textContent = "Could not open that image. Choose a PNG, JPEG, or WebP map.";
+      }
+      return;
+    }
+
+    const url = candidate.src;
+    if (request !== mapRequest) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    if (room) {
+      const geometryVersion = Number(roomState.geometry_version);
+      const width = candidate.naturalWidth;
+      const height = candidate.naturalHeight;
+      URL.revokeObjectURL(url);
+      try {
+        if (width > 16000 || height > 16000) {
+          throw new Error("Shared maps can be up to 16,000 pixels wide and tall.");
+        }
+        const path = await room.upload(file);
+        if (request !== mapRequest) return;
+        await sendChange("map", { path, width, height, geometryVersion });
+        if (request === mapRequest) status.textContent = `Loaded ${file.name}.`;
+      } catch (error) {
+        if (request === mapRequest) showError(error);
+      }
+      return;
+    }
+
+    cancelDrag();
+    const previousMap = map;
+    map = { width: candidate.naturalWidth, height: candidate.naturalHeight, url };
+    image.src = url;
+    if (previousMap) URL.revokeObjectURL(previousMap.url);
+    showMap();
+
+    const [columns, rows] = axes();
+    for (const [element, token] of tokens) {
+      token.column = clamp(token.column, columns.first, columns.last);
+      token.row = clamp(token.row, rows.first, rows.last);
+      renderToken(element, token, [columns, rows]);
+    }
+    status.textContent = `Loaded ${file.name}.`;
+  });
+
+  function readGrid() {
+    return { size: sizeInput.valueAsNumber, x: xInput.valueAsNumber, y: yInput.valueAsNumber };
+  }
+
+  gridSettings.addEventListener("input", () => {
+    if (roomId !== null) return;
+    const next = readGrid();
+    if (!map || !Object.values(next).every(Number.isSafeInteger) || next.size < 1) return;
+    cancelDrag();
+    const oldLines = axes();
+    grid = next;
+    const newLines = axes();
+    for (const [element, token] of tokens) {
+      const { x, y } = tokenPosition(token, oldLines);
+      token.column = cellAt(x, newLines[0]);
+      token.row = cellAt(y, newLines[1]);
+      renderToken(element, token, newLines);
+    }
+    renderGrid();
+  });
+
+  applyGridButton.addEventListener("click", async () => {
+    if (!room?.isOwner || !map) return;
+    const next = readGrid();
+    applyGridButton.disabled = true;
+    try {
+      if (!Object.values(next).every(Number.isSafeInteger) ||
+          next.size < 1 || next.size > 16000 || Math.abs(next.x) > 16000 || Math.abs(next.y) > 16000) {
+        throw new Error("Use a grid size from 1 to 16,000 and offsets from −16,000 to 16,000.");
+      }
+      if (next.size === grid.size && next.x === grid.x && next.y === grid.y) return;
+      await sendChange("grid", { ...next, geometryVersion: Number(roomState.geometry_version) });
+    } catch (error) {
+      showError(error);
+    } finally {
+      applyGridButton.disabled = false;
+    }
+  });
+
+  function makeToken(token, color) {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.className = "vtt-token";
+    element.setAttribute("aria-pressed", "false");
+    const caption = document.createElement("span");
+    caption.textContent = token.label;
+    element.append(caption);
+    element.title = token.label;
+    element.style.setProperty("--token-color", color);
+    tokens.set(element, token);
+    tokenLayer.append(element);
+    return element;
+  }
+
+  tokenForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!map || drag || !canEditBoard()) return;
+    const [columns, rows] = axes();
+    const width = columns.last - columns.first + 1;
+    const count = width * (rows.last - rows.first + 1);
+    const occupied = new Set(Array.from(tokens.values(), ({ column, row }) =>
+      (row - rows.first) * width + column - columns.first
+    ));
+    if (occupied.size === count) {
+      status.textContent = "Every grid cell has a token.";
+      return;
+    }
+
+    const centerColumn = cellAt(map.width / 2, columns) - columns.first;
+    const centerRow = cellAt(map.height / 2, rows) - rows.first;
+    let slot = centerRow * width + centerColumn;
+    while (occupied.has(slot)) slot = (slot + 1) % count;
+
+    const number = tokens.size + 1;
+    const label = labelInput.value.trim() || String(number);
+    const token = {
+      label,
+      column: columns.first + slot % width,
+      row: rows.first + Math.floor(slot / width),
+      image: null,
+      imageRequest: 0,
+    };
+    const color = colors[(number - 1) % colors.length];
+    if (room) {
+      const id = crypto.randomUUID();
+      const { column, row } = token;
+      addButton.disabled = true;
+      try {
+        await sendChange("add", { id, label, color, column, row, geometryVersion: Number(roomState.geometry_version) });
+        selectToken(sharedTokens.get(id));
+        labelInput.value = "";
+        status.textContent = `Added token ${label}.`;
+      } catch (error) {
+        showError(error);
+      } finally {
+        addButton.disabled = false;
+      }
+      return;
+    }
+    const element = makeToken(token, color);
+    renderToken(element, token, [columns, rows]);
+    selectToken(element);
+    labelInput.value = "";
+    status.textContent = `Added token ${label}.`;
+  });
+
+  function selectToken(element) {
+    if (selectedToken === element) return;
+    selectedToken?.setAttribute("aria-pressed", "false");
+    selectedToken = element;
+    element.setAttribute("aria-pressed", "true");
+    const token = tokens.get(element);
+    imageSettings.disabled = !canEditBoard();
+    imageLabel.textContent = `Image for ${token.label}`;
+    removeImageButton.disabled = !(token.image || token.imagePath);
+  }
+
+  tokenLayer.addEventListener("focusin", (event) => {
+    if (tokens.has(event.target)) selectToken(event.target);
+  });
+
+  tokenImageInput.addEventListener("change", async () => {
+    const file = tokenImageInput.files[0];
+    const element = selectedToken;
+    if (!file || !element || !canEditBoard()) return;
+    tokenImageInput.value = "";
+    const token = tokens.get(element);
+    const request = ++token.imageRequest;
+    let candidate;
+    try {
+      candidate = await decodeImage(file);
+    } catch {
+      if (request === token.imageRequest) {
+        status.textContent = "Could not open that token image. Choose a PNG, JPEG, or WebP file.";
+      }
+      return;
+    }
+
+    if (request !== token.imageRequest) {
+      URL.revokeObjectURL(candidate.src);
+      return;
+    }
+
+    if (room) {
+      URL.revokeObjectURL(candidate.src);
+      try {
+        const path = await room.upload(file);
+        if (request !== token.imageRequest) return;
+        await sendChange("portrait", { id: token.id, path });
+        if (request === token.imageRequest) status.textContent = `Image attached to ${token.label}.`;
+      } catch (error) {
+        if (request === token.imageRequest) showError(error);
+      }
+      return;
+    }
+
+    setPortrait(element, token, candidate);
+    status.textContent = `Image attached to ${token.label}.`;
+  });
+
+  function setPortrait(element, token, candidate) {
+    if (token.image) {
+      token.image.remove();
+      URL.revokeObjectURL(token.image.src);
+    }
+    token.image = candidate;
+    if (candidate) {
+      candidate.className = "vtt-token-image";
+      candidate.alt = "";
+      candidate.draggable = false;
+      element.prepend(candidate);
+    }
+    element.classList.toggle("has-image", Boolean(candidate));
+    if (selectedToken === element) removeImageButton.disabled = !(token.image || token.imagePath);
+  }
+
+  removeImageButton.addEventListener("click", async () => {
+    const element = selectedToken;
+    const token = tokens.get(element);
+    if (!canEditBoard() || !(token?.image || token?.imagePath)) return;
+    token.imageRequest += 1;
+    try {
+      if (room) await sendChange("portrait", { id: token.id, path: null });
+      else setPortrait(element, token, null);
+      if (element === selectedToken) tokenImageInput.focus();
+      status.textContent = `Image removed from ${token.label}.`;
+    } catch (error) {
+      showError(error);
+    }
+  });
+
+  async function moveToken(element, column, row) {
+    const token = tokens.get(element);
+    if (token.column === column && token.row === row) return;
+    if (room) {
+      if (token.moving) return;
+      token.moving = true;
+      renderToken(element, { ...token, column, row });
+      try {
+        await sendChange("move", { id: token.id, column, row, geometryVersion: Number(roomState.geometry_version) });
+      } catch (error) {
+        showError(error);
+        return;
+      } finally {
+        token.moving = false;
+        renderToken(element, token);
+      }
+    } else {
+      token.column = column;
+      token.row = row;
+      renderToken(element, token);
+    }
+    status.textContent = element.getAttribute("aria-label");
+  }
+
+  tokenLayer.addEventListener("keydown", (event) => {
+    const token = tokens.get(event.target);
+    if (!token || drag || !Object.hasOwn(directions, event.key)) return;
+    event.preventDefault();
+    const [dx, dy] = directions[event.key];
+    const [columns, rows] = axes();
+    moveToken(event.target, clamp(token.column + dx, columns.first, columns.last),
+      clamp(token.row + dy, rows.first, rows.last));
+  });
+
+  function pointerPosition(event) {
+    const bounds = board.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) * map.width / bounds.width,
+      y: (event.clientY - bounds.top) * map.height / bounds.height,
+    };
+  }
+
+  tokenLayer.addEventListener("pointerdown", (event) => {
+    const element = event.target;
+    const token = tokens.get(element);
+    if (!token || token.moving || drag || event.button !== 0) return;
+    selectToken(element);
+    const pointer = pointerPosition(event);
+    const center = tokenPosition(token, axes());
+    drag = {
+      element,
+      pointerId: event.pointerId,
+      offsetX: center.x - pointer.x,
+      offsetY: center.y - pointer.y,
+    };
+    element.setPointerCapture(event.pointerId);
+    element.classList.add("is-dragging");
+  });
+
+  window.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== drag?.pointerId) return;
+    if (!event.buttons) {
+      cancelDrag();
+      return;
+    }
+    const { x, y } = pointerPosition(event);
+    placeToken(drag.element, clamp(x + drag.offsetX, 0, map.width), clamp(y + drag.offsetY, 0, map.height));
+  });
+
+  window.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== drag?.pointerId) return;
+    const { x, y } = pointerPosition(event);
+    const [columns, rows] = axes();
+    const { element, offsetX, offsetY } = drag;
+    cancelDrag();
+    moveToken(element, cellAt(x + offsetX, columns), cellAt(y + offsetY, rows));
+  });
+
+  window.addEventListener("pointercancel", (event) => {
+    if (event.pointerId === drag?.pointerId) cancelDrag();
+  });
+  window.addEventListener("blur", cancelDrag);
+
+  function setGridInputs() {
+    sizeInput.value = grid.size;
+    xInput.value = grid.x;
+    yInput.value = grid.y;
+  }
+
+  async function loadSharedMap(currentMap) {
+    try {
+      const url = await room.asset(currentMap.path);
+      if (currentMap !== map) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      currentMap.url = url;
+      image.src = url;
+    } catch {
+      if (currentMap === map) status.textContent = "Could not load the room map. Refresh to retry.";
+    }
+  }
+
+  async function loadSharedPortrait(element, token, path) {
+    let url;
+    try {
+      url = await room.asset(path);
+      const portrait = new Image();
+      portrait.src = url;
+      await portrait.decode();
+      if (path === token.imagePath) {
+        setPortrait(element, token, portrait);
+        return;
+      }
+    } catch {
+      if (path === token.imagePath) status.textContent = `Could not load the portrait for ${token.label}.`;
+    }
+    if (url) URL.revokeObjectURL(url);
+  }
+
+  function applyRoomState(next) {
+    if (roomState && Number(next.revision) <= Number(roomState.revision)) return;
+    const geometryChanged = !roomState || Number(next.geometry_version) !== Number(roomState.geometry_version);
+    if (geometryChanged) cancelDrag();
+    roomState = next;
+    if (!next.map) return;
+
+    if (geometryChanged) {
+      grid = next.grid;
+      setGridInputs();
+      if (map?.path !== next.map.path) {
+        if (map?.url) URL.revokeObjectURL(map.url);
+        image.removeAttribute("src");
+        map = { ...next.map, url: null };
+        loadSharedMap(map);
+      }
+      showMap();
+    }
+
+    const lines = axes();
+    for (const [id, latest] of Object.entries(next.tokens)) {
+      let element = sharedTokens.get(id);
+      if (!element) {
+        element = makeToken({ id, label: latest.label, image: null, imagePath: null, imageRequest: 0 }, latest.color);
+        sharedTokens.set(id, element);
+      }
+      const token = tokens.get(element);
+      token.column = latest.column;
+      token.row = latest.row;
+      if (token.imagePath !== latest.imagePath) {
+        token.imagePath = latest.imagePath;
+        setPortrait(element, token, null);
+        if (token.imagePath) loadSharedPortrait(element, token, token.imagePath);
+      }
+      if (drag?.element !== element && (!token.moving || geometryChanged)) {
+        renderToken(element, token, lines);
+      }
+    }
+  }
+
+  async function sendChange(action, data) {
+    try {
+      applyRoomState(await room.change(action, data));
+    } catch (error) {
+      // A rejected or interrupted write may have followed another client's update.
+      await room.read().then(applyRoomState).catch(() => {});
+      throw error;
+    }
+  }
+
+  createRoomButton.addEventListener("click", async () => {
+    createRoomButton.disabled = true;
+    roomStatus.textContent = "Creating room…";
+    try {
+      const id = await sync.create();
+      const url = new URL(location.href);
+      url.search = "";
+      url.hash = "";
+      url.searchParams.set("room", id);
+      openRoomLink.href = url.href;
+      openRoomLink.hidden = false;
+      roomStatus.textContent = "Your shared room is ready. It opens in a new tab.";
+    } catch (error) {
+      roomStatus.textContent = error.message;
+    } finally {
+      createRoomButton.disabled = false;
+    }
+  });
+
+  copyInviteButton.addEventListener("click", async () => {
+    try {
+      const code = await room.invite();
+      const url = new URL(location.href);
+      url.hash = new URLSearchParams({ invite: code }).toString();
+      inviteLink.value = url.href;
+      try {
+        await navigator.clipboard.writeText(inviteLink.value);
+        status.textContent = "Player invite copied.";
+      } catch {
+        inviteLink.hidden = false;
+        inviteLink.focus();
+        inviteLink.select();
+      }
+    } catch (error) {
+      showError(error);
+    }
+  });
+
+  async function startRoom() {
+    if (roomId === null) {
+      mapInput.disabled = false;
+      createRoomButton.hidden = !sync.configured;
+      if (!sync.configured) roomStatus.textContent = "Local board. Shared rooms need Supabase setup.";
+      return;
+    }
+
+    roomStatus.textContent = "Joining shared room…";
+    emptyBoard.textContent = "Loading shared board…";
+    try {
+      const invite = new URLSearchParams(roomUrl.hash.slice(1)).get("invite");
+      room = await sync.open(roomId, invite);
+      if (invite) {
+        roomUrl.hash = "";
+        history.replaceState(null, "", roomUrl);
+      }
+      mapInput.disabled = !room.isOwner;
+      applyGridButton.hidden = !room.isOwner;
+      copyInviteButton.hidden = !room.isOwner;
+      emptyBoard.textContent = room.isOwner ? "Choose a map image to start." : "Waiting for the DM to upload a map.";
+      if (!room.isOwner) boardHelp.textContent = "Drag a token or focus one and use the arrow keys.";
+      const role = room.isOwner ? "DM" : "Player";
+      applyRoomState(room.initial);
+      roomStatus.textContent = `${role} · Connecting`;
+      room.watch(applyRoomState, (connectionStatus) => {
+        roomStatus.textContent = `${role} · ${connectionStatus}`;
+      });
+    } catch (error) {
+      roomStatus.textContent = "Could not join the room. Check the invite and reload.";
+      emptyBoard.textContent = error.message || "Shared board unavailable.";
+    }
+  }
+
+  new ResizeObserver(renderGrid).observe(board);
+  startRoom();
+})();

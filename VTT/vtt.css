@@ -1,0 +1,272 @@
+.vtt {
+  color-scheme: dark;
+}
+
+.vtt [hidden] {
+  display: none;
+}
+
+.vtt-layout {
+  width: min(100% - 2rem, 86rem);
+  margin-inline: auto;
+  padding-block: 1.5rem;
+}
+
+.vtt-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.vtt-header .back {
+  color: inherit;
+  text-decoration: none;
+}
+
+.vtt-header h1 {
+  font: clamp(1.8rem, 5vw, 3rem) Forgore, Arial, sans-serif;
+  letter-spacing: 0.025em;
+}
+
+.vtt-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.vtt-room .tile {
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+.vtt-room p {
+  margin: 0;
+  color: #d6c6ff;
+}
+
+.vtt-room input {
+  min-width: 0;
+  width: min(24rem, 100%);
+  box-sizing: border-box;
+  padding: 0.45rem;
+  font: inherit;
+}
+
+.vtt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid #6a5acd;
+  border-radius: 8px;
+  background: rgba(106, 90, 205, 0.15);
+}
+
+.vtt-tools label,
+.vtt-tools legend {
+  font-size: 0.875rem;
+}
+
+.vtt-tools label,
+.vtt-map-picker {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.vtt-map-picker {
+  min-width: 0;
+}
+
+.vtt-tools input {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #8174ba;
+  border-radius: 6px;
+  background: #120e2b;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.vtt-tools input[type="file"] {
+  width: 16rem;
+}
+
+.vtt-grid-settings,
+.vtt-token-form,
+.vtt-image-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vtt-tools legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  color: #d6c6ff;
+}
+
+.vtt-grid-settings input {
+  width: 4.4rem;
+}
+
+.vtt-token-form input {
+  width: 7rem;
+}
+
+.vtt-image-settings label {
+  flex-basis: 100%;
+}
+
+.vtt-tools .tile {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+}
+
+.vtt-tools :disabled {
+  opacity: 0.6;
+}
+
+.vtt-tools .tile:disabled {
+  color: inherit;
+  background: rgba(106, 90, 205, 0.15);
+  cursor: default;
+}
+
+.vtt-workspace {
+  overflow: hidden;
+  border: 1px solid #534884;
+  border-radius: 8px;
+  background: #0b0b18;
+}
+
+.vtt-empty {
+  display: grid;
+  min-height: clamp(12rem, 45vh, 26rem);
+  align-items: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  color: #d6c6ff;
+}
+
+.vtt-board {
+  position: relative;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.vtt-board > * {
+  position: absolute;
+  inset: 0;
+}
+
+.vtt-board img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.vtt-grid {
+  background-image:
+    linear-gradient(to right, #171124cf 0 var(--grid-line), #ffffff70 var(--grid-line) calc(2 * var(--grid-line)), transparent calc(2 * var(--grid-line))),
+    linear-gradient(to bottom, #171124cf 0 var(--grid-line), #ffffff70 var(--grid-line) calc(2 * var(--grid-line)), transparent calc(2 * var(--grid-line)));
+  background-size: var(--grid-step) var(--grid-step);
+  background-position: var(--grid-x) var(--grid-y);
+  pointer-events: none;
+}
+
+.vtt-tokens {
+  pointer-events: none;
+}
+
+.vtt-token {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  max-width: 3.5rem;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: var(--token-color);
+  color: #171124;
+  font: 700 clamp(0.625rem, 2vw, 0.875rem) Arial, sans-serif;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.vtt-token[aria-pressed="true"] {
+  z-index: 1;
+  outline: 2px solid #fcd34d;
+  outline-offset: -2px;
+}
+
+.vtt-token:focus-visible,
+.vtt-token.is-dragging {
+  z-index: 2;
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+
+.vtt-token span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vtt-token-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.vtt-token.has-image span {
+  position: relative;
+  align-self: end;
+  width: 100%;
+  background: #171124cc;
+  color: #fff;
+}
+
+.vtt-token.is-dragging {
+  cursor: grabbing;
+}
+
+.vtt-help,
+.vtt-status {
+  margin-block: 0.65rem 0;
+  color: #d6c6ff;
+}
+
+.vtt-status:empty {
+  margin: 0;
+}
