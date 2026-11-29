@@ -36,7 +36,7 @@ create policy vtt_read_room on public.vtt_rooms for select to authenticated
   using (exists (select 1 from public.vtt_members where room_id = vtt_rooms.id and user_id = (select auth.uid())));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('vtt-media', 'vtt-media', false, 10485760, array['image/png', 'image/jpeg', 'image/webp'])
+values ('vtt-media', 'vtt-media', false, 10485760, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4'])
 on conflict (id) do update set
   public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
@@ -123,7 +123,7 @@ $$;
 
 create or replace function public.vtt_asset_exists(room_id uuid, path text)
 returns boolean language sql stable set search_path = '' as $$
-  select coalesce(path ~ ('^' || room_id::text || '/[0-9a-f-]{36}\.(png|jpg|webp)$'), false)
+  select coalesce(path ~ ('^' || room_id::text || '/[0-9a-f-]{36}\.(png|jpg|webp|gif|mp4)$'), false)
     and exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = path);
 $$;
 
@@ -166,7 +166,7 @@ begin
   previous_grid := room.grid;
   case p_action
     when 'map' then
-      if not public.vtt_asset_exists(p_room, asset_path) then raise exception 'Invalid map image.'; end if;
+      if not public.vtt_asset_exists(p_room, asset_path) then raise exception 'Invalid map file.'; end if;
       room.map := jsonb_build_object('path', asset_path,
         'width', public.vtt_integer(p_data, 'width', 1, 16000),
         'height', public.vtt_integer(p_data, 'height', 1, 16000));
@@ -226,7 +226,9 @@ begin
     end if;
 
     if p_action = 'portrait' then
-      if asset_path is not null and not public.vtt_asset_exists(p_room, asset_path) then
+      if asset_path is not null and (
+        asset_path !~ '\.(png|jpg|webp)$' or not public.vtt_asset_exists(p_room, asset_path)
+      ) then
         raise exception 'Invalid token image.';
       end if;
       token := token || jsonb_build_object('imagePath', asset_path);

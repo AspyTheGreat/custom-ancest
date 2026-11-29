@@ -72,11 +72,13 @@
       async change(action, data) {
         return value(await client.rpc("vtt_change", { p_room: id, p_action: action, p_data: data }));
       },
-      async upload(file) {
+      async upload(file, { map = false } = {}) {
         const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+        if (map) Object.assign(extensions, { "image/gif": "gif", "video/mp4": "mp4" });
         const extension = extensions[file.type];
         if (!extension || file.size > 10 * 1024 * 1024) {
-          throw new Error("Choose a PNG, JPEG, or WebP file up to 10 MB.");
+          const formats = map ? "PNG, JPEG, WebP, GIF, or MP4 map" : "PNG, JPEG, or WebP file";
+          throw new Error(`Choose a ${formats} up to 10 MB.`);
         }
         const path = `${id}/${crypto.randomUUID()}.${extension}`;
         value(await storage.upload(path, file, { contentType: file.type }));

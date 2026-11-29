@@ -16,6 +16,8 @@
   const removeImageButton = document.getElementById("remove-token-image");
   const board = document.getElementById("board");
   const image = document.getElementById("map-image");
+  const video = document.getElementById("map-video");
+  const mapPlayback = document.getElementById("map-playback");
   const tokenLayer = document.getElementById("tokens");
   const status = document.getElementById("status");
   const emptyBoard = document.getElementById("empty-board");
@@ -143,6 +145,81 @@
     }
   }
 
+  async function decodeMap(file) {
+    if (file.type !== "video/mp4") {
+      const candidate = await decodeImage(file);
+      return { kind: "image", url: candidate.src, width: candidate.naturalWidth, height: candidate.naturalHeight };
+    }
+
+    const url = URL.createObjectURL(file);
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    try {
+      await new Promise((resolve, reject) => {
+        probe.addEventListener("loadedmetadata", resolve, { once: true });
+        probe.addEventListener("error", reject, { once: true });
+        probe.src = url;
+      });
+      const { videoWidth: width, videoHeight: height } = probe;
+      if (!width || !height) throw new Error("The MP4 contains no video.");
+      return { kind: "video", url, width, height };
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      throw error;
+    } finally {
+      probe.removeAttribute("src");
+      probe.load();
+    }
+  }
+
+  function updateMapPlayback() {
+    mapPlayback.textContent = video.paused ? "Play map video" : "Pause map video";
+  }
+
+  function playMapVideo() {
+    video.play().catch(updateMapPlayback);
+  }
+
+  video.addEventListener("play", updateMapPlayback);
+  video.addEventListener("pause", updateMapPlayback);
+  video.addEventListener("error", () => {
+    if (!video.hidden) status.textContent = "Could not play this map video. Try an H.264 MP4.";
+  });
+  mapPlayback.addEventListener("click", () => {
+    if (video.paused) playMapVideo();
+    else video.pause();
+  });
+
+  function showMapMedia() {
+    if (map.kind === "video") {
+      video.muted = true;
+      video.src = map.url;
+      video.hidden = false;
+      mapPlayback.hidden = false;
+      updateMapPlayback();
+      playMapVideo();
+    } else {
+      image.src = map.url;
+      image.hidden = false;
+    }
+  }
+
+  function replaceMap(next) {
+    if (map?.kind === "video") {
+      video.pause();
+      video.hidden = true;
+      video.removeAttribute("src");
+      video.load();
+      mapPlayback.hidden = true;
+    } else {
+      image.hidden = true;
+      image.removeAttribute("src");
+    }
+    if (map?.url) URL.revokeObjectURL(map.url);
+    map = next;
+    if (map.url) showMapMedia();
+  }
+
   function showMap() {
     board.style.width = `${map.width}px`;
     board.style.aspectRatio = `${map.width} / ${map.height}`;
@@ -156,22 +233,27 @@
   }
 
   mapInput.addEventListener("change", async () => {
-    const file = mapInput.files[0];
+    let file = mapInput.files[0];
     if (!file || !canEditBoard()) return;
+    // A filename extension also covers platforms that omit a file's MIME type.
+    if (!file.type || file.type === "application/octet-stream") {
+      const type = { gif: "image/gif", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()];
+      if (type) file = new File([file], file.name, { type });
+    }
     const request = ++mapRequest;
     mapInput.value = "";
     status.textContent = "Loading map…";
     let candidate;
     try {
-      candidate = await decodeImage(file);
+      candidate = await decodeMap(file);
     } catch {
       if (request === mapRequest) {
-        status.textContent = "Could not open that image. Choose a PNG, JPEG, or WebP map.";
+        status.textContent = "Could not open that map. Choose a PNG, JPEG, WebP, GIF, or playable MP4.";
       }
       return;
     }
 
-    const url = candidate.src;
+    const { url, width, height } = candidate;
     if (request !== mapRequest) {
       URL.revokeObjectURL(url);
       return;
@@ -179,14 +261,12 @@
 
     if (room) {
       const geometryVersion = Number(roomState.geometry_version);
-      const width = candidate.naturalWidth;
-      const height = candidate.naturalHeight;
       URL.revokeObjectURL(url);
       try {
         if (width > 16000 || height > 16000) {
           throw new Error("Shared maps can be up to 16,000 pixels wide and tall.");
         }
-        const path = await room.upload(file);
+        const path = await room.upload(file, { map: true });
         if (request !== mapRequest) return;
         await sendChange("map", { path, width, height, geometryVersion });
         if (request === mapRequest) status.textContent = `Loaded ${file.name}.`;
@@ -197,10 +277,7 @@
     }
 
     cancelDrag();
-    const previousMap = map;
-    map = { width: candidate.naturalWidth, height: candidate.naturalHeight, url };
-    image.src = url;
-    if (previousMap) URL.revokeObjectURL(previousMap.url);
+    replaceMap(candidate);
     showMap();
 
     const [columns, rows] = axes();
@@ -500,7 +577,7 @@
         return;
       }
       currentMap.url = url;
-      image.src = url;
+      showMapMedia();
     } catch {
       if (currentMap === map) status.textContent = "Could not load the room map. Refresh to retry.";
     }
@@ -534,9 +611,8 @@
       grid = next.grid;
       setGridInputs();
       if (map?.path !== next.map.path) {
-        if (map?.url) URL.revokeObjectURL(map.url);
-        image.removeAttribute("src");
-        map = { ...next.map, url: null };
+        const kind = next.map.path.endsWith(".mp4") ? "video" : "image";
+        replaceMap({ ...next.map, kind, url: null });
         loadSharedMap(map);
       }
       showMap();
@@ -631,7 +707,8 @@
       mapInput.disabled = !room.isOwner;
       applyGridButton.hidden = !room.isOwner;
       copyInviteButton.hidden = !room.isOwner;
-      emptyBoard.textContent = room.isOwner ? "Choose a map image to start." : "Waiting for the DM to upload a map.";
+      if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";
+      else emptyBoard.textContent = "Choose an image, GIF, or MP4 map to start.";
       if (!room.isOwner) boardHelp.textContent = "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       applyRoomState(room.initial);

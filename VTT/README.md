@@ -32,3 +32,9 @@ python -m http.server 8000 --bind 127.0.0.1
 4. When the configured site is deployed, create your play room on the hosted HTTPS URL and copy the invite from there. Players need that hosted URL to join from their own devices.
 
 Guests can move any token in the first version. Anyone you share the invite with can join. Bookmark the DM room URL and keep the browser profile you used to create it. DM access belongs to that browser's anonymous Supabase session and is lost if its site data is cleared. Maps and portraits stay in the private bucket, including previously used uploads.
+
+## Animated maps
+
+The map picker accepts GIFs and MP4s alongside still images. GIFs follow their file's loop settings. MP4s loop silently and each viewer can pause or resume their own playback.
+
+If Supabase was set up before animated maps were added, run the updated [supabase.sql](supabase.sql) again in the SQL Editor. It updates the storage bucket and map validation while preserving existing rooms. Shared uploads have a 10 MB per-file limit.
