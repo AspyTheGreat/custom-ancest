@@ -2,6 +2,7 @@
   "use strict";
 
   const panel = document.getElementById("room-chat");
+  const pin = document.getElementById("pin-chat");
   const log = document.getElementById("chat-log");
   const form = document.getElementById("chat-form");
   const nameInput = document.getElementById("chat-name");
@@ -10,11 +11,28 @@
   const connection = document.getElementById("chat-connection");
   const feedback = document.getElementById("chat-status");
   const storageKey = "nat1-vtt-chat-name";
+  const pinKey = "nat1-vtt-chat-pinned";
   const messageIds = new Set();
   let chat;
   let ready = false;
   let sending = false;
   let draft;
+
+  function setPinned(pinned) {
+    panel.classList.toggle("is-pinned", pinned);
+    pin.setAttribute("aria-pressed", String(pinned));
+    if (pinned) panel.open = true;
+  }
+
+  pin.addEventListener("click", () => {
+    const pinned = pin.getAttribute("aria-pressed") !== "true";
+    setPinned(pinned);
+    try {
+      localStorage.setItem(pinKey, String(pinned));
+    } catch {
+      // Pinning still works for this tab.
+    }
+  });
 
   function rememberName() {
     try {
@@ -80,6 +98,7 @@
     chat = roomChat;
     try {
       nameInput.value = localStorage.getItem(storageKey) || "";
+      setPinned(localStorage.getItem(pinKey) === "true");
     } catch {
       nameInput.value = "";
     }

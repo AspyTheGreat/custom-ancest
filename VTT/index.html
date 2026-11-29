@@ -25,6 +25,11 @@
     <section class="vtt-room" aria-label="Shared room">
       <button class="tile" id="create-room" type="button" hidden>Create shared room</button>
       <a class="tile" id="open-room" target="_blank" rel="noopener" hidden>Open DM room</a>
+      <details class="vtt-room-list" id="my-rooms" hidden>
+        <summary class="tile">My rooms</summary>
+        <p id="my-rooms-status" role="status"></p>
+        <ul id="my-rooms-list" aria-label="Your shared rooms"></ul>
+      </details>
       <button class="tile" id="copy-invite" type="button" hidden>Copy player invite</button>
       <input id="invite-link" aria-label="Player invite link" readonly hidden>
       <p id="room-status" role="status"></p>
@@ -42,6 +47,7 @@
         <label>X offset <input id="offset-x" type="number" value="0" step="1"></label>
         <label>Y offset <input id="offset-y" type="number" value="0" step="1"></label>
         <button class="tile" id="apply-grid" type="button" hidden>Apply grid</button>
+        <button class="tile" id="open-grid-appearance" type="button" aria-haspopup="dialog">Appearance</button>
       </fieldset>
 
       <form class="vtt-token-form" id="token-form">
@@ -58,6 +64,21 @@
         <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
       </fieldset>
     </div>
+
+    <dialog class="vtt-grid-appearance" id="grid-appearance" aria-labelledby="grid-appearance-title">
+      <form id="grid-appearance-form">
+        <h2 id="grid-appearance-title">Grid appearance</h2>
+        <label for="grid-color">Grid color</label>
+        <input id="grid-color" type="color" value="#171124">
+        <label for="grid-opacity">Opacity <output id="grid-opacity-value" for="grid-opacity">100%</output></label>
+        <input id="grid-opacity" type="range" min="0" max="100" value="100">
+        <p id="grid-appearance-status" role="status"></p>
+        <div class="vtt-grid-appearance-actions">
+          <button class="tile" id="cancel-grid-appearance" type="button">Cancel</button>
+          <button class="tile" id="apply-grid-appearance" type="submit">Apply</button>
+        </div>
+      </form>
+    </dialog>
 
     <p class="vtt-map-status" id="map-status" role="status"></p>
     <button class="tile vtt-map-playback" id="map-playback" type="button" hidden>Play map video</button>
@@ -76,27 +97,28 @@
           <div class="vtt-tokens" id="tokens"></div>
         </div>
       </div>
+      <details class="vtt-chat" id="room-chat" hidden>
+        <summary>Room chat</summary>
+        <div class="vtt-chat-panel">
+          <button class="tile vtt-chat-pin" id="pin-chat" type="button" aria-pressed="false">Pin chat</button>
+          <ul class="vtt-chat-log" id="chat-log" role="log" aria-label="Room messages" tabindex="0"></ul>
+          <form class="vtt-chat-form" id="chat-form">
+            <label for="chat-name">Display name</label>
+            <input id="chat-name" type="text" maxlength="24" autocomplete="nickname" required>
+            <div class="vtt-chat-compose">
+              <input id="chat-message" type="text" maxlength="300" placeholder="Message or /roll 2d6" aria-label="Message" autocomplete="off" required>
+              <button class="tile" id="chat-send" type="submit" disabled>Send</button>
+            </div>
+          </form>
+          <label class="vtt-roll-sound"><input id="roll-sound" type="checkbox" checked> Roll sound</label>
+          <p class="vtt-chat-status" id="chat-connection" role="status"></p>
+          <p class="vtt-chat-status" id="chat-status" role="status"></p>
+        </div>
+      </details>
     </div>
     <p class="vtt-help" id="board-help" hidden>Select a token to edit its image. Drag it or use the arrow keys to move it.</p>
     <p class="vtt-status" id="status" role="status"></p>
     <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
-    <details class="vtt-chat" id="room-chat" hidden>
-      <summary>Room chat</summary>
-      <div class="vtt-chat-panel">
-        <ul class="vtt-chat-log" id="chat-log" role="log" aria-label="Room messages" tabindex="0"></ul>
-        <form class="vtt-chat-form" id="chat-form">
-          <label for="chat-name">Display name</label>
-          <input id="chat-name" type="text" maxlength="24" autocomplete="nickname" required>
-          <div class="vtt-chat-compose">
-            <input id="chat-message" type="text" maxlength="300" placeholder="Message or /roll 2d6" aria-label="Message" autocomplete="off" required>
-            <button class="tile" id="chat-send" type="submit" disabled>Send</button>
-          </div>
-        </form>
-        <label class="vtt-roll-sound"><input id="roll-sound" type="checkbox" checked> Roll sound</label>
-        <p class="vtt-chat-status" id="chat-connection" role="status"></p>
-        <p class="vtt-chat-status" id="chat-status" role="status"></p>
-      </div>
-    </details>
   </main>
 </body>
 </html>

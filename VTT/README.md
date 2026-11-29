@@ -31,7 +31,13 @@ python -m http.server 8000 --bind 127.0.0.1
 3. Check that the player sees the map and can move tokens, while only the DM can edit the map, grid, and portraits. Move different tokens from both windows, then refresh to check that both moves were saved.
 4. When the configured site is deployed, create your play room on the hosted HTTPS URL and copy the invite from there. Players need that hosted URL to join from their own devices.
 
-Guests can move any token in the first version. Anyone you share the invite with can join. Bookmark the DM room URL and keep the browser profile you used to create it. DM access belongs to that browser's anonymous Supabase session and is lost if its site data is cleared. Maps and portraits stay in the private bucket, including previously used uploads.
+Guests can move any token in the first version. Anyone you share the invite with can join. Use **My rooms** to reopen a room you created. DM access belongs to the anonymous Supabase session in the browser profile you used to create it. Maps and portraits stay in the private bucket, including previously used uploads.
+
+## Board controls
+
+Use **Appearance** beside the grid controls to preview a color and opacity. **Apply** saves the changes, and a shared room shows the DM's applied appearance to all players. Run the latest [supabase.sql](supabase.sql) to enable shared grid appearance.
+
+Use **Pin chat** to dock chat beside the board on wide screens. The pin preference stays in your browser, and chat floats at the bottom right on narrow screens.
 
 ## Animated maps
 

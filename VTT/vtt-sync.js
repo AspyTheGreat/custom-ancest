@@ -47,6 +47,11 @@
     return value(await client.rpc("vtt_create_room"));
   }
 
+  async function listOwnedRooms() {
+    const { client, user } = await session();
+    return value(await client.from("vtt_rooms").select("id, map").eq("owner_id", user.id).order("id"));
+  }
+
   async function open(id, invite) {
     if (!uuid.test(id) || (invite !== null && !uuid.test(invite))) {
       throw new Error("Invalid room link.");
@@ -191,5 +196,5 @@
     };
   }
 
-  window.VttSync = { configured, create, open };
+  window.VttSync = { configured, create, listOwnedRooms, open };
 })();

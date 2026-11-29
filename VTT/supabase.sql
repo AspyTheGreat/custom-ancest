@@ -236,10 +236,17 @@ begin
       geometry_changed := true;
     when 'grid' then
       if room.map is null then raise exception 'Upload a map first.'; end if;
-      room.grid := jsonb_build_object('size', public.vtt_integer(p_data, 'size', 1, 16000),
+      room.grid := room.grid || jsonb_build_object('size', public.vtt_integer(p_data, 'size', 1, 16000),
         'x', public.vtt_integer(p_data, 'x', -16000, 16000),
         'y', public.vtt_integer(p_data, 'y', -16000, 16000));
       geometry_changed := room.grid <> previous_grid;
+    when 'grid_style' then
+      if room.map is null then raise exception 'Upload a map first.'; end if;
+      if coalesce(p_data ->> 'color', '') !~ '^#[0-9a-fA-F]{6}$' then
+        raise exception 'Choose a valid grid color.';
+      end if;
+      room.grid := room.grid || jsonb_build_object('color', lower(p_data ->> 'color'),
+        'opacity', public.vtt_integer(p_data, 'opacity', 0, 100));
     else
       if room.map is null then raise exception 'Upload a map first.'; end if;
   end case;
@@ -305,7 +312,7 @@ begin
       token := token || jsonb_build_object('column', col, 'row', row_no);
     end if;
     room.tokens := jsonb_set(room.tokens, array[id_key], token);
-  elsif p_action is null or p_action not in ('map', 'grid') then
+  elsif p_action is null or p_action not in ('map', 'grid', 'grid_style') then
     raise exception 'Unknown board action.';
   end if;
 

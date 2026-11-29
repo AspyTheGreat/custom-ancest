@@ -7,6 +7,14 @@
   const xInput = document.getElementById("offset-x");
   const yInput = document.getElementById("offset-y");
   const applyGridButton = document.getElementById("apply-grid");
+  const appearance = document.getElementById("grid-appearance");
+  const appearanceForm = document.getElementById("grid-appearance-form");
+  const colorInput = document.getElementById("grid-color");
+  const opacityInput = document.getElementById("grid-opacity");
+  const opacityValue = document.getElementById("grid-opacity-value");
+  const appearanceStatus = document.getElementById("grid-appearance-status");
+  const appearanceApply = document.getElementById("apply-grid-appearance");
+  const appearanceCancel = document.getElementById("cancel-grid-appearance");
   const tokenForm = document.getElementById("token-form");
   const labelInput = document.getElementById("token-label");
   const addButton = document.getElementById("add-token");
@@ -28,6 +36,9 @@
   const copyInviteButton = document.getElementById("copy-invite");
   const inviteLink = document.getElementById("invite-link");
   const roomStatus = document.getElementById("room-status");
+  const myRooms = document.getElementById("my-rooms");
+  const myRoomsList = document.getElementById("my-rooms-list");
+  const myRoomsStatus = document.getElementById("my-rooms-status");
 
   const colors = ["#c4b5fd", "#7dd3fc", "#86efac", "#fda4af", "#fcd34d"];
   const directions = {
@@ -49,6 +60,9 @@
   let map = null;
   let mapRequest = 0;
   let grid = { size: sizeInput.valueAsNumber, x: 0, y: 0 };
+  let gridStyle = { color: colorInput.value, opacity: opacityInput.valueAsNumber };
+  const defaultGridStyle = { ...gridStyle };
+  let roomListRequest = 0;
   let drag = null;
 
   function canEditBoard() {
@@ -338,6 +352,59 @@
   function readGrid() {
     return { size: sizeInput.valueAsNumber, x: xInput.valueAsNumber, y: yInput.valueAsNumber };
   }
+
+  function renderGridStyle(style) {
+    board.style.setProperty("--grid-ink", `${style.color}cf`);
+    board.style.setProperty("--grid-opacity", String(style.opacity / 100));
+  }
+
+  function readGridStyle() {
+    return { color: colorInput.value, opacity: opacityInput.valueAsNumber };
+  }
+
+  document.getElementById("open-grid-appearance").addEventListener("click", () => {
+    if (!map || !canEditBoard()) return;
+    colorInput.value = gridStyle.color;
+    opacityInput.value = gridStyle.opacity;
+    opacityValue.value = `${gridStyle.opacity}%`;
+    appearanceStatus.textContent = "";
+    appearance.showModal();
+  });
+
+  appearanceForm.addEventListener("input", () => {
+    const draft = readGridStyle();
+    opacityValue.value = `${draft.opacity}%`;
+    renderGridStyle(draft);
+  });
+
+  appearanceCancel.addEventListener("click", () => appearance.close());
+  appearance.addEventListener("close", () => renderGridStyle(gridStyle));
+  appearance.addEventListener("cancel", (event) => {
+    if (appearanceApply.disabled) event.preventDefault();
+  });
+
+  appearanceForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!map || !canEditBoard() || appearanceApply.disabled) return;
+    const draft = readGridStyle();
+    const controls = [appearanceApply, appearanceCancel, colorInput, opacityInput];
+    controls.forEach(control => { control.disabled = true; });
+    appearanceStatus.textContent = "";
+    try {
+      if (room && (draft.color !== gridStyle.color || draft.opacity !== gridStyle.opacity)) {
+        await sendChange("grid_style", draft);
+      } else if (!room) {
+        gridStyle = draft;
+      }
+      appearance.close();
+    } catch (error) {
+      appearanceStatus.textContent = error.message === "Unknown board action."
+        ? "Run the latest VTT/supabase.sql to enable shared grid appearance."
+        : error.message || "Could not save grid appearance.";
+    } finally {
+      controls.forEach(control => { control.disabled = false; });
+    }
+  });
 
   gridSettings.addEventListener("input", () => {
     if (roomId !== null) return;
@@ -669,6 +736,11 @@
     const geometryChanged = !roomState || Number(next.geometry_version) !== Number(roomState.geometry_version);
     if (geometryChanged) cancelDrag();
     roomState = next;
+    gridStyle = {
+      color: next.grid.color ?? defaultGridStyle.color,
+      opacity: next.grid.opacity ?? defaultGridStyle.opacity,
+    };
+    if (!appearance.open) renderGridStyle(gridStyle);
     if (!next.map) return;
 
     if (geometryChanged) {
@@ -713,18 +785,52 @@
     }
   }
 
+  function dmRoomUrl(id) {
+    const url = new URL(location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("room", id);
+    return url.href;
+  }
+
+  async function loadOwnedRooms() {
+    if (!myRooms.open) return;
+    const request = ++roomListRequest;
+    myRoomsStatus.textContent = "Loading your rooms…";
+    try {
+      const entries = await sync.listOwnedRooms();
+      if (request !== roomListRequest) return;
+      const links = entries.map(({ id, map: savedMap }) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.className = "tile";
+        link.href = dmRoomUrl(id);
+        link.target = "_blank";
+        link.rel = "noopener";
+        const label = id.split("-")[0];
+        link.textContent = savedMap?.name ? `${savedMap.name} · ${label}` : `Room ${label}`;
+        if (id === roomId) link.setAttribute("aria-current", "page");
+        item.append(link);
+        return item;
+      });
+      myRoomsList.replaceChildren(...links);
+      myRoomsStatus.textContent = links.length ? "" : "No rooms yet. Create one to get started.";
+    } catch {
+      if (request === roomListRequest) myRoomsStatus.textContent = "Could not load your rooms. Reopen the list to try again.";
+    }
+  }
+
+  myRooms.addEventListener("toggle", loadOwnedRooms);
+
   createRoomButton.addEventListener("click", async () => {
     createRoomButton.disabled = true;
     roomStatus.textContent = "Creating room…";
     try {
       const id = await sync.create();
-      const url = new URL(location.href);
-      url.search = "";
-      url.hash = "";
-      url.searchParams.set("room", id);
-      openRoomLink.href = url.href;
+      openRoomLink.href = dmRoomUrl(id);
       openRoomLink.hidden = false;
       roomStatus.textContent = "Your shared room is ready. It opens in a new tab.";
+      loadOwnedRooms();
     } catch (error) {
       roomStatus.textContent = error.message;
     } finally {
@@ -756,6 +862,7 @@
       mapInput.disabled = false;
       mapLibrary.open(mapLibrary.local, useSavedMap);
       createRoomButton.hidden = !sync.configured;
+      myRooms.hidden = !sync.configured;
       if (!sync.configured) roomStatus.textContent = "Local board. Shared rooms need Supabase setup.";
       return;
     }
@@ -773,6 +880,7 @@
       if (room.isOwner) mapLibrary.open(room.mapLibrary, useSavedMap);
       applyGridButton.hidden = !room.isOwner;
       copyInviteButton.hidden = !room.isOwner;
+      myRooms.hidden = !room.isOwner;
       if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";
       else emptyBoard.textContent = "Choose an image, GIF, or MP4 map to start.";
       if (!room.isOwner) boardHelp.textContent = "Drag a token or focus one and use the arrow keys.";
