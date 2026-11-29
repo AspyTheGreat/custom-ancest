@@ -59,11 +59,50 @@
       return client.from("vtt_rooms").select("*").eq("id", id).single().then(value);
     }
 
+    function readChat() {
+      return client.from("vtt_chat_messages").select("id, display_name, body, roll")
+        .eq("room_id", id).order("id", { ascending: false }).limit(50).then(value);
+    }
+
     const initial = await read();
     return {
       initial,
       read,
       isOwner: initial.owner_id === user.id,
+      chat: {
+        async post(request, name, message) {
+          return value(await client.rpc("vtt_post_chat", {
+            p_room: id, p_request: request, p_name: name, p_body: message,
+          }));
+        },
+        watch(onMessages, onStatus) {
+          let reading = false;
+          async function refresh() {
+            if (reading) return;
+            reading = true;
+            try {
+              onMessages(await readChat());
+              onStatus(null);
+            } catch (error) {
+              onStatus(error);
+            } finally {
+              reading = false;
+            }
+          }
+          client.channel(`vtt-chat-${id}`)
+            .on("postgres_changes", {
+              event: "INSERT",
+              schema: "public",
+              table: "vtt_chat_messages",
+              filter: `room_id=eq.${id}`,
+            }, ({ new: message }) => onMessages([message]))
+            .subscribe(refresh);
+
+          refresh();
+          window.setInterval(refresh, 10000);
+          window.addEventListener("focus", refresh);
+        },
+      },
       async invite() {
         const code = value(await client.rpc("vtt_get_invite", { p_room: id }));
         if (!code) throw new Error("Only the DM can share the player invite.");

@@ -21,11 +21,24 @@ create table if not exists public.vtt_invites (
   code uuid not null default gen_random_uuid()
 );
 
+create table if not exists public.vtt_chat_messages (
+  id bigint generated always as identity primary key,
+  room_id uuid not null references public.vtt_rooms(id) on delete cascade,
+  request_id uuid not null,
+  display_name text not null check (char_length(display_name) between 1 and 24),
+  body text not null check (char_length(body) between 1 and 300),
+  roll jsonb,
+  unique (room_id, request_id)
+);
+create index if not exists vtt_chat_messages_room_id_idx on public.vtt_chat_messages (room_id, id desc);
+
 alter table public.vtt_rooms enable row level security;
 alter table public.vtt_members enable row level security;
 alter table public.vtt_invites enable row level security;
-revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites from public, anon, authenticated;
-grant select on public.vtt_rooms, public.vtt_members to authenticated;
+alter table public.vtt_chat_messages enable row level security;
+revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.vtt_chat_messages
+  from public, anon, authenticated;
+grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages to authenticated;
 
 drop policy if exists vtt_read_membership on public.vtt_members;
 create policy vtt_read_membership on public.vtt_members for select to authenticated
@@ -34,6 +47,12 @@ create policy vtt_read_membership on public.vtt_members for select to authentica
 drop policy if exists vtt_read_room on public.vtt_rooms;
 create policy vtt_read_room on public.vtt_rooms for select to authenticated
   using (exists (select 1 from public.vtt_members where room_id = vtt_rooms.id and user_id = (select auth.uid())));
+
+drop policy if exists vtt_read_chat on public.vtt_chat_messages;
+create policy vtt_read_chat on public.vtt_chat_messages for select to authenticated
+  using (exists (
+    select 1 from public.vtt_members where room_id = vtt_chat_messages.room_id and user_id = (select auth.uid())
+  ));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('vtt-media', 'vtt-media', false, 50000000, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4'])
@@ -253,16 +272,76 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_post_chat(p_room uuid, p_request uuid, p_name text, p_body text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  entry public.vtt_chat_messages%rowtype;
+  name text := regexp_replace(p_name, '^[[:space:]]+|[[:space:]]+$', '', 'g');
+  message text := regexp_replace(p_body, '^[[:space:]]+|[[:space:]]+$', '', 'g');
+  dice text[];
+  dice_count integer;
+  sides integer;
+  face integer;
+  faces integer[] := '{}';
+  total integer := 0;
+  result jsonb;
+begin
+  if caller is null or not exists (
+    select 1 from public.vtt_members where room_id = p_room and user_id = caller
+  ) then
+    raise exception 'Join the room to use chat.';
+  end if;
+  if p_request is null then raise exception 'Missing message ID.'; end if;
+  select * into entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
+  if found then return to_jsonb(entry); end if;
+
+  if name is null or char_length(name) not between 1 and 24 then
+    raise exception 'Enter a display name of 1 to 24 characters.';
+  end if;
+  if message is null or char_length(message) not between 1 and 300 then
+    raise exception 'Enter a message of 1 to 300 characters.';
+  end if;
+
+  if message ~* '^/roll([[:space:]]|$)' then
+    dice := regexp_match(message, '^/roll[[:space:]]+([0-9]{1,3})d([0-9]{1,4})$', 'i');
+    if dice is null then raise exception 'Use /roll followed by dice, for example /roll 2d6.'; end if;
+    dice_count := dice[1]::integer;
+    sides := dice[2]::integer;
+    if dice_count not between 1 and 100 or sides not between 2 and 1000 then
+      raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.';
+    end if;
+    for die in 1..dice_count loop
+      face := 1 + floor(random() * sides)::integer;
+      faces := array_append(faces, face);
+      total := total + face;
+    end loop;
+    result := jsonb_build_object('count', dice_count, 'sides', sides, 'faces', faces, 'total', total);
+  end if;
+
+  insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll)
+  values (p_room, p_request, name, message, result)
+  on conflict (room_id, request_id) do nothing
+  returning * into entry;
+  if not found then
+    select * into strict entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
+  end if;
+  return to_jsonb(entry);
+end;
+$$;
+
 revoke all on function public.vtt_integer(jsonb, text, integer, integer),
   public.vtt_origin(integer, integer), public.vtt_cell(integer, integer, integer, numeric),
   public.vtt_center(integer, integer, integer, integer), public.vtt_asset_exists(uuid, text)
   from public, anon, authenticated;
 
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
-  public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb)
+  public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
+  public.vtt_post_chat(uuid, uuid, text, text)
   from public, anon, authenticated;
 grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
-  public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb) to authenticated;
+  public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
+  public.vtt_post_chat(uuid, uuid, text, text) to authenticated;
 
 do $$
 begin
@@ -271,6 +350,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'vtt_rooms'
   ) then
     alter publication supabase_realtime add table public.vtt_rooms;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'vtt_chat_messages'
+  ) then
+    alter publication supabase_realtime add table public.vtt_chat_messages;
   end if;
 end;
 $$;

@@ -38,3 +38,9 @@ Guests can move any token in the first version. Anyone you share the invite with
 The map picker accepts GIFs and MP4s alongside still images. GIFs follow their file's loop settings. MP4s loop silently and each viewer can pause or resume their own playback. Shared MP4s stream from private storage using a time-limited URL.
 
 Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable shared video uploads up to 50 MB. It updates the existing storage bucket and preserves your rooms. If Supabase still rejects a file as too large, check the global file size limit under **Storage Settings**. Shared image uploads have a 10 MB limit. [Supabase Storage file limits](https://supabase.com/docs/guides/storage/uploads/file-limits)
+
+## Room chat and dice
+
+Apply the latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat in new and existing rooms. After the site is updated, open **Room chat** in the bottom-right corner and enter a display name. The chat shows the latest 50 messages for room members.
+
+Send a command such as `/roll 2d6` or `/roll 20d40` to roll dice. Each command supports 1 to 100 dice with 2 to 1,000 sides. Supabase gives everyone in the room the same total and individual rolls.

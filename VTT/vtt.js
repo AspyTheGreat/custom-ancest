@@ -750,6 +750,7 @@
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
       });
+      window.VttChat.open(room.chat);
     } catch (error) {
       roomStatus.textContent = "Could not join the room. Check the invite and reload.";
       emptyBoard.textContent = error.message || "Shared board unavailable.";

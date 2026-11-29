@@ -1,0 +1,131 @@
+(() => {
+  "use strict";
+
+  const panel = document.getElementById("room-chat");
+  const log = document.getElementById("chat-log");
+  const form = document.getElementById("chat-form");
+  const nameInput = document.getElementById("chat-name");
+  const messageInput = document.getElementById("chat-message");
+  const sendButton = document.getElementById("chat-send");
+  const connection = document.getElementById("chat-connection");
+  const feedback = document.getElementById("chat-status");
+  const storageKey = "nat1-vtt-chat-name";
+  const messageIds = new Set();
+  let chat;
+  let ready = false;
+  let sending = false;
+  let draft;
+
+  function rememberName() {
+    try {
+      localStorage.setItem(storageKey, nameInput.value.trim());
+    } catch {
+      // The name can still be used in this tab.
+    }
+  }
+
+  function setSendAvailability() {
+    sendButton.disabled = !ready || sending;
+  }
+
+  function renderMessage(message) {
+    const item = document.createElement("li");
+    item.dataset.id = String(message.id);
+
+    const name = document.createElement("strong");
+    name.className = "vtt-chat-author";
+    name.textContent = message.display_name;
+    item.append(name);
+    if (!message.roll) {
+      const body = document.createElement("span");
+      body.textContent = message.body;
+      item.append(body);
+      return item;
+    }
+
+    const { count, sides, faces, total } = message.roll;
+    const result = document.createElement("span");
+    result.className = "vtt-chat-roll";
+    result.textContent = `Rolled ${count}d${sides} → ${total}`;
+    const breakdown = document.createElement("small");
+    breakdown.textContent = faces.join(", ");
+    item.append(result, breakdown);
+    return item;
+  }
+
+  function addMessages(messages) {
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    for (const message of messages) {
+      const id = String(message.id);
+      if (messageIds.has(id)) continue;
+      if (messageIds.size === 50 && Number(id) < Number(log.firstElementChild.dataset.id)) continue;
+      const next = [...log.children].find((item) => Number(item.dataset.id) > Number(id));
+      log.insertBefore(renderMessage(message), next ?? null);
+      messageIds.add(id);
+      if (messageIds.size > 50) {
+        const oldest = log.firstElementChild;
+        messageIds.delete(oldest.dataset.id);
+        oldest.remove();
+      }
+    }
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
+
+  function open(roomChat) {
+    chat = roomChat;
+    try {
+      nameInput.value = localStorage.getItem(storageKey) || "";
+    } catch {
+      nameInput.value = "";
+    }
+    panel.hidden = false;
+    connection.textContent = "Loading chat…";
+    chat.watch(addMessages, (error) => {
+      ready = !error;
+      setSendAvailability();
+      if (!error) {
+        connection.textContent = "";
+      } else if (error.code === "PGRST205" || error.code === "42P01") {
+        connection.textContent = "Chat needs the latest VTT/supabase.sql applied in Supabase.";
+      } else {
+        connection.textContent = "Chat is unavailable. Retrying…";
+      }
+    });
+  }
+
+  panel.addEventListener("toggle", () => {
+    if (panel.open) log.scrollTop = log.scrollHeight;
+  });
+  nameInput.addEventListener("change", rememberName);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!ready || sending) return;
+
+    const name = nameInput.value.trim();
+    const message = messageInput.value.trim();
+    if (!name || !message) {
+      feedback.textContent = "Enter a display name and a message.";
+      return;
+    }
+    rememberName();
+    if (!draft || draft.name !== name || draft.message !== message) {
+      draft = { request: crypto.randomUUID(), name, message };
+    }
+    sending = true;
+    setSendAvailability();
+    feedback.textContent = "";
+    try {
+      addMessages([await chat.post(draft.request, name, message)]);
+      if (messageInput.value.trim() === message) messageInput.value = "";
+      log.scrollTop = log.scrollHeight;
+      draft = null;
+    } catch (error) {
+      feedback.textContent = error.message || "Could not send that message. Try again.";
+    } finally {
+      sending = false;
+      setSendAvailability();
+    }
+  });
+
+  window.VttChat = { open };
+})();
