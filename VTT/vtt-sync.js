@@ -76,16 +76,36 @@
         const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
         if (map) Object.assign(extensions, { "image/gif": "gif", "video/mp4": "mp4" });
         const extension = extensions[file.type];
-        if (!extension || file.size > 10 * 1024 * 1024) {
+        if (!extension) {
           const formats = map ? "PNG, JPEG, WebP, GIF, or MP4 map" : "PNG, JPEG, or WebP file";
-          throw new Error(`Choose a ${formats} up to 10 MB.`);
+          throw new Error(`Choose a ${formats}.`);
+        }
+        const video = extension === "mp4";
+        const maxBytes = video ? 50_000_000 : 10 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          const size = (file.size / 1_000_000).toFixed(1);
+          throw new Error(`This file is ${size} MB. Shared ${video ? "MP4 maps are limited to 50" : "images are limited to 10"} MB.`);
         }
         const path = `${id}/${crypto.randomUUID()}.${extension}`;
-        value(await storage.upload(path, file, { contentType: file.type }));
+        const { error } = await storage.upload(path, file, { contentType: file.type });
+        if (error) {
+          if (video && (/mime|content.?type/i.test(error.message) || error.code === "InvalidMimeType")) {
+            throw new Error("Supabase rejected MP4 uploads for this bucket. Run the latest VTT/supabase.sql in Supabase.");
+          }
+          if (video && (/too large|exceed|size limit/i.test(error.message) || Number(error.statusCode) === 413)) {
+            throw new Error("Supabase rejected this MP4 as too large. Run the latest VTT/supabase.sql and check the global file size limit in Storage Settings.");
+          }
+          throw error;
+        }
         return path;
       },
-      async asset(path) {
-        return URL.createObjectURL(value(await storage.download(path)));
+      async asset(path, contentType) {
+        const blob = value(await storage.download(path));
+        const media = contentType && blob.type !== contentType ? new Blob([blob], { type: contentType }) : blob;
+        return URL.createObjectURL(media);
+      },
+      async videoUrl(path) {
+        return value(await storage.createSignedUrl(path, 4 * 60 * 60)).signedUrl;
       },
       watch(onState, onStatus) {
         let reading = false;

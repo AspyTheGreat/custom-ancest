@@ -35,6 +35,6 @@ Guests can move any token in the first version. Anyone you share the invite with
 
 ## Animated maps
 
-The map picker accepts GIFs and MP4s alongside still images. GIFs follow their file's loop settings. MP4s loop silently and each viewer can pause or resume their own playback.
+The map picker accepts GIFs and MP4s alongside still images. GIFs follow their file's loop settings. MP4s loop silently and each viewer can pause or resume their own playback. Shared MP4s stream from private storage using a time-limited URL.
 
-If Supabase was set up before animated maps were added, run the updated [supabase.sql](supabase.sql) again in the SQL Editor. It updates the storage bucket and map validation while preserving existing rooms. Shared uploads have a 10 MB per-file limit.
+Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable shared video uploads up to 50 MB. It updates the existing storage bucket and preserves your rooms. If Supabase still rejects a file as too large, check the global file size limit under **Storage Settings**. Shared image uploads have a 10 MB limit. [Supabase Storage file limits](https://supabase.com/docs/guides/storage/uploads/file-limits)

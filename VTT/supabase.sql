@@ -36,7 +36,7 @@ create policy vtt_read_room on public.vtt_rooms for select to authenticated
   using (exists (select 1 from public.vtt_members where room_id = vtt_rooms.id and user_id = (select auth.uid())));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('vtt-media', 'vtt-media', false, 10485760, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4'])
+values ('vtt-media', 'vtt-media', false, 50000000, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4'])
 on conflict (id) do update set
   public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 

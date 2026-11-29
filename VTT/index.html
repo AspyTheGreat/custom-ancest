@@ -56,16 +56,17 @@
       </fieldset>
     </div>
 
+    <p class="vtt-map-status" id="map-status" role="status"></p>
+    <button class="tile vtt-map-playback" id="map-playback" type="button" hidden>Play map video</button>
     <div class="vtt-workspace">
       <p class="vtt-empty" id="empty-board">Choose an image, GIF, or MP4 map to start.</p>
       <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
         <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
-        <video class="vtt-map-media" id="map-video" muted loop playsinline preload="auto" aria-hidden="true" hidden></video>
+        <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
         <div class="vtt-grid" aria-hidden="true"></div>
         <div class="vtt-tokens" id="tokens"></div>
       </div>
     </div>
-    <button class="tile vtt-map-playback" id="map-playback" type="button" hidden>Play map video</button>
     <p class="vtt-help" id="board-help" hidden>Select a token to edit its image. Drag it or use the arrow keys to move it.</p>
     <p class="vtt-status" id="status" role="status"></p>
   </main>

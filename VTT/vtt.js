@@ -18,6 +18,7 @@
   const image = document.getElementById("map-image");
   const video = document.getElementById("map-video");
   const mapPlayback = document.getElementById("map-playback");
+  const mapStatus = document.getElementById("map-status");
   const tokenLayer = document.getElementById("tokens");
   const status = document.getElementById("status");
   const emptyBoard = document.getElementById("empty-board");
@@ -182,8 +183,17 @@
 
   video.addEventListener("play", updateMapPlayback);
   video.addEventListener("pause", updateMapPlayback);
+  video.addEventListener("loadeddata", () => {
+    if (map?.path && !video.hidden) mapStatus.textContent = "";
+  });
   video.addEventListener("error", () => {
-    if (!video.hidden) status.textContent = "Could not play this map video. Try an H.264 MP4.";
+    if (video.hidden) return;
+    if (map.streaming) {
+      map.streaming = false;
+      loadSharedMap(map, { download: true });
+      return;
+    }
+    mapStatus.textContent = "Could not play this map video. Try an H.264 MP4.";
   });
   mapPlayback.addEventListener("click", () => {
     if (video.paused) playMapVideo();
@@ -215,7 +225,7 @@
       image.hidden = true;
       image.removeAttribute("src");
     }
-    if (map?.url) URL.revokeObjectURL(map.url);
+    if (map?.url?.startsWith("blob:")) URL.revokeObjectURL(map.url);
     map = next;
     if (map.url) showMapMedia();
   }
@@ -235,20 +245,18 @@
   mapInput.addEventListener("change", async () => {
     let file = mapInput.files[0];
     if (!file || !canEditBoard()) return;
-    // A filename extension also covers platforms that omit a file's MIME type.
-    if (!file.type || file.type === "application/octet-stream") {
-      const type = { gif: "image/gif", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()];
-      if (type) file = new File([file], file.name, { type });
-    }
+    // Some platforms label an MP4 as QuickTime or generic binary data.
+    const type = { gif: "image/gif", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()];
+    if (type && file.type !== type) file = new File([file], file.name, { type });
     const request = ++mapRequest;
     mapInput.value = "";
-    status.textContent = "Loading map…";
+    mapStatus.textContent = "Opening map file…";
     let candidate;
     try {
       candidate = await decodeMap(file);
     } catch {
       if (request === mapRequest) {
-        status.textContent = "Could not open that map. Choose a PNG, JPEG, WebP, GIF, or playable MP4.";
+        mapStatus.textContent = "Could not open that map. Choose a PNG, JPEG, WebP, GIF, or playable MP4.";
       }
       return;
     }
@@ -266,12 +274,20 @@
         if (width > 16000 || height > 16000) {
           throw new Error("Shared maps can be up to 16,000 pixels wide and tall.");
         }
+        const size = (file.size / 1_000_000).toFixed(1);
+        mapStatus.textContent = `Uploading ${file.name} (${size} MB) to the room…`;
         const path = await room.upload(file, { map: true });
         if (request !== mapRequest) return;
+        mapStatus.textContent = "Saving the shared map…";
         await sendChange("map", { path, width, height, geometryVersion });
-        if (request === mapRequest) status.textContent = `Loaded ${file.name}.`;
       } catch (error) {
-        if (request === mapRequest) showError(error);
+        if (request !== mapRequest) return;
+        const message = error?.message || "Unknown upload error.";
+        if (file.type === "video/mp4" && /^Invalid map (?:image|file)\.?$/i.test(message)) {
+          mapStatus.textContent = "The MP4 uploaded, but Supabase could not save it to the room. Run the latest VTT/supabase.sql and try again.";
+        } else {
+          mapStatus.textContent = `Could not share the map. ${message}`;
+        }
       }
       return;
     }
@@ -286,7 +302,7 @@
       token.row = clamp(token.row, rows.first, rows.last);
       renderToken(element, token, [columns, rows]);
     }
-    status.textContent = `Loaded ${file.name}.`;
+    mapStatus.textContent = `Loaded ${file.name}.`;
   });
 
   function readGrid() {
@@ -569,17 +585,35 @@
     yInput.value = grid.y;
   }
 
-  async function loadSharedMap(currentMap) {
+  async function loadSharedMap(currentMap, { download = false } = {}) {
+    const videoMap = currentMap.kind === "video";
+    mapStatus.textContent = download ? "Streaming interrupted. Downloading the shared video…"
+      : videoMap ? "Loading shared video…" : "Loading shared map…";
+    if (videoMap && !download) {
+      const url = await room.videoUrl(currentMap.path).catch(() => null);
+      if (currentMap !== map) return;
+      if (url) {
+        currentMap.url = url;
+        currentMap.streaming = true;
+        showMapMedia();
+        return;
+      }
+      mapStatus.textContent = "Downloading shared video…";
+    }
     try {
-      const url = await room.asset(currentMap.path);
+      const url = await room.asset(currentMap.path, videoMap ? "video/mp4" : undefined);
       if (currentMap !== map) {
         URL.revokeObjectURL(url);
         return;
       }
       currentMap.url = url;
       showMapMedia();
-    } catch {
-      if (currentMap === map) status.textContent = "Could not load the room map. Refresh to retry.";
+      if (!videoMap) mapStatus.textContent = "";
+    } catch (error) {
+      if (currentMap === map) {
+        const detail = error?.message ? ` ${error.message}` : "";
+        mapStatus.textContent = `Could not load the shared ${videoMap ? "video" : "map"}.${detail} Reload to retry.`;
+      }
     }
   }
 
