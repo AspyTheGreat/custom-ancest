@@ -129,26 +129,26 @@
       },
       async upload(file, { map = false } = {}) {
         const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-        if (map) Object.assign(extensions, { "image/gif": "gif", "video/mp4": "mp4" });
+        if (map) Object.assign(extensions, { "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm" });
         const extension = extensions[file.type];
         if (!extension) {
-          const formats = map ? "PNG, JPEG, WebP, GIF, or MP4 map" : "PNG, JPEG, or WebP file";
+          const formats = map ? "PNG, JPEG, WebP, GIF, MP4, or WebM map" : "PNG, JPEG, or WebP file";
           throw new Error(`Choose a ${formats}.`);
         }
-        const video = extension === "mp4";
+        const video = file.type.startsWith("video/");
         const maxBytes = video ? 50_000_000 : 10 * 1024 * 1024;
         if (file.size > maxBytes) {
           const size = (file.size / 1_000_000).toFixed(1);
-          throw new Error(`This file is ${size} MB. Shared ${video ? "MP4 maps are limited to 50" : "images are limited to 10"} MB.`);
+          throw new Error(`This file is ${size} MB. Shared ${video ? "video maps are limited to 50" : "images are limited to 10"} MB.`);
         }
         const path = `${id}/${crypto.randomUUID()}.${extension}`;
         const { error } = await storage.upload(path, file, { contentType: file.type });
         if (error) {
           if (video && (/mime|content.?type/i.test(error.message) || error.code === "InvalidMimeType")) {
-            throw new Error("Supabase rejected MP4 uploads for this bucket. Run the latest VTT/supabase.sql in Supabase.");
+            throw new Error(`Supabase rejected ${extension.toUpperCase()} uploads for this bucket. Run the latest VTT/supabase.sql in Supabase.`);
           }
           if (video && (/too large|exceed|size limit/i.test(error.message) || Number(error.statusCode) === 413)) {
-            throw new Error("Supabase rejected this MP4 as too large. Run the latest VTT/supabase.sql and check the global file size limit in Storage Settings.");
+            throw new Error("Supabase rejected this video as too large. Run the latest VTT/supabase.sql and check the global file size limit in Storage Settings.");
           }
           throw error;
         }

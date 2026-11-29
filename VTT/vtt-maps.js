@@ -16,6 +16,11 @@
   let localDatabase;
   let storageWarning = false;
 
+  function videoContentType(path) {
+    const extension = path.match(/\.(mp4|webm)$/i)?.[1];
+    return extension ? `video/${extension.toLowerCase()}` : undefined;
+  }
+
   function database() {
     localDatabase ??= new Promise((resolve, reject) => {
       const request = indexedDB.open("nat1-vtt-maps", 1);
@@ -143,8 +148,8 @@
     const preview = document.createElement("span");
     preview.className = "vtt-map-preview";
     preview.setAttribute("aria-hidden", "true");
-    const video = entry.kind === "video" || entry.path?.endsWith(".mp4");
-    preview.textContent = video ? "MP4" : "Map";
+    const video = entry.kind === "video" || Boolean(videoContentType(entry.path ?? entry.name));
+    preview.textContent = video ? "Video map" : "Map";
     const name = document.createElement("span");
     name.textContent = entry.name;
     button.append(preview, name);
@@ -220,5 +225,5 @@
   });
   window.addEventListener("focus", refresh);
 
-  window.VttMapLibrary = { local, rememberLocal, open, refresh, setActive };
+  window.VttMapLibrary = { local, rememberLocal, open, refresh, setActive, videoContentType };
 })();

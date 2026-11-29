@@ -71,7 +71,7 @@ create policy vtt_read_map_library on public.vtt_maps for select to authenticate
   using (owner_id = (select auth.uid()));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('vtt-media', 'vtt-media', false, 50000000, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4'])
+values ('vtt-media', 'vtt-media', false, 50000000, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'])
 on conflict (id) do update set
   public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
@@ -166,7 +166,7 @@ $$;
 
 create or replace function public.vtt_asset_exists(room_id uuid, path text)
 returns boolean language sql stable set search_path = '' as $$
-  select coalesce(path ~ ('^' || room_id::text || '/[0-9a-f-]{36}\.(png|jpg|webp|gif|mp4)$'), false)
+  select coalesce(path ~ ('^' || room_id::text || '/[0-9a-f-]{36}\.(png|jpg|webp|gif|mp4|webm)$'), false)
     and exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = path);
 $$;
 

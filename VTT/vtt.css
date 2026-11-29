@@ -167,6 +167,31 @@
   outline-offset: 2px;
 }
 
+.vtt-workspace:is(:fullscreen, .is-expanded-map) {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+
+.vtt-workspace.is-expanded-map {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+}
+
+.vtt.has-expanded-map {
+  overflow: hidden;
+}
+
+.vtt-workspace:is(:fullscreen, .is-expanded-map) .vtt-map-viewport {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  place-items: center;
+}
+
 .vtt-map-library {
   flex: 0 0 12rem;
   min-width: 0;
@@ -280,10 +305,16 @@
 
 .vtt-board {
   position: relative;
+  width: var(--map-width);
   max-width: 100%;
+  aspect-ratio: var(--map-ratio);
   margin-inline: auto;
   overflow: hidden;
   isolation: isolate;
+}
+
+.vtt-workspace:is(:fullscreen, .is-expanded-map) .vtt-board {
+  width: min(100cqw, calc(100cqh * var(--map-ratio)));
 }
 
 .vtt-board > * {
@@ -299,19 +330,36 @@
   user-select: none;
 }
 
-.vtt-map-playback {
-  margin-bottom: 0.65rem;
+.vtt-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+}
+
+.vtt-map-controls .tile {
   padding: 0.45rem 0.75rem;
   font: inherit;
 }
 
 .vtt-map-status {
-  margin: 0 0 0.65rem;
+  margin: 0.65rem;
   color: #d6c6ff;
+  overflow-wrap: anywhere;
 }
 
 .vtt-map-status:empty {
   margin: 0;
+}
+
+.vtt-workspace > .vtt-status:not(:empty) {
+  margin: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.vtt-workspace:is(:fullscreen, .is-expanded-map) > .vtt-status {
+  min-height: 1.2em;
+  margin: 0.65rem;
 }
 
 .vtt-chat {

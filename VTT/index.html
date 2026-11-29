@@ -38,7 +38,7 @@
     <div class="vtt-tools">
       <div class="vtt-map-picker">
         <label for="map-file">Map file</label>
-        <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,.mp4" disabled>
+        <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm" disabled>
       </div>
 
       <fieldset class="vtt-grid-settings" id="grid-settings" disabled>
@@ -80,8 +80,6 @@
       </form>
     </dialog>
 
-    <p class="vtt-map-status" id="map-status" role="status"></p>
-    <button class="tile vtt-map-playback" id="map-playback" type="button" hidden>Play map video</button>
     <div class="vtt-table">
       <details class="vtt-map-library" id="map-library" hidden>
         <summary>Map library</summary>
@@ -89,13 +87,22 @@
         <ul id="map-library-list" aria-label="Saved maps"></ul>
       </details>
       <div class="vtt-workspace" id="map-workspace">
-        <p class="vtt-empty" id="empty-board">Choose an image, GIF, or MP4 map to start.</p>
-        <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
-          <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
-          <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
-          <div class="vtt-grid" aria-hidden="true"></div>
-          <div class="vtt-tokens" id="tokens"></div>
+        <div class="vtt-map-controls" id="map-controls" hidden>
+          <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
+          <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
         </div>
+        <p class="vtt-map-status" id="map-status" role="status"></p>
+        <div class="vtt-map-viewport">
+          <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
+          <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
+            <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
+            <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
+            <div class="vtt-grid" aria-hidden="true"></div>
+            <div class="vtt-tokens" id="tokens"></div>
+          </div>
+        </div>
+        <p class="vtt-status" id="status" role="status"></p>
+        <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
       </div>
       <details class="vtt-chat" id="room-chat" hidden>
         <summary>Room chat</summary>
@@ -117,8 +124,6 @@
       </details>
     </div>
     <p class="vtt-help" id="board-help" hidden>Select a token to edit its image. Drag it or use the arrow keys to move it.</p>
-    <p class="vtt-status" id="status" role="status"></p>
-    <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
   </main>
 </body>
 </html>

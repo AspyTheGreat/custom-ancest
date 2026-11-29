@@ -22,6 +22,9 @@
   const imageLabel = document.getElementById("token-image-label");
   const tokenImageInput = document.getElementById("token-image-file");
   const removeImageButton = document.getElementById("remove-token-image");
+  const mapWorkspace = document.getElementById("map-workspace");
+  const mapControls = document.getElementById("map-controls");
+  const fullscreenButton = document.getElementById("map-fullscreen");
   const board = document.getElementById("board");
   const image = document.getElementById("map-image");
   const video = document.getElementById("map-video");
@@ -64,6 +67,8 @@
   const defaultGridStyle = { ...gridStyle };
   let roomListRequest = 0;
   let drag = null;
+  let fullscreenPending = false;
+  const inertMapSiblings = [];
 
   function canEditBoard() {
     return roomId === null || room?.isOwner;
@@ -162,7 +167,7 @@
   }
 
   async function decodeMap(file) {
-    if (file.type !== "video/mp4") {
+    if (!file.type.startsWith("video/")) {
       const candidate = await decodeImage(file);
       return { kind: "image", url: candidate.src, width: candidate.naturalWidth, height: candidate.naturalHeight };
     }
@@ -177,7 +182,7 @@
         probe.src = url;
       });
       const { videoWidth: width, videoHeight: height } = probe;
-      if (!width || !height) throw new Error("The MP4 contains no video.");
+      if (!width || !height) throw new Error("The file contains no video.");
       return { kind: "video", url, width, height };
     } catch (error) {
       URL.revokeObjectURL(url);
@@ -208,11 +213,73 @@
       loadSharedMap(map, { download: true });
       return;
     }
-    mapStatus.textContent = "Could not play this map video. Try an H.264 MP4.";
+    mapStatus.textContent = "Could not play this map video. Try an H.264 MP4 or a VP8/VP9 WebM.";
   });
   mapPlayback.addEventListener("click", () => {
     if (video.paused) playMapVideo();
     else video.pause();
+  });
+
+  function updateFullscreenControl() {
+    const expanded = document.fullscreenElement === mapWorkspace ||
+      mapWorkspace.classList.contains("is-expanded-map");
+    fullscreenButton.textContent = expanded ? "Exit fullscreen" : "Fullscreen map";
+    cancelDrag();
+  }
+
+  function setExpandedMap(expanded) {
+    mapWorkspace.classList.toggle("is-expanded-map", expanded);
+    document.body.classList.toggle("has-expanded-map", expanded);
+    if (expanded) {
+      // Keep keyboard focus in the expanded map when using the page-sized fallback.
+      const surroundingSections = [
+        ...mapWorkspace.parentElement.children,
+        ...mapWorkspace.closest("main").children,
+      ];
+      for (const section of surroundingSections) {
+        if (section.contains(mapWorkspace) || section.inert) continue;
+        section.inert = true;
+        inertMapSiblings.push(section);
+      }
+    } else {
+      for (const section of inertMapSiblings) section.inert = false;
+      inertMapSiblings.length = 0;
+    }
+    updateFullscreenControl();
+    fullscreenButton.focus({ preventScroll: true });
+  }
+
+  fullscreenButton.addEventListener("click", async () => {
+    if (!map || fullscreenPending) return;
+    if (mapWorkspace.classList.contains("is-expanded-map")) {
+      setExpandedMap(false);
+      return;
+    }
+
+    const leavingFullscreen = document.fullscreenElement === mapWorkspace;
+    fullscreenPending = true;
+    try {
+      if (leavingFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.fullscreenEnabled && typeof mapWorkspace.requestFullscreen === "function") {
+        await mapWorkspace.requestFullscreen();
+      } else {
+        setExpandedMap(true);
+      }
+    } catch {
+      if (leavingFullscreen) status.textContent = "Could not exit fullscreen. Use your browser's fullscreen controls.";
+      else setExpandedMap(true);
+    } finally {
+      fullscreenPending = false;
+    }
+  });
+
+  mapWorkspace.addEventListener("fullscreenchange", updateFullscreenControl);
+  mapWorkspace.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && mapWorkspace.classList.contains("is-expanded-map")) {
+      event.preventDefault();
+      setExpandedMap(false);
+    }
   });
 
   function showMapMedia() {
@@ -247,8 +314,9 @@
   }
 
   function showMap() {
-    board.style.width = `${map.width}px`;
-    board.style.aspectRatio = `${map.width} / ${map.height}`;
+    board.style.setProperty("--map-width", `${map.width}px`);
+    board.style.setProperty("--map-ratio", String(map.width / map.height));
+    mapControls.hidden = false;
     emptyBoard.hidden = true;
     board.hidden = false;
     boardHelp.hidden = false;
@@ -294,8 +362,8 @@
   mapInput.addEventListener("change", async () => {
     let file = mapInput.files[0];
     if (!file || !canEditBoard()) return;
-    // Some platforms label an MP4 as QuickTime or generic binary data.
-    const type = { gif: "image/gif", mp4: "video/mp4" }[file.name.split(".").pop().toLowerCase()];
+    // The file extension covers browsers that supply a generic video MIME type.
+    const type = mapLibrary.videoContentType(file.name) ?? (/\.gif$/i.test(file.name) ? "image/gif" : file.type);
     if (type && file.type !== type) file = new File([file], file.name, { type });
     const request = ++mapRequest;
     mapInput.value = "";
@@ -305,7 +373,7 @@
       candidate = await decodeMap(file);
     } catch {
       if (request === mapRequest) {
-        mapStatus.textContent = "Could not open that map. Choose a PNG, JPEG, WebP, GIF, or playable MP4.";
+        mapStatus.textContent = "Could not open that map. Choose a PNG, JPEG, WebP, GIF, MP4, or WebM file your browser can play.";
       }
       return;
     }
@@ -333,8 +401,8 @@
       } catch (error) {
         if (request !== mapRequest) return;
         const message = error?.message || "Unknown upload error.";
-        if (file.type === "video/mp4" && /^Invalid map (?:image|file)\.?$/i.test(message)) {
-          mapStatus.textContent = "The MP4 uploaded, but Supabase could not save it to the room. Run the latest VTT/supabase.sql and try again.";
+        if (candidate.kind === "video" && /^Invalid map (?:image|file)\.?$/i.test(message)) {
+          mapStatus.textContent = "The video uploaded, but Supabase could not save it to the room. Run the latest VTT/supabase.sql and try again.";
         } else {
           mapStatus.textContent = `Could not share the map. ${message}`;
         }
@@ -698,7 +766,7 @@
       mapStatus.textContent = "Downloading shared video…";
     }
     try {
-      const url = await room.asset(currentMap.path, videoMap ? "video/mp4" : undefined);
+      const url = await room.asset(currentMap.path, mapLibrary.videoContentType(currentMap.path));
       if (currentMap !== map) {
         URL.revokeObjectURL(url);
         return;
@@ -747,7 +815,7 @@
       grid = next.grid;
       setGridInputs();
       if (map?.path !== next.map.path) {
-        const kind = next.map.path.endsWith(".mp4") ? "video" : "image";
+        const kind = mapLibrary.videoContentType(next.map.path) ? "video" : "image";
         replaceMap({ ...next.map, kind, url: null });
         loadSharedMap(map);
       }
@@ -882,7 +950,7 @@
       copyInviteButton.hidden = !room.isOwner;
       myRooms.hidden = !room.isOwner;
       if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";
-      else emptyBoard.textContent = "Choose an image, GIF, or MP4 map to start.";
+      else emptyBoard.textContent = "Choose an image or video map to start.";
       if (!room.isOwner) boardHelp.textContent = "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       applyRoomState(room.initial);
