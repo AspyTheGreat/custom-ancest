@@ -31,7 +31,7 @@ python -m http.server 8000 --bind 127.0.0.1
 3. Check that the player sees the map and can move tokens, while only the DM can edit the map, grid, and portraits. Move different tokens from both windows, then refresh to check that both moves were saved.
 4. When the configured site is deployed, create your play room on the hosted HTTPS URL and copy the invite from there. Players need that hosted URL to join from their own devices.
 
-Guests can move any token in the first version. Anyone you share the invite with can join. Use **My rooms** to reopen a room you created. DM access belongs to the anonymous Supabase session in the browser profile you used to create it. Maps and portraits stay in the private bucket, including previously used uploads.
+Guests can move any token. Anyone you share the invite with can join while the room exists. Open **Manage rooms and storage** to reopen a room you created. DM access belongs to the anonymous Supabase session in the browser profile you used to create it.
 
 Realtime keeps shared rooms current. The board checks the revision before fetching a snapshot. Chat checks for missed messages every 30 seconds while connected and every 10 seconds during a Realtime interruption. Background tabs pause polling and catch up when visible again.
 
@@ -56,6 +56,35 @@ Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable shared M
 Upload a map once, then click its preview or drag it from the **Map library** onto the board. The DM can reuse saved maps across rooms under the same Supabase session. Players see the selected map. Local boards save their library in the current browser.
 
 Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable the shared library. It imports the currently selected map from each existing room. Older files that were replaced before the library was added have no saved map metadata.
+
+## Shared room and storage management
+
+For an existing project, run the full updated [supabase.sql](supabase.sql) in **SQL Editor** before publishing the updated `VTT/` frontend. It adds room dates, cleanup functions, and Storage policies while preserving existing data. Older room creation dates show as **Unknown**, and existing chat rows receive the migration timestamp for retry eligibility. The management panel uses the existing Supabase URL, publishable key, and anonymous session. [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
+
+- **Delete Room Only** deletes the board, memberships, invite, and chat. **Delete Room and Unused Media** also removes files that lose their last reference when that room is deleted. Both keep saved maps. **Delete all my rooms** keeps saved maps and bucket files.
+- **Saved maps** supports individual, selected, and library-wide deletion. Any room reference, including a token portrait, protects a file from individual or selected deletion. **Clear shared map library** explicitly detaches the affected maps and matching portraits before removing saved maps. A room whose map was removed can load a new one with its existing tokens and grid. **Clear All My Shared Media** also covers other portraits and unused uploads.
+- **Clean Unused Media** checks saved maps, selected maps, and token portraits across rooms. Unreferenced files become eligible after 24 hours. **Retry pending removals** handles files that remain queued after a cancellation, dropped connection, or partial Storage failure.
+- **Clear room chat** is available to the DM inside that room. Connected clients clear messages and dice rolls through the server’s clear marker. A player who misses the update catches up on the next room revision check.
+
+Room and media management are based on the signed-in identity. Every file removal uses the private `vtt-media` bucket’s Storage API. The database reserves exact owned objects, blocks new references to their paths, and checks for existing references again when Storage authorizes removal. Physical removal uses the default unversioned bucket. A bucket with versioning enabled or suspended needs administrator review so stored versions are handled explicitly. Review files without a recorded Storage owner in an administrator session. [Storage ownership](https://supabase.com/docs/guides/storage/security/ownership) · [Object versioning](https://supabase.com/docs/guides/storage/buckets/object-versioning)
+
+Storage estimates use object metadata. Images include portrait images. The portrait total counts files currently attached to tokens. Shared cleanup leaves the IndexedDB map library and browser preferences intact.
+
+## Maintenance schedule
+
+Open [maintenance.sql](maintenance.sql) in the SQL Editor to run administrator reports. Destructive statements are commented out. For daily automatic chat pruning, enable **Supabase Cron** in the dashboard and run the commented `cron.schedule` statement. Posts also trigger a room-scoped prune at most once every 10 minutes. Cleanup keeps the newest 50 messages per room and allows older messages a 15-minute retry window. A manual chat clear deletes the messages immediately and keeps only recent request IDs until the retry window expires. [Supabase Cron setup](https://supabase.com/docs/guides/cron/install)
+
+| Cadence | Task |
+| --- | --- |
+| Daily | Run the unreferenced-media and missing-reference reports. Cron handles chat pruning if configured. |
+| Weekly | Review table and bucket usage. In the owner’s VTT session, use **Clean Unused Media** and **Retry pending removals** to free eligible storage. |
+| Manual | Delete inactive rooms and unused saved maps through the panel. Review anonymous accounts as an administrator, especially those with valuable rooms or media. |
+
+An optional weekly job can use the same removal flow under an owner’s authenticated session. Call `vtt_prepare_media_cleanup` with `p_mode: "unused"`, pass its returned paths to [`storage.from("vtt-media").remove()`](https://supabase.com/docs/reference/javascript/storage-from-remove) in batches, then call `vtt_pending_media` and log any unresolved paths. Store and refresh the owner’s session on the backend, and keep job credentials out of the browser bundle.
+
+Use **Authentication → Users** for manual account deletion after reviewing the anonymous-account report. Deleting the account also removes the rooms and saved map records it owns. Resolve ownership of its Storage objects first through the Storage API. [Supabase user management](https://supabase.com/docs/guides/auth/managing-user-data#deleting-users)
+
+For a smoke test, use disposable rooms in a Supabase test project. Reuse a map across two rooms, delete the original room with media cleanup, and check that the other room still loads the map. Clear chat with a second browser connected, then clear shared media and load a new map into the resulting empty board. Check **Storage → vtt-media** to verify any removed files and use the Storage logs to investigate unconfirmed removals.
 
 ## Room chat and dice
 

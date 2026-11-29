@@ -17,6 +17,7 @@
   let ready = false;
   let sending = false;
   let draft;
+  let clearedThrough = 0;
 
   function setPinned(pinned) {
     panel.classList.toggle("is-pinned", pinned);
@@ -76,8 +77,8 @@
     let newestRoll;
     for (const message of messages) {
       const id = String(message.id);
-      if (messageIds.has(id)) continue;
       const numericId = Number(id);
+      if (message.cleared || numericId <= clearedThrough || messageIds.has(id)) continue;
       const first = log.firstElementChild;
       const beforeFirst = first && numericId < Number(first.dataset.id);
       if (messageIds.size === 50 && beforeFirst) continue;
@@ -102,6 +103,27 @@
     }
     if (atBottom) log.scrollTop = log.scrollHeight;
     if (newestRoll) window.VttDiceEffects.play(newestRoll.roll);
+  }
+
+  function clearThrough(id) {
+    const cutoff = Number(id);
+    if (cutoff <= clearedThrough) return;
+    clearedThrough = cutoff;
+    while (log.firstElementChild && Number(log.firstElementChild.dataset.id) <= cutoff) {
+      const oldest = log.firstElementChild;
+      messageIds.delete(oldest.dataset.id);
+      oldest.remove();
+    }
+  }
+
+  function close() {
+    chat = null;
+    ready = false;
+    setSendAvailability();
+    messageIds.clear();
+    log.replaceChildren();
+    window.VttDiceEffects.clear();
+    panel.hidden = true;
   }
 
   function open(roomChat) {
@@ -149,8 +171,11 @@
     sending = true;
     setSendAvailability();
     feedback.textContent = "";
+    const activeChat = chat;
     try {
-      addMessages([await chat.post(draft.request, name, message)], true);
+      const posted = await activeChat.post(draft.request, name, message);
+      if (chat !== activeChat) return;
+      addMessages([posted], true);
       if (messageInput.value.trim() === message) messageInput.value = "";
       log.scrollTop = log.scrollHeight;
       draft = null;
@@ -162,5 +187,5 @@
     }
   });
 
-  window.VttChat = { open };
+  window.VttChat = { open, clearThrough, close };
 })();

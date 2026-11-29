@@ -102,6 +102,22 @@
     card.url = null;
   }
 
+  function removeCard(key, card) {
+    previewObserver.unobserve(card.item);
+    releaseCardPreview(card);
+    card.item.remove();
+    cards.delete(key);
+  }
+
+  function close() {
+    listRequest++;
+    library = null;
+    for (const [key, card] of cards) removeCard(key, card);
+    activeKey = undefined;
+    panel.hidden = true;
+    panel.open = false;
+  }
+
   function showVideoPreview(card, media) {
     if (!card.item.isConnected) return;
     const canvas = document.createElement("canvas");
@@ -212,10 +228,7 @@
     const keys = new Set(entries.map(entry => entry.path ?? entry.id));
     for (const [key, card] of cards) {
       if (keys.has(key)) continue;
-      previewObserver.unobserve(card.item);
-      releaseCardPreview(card);
-      card.item.remove();
-      cards.delete(key);
+      removeCard(key, card);
     }
 
     let position = list.firstElementChild;
@@ -256,5 +269,5 @@
   panel.addEventListener("toggle", refresh);
   window.addEventListener("focus", refresh);
 
-  window.VttMapLibrary = { local, rememberLocal, open, refresh, setActive, videoContentType };
+  window.VttMapLibrary = { local, rememberLocal, open, close, refresh, setActive, videoContentType };
 })();

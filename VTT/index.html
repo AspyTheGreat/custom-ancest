@@ -13,6 +13,7 @@
   <script src="vtt-maps.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
+  <script src="vtt-management.js" defer></script>
   <script src="vtt.js" defer></script>
 </head>
 <body class="vtt">
@@ -25,15 +26,69 @@
     <section class="vtt-room" aria-label="Shared room">
       <button class="tile" id="create-room" type="button" hidden>Create shared room</button>
       <a class="tile" id="open-room" target="_blank" rel="noopener" hidden>Open DM room</a>
-      <details class="vtt-room-list" id="my-rooms" hidden>
-        <summary class="tile">My rooms</summary>
-        <p id="my-rooms-status" role="status"></p>
-        <ul id="my-rooms-list" aria-label="Your shared rooms"></ul>
-      </details>
       <button class="tile" id="copy-invite" type="button" hidden>Copy player invite</button>
       <input id="invite-link" aria-label="Player invite link" readonly hidden>
       <p id="room-status" role="status"></p>
     </section>
+
+    <details class="vtt-management" id="vtt-management" hidden>
+      <summary class="tile">Manage rooms and storage</summary>
+      <p id="management-load-status" role="status"></p>
+      <p id="management-status" role="status"></p>
+      <details class="vtt-media-errors" id="management-errors" hidden>
+        <summary>Files to check</summary>
+        <ul id="management-error-files"></ul>
+      </details>
+      <fieldset class="vtt-management-content" id="management-controls" aria-label="Shared rooms and storage" disabled hidden>
+        <section aria-labelledby="manage-rooms-title">
+          <h2 id="manage-rooms-title">My rooms</h2>
+          <ul class="vtt-managed-list" id="manage-room-list"></ul>
+          <p id="manage-room-empty" hidden>No shared rooms yet.</p>
+          <div class="vtt-management-actions">
+            <button class="tile" id="clear-room-chat" type="button" hidden title="Clear chat and dice history for everyone in this room">Clear room chat</button>
+            <button class="tile" id="delete-owned-rooms" type="button" title="Permanently delete your rooms and their chat. Keeps saved maps and files.">Delete all my rooms</button>
+          </div>
+        </section>
+
+        <details class="vtt-manage-maps">
+          <summary>Saved maps <span id="manage-map-count"></span></summary>
+          <ul class="vtt-managed-list" id="manage-map-list"></ul>
+          <p id="manage-map-empty" hidden>No shared maps saved.</p>
+          <div class="vtt-management-actions">
+            <button class="tile" id="delete-selected-maps" type="button">Delete selected</button>
+            <button class="tile" id="delete-all-maps" type="button" title="Delete your saved maps and detach those maps from rooms">Clear shared map library</button>
+          </div>
+        </details>
+
+        <section aria-labelledby="manage-storage-title">
+          <h2 id="manage-storage-title">Shared storage</h2>
+          <dl class="vtt-storage-summary" id="manage-storage-summary"></dl>
+          <div class="vtt-management-actions">
+            <button class="tile" id="clean-unused-media" type="button" title="Remove unreferenced uploads that are at least 24 hours old">Clean Unused Media</button>
+            <button class="tile" id="retry-media-removal" type="button" hidden>Retry pending removals</button>
+            <button class="tile" id="clear-shared-media" type="button" title="Detach your shared files from rooms and permanently remove them">Clear All My Shared Media</button>
+          </div>
+        </section>
+      </fieldset>
+    </details>
+
+    <dialog class="vtt-management-dialog" id="management-confirm" aria-labelledby="management-confirm-title" aria-describedby="management-confirm-detail">
+      <form id="management-confirm-form">
+        <h2 id="management-confirm-title"></h2>
+        <p id="management-confirm-detail"></p>
+        <fieldset class="vtt-delete-options" id="room-delete-options" hidden>
+          <legend>Uploaded files</legend>
+          <label><input type="radio" id="remove-room-media" name="room-delete-mode" checked> Delete Room and Unused Media</label>
+          <small id="room-media-estimate"></small>
+          <label><input type="radio" name="room-delete-mode"> Delete Room Only</label>
+          <small>Keep all uploaded files and saved maps.</small>
+        </fieldset>
+        <div class="vtt-management-actions">
+          <button class="tile" id="cancel-management" type="button" autofocus>Cancel</button>
+          <button class="tile" id="confirm-management" type="submit"></button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="vtt-tools">
       <div class="vtt-map-picker">

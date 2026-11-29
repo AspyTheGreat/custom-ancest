@@ -10,6 +10,17 @@ create table if not exists public.vtt_rooms (
   tokens jsonb not null default '{}'
 );
 
+-- Older rooms have no recorded creation or activity date.
+alter table public.vtt_rooms
+  add column if not exists created_at timestamptz,
+  add column if not exists last_activity_at timestamptz,
+  add column if not exists chat_pruned_at timestamptz,
+  add column if not exists chat_cleared_through bigint not null default 0;
+alter table public.vtt_rooms
+  alter column created_at set default now(),
+  alter column last_activity_at set default now();
+create index if not exists vtt_rooms_owner_idx on public.vtt_rooms (owner_id);
+
 create table if not exists public.vtt_members (
   room_id uuid not null references public.vtt_rooms(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -42,13 +53,33 @@ create table if not exists public.vtt_chat_messages (
   unique (room_id, request_id)
 );
 create index if not exists vtt_chat_messages_room_id_idx on public.vtt_chat_messages (room_id, id desc);
+alter table public.vtt_chat_messages add column if not exists created_at timestamptz not null default now();
+
+-- Keep only the request keys of recently cleared chat messages for safe retries.
+create table if not exists public.vtt_chat_receipts (
+  room_id uuid not null references public.vtt_rooms(id) on delete cascade,
+  request_id uuid not null,
+  expires_at timestamptz not null,
+  primary key (room_id, request_id)
+);
+
+-- Reservations survive browser or Storage API failures. The ID binds a deletion to one object.
+create table if not exists public.vtt_media_deletions (
+  path text primary key,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  object_id uuid not null
+);
+create index if not exists vtt_media_deletions_owner_idx on public.vtt_media_deletions (owner_id);
 
 alter table public.vtt_rooms enable row level security;
 alter table public.vtt_members enable row level security;
 alter table public.vtt_invites enable row level security;
 alter table public.vtt_chat_messages enable row level security;
 alter table public.vtt_maps enable row level security;
-revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.vtt_chat_messages, public.vtt_maps
+alter table public.vtt_chat_receipts enable row level security;
+alter table public.vtt_media_deletions enable row level security;
+revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.vtt_chat_messages, public.vtt_maps,
+  public.vtt_chat_receipts, public.vtt_media_deletions
   from public, anon, authenticated;
 grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages, public.vtt_maps to authenticated;
 
@@ -75,11 +106,64 @@ values ('vtt-media', 'vtt-media', false, 50000000, array['image/png', 'image/jpe
 on conflict (id) do update set
   public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+create or replace view public.vtt_media_references as
+  select path, 'saved map'::text as kind, null::uuid as room_id from public.vtt_maps
+  union all
+  select map ->> 'path', 'room map', id from public.vtt_rooms where map ->> 'path' is not null
+  union all
+  select token.value ->> 'imagePath', 'portrait', room.id
+  from public.vtt_rooms room cross join lateral jsonb_each(room.tokens) token
+  where token.value ->> 'imagePath' is not null;
+
+create or replace view public.vtt_media_objects as
+  select id, name as path, owner_id, created_at,
+    case when metadata ->> 'size' ~ '^[0-9]{1,18}$' then (metadata ->> 'size')::bigint else 0 end as bytes,
+    coalesce(nullif(metadata ->> 'mimetype', ''), case lower(substring(name from '[^.]+$'))
+      when 'mp4' then 'video/mp4'
+      when 'webm' then 'video/webm'
+      when 'png' then 'image/png'
+      when 'jpg' then 'image/jpeg'
+      when 'webp' then 'image/webp'
+      when 'gif' then 'image/gif'
+    end) as mime_type
+  from storage.objects where bucket_id = 'vtt-media';
+
+revoke all on public.vtt_media_references, public.vtt_media_objects from public, anon, authenticated;
+
+-- Serialize media reference changes and reservations. Storage I/O happens after the transaction.
+create or replace function public.vtt_lock_media()
+returns void language sql set search_path = '' as $$
+  select pg_advisory_xact_lock(485842057, 1);
+$$;
+
+create or replace function public.vtt_can_upload_media(p_path text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.vtt_rooms where id::text = split_part(p_path, '/', 1) and owner_id = auth.uid()
+  ) and not exists (select 1 from public.vtt_media_deletions where path = p_path);
+$$;
+
+create or replace function public.vtt_media_is_unversioned()
+returns boolean language sql stable set search_path = '' as $$
+  -- Older Storage installations lack the optional versioning column.
+  select exists (select 1 from storage.buckets b where b.id = 'vtt-media'
+    and coalesce(to_jsonb(b) ->> 'versioning_status', 'DISABLED') = 'DISABLED');
+$$;
+
+create or replace function public.vtt_can_delete_media(p_path text, p_object uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.vtt_media_deletions
+    where path = p_path and object_id = p_object and owner_id = auth.uid()
+  ) and not exists (select 1 from public.vtt_media_references where path = p_path)
+    and public.vtt_media_is_unversioned();
+$$;
+
 drop policy if exists vtt_read_media on storage.objects;
 create policy vtt_read_media on storage.objects for select to authenticated
   using (
     bucket_id = 'vtt-media' and (
-      exists (
+      owner_id = (select auth.uid()::text) or exists (
         select 1 from public.vtt_members
         where room_id::text = split_part(storage.objects.name, '/', 1) and user_id = (select auth.uid())
       )
@@ -94,12 +178,17 @@ create policy vtt_read_media on storage.objects for select to authenticated
 
 drop policy if exists vtt_upload_media on storage.objects;
 create policy vtt_upload_media on storage.objects for insert to authenticated
-  with check (
-    bucket_id = 'vtt-media' and exists (
-      select 1 from public.vtt_rooms
-      where id::text = split_part(name, '/', 1) and owner_id = (select auth.uid())
-    )
-  );
+  with check (bucket_id = 'vtt-media' and owner_id = (select auth.uid()::text) and public.vtt_can_upload_media(name));
+
+drop policy if exists vtt_delete_media on storage.objects;
+create policy vtt_delete_media on storage.objects for delete to authenticated
+  using (bucket_id = 'vtt-media');
+-- Keep this bucket protected even if a project has another permissive Storage delete policy.
+drop policy if exists vtt_delete_media_guard on storage.objects;
+create policy vtt_delete_media_guard on storage.objects as restrictive for delete to authenticated
+  using (bucket_id <> 'vtt-media' or (
+    owner_id = (select auth.uid()::text) and public.vtt_can_delete_media(name, id)
+  ));
 
 create or replace function public.vtt_create_room()
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -167,7 +256,9 @@ $$;
 create or replace function public.vtt_asset_exists(room_id uuid, path text)
 returns boolean language sql stable set search_path = '' as $$
   select coalesce(path ~ ('^' || room_id::text || '/[0-9a-f-]{36}\.(png|jpg|webp|gif|mp4|webm)$'), false)
-    and exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = path);
+    and exists (select 1 from storage.objects
+      where bucket_id = 'vtt-media' and name = $2 and owner_id = auth.uid()::text)
+    and not exists (select 1 from public.vtt_media_deletions d where d.path = $2);
 $$;
 
 -- Previous versions only kept metadata for each room's currently selected map.
@@ -206,6 +297,7 @@ begin
   ) then
     raise exception 'Join the room before making changes.';
   end if;
+  if p_action in ('map', 'portrait') then perform public.vtt_lock_media(); end if;
   select * into strict room from public.vtt_rooms where id = p_room for update;
 
   if p_action is distinct from 'move' and room.owner_id <> caller then
@@ -221,8 +313,9 @@ begin
     when 'map' then
       select * into saved_map from public.vtt_maps where path = asset_path and owner_id = caller;
       if found then
-        if not exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = asset_path) then
-          raise exception 'This saved map is missing from storage.';
+        if not exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = asset_path)
+          or exists (select 1 from public.vtt_media_deletions where path = asset_path) then
+          raise exception 'This saved map is unavailable.';
         end if;
       else
         if not public.vtt_asset_exists(p_room, asset_path) then raise exception 'Invalid map file.'; end if;
@@ -319,9 +412,30 @@ begin
   end if;
 
   update public.vtt_rooms set revision = revision + 1, geometry_version = room.geometry_version,
-    map = room.map, grid = room.grid, tokens = room.tokens
+    map = room.map, grid = room.grid, tokens = room.tokens, last_activity_at = clock_timestamp()
   where id = p_room returning * into room;
   return to_jsonb(room);
+end;
+$$;
+
+create or replace function public.vtt_prune_chat(p_room uuid default null)
+returns bigint language plpgsql set search_path = '' as $$
+declare removed bigint;
+begin
+  -- Keep the latest 50 and any extra messages still in the request retry window.
+  delete from public.vtt_chat_messages message using (
+    select r.id, recent.id as keep_from
+    from public.vtt_rooms r cross join lateral (
+      select id from public.vtt_chat_messages where room_id = r.id order by id desc offset 49 limit 1
+    ) recent
+    where p_room is null or r.id = p_room
+  ) threshold
+  where message.room_id = threshold.id and message.id < threshold.keep_from
+    and message.created_at < now() - interval '15 minutes';
+  get diagnostics removed = row_count;
+  delete from public.vtt_chat_receipts
+  where expires_at <= now() and (p_room is null or room_id = p_room);
+  return removed;
 end;
 $$;
 
@@ -330,6 +444,9 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   caller uuid := auth.uid();
   entry public.vtt_chat_messages%rowtype;
+  activity_at timestamptz;
+  pruned_at timestamptz;
+  prune_due boolean;
   name text := regexp_replace(p_name, '^[[:space:]]+|[[:space:]]+$', '', 'g');
   message text := regexp_replace(p_body, '^[[:space:]]+|[[:space:]]+$', '', 'g');
   dice text[];
@@ -346,8 +463,16 @@ begin
     raise exception 'Join the room to use chat.';
   end if;
   if p_request is null then raise exception 'Missing message ID.'; end if;
+  -- Serialize posting and clearing so a clear marker covers every deleted message.
+  select last_activity_at, chat_pruned_at into activity_at, pruned_at
+  from public.vtt_rooms where id = p_room for no key update;
+  if not found then raise exception 'This room is no longer available.'; end if;
   select * into entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
   if found then return to_jsonb(entry); end if;
+  if exists (select 1 from public.vtt_chat_receipts
+    where room_id = p_room and request_id = p_request and expires_at > now()) then
+    return jsonb_build_object('cleared', true);
+  end if;
 
   if name is null or char_length(name) not between 1 and 24 then
     raise exception 'Enter a display name of 1 to 24 characters.';
@@ -372,29 +497,297 @@ begin
     result := jsonb_build_object('count', dice_count, 'sides', sides, 'faces', faces, 'total', total);
   end if;
 
-  insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll)
-  values (p_room, p_request, name, message, result)
-  on conflict (room_id, request_id) do nothing
+  insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
+  values (p_room, p_request, name, message, result, clock_timestamp())
   returning * into entry;
-  if not found then
-    select * into strict entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
+  prune_due := pruned_at is null or pruned_at <= entry.created_at - interval '10 minutes';
+  if prune_due then perform public.vtt_prune_chat(p_room); end if;
+  -- Avoid broadcasting the entire board for every chat message.
+  if prune_due or activity_at is null or activity_at <= entry.created_at - interval '1 minute' then
+    update public.vtt_rooms set last_activity_at = entry.created_at,
+      chat_pruned_at = case when prune_due then entry.created_at else pruned_at end
+    where id = p_room;
   end if;
   return to_jsonb(entry);
 end;
 $$;
 
+create or replace function public.vtt_clear_chat(p_room uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  room public.vtt_rooms%rowtype;
+  cleared_through bigint;
+begin
+  select * into room from public.vtt_rooms where id = p_room and owner_id = caller for no key update;
+  if not found then raise exception 'Only the DM can clear this room’s chat.'; end if;
+  select max(id) into cleared_through from public.vtt_chat_messages where room_id = p_room;
+  if cleared_through is null then return to_jsonb(room); end if;
+
+  with cleared as (
+    delete from public.vtt_chat_messages where room_id = p_room returning request_id, created_at
+  )
+  insert into public.vtt_chat_receipts (room_id, request_id, expires_at)
+  select p_room, request_id, created_at + interval '15 minutes'
+  from cleared where created_at > now() - interval '15 minutes'
+  on conflict (room_id, request_id) do nothing;
+
+  update public.vtt_rooms set chat_cleared_through = greatest(chat_cleared_through, cleared_through),
+    revision = revision + 1, last_activity_at = clock_timestamp()
+  where id = p_room returning * into room;
+  return to_jsonb(room);
+end;
+$$;
+
+create or replace function public.vtt_management()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  rooms jsonb;
+  maps jsonb;
+  usage jsonb;
+begin
+  if caller is null then raise exception 'Sign in to manage shared resources.'; end if;
+
+  with single_room_files as (
+    select min(ref.room_id::text)::uuid as room_id, max(o.bytes) as bytes
+    from public.vtt_media_references ref join public.vtt_media_objects o on o.path = ref.path
+    where o.owner_id = caller::text
+    group by o.id having bool_and(ref.room_id is not null) and count(distinct ref.room_id) = 1
+  ), reclaimable as (
+    select room_id, count(*) as files, sum(bytes) as bytes from single_room_files group by room_id
+  )
+  select coalesce(jsonb_agg(to_jsonb(summary) order by last_activity_at desc nulls last, id), '[]')
+  into rooms from (
+    select r.id, r.created_at, r.map ->> 'name' as map_name,
+      greatest(r.last_activity_at, (select created_at from public.vtt_chat_messages
+        where room_id = r.id order by id desc limit 1)) as last_activity_at,
+      (select count(*) from public.vtt_members where room_id = r.id) as members,
+      (select count(*) from jsonb_object_keys(r.tokens)) as tokens,
+      coalesce(clean.files, 0) as reclaimable_files, coalesce(clean.bytes, 0) as reclaimable_bytes
+    from public.vtt_rooms r left join reclaimable clean on clean.room_id = r.id
+    where r.owner_id = caller
+  ) summary;
+
+  select coalesce(jsonb_agg(to_jsonb(summary) order by created_at desc, path), '[]')
+  into maps from (
+    select m.path, m.name, coalesce(o.created_at, m.created_at) as created_at, o.bytes, o.mime_type,
+      exists (select 1 from public.vtt_media_references where path = m.path and room_id is not null) as in_use
+    from public.vtt_maps m left join public.vtt_media_objects o on o.path = m.path and o.owner_id = caller::text
+    where m.owner_id = caller
+  ) summary;
+
+  with owned as materialized (select * from public.vtt_media_objects where owner_id = caller::text),
+  refs as (
+    select ref.path, bool_or(ref.kind = 'portrait') as portrait
+    from public.vtt_media_references ref join owned o on o.path = ref.path group by ref.path
+  ), stats as (
+    select count(*) as files, coalesce(sum(o.bytes), 0) as bytes,
+      coalesce(sum(o.bytes) filter (where mime_type like 'image/%'), 0) as image_bytes,
+      coalesce(sum(o.bytes) filter (where mime_type like 'video/%'), 0) as video_bytes,
+      coalesce(sum(o.bytes) filter (where refs.portrait), 0) as portrait_bytes,
+      coalesce(sum(o.bytes) filter (where refs.path is null), 0) as unused_bytes,
+      count(*) filter (where refs.path is null and o.created_at <= now() - interval '24 hours') as eligible_files,
+      coalesce(sum(o.bytes) filter (where refs.path is null and o.created_at <= now() - interval '24 hours'), 0) as eligible_bytes,
+      count(d.object_id) as pending_files
+    from owned o left join refs on refs.path = o.path
+    left join public.vtt_media_deletions d on d.path = o.path and d.object_id = o.id
+  )
+  select to_jsonb(stats) into usage from stats;
+
+  return jsonb_build_object('rooms', rooms, 'maps', maps, 'storage', usage);
+end;
+$$;
+
+-- Internal only. Call in a transaction holding the media lock, after removing any intended references.
+create or replace function public.vtt_reserve_media(p_owner uuid, p_paths text[], p_cutoff timestamptz)
+returns text[] language plpgsql set search_path = '' as $$
+declare paths text[];
+begin
+  if not public.vtt_media_is_unversioned() then
+    raise exception 'This bucket retains file versions. Use administrator Storage tools to remove versions.';
+  end if;
+  with reserved as (
+    insert into public.vtt_media_deletions (path, owner_id, object_id)
+    select o.path, p_owner, o.id from public.vtt_media_objects o
+    where o.owner_id = p_owner::text and (p_paths is null or o.path = any(p_paths))
+      and (p_cutoff is null or o.created_at <= p_cutoff)
+      and not exists (select 1 from public.vtt_media_references ref where ref.path = o.path)
+    on conflict (path) do update set object_id = excluded.object_id
+      where vtt_media_deletions.owner_id = excluded.owner_id
+    returning path
+  )
+  select coalesce(array_agg(path order by path), array[]::text[]) into paths from reserved;
+  return paths;
+end;
+$$;
+
+create or replace function public.vtt_remove_room(p_room uuid, p_remove_media boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  candidates text[] := '{}';
+begin
+  if caller is null or p_room is null then raise exception 'Choose a room you own.'; end if;
+  perform public.vtt_lock_media();
+  perform 1 from public.vtt_rooms where id = p_room and owner_id = caller for update;
+  if not found then raise exception 'This room is unavailable or you do not own it.'; end if;
+  if p_remove_media then
+    select coalesce(array_agg(distinct path), '{}') into candidates
+    from public.vtt_media_references where room_id = p_room;
+  end if;
+  delete from public.vtt_rooms where id = p_room and owner_id = caller;
+  if p_remove_media then
+    candidates := public.vtt_reserve_media(caller, candidates, null);
+  end if;
+  return jsonb_build_object('rooms_deleted', 1, 'paths', candidates);
+end;
+$$;
+
+create or replace function public.vtt_delete_room(p_room uuid)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.vtt_remove_room(p_room, false);
+$$;
+
+create or replace function public.vtt_delete_room_with_media(p_room uuid)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.vtt_remove_room(p_room, true);
+$$;
+
+create or replace function public.vtt_delete_owned_rooms()
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  removed bigint;
+begin
+  if caller is null then raise exception 'Sign in to manage rooms.'; end if;
+  perform public.vtt_lock_media();
+  delete from public.vtt_rooms where owner_id = caller;
+  get diagnostics removed = row_count;
+  return removed;
+end;
+$$;
+
+-- Internal only. Remove references to authorized assets while holding the media lock.
+create or replace function public.vtt_detach_media(p_paths text[])
+returns bigint language plpgsql set search_path = '' as $$
+declare rooms_updated bigint;
+begin
+  update public.vtt_rooms r set
+    map = case when r.map ->> 'path' = any(p_paths) then null else r.map end,
+    geometry_version = r.geometry_version + case when r.map ->> 'path' = any(p_paths) then 1 else 0 end,
+    tokens = (select coalesce(jsonb_object_agg(key, case
+      when value ->> 'imagePath' = any(p_paths) then value || jsonb_build_object('imagePath', null)
+      else value end), '{}') from jsonb_each(r.tokens)),
+    revision = r.revision + 1, last_activity_at = clock_timestamp()
+  where r.id in (select room_id from public.vtt_media_references where path = any(p_paths));
+  get diagnostics rooms_updated = row_count;
+  return rooms_updated;
+end;
+$$;
+
+-- NULL selects the entire owned library. Only the explicit full clear may detach active maps.
+create or replace function public.vtt_delete_saved_maps(p_paths text[], p_include_active boolean default false)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  removed text[];
+  skipped bigint;
+  rooms_updated bigint := 0;
+begin
+  if caller is null then raise exception 'Sign in to manage saved maps.'; end if;
+  if p_include_active is null or (p_include_active and p_paths is not null) then
+    raise exception 'Active maps can only be removed through a full library clear.';
+  end if;
+  perform public.vtt_lock_media();
+  with selected as (
+    select m.path, exists (select 1 from public.vtt_media_references
+      where path = m.path and room_id is not null) as in_use,
+      p_include_active and not exists (select 1 from public.vtt_media_objects o
+        where o.path = m.path and o.owner_id is distinct from caller::text) as may_detach
+    from public.vtt_maps m where m.owner_id = caller and (p_paths is null or m.path = any(p_paths))
+  ), dropped as (
+    delete from public.vtt_maps m using selected s
+    where m.path = s.path and (not s.in_use or s.may_detach) returning m.path
+  )
+  select coalesce((select array_agg(path) from dropped), '{}'),
+    (select count(*) from selected where in_use and not may_detach) into removed, skipped;
+  if p_include_active then rooms_updated := public.vtt_detach_media(removed); end if;
+  return jsonb_build_object('maps_deleted', cardinality(removed), 'in_use', skipped, 'rooms_updated', rooms_updated,
+    'paths', public.vtt_reserve_media(caller, removed, null));
+end;
+$$;
+
+create or replace function public.vtt_prepare_media_cleanup(p_mode text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  candidates text[];
+  maps_deleted bigint;
+  rooms_updated bigint;
+begin
+  if caller is null then raise exception 'Sign in to manage shared media.'; end if;
+  if p_mode is null or p_mode not in ('unused', 'all') then raise exception 'Invalid cleanup mode.'; end if;
+  perform public.vtt_lock_media();
+  if p_mode = 'unused' then
+    return jsonb_build_object('paths', public.vtt_reserve_media(caller, null, now() - interval '24 hours'));
+  end if;
+
+  -- Use Storage ownership. Also detach missing files identified by the caller's saved map metadata.
+  select array(
+    select o.path from public.vtt_media_objects o where o.owner_id = caller::text
+      and not exists (select 1 from public.vtt_maps m where m.path = o.path and m.owner_id <> caller)
+    union
+    select m.path from public.vtt_maps m where m.owner_id = caller
+      and not exists (select 1 from public.vtt_media_objects o where o.path = m.path)
+  ) into candidates;
+
+  delete from public.vtt_maps where owner_id = caller;
+  get diagnostics maps_deleted = row_count;
+  rooms_updated := public.vtt_detach_media(candidates);
+
+  return jsonb_build_object('maps_deleted', maps_deleted, 'rooms_updated', rooms_updated,
+    'paths', public.vtt_reserve_media(caller, candidates, null));
+end;
+$$;
+
+create or replace function public.vtt_pending_media()
+returns text[] language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  pending text[];
+begin
+  if caller is null then raise exception 'Sign in to retry media removal.'; end if;
+  perform public.vtt_lock_media();
+  delete from public.vtt_media_deletions d where d.owner_id = caller and not exists (
+    select 1 from public.vtt_media_objects o where o.id = d.object_id and o.path = d.path and o.owner_id = caller::text
+  );
+  select coalesce(array_agg(path order by path), '{}') into pending
+  from public.vtt_media_deletions where owner_id = caller;
+  return pending;
+end;
+$$;
+
 revoke all on function public.vtt_integer(jsonb, text, integer, integer),
   public.vtt_origin(integer, integer), public.vtt_cell(integer, integer, integer, numeric),
-  public.vtt_center(integer, integer, integer, integer), public.vtt_asset_exists(uuid, text)
+  public.vtt_center(integer, integer, integer, integer), public.vtt_asset_exists(uuid, text),
+  public.vtt_prune_chat(uuid), public.vtt_lock_media(), public.vtt_reserve_media(uuid, text[], timestamptz),
+  public.vtt_remove_room(uuid, boolean), public.vtt_detach_media(text[]), public.vtt_media_is_unversioned()
   from public, anon, authenticated;
 
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
-  public.vtt_post_chat(uuid, uuid, text, text)
+  public.vtt_post_chat(uuid, uuid, text, text), public.vtt_clear_chat(uuid), public.vtt_management(),
+  public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
+  public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
+  public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid)
   from public, anon, authenticated;
 grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
-  public.vtt_post_chat(uuid, uuid, text, text) to authenticated;
+  public.vtt_post_chat(uuid, uuid, text, text), public.vtt_clear_chat(uuid), public.vtt_management(),
+  public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
+  public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
+  public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid) to authenticated;
 
 do $$
 begin

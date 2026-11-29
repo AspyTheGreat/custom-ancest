@@ -49,10 +49,57 @@
     return value(await client.rpc("vtt_create_room"));
   }
 
-  async function listOwnedRooms() {
-    const { client, user } = await session();
-    return value(await client.from("vtt_rooms").select("id, map").eq("owner_id", user.id).order("id"));
+  async function callManagement(name, args) {
+    const { client } = await session();
+    return value(await client.rpc(name, args));
   }
+
+  async function removeMedia(paths) {
+    if (!paths.length) return { removed: 0, failed: [], unconfirmed: [] };
+    const { client } = await session();
+    const storage = client.storage.from("vtt-media");
+    const acknowledged = new Set();
+    let issue;
+    for (let i = 0; i < paths.length; i += 100) {
+      const batch = paths.slice(i, i + 100);
+      try {
+        for (const file of value(await storage.remove(batch)) ?? []) {
+          acknowledged.add(file.name);
+        }
+      } catch (error) {
+        issue ??= error.message || "Supabase Storage could not confirm removal.";
+      }
+    }
+    let failed;
+    let unconfirmed = [];
+    try {
+      const pending = new Set(await callManagement("vtt_pending_media"));
+      failed = paths.filter(path => pending.has(path));
+      unconfirmed = paths.filter(path => !acknowledged.has(path) && !pending.has(path));
+    } catch (error) {
+      failed = paths.filter(path => !acknowledged.has(path));
+      issue ??= error.message || "Could not check pending removals.";
+    }
+    return { removed: paths.length - failed.length - unconfirmed.length, failed, unconfirmed, issue };
+  }
+
+  async function cleanAfter(request) {
+    const result = await request;
+    return { ...result, media: await removeMedia(result.paths) };
+  }
+
+  const management = {
+    summary: () => callManagement("vtt_management"),
+    deleteRoom: (id, withMedia) => cleanAfter(callManagement(
+      withMedia ? "vtt_delete_room_with_media" : "vtt_delete_room", { p_room: id },
+    )),
+    deleteRooms: () => callManagement("vtt_delete_owned_rooms"),
+    deleteMaps: (paths, includeActive = false) => cleanAfter(callManagement("vtt_delete_saved_maps", {
+      p_paths: paths, p_include_active: includeActive,
+    })),
+    cleanMedia: mode => cleanAfter(callManagement("vtt_prepare_media_cleanup", { p_mode: mode })),
+    retryMedia: async () => removeMedia(await callManagement("vtt_pending_media")),
+  };
 
   async function open(id, invite) {
     if (!uuid.test(id) || (invite !== null && !uuid.test(invite))) {
@@ -62,6 +109,15 @@
     if (invite) value(await client.rpc("vtt_join_room", { p_room: id, p_invite: invite }));
     const storage = client.storage.from("vtt-media");
     const pendingDownloads = new Map();
+    const subscriptions = [];
+    let closed = false;
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      for (const stop of subscriptions) stop();
+      subscriptions.length = 0;
+    }
 
     function downloadAsset(path) {
       if (!pendingDownloads.has(path)) {
@@ -73,7 +129,7 @@
     }
 
     function readRoom(fields) {
-      return client.from("vtt_rooms").select(fields).eq("id", id).single().then(value);
+      return client.from("vtt_rooms").select(fields).eq("id", id).maybeSingle().then(value);
     }
 
     function readChat() {
@@ -82,6 +138,7 @@
     }
 
     const initial = await readRoom("*");
+    if (!initial) throw new Error("This shared room is no longer available.");
     let latestRevision = Number(initial.revision);
 
     function observeState(state) {
@@ -89,13 +146,16 @@
       return state;
     }
 
-    function read() {
-      return readRoom("*").then(observeState);
+    async function read() {
+      const state = await readRoom("*");
+      if (!state) throw new Error("This shared room is no longer available.");
+      return observeState(state);
     }
 
     return {
       initial,
       read,
+      close,
       isOwner: initial.owner_id === user.id,
       mapLibrary: {
         async list() {
@@ -118,40 +178,54 @@
           let live = false;
           let poll;
           async function refresh(animate = false) {
-            if (reading || document.hidden) return;
+            if (reading || closed || document.hidden) return;
             window.clearTimeout(poll);
             reading = true;
             let succeeded = false;
             try {
-              onMessages(await readChat(), animate && loaded);
+              const messages = await readChat();
+              if (closed) return;
+              onMessages(messages, animate && loaded);
               loaded = true;
               onStatus(null);
               succeeded = true;
             } catch (error) {
-              onStatus(error);
+              if (!closed) onStatus(error);
             } finally {
               reading = false;
-              if (!document.hidden) {
+              if (!closed && !document.hidden) {
                 poll = window.setTimeout(() => refresh(true), live && succeeded ? liveChatCheckInterval : pollInterval);
               }
             }
           }
-          client.channel(`vtt-chat-${id}`)
+          const channel = client.channel(`vtt-chat-${id}`)
             .on("postgres_changes", {
               event: "INSERT",
               schema: "public",
               table: "vtt_chat_messages",
               filter: `room_id=eq.${id}`,
-            }, ({ new: message }) => onMessages([message], true))
+            }, ({ new: message }) => {
+              if (!closed) onMessages([message], true);
+            })
             .subscribe((status) => {
               live = status === "SUBSCRIBED";
               refresh();
             });
 
           refresh();
-          window.addEventListener("focus", () => refresh());
-          document.addEventListener("visibilitychange", () => refresh());
+          const wake = () => refresh();
+          window.addEventListener("focus", wake);
+          document.addEventListener("visibilitychange", wake);
+          subscriptions.push(() => {
+            window.clearTimeout(poll);
+            window.removeEventListener("focus", wake);
+            document.removeEventListener("visibilitychange", wake);
+            client.removeChannel(channel);
+          });
         },
+      },
+      async clearChat() {
+        return observeState(value(await client.rpc("vtt_clear_chat", { p_room: id })));
       },
       async invite() {
         const code = value(await client.rpc("vtt_get_invite", { p_room: id }));
@@ -196,7 +270,7 @@
       async videoUrl(path) {
         return value(await storage.createSignedUrl(path, 4 * 60 * 60)).signedUrl;
       },
-      watch(onState, onStatus) {
+      watch(onState, onStatus, onUnavailable) {
         let reading = false;
         let live = false;
         let roomStatus;
@@ -208,27 +282,37 @@
         }
 
         async function refresh() {
-          if (reading || document.hidden) return;
+          if (reading || closed || document.hidden) return;
           reading = true;
           try {
             // Check the revision and access without downloading the map and tokens on each poll.
-            const { revision } = await readRoom("revision");
-            if (Number(revision) > latestRevision) onState(await read());
+            let state = await readRoom("revision");
+            if (closed) return;
+            if (state && Number(state.revision) > latestRevision) {
+              state = await readRoom("*");
+              if (closed) return;
+              if (state && Number(state.revision) > latestRevision) onState(observeState(state));
+            }
+            if (!state) {
+              close();
+              onUnavailable();
+              return;
+            }
             report(live ? "Live" : "Polling");
           } catch {
-            report("Sync interrupted");
+            if (!closed) report("Sync interrupted");
           } finally {
             reading = false;
           }
         }
-        client.channel(`vtt-room-${id}`)
+        const channel = client.channel(`vtt-room-${id}`)
           .on("postgres_changes", {
             event: "UPDATE",
             schema: "public",
             table: "vtt_rooms",
             filter: `id=eq.${id}`,
           }, ({ new: state }) => {
-            if (Number(state.revision) > latestRevision) onState(observeState(state));
+            if (!closed && Number(state.revision) > latestRevision) onState(observeState(state));
           })
           .subscribe((status) => {
             live = status === "SUBSCRIBED";
@@ -236,12 +320,18 @@
           });
 
         // Recover missed events and keep a board usable when the socket is interrupted.
-        window.setInterval(refresh, pollInterval);
+        const poll = window.setInterval(refresh, pollInterval);
         window.addEventListener("focus", refresh);
         document.addEventListener("visibilitychange", refresh);
+        subscriptions.push(() => {
+          window.clearInterval(poll);
+          window.removeEventListener("focus", refresh);
+          document.removeEventListener("visibilitychange", refresh);
+          client.removeChannel(channel);
+        });
       },
     };
   }
 
-  window.VttSync = { configured, create, listOwnedRooms, open };
+  window.VttSync = { configured, create, management, open };
 })();

@@ -40,9 +40,6 @@
   const copyInviteButton = document.getElementById("copy-invite");
   const inviteLink = document.getElementById("invite-link");
   const roomStatus = document.getElementById("room-status");
-  const myRooms = document.getElementById("my-rooms");
-  const myRoomsList = document.getElementById("my-rooms-list");
-  const myRoomsStatus = document.getElementById("my-rooms-status");
 
   const colors = ["#c4b5fd", "#7dd3fc", "#86efac", "#fda4af", "#fcd34d"];
   const directions = {
@@ -58,6 +55,7 @@
   const roomId = roomUrl.searchParams.get("room");
   const sync = window.VttSync;
   const mapLibrary = window.VttMapLibrary;
+  const management = window.VttManagement;
   let room = null;
   let roomState = null;
   let selectedToken = null;
@@ -68,7 +66,7 @@
   let renderedGrid;
   let gridStyle = { color: colorInput.value, opacity: opacityInput.valueAsNumber };
   const defaultGridStyle = { ...gridStyle };
-  let roomListRequest = 0;
+  let lastCreatedRoom;
   let drag = null;
   let fullscreenPending = false;
   const inertMapSiblings = [];
@@ -280,6 +278,7 @@
       else setExpandedMap(true);
     } finally {
       fullscreenPending = false;
+      if (!map) leaveMapFullscreen();
     }
   });
 
@@ -319,8 +318,43 @@
     if (map?.url?.startsWith("blob:")) URL.revokeObjectURL(map.url);
     map = next;
     gridAxes = null;
-    mapLibrary.setActive(map.path ?? map.id);
-    if (map.url) showMapMedia();
+    mapLibrary.setActive(map?.path ?? map?.id);
+    if (map?.url) showMapMedia();
+  }
+
+  function leaveMapFullscreen() {
+    if (mapWorkspace.classList.contains("is-expanded-map")) setExpandedMap(false);
+    if (document.fullscreenElement === mapWorkspace) document.exitFullscreen().catch(() => {});
+  }
+
+  function clearBoard(message) {
+    cancelDrag();
+    leaveMapFullscreen();
+    if (appearance.open) appearance.close();
+    mapRequest++;
+    replaceMap(null);
+    for (const [element, token] of tokens) {
+      token.imageRequest++;
+      token.imagePath = null;
+      setPortrait(element, token, null);
+    }
+    tokenLayer.replaceChildren();
+    tokens.clear();
+    sharedTokens.clear();
+    selectedToken = null;
+    imageLabel.textContent = "Select a token";
+    tokenSizeInput.value = 100;
+    imageSettings.disabled = true;
+    gridSettings.disabled = true;
+    labelInput.disabled = true;
+    addButton.disabled = true;
+    mapControls.hidden = true;
+    board.hidden = true;
+    boardHelp.hidden = true;
+    emptyBoard.textContent = message;
+    emptyBoard.hidden = false;
+    mapStatus.textContent = "";
+    status.textContent = "";
   }
 
   function showMap() {
@@ -408,6 +442,7 @@
         mapStatus.textContent = "Saving the shared map…";
         await sendChange("map", { path, name: file.name, width, height, geometryVersion });
         mapLibrary.refresh();
+        management.refresh();
       } catch (error) {
         if (request !== mapRequest) return;
         const message = error?.message || "Unknown upload error.";
@@ -571,13 +606,15 @@
       addButton.disabled = true;
       try {
         await sendChange("add", { id, label, color, column, row, geometryVersion: Number(roomState.geometry_version) });
-        selectToken(sharedTokens.get(id));
+        const element = sharedTokens.get(id);
+        if (!element) return;
+        selectToken(element);
         labelInput.value = "";
         status.textContent = `Added token ${label}.`;
       } catch (error) {
         showError(error);
       } finally {
-        addButton.disabled = false;
+        addButton.disabled = !map || !canEditBoard();
       }
       return;
     }
@@ -728,7 +765,7 @@
         return;
       } finally {
         token.moving = false;
-        renderToken(element, token);
+        if (tokens.has(element)) renderToken(element, token);
       }
     } else {
       token.column = column;
@@ -863,13 +900,20 @@
     const geometryChanged = !roomState || Number(next.geometry_version) !== Number(roomState.geometry_version);
     if (geometryChanged) cancelDrag();
     roomState = next;
+    window.VttChat.clearThrough(next.chat_cleared_through ?? 0);
     const color = next.grid.color ?? defaultGridStyle.color;
     const opacity = next.grid.opacity ?? defaultGridStyle.opacity;
     if (color !== gridStyle.color || opacity !== gridStyle.opacity) {
       gridStyle = { color, opacity };
       if (!appearance.open) renderGridStyle(gridStyle);
     }
-    if (!next.map) return;
+    if (!next.map) {
+      if (map) {
+        clearBoard(room.isOwner ? "Choose an image or video map to start." : "Waiting for the DM to choose a map.");
+        if (room.isOwner) mapLibrary.refresh();
+      }
+      return;
+    }
 
     if (geometryChanged) {
       grid = next.grid;
@@ -912,11 +956,15 @@
   }
 
   async function sendChange(action, data) {
+    const activeRoom = room;
+    function applyIfOpen(state) {
+      if (room === activeRoom) applyRoomState(state);
+    }
     try {
-      applyRoomState(await room.change(action, data));
+      applyIfOpen(await activeRoom.change(action, data));
     } catch (error) {
       // A rejected or interrupted write may have followed another client's update.
-      await room.read().then(applyRoomState).catch(() => {});
+      if (room === activeRoom) await activeRoom.read().then(applyIfOpen).catch(() => {});
       throw error;
     }
   }
@@ -929,44 +977,41 @@
     return url.href;
   }
 
-  async function loadOwnedRooms() {
-    if (!myRooms.open) return;
-    const request = ++roomListRequest;
-    myRoomsStatus.textContent = "Loading your rooms…";
-    try {
-      const entries = await sync.listOwnedRooms();
-      if (request !== roomListRequest) return;
-      const links = entries.map(({ id, map: savedMap }) => {
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-        link.className = "tile";
-        link.href = dmRoomUrl(id);
-        link.target = "_blank";
-        link.rel = "noopener";
-        const label = id.split("-")[0];
-        link.textContent = savedMap?.name ? `${savedMap.name} · ${label}` : `Room ${label}`;
-        if (id === roomId) link.setAttribute("aria-current", "page");
-        item.append(link);
-        return item;
-      });
-      myRoomsList.replaceChildren(...links);
-      myRoomsStatus.textContent = links.length ? "" : "No rooms yet. Create one to get started.";
-    } catch {
-      if (request === roomListRequest) myRoomsStatus.textContent = "Could not load your rooms. Reopen the list to try again.";
-    }
+  function roomUnavailable() {
+    if (!room) return;
+    room.close();
+    room = null;
+    mapInput.disabled = true;
+    applyGridButton.hidden = true;
+    copyInviteButton.hidden = true;
+    inviteLink.hidden = true;
+    roomStatus.textContent = "This shared room is no longer available.";
+    clearBoard("This room and its player invite are no longer available.");
+    mapLibrary.close();
+    window.VttChat.close();
+    management.setCurrentRoom(null, null);
+    management.refresh();
   }
 
-  myRooms.addEventListener("toggle", loadOwnedRooms);
+  function roomsDeleted(id) {
+    if (id === null || id === lastCreatedRoom) openRoomLink.hidden = true;
+    if (room && (id === roomId || (id === null && room.isOwner))) roomUnavailable();
+  }
+
+  management.initialize(dmRoomUrl, roomsDeleted, () => {
+    if (room?.isOwner) mapLibrary.refresh();
+  });
 
   createRoomButton.addEventListener("click", async () => {
     createRoomButton.disabled = true;
     roomStatus.textContent = "Creating room…";
     try {
       const id = await sync.create();
+      lastCreatedRoom = id;
       openRoomLink.href = dmRoomUrl(id);
       openRoomLink.hidden = false;
       roomStatus.textContent = "Your shared room is ready. It opens in a new tab.";
-      loadOwnedRooms();
+      management.refresh();
     } catch (error) {
       roomStatus.textContent = error.message;
     } finally {
@@ -998,7 +1043,6 @@
       mapInput.disabled = false;
       mapLibrary.open(mapLibrary.local, useSavedMap);
       createRoomButton.hidden = !sync.configured;
-      myRooms.hidden = !sync.configured;
       if (!sync.configured) roomStatus.textContent = "Local board. Shared rooms need Supabase setup.";
       return;
     }
@@ -1016,7 +1060,6 @@
       if (room.isOwner) mapLibrary.open(room.mapLibrary, useSavedMap);
       applyGridButton.hidden = !room.isOwner;
       copyInviteButton.hidden = !room.isOwner;
-      myRooms.hidden = !room.isOwner;
       if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";
       else emptyBoard.textContent = "Choose an image or video map to start.";
       if (!room.isOwner) boardHelp.textContent = "Drag a token or focus one and use the arrow keys.";
@@ -1025,8 +1068,15 @@
       roomStatus.textContent = `${role} · Connecting`;
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
-      });
+      }, roomUnavailable);
       window.VttChat.open(room.chat);
+      if (room.isOwner) {
+        management.setCurrentRoom(roomId, async () => {
+          const activeRoom = room;
+          const next = await activeRoom.clearChat();
+          if (room === activeRoom) applyRoomState(next);
+        });
+      }
     } catch (error) {
       roomStatus.textContent = "Could not join the room. Check the invite and reload.";
       emptyBoard.textContent = error.message || "Shared board unavailable.";

@@ -499,55 +499,138 @@
   pointer-events: none;
 }
 
-.vtt-room-list {
-  position: relative;
+.vtt-management {
+  margin-block-end: 1rem;
 }
 
-.vtt-room-list ul {
-  position: absolute;
-  z-index: 3;
-  inset-block-start: 100%;
-  inset-inline-start: 0;
-  width: min(18rem, 65vw);
-  max-height: 18rem;
-  overflow-y: auto;
-  box-sizing: border-box;
-  margin: 0.4rem 0 0;
-  padding: 0.5rem;
-  list-style: none;
+.vtt-management > summary {
+  width: fit-content;
+}
+
+.vtt-management .tile,
+.vtt-management-dialog .tile {
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+.vtt-management :is(button, input):disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.vtt-management-content {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0.6rem 0 0;
+  padding: 0.9rem;
   border: 1px solid #8174ba;
   border-radius: 8px;
   background: #171133;
 }
 
-.vtt-room-list ul:empty,
-.vtt-room-list p:empty {
+.vtt-management-content h2,
+.vtt-management-dialog h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.vtt-management p,
+.vtt-managed-item small,
+.vtt-storage-summary dt,
+.vtt-delete-options small {
+  color: #d6c6ff;
+}
+
+.vtt-management p:empty,
+.vtt-managed-list:empty {
   display: none;
 }
 
-.vtt-room-list li a {
-  display: block;
-  margin: 0.2rem 0;
+.vtt-managed-list {
+  display: grid;
+  gap: 0.5rem;
+  max-block-size: 18rem;
+  overflow-y: auto;
+  margin: 0.65rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vtt-managed-list li,
+.vtt-management-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vtt-managed-list li {
+  padding: 0.5rem;
+  border: 1px solid #534884;
+  border-radius: 8px;
+}
+
+.vtt-managed-item {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1 1 12rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.vtt-room-list a[aria-current="page"] {
+.vtt-managed-list a[aria-current="page"] {
   border-color: #c4b5fd;
 }
 
-@media (max-width: 600px) {
-  .vtt-room-list[open] {
-    flex-basis: 100%;
-  }
-
-  .vtt-room-list ul {
-    position: static;
-    width: min(18rem, 100%);
-  }
+.vtt-map-selection {
+  display: flex;
+  align-items: start;
+  gap: 0.4rem;
 }
 
-.vtt-grid-appearance {
-  width: min(20rem, calc(100% - 2rem));
+.vtt-map-selection input,
+.vtt-delete-options input {
+  accent-color: #a78bfa;
+}
+
+.vtt-storage-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+}
+
+.vtt-storage-summary dd {
+  margin: 0;
+}
+
+.vtt-manage-maps summary,
+.vtt-media-errors summary {
+  cursor: pointer;
+}
+
+.vtt-media-errors ul {
+  max-block-size: 12rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.vtt-delete-options {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.85rem;
+  padding: 0.6rem;
+  border: 1px solid #8174ba;
+  border-radius: 8px;
+}
+
+.vtt-management-dialog .vtt-management-actions {
+  justify-content: flex-end;
+}
+
+.vtt-grid-appearance,
+.vtt-management-dialog {
   box-sizing: border-box;
   padding: 1rem;
   border: 1px solid #8174ba;
@@ -556,7 +639,16 @@
   color: inherit;
 }
 
-.vtt-grid-appearance::backdrop {
+.vtt-grid-appearance {
+  width: min(20rem, calc(100% - 2rem));
+}
+
+.vtt-management-dialog {
+  width: min(32rem, calc(100% - 2rem));
+}
+
+.vtt-grid-appearance::backdrop,
+.vtt-management-dialog::backdrop {
   background: #02002436;
 }
 

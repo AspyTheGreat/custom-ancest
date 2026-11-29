@@ -343,5 +343,5 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clear();
   });
-  window.VttDiceEffects = { enable, play };
+  window.VttDiceEffects = { enable, play, clear };
 })();
