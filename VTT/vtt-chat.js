@@ -72,16 +72,26 @@
   }
 
   function addMessages(messages, animate = false) {
-    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    let atBottom;
     let newestRoll;
     for (const message of messages) {
       const id = String(message.id);
       if (messageIds.has(id)) continue;
-      if (messageIds.size === 50 && Number(id) < Number(log.firstElementChild.dataset.id)) continue;
-      const next = [...log.children].find((item) => Number(item.dataset.id) > Number(id));
+      const numericId = Number(id);
+      const first = log.firstElementChild;
+      const beforeFirst = first && numericId < Number(first.dataset.id);
+      if (messageIds.size === 50 && beforeFirst) continue;
+
+      atBottom ??= panel.open && log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+      const last = log.lastElementChild;
+      let next = null;
+      if (beforeFirst) next = first;
+      else if (last && numericId < Number(last.dataset.id)) {
+        next = [...log.children].find((item) => Number(item.dataset.id) > numericId);
+      }
       log.insertBefore(renderMessage(message), next ?? null);
       messageIds.add(id);
-      if (animate && message.roll && (!newestRoll || Number(id) > Number(newestRoll.id))) {
+      if (animate && message.roll && (!newestRoll || numericId > Number(newestRoll.id))) {
         newestRoll = message;
       }
       if (messageIds.size > 50) {

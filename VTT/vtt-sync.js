@@ -4,6 +4,8 @@
   const config = window.VTT_SUPABASE;
   const configured = Boolean(config?.url && config.publishableKey?.startsWith("sb_publishable_"));
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const pollInterval = 10000;
+  const liveChatCheckInterval = 30000;
   let connection;
 
   function value(result) {
@@ -59,9 +61,19 @@
     const { client, user } = await session();
     if (invite) value(await client.rpc("vtt_join_room", { p_room: id, p_invite: invite }));
     const storage = client.storage.from("vtt-media");
+    const pendingDownloads = new Map();
 
-    function read() {
-      return client.from("vtt_rooms").select("*").eq("id", id).single().then(value);
+    function downloadAsset(path) {
+      if (!pendingDownloads.has(path)) {
+        const request = Promise.resolve(storage.download(path)).then(value)
+          .finally(() => pendingDownloads.delete(path));
+        pendingDownloads.set(path, request);
+      }
+      return pendingDownloads.get(path);
+    }
+
+    function readRoom(fields) {
+      return client.from("vtt_rooms").select(fields).eq("id", id).single().then(value);
     }
 
     function readChat() {
@@ -69,7 +81,18 @@
         .eq("room_id", id).order("id", { ascending: false }).limit(50).then(value);
     }
 
-    const initial = await read();
+    const initial = await readRoom("*");
+    let latestRevision = Number(initial.revision);
+
+    function observeState(state) {
+      latestRevision = Math.max(latestRevision, Number(state.revision));
+      return state;
+    }
+
+    function read() {
+      return readRoom("*").then(observeState);
+    }
+
     return {
       initial,
       read,
@@ -92,17 +115,25 @@
         watch(onMessages, onStatus) {
           let reading = false;
           let loaded = false;
+          let live = false;
+          let poll;
           async function refresh(animate = false) {
-            if (reading) return;
+            if (reading || document.hidden) return;
+            window.clearTimeout(poll);
             reading = true;
+            let succeeded = false;
             try {
               onMessages(await readChat(), animate && loaded);
               loaded = true;
               onStatus(null);
+              succeeded = true;
             } catch (error) {
               onStatus(error);
             } finally {
               reading = false;
+              if (!document.hidden) {
+                poll = window.setTimeout(() => refresh(true), live && succeeded ? liveChatCheckInterval : pollInterval);
+              }
             }
           }
           client.channel(`vtt-chat-${id}`)
@@ -112,11 +143,14 @@
               table: "vtt_chat_messages",
               filter: `room_id=eq.${id}`,
             }, ({ new: message }) => onMessages([message], true))
-            .subscribe(() => refresh());
+            .subscribe((status) => {
+              live = status === "SUBSCRIBED";
+              refresh();
+            });
 
           refresh();
-          window.setInterval(() => refresh(true), 10000);
           window.addEventListener("focus", () => refresh());
+          document.addEventListener("visibilitychange", () => refresh());
         },
       },
       async invite() {
@@ -125,7 +159,7 @@
         return code;
       },
       async change(action, data) {
-        return value(await client.rpc("vtt_change", { p_room: id, p_action: action, p_data: data }));
+        return observeState(value(await client.rpc("vtt_change", { p_room: id, p_action: action, p_data: data })));
       },
       async upload(file, { map = false } = {}) {
         const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -155,7 +189,7 @@
         return path;
       },
       async asset(path, contentType) {
-        const blob = value(await storage.download(path));
+        const blob = await downloadAsset(path);
         const media = contentType && blob.type !== contentType ? new Blob([blob], { type: contentType }) : blob;
         return URL.createObjectURL(media);
       },
@@ -165,14 +199,24 @@
       watch(onState, onStatus) {
         let reading = false;
         let live = false;
+        let roomStatus;
+
+        function report(status) {
+          if (status === roomStatus) return;
+          roomStatus = status;
+          onStatus(status);
+        }
+
         async function refresh() {
-          if (reading) return;
+          if (reading || document.hidden) return;
           reading = true;
           try {
-            onState(await read());
-            onStatus(live ? "Live" : "Polling");
+            // Check the revision and access without downloading the map and tokens on each poll.
+            const { revision } = await readRoom("revision");
+            if (Number(revision) > latestRevision) onState(await read());
+            report(live ? "Live" : "Polling");
           } catch {
-            onStatus("Sync interrupted");
+            report("Sync interrupted");
           } finally {
             reading = false;
           }
@@ -183,15 +227,18 @@
             schema: "public",
             table: "vtt_rooms",
             filter: `id=eq.${id}`,
-          }, ({ new: state }) => onState(state))
+          }, ({ new: state }) => {
+            if (Number(state.revision) > latestRevision) onState(observeState(state));
+          })
           .subscribe((status) => {
             live = status === "SUBSCRIBED";
             refresh();
           });
 
         // Recover missed events and keep a board usable when the socket is interrupted.
-        window.setInterval(refresh, 10000);
+        window.setInterval(refresh, pollInterval);
         window.addEventListener("focus", refresh);
+        document.addEventListener("visibilitychange", refresh);
       },
     };
   }

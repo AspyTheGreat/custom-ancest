@@ -33,6 +33,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Guests can move any token in the first version. Anyone you share the invite with can join. Use **My rooms** to reopen a room you created. DM access belongs to the anonymous Supabase session in the browser profile you used to create it. Maps and portraits stay in the private bucket, including previously used uploads.
 
+Realtime keeps shared rooms current. The board checks the revision before fetching a snapshot. Chat checks for missed messages every 30 seconds while connected and every 10 seconds during a Realtime interruption. Background tabs pause polling and catch up when visible again.
+
 ## Board controls
 
 Choose **Fullscreen map** above a loaded map to expand the board on your device. The grid, tokens, and video controls stay usable. Choose **Exit fullscreen** or press **Escape** to return to the room. Browsers that restrict native fullscreen use a map view that fills the page.
@@ -40,6 +42,8 @@ Choose **Fullscreen map** above a loaded map to expand the board on your device.
 Use **Appearance** beside the grid controls to preview a color and opacity. **Apply** saves the changes, and a shared room shows the DM's applied appearance to all players. Run the latest [supabase.sql](supabase.sql) to enable shared grid appearance.
 
 Use **Pin chat** to dock chat beside the board on wide screens. The pin preference stays in your browser, and chat floats at the bottom right on narrow screens.
+
+Token labels appear below their artwork. Select a token and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
 
 ## Animated maps
 

@@ -22,6 +22,7 @@
   const imageLabel = document.getElementById("token-image-label");
   const tokenImageInput = document.getElementById("token-image-file");
   const removeImageButton = document.getElementById("remove-token-image");
+  const tokenSizeInput = document.getElementById("token-size");
   const mapWorkspace = document.getElementById("map-workspace");
   const mapControls = document.getElementById("map-controls");
   const fullscreenButton = document.getElementById("map-fullscreen");
@@ -63,6 +64,8 @@
   let map = null;
   let mapRequest = 0;
   let grid = { size: sizeInput.valueAsNumber, x: 0, y: 0 };
+  let gridAxes;
+  let renderedGrid;
   let gridStyle = { color: colorInput.value, opacity: opacityInput.valueAsNumber };
   const defaultGridStyle = { ...gridStyle };
   let roomListRequest = 0;
@@ -96,7 +99,7 @@
   }
 
   function axes() {
-    return [axis(map.width, grid.size, grid.x), axis(map.height, grid.size, grid.y)];
+    return gridAxes ??= [axis(map.width, grid.size, grid.x), axis(map.height, grid.size, grid.y)];
   }
 
   function cellAt(point, line) {
@@ -119,35 +122,41 @@
   }
 
   function placeToken(element, x, y) {
-    element.style.left = `${x / map.width * 100}%`;
+    element.style.setProperty("--token-x", String(x / map.width * 100));
     element.style.top = `${y / map.height * 100}%`;
   }
 
   function renderToken(element, token, lines = axes()) {
     const { x, y, diameter } = tokenPosition(token, lines);
     placeToken(element, x, y);
-    element.style.width = `${diameter / map.width * 100}%`;
+    const base = `min(${diameter / map.width * 100}%, 3.5rem)`;
+    const edgeLimit = Math.min(x, map.width - x, y, map.height - y) * 200 / map.width;
+    element.style.width = `min(calc(${base} * ${(token.size ?? 100) / 100}), ${edgeLimit}%)`;
     const column = token.column - lines[0].first + 1;
     const row = token.row - lines[1].first + 1;
     element.setAttribute("aria-label", `${token.label}, column ${column}, row ${row}`);
   }
 
-  function renderGrid() {
+  function renderGrid(measuredWidth) {
     if (!map) return;
-    const scale = board.getBoundingClientRect().width / map.width;
-    if (!scale) return;
-    const [columns, rows] = axes();
+    const width = measuredWidth ?? board.getBoundingClientRect().width;
+    const lines = axes();
+    if (!width || (renderedGrid?.lines === lines && renderedGrid.width === width)) return;
+    const scale = width / map.width;
+    const [columns, rows] = lines;
     const step = grid.size * scale;
     board.style.setProperty("--grid-step", `${step}px`);
     board.style.setProperty("--grid-line", `${Math.min(1, step / 5)}px`);
     board.style.setProperty("--grid-x", `${columns.origin * scale}px`);
     board.style.setProperty("--grid-y", `${rows.origin * scale}px`);
+    renderedGrid = { lines, width };
   }
 
   function cancelDrag() {
     if (!drag) return;
-    const { element, pointerId } = drag;
+    const { element, pointerId, frame } = drag;
     drag = null;
+    if (frame) cancelAnimationFrame(frame);
     element.classList.remove("is-dragging");
     if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
     renderToken(element, tokens.get(element));
@@ -309,6 +318,7 @@
     }
     if (map?.url?.startsWith("blob:")) URL.revokeObjectURL(map.url);
     map = next;
+    gridAxes = null;
     mapLibrary.setActive(map.path ?? map.id);
     if (map.url) showMapMedia();
   }
@@ -481,6 +491,7 @@
     cancelDrag();
     const oldLines = axes();
     grid = next;
+    gridAxes = null;
     const newLines = axes();
     for (const [element, token] of tokens) {
       const { x, y } = tokenPosition(token, oldLines);
@@ -515,6 +526,7 @@
     element.className = "vtt-token";
     element.setAttribute("aria-pressed", "false");
     const caption = document.createElement("span");
+    caption.className = "vtt-token-label";
     caption.textContent = token.label;
     element.append(caption);
     element.title = token.label;
@@ -578,6 +590,7 @@
 
   function selectToken(element) {
     if (selectedToken === element) return;
+    if (document.activeElement === tokenSizeInput) tokenSizeInput.blur();
     selectedToken?.setAttribute("aria-pressed", "false");
     selectedToken = element;
     element.setAttribute("aria-pressed", "true");
@@ -585,7 +598,48 @@
     imageSettings.disabled = !canEditBoard();
     imageLabel.textContent = `Image for ${token.label}`;
     removeImageButton.disabled = !(token.image || token.imagePath);
+    setTokenSizeInput(token);
   }
+
+  function setTokenSizeInput(token) {
+    tokenSizeInput.value = token.size ?? 100;
+    tokenSizeInput.disabled = Boolean(token.resizing);
+  }
+
+  tokenSizeInput.addEventListener("change", async () => {
+    const element = selectedToken;
+    const token = tokens.get(element);
+    if (!token || !canEditBoard() || token.resizing) return;
+    const size = tokenSizeInput.valueAsNumber;
+    if (!Number.isInteger(size) || !tokenSizeInput.validity.valid) {
+      status.textContent = "Enter a token size from 25% to 300%.";
+      setTokenSizeInput(token);
+      return;
+    }
+    status.textContent = "";
+    if ((token.size ?? 100) === size) return;
+
+    if (!room) {
+      token.size = size;
+      if (drag?.element !== element) renderToken(element, token);
+      return;
+    }
+
+    token.resizing = true;
+    tokenSizeInput.disabled = true;
+    try {
+      await sendChange("resize", { id: token.id, size });
+    } catch (error) {
+      if (error.message === "Unknown board action.") {
+        status.textContent = "Run the latest VTT/supabase.sql to resize tokens in shared rooms.";
+      } else {
+        showError(error);
+      }
+    } finally {
+      token.resizing = false;
+      if (selectedToken === element) setTokenSizeInput(token);
+    }
+  });
 
   tokenLayer.addEventListener("focusin", (event) => {
     if (tokens.has(event.target)) selectToken(event.target);
@@ -642,7 +696,6 @@
       candidate.draggable = false;
       element.prepend(candidate);
     }
-    element.classList.toggle("has-image", Boolean(candidate));
     if (selectedToken === element) removeImageButton.disabled = !(token.image || token.imagePath);
   }
 
@@ -726,8 +779,14 @@
       cancelDrag();
       return;
     }
-    const { x, y } = pointerPosition(event);
-    placeToken(drag.element, clamp(x + drag.offsetX, 0, map.width), clamp(y + drag.offsetY, 0, map.height));
+    drag.clientX = event.clientX;
+    drag.clientY = event.clientY;
+    if (drag.frame) return;
+    drag.frame = requestAnimationFrame(() => {
+      drag.frame = 0;
+      const { x, y } = pointerPosition(drag);
+      placeToken(drag.element, clamp(x + drag.offsetX, 0, map.width), clamp(y + drag.offsetY, 0, map.height));
+    });
   });
 
   window.addEventListener("pointerup", (event) => {
@@ -804,22 +863,26 @@
     const geometryChanged = !roomState || Number(next.geometry_version) !== Number(roomState.geometry_version);
     if (geometryChanged) cancelDrag();
     roomState = next;
-    gridStyle = {
-      color: next.grid.color ?? defaultGridStyle.color,
-      opacity: next.grid.opacity ?? defaultGridStyle.opacity,
-    };
-    if (!appearance.open) renderGridStyle(gridStyle);
+    const color = next.grid.color ?? defaultGridStyle.color;
+    const opacity = next.grid.opacity ?? defaultGridStyle.opacity;
+    if (color !== gridStyle.color || opacity !== gridStyle.opacity) {
+      gridStyle = { color, opacity };
+      if (!appearance.open) renderGridStyle(gridStyle);
+    }
     if (!next.map) return;
 
     if (geometryChanged) {
       grid = next.grid;
+      gridAxes = null;
       setGridInputs();
       if (map?.path !== next.map.path) {
         const kind = mapLibrary.videoContentType(next.map.path) ? "video" : "image";
         replaceMap({ ...next.map, kind, url: null });
         loadSharedMap(map);
+        showMap();
+      } else {
+        renderGrid();
       }
-      showMap();
     }
 
     const lines = axes();
@@ -830,14 +893,19 @@
         sharedTokens.set(id, element);
       }
       const token = tokens.get(element);
+      const positionChanged = token.column !== latest.column || token.row !== latest.row;
+      const size = latest.size ?? 100;
+      const sizeChanged = (token.size ?? 100) !== size;
       token.column = latest.column;
       token.row = latest.row;
+      token.size = size;
+      if (sizeChanged && selectedToken === element) setTokenSizeInput(token);
       if (token.imagePath !== latest.imagePath) {
         token.imagePath = latest.imagePath;
         setPortrait(element, token, null);
         if (token.imagePath) loadSharedPortrait(element, token, token.imagePath);
       }
-      if (drag?.element !== element && (!token.moving || geometryChanged)) {
+      if (drag?.element !== element && (geometryChanged || ((positionChanged || sizeChanged) && !token.moving))) {
         renderToken(element, token, lines);
       }
     }
@@ -965,6 +1033,6 @@
     }
   }
 
-  new ResizeObserver(renderGrid).observe(board);
+  new ResizeObserver(([entry]) => renderGrid(entry.contentRect.width)).observe(board);
   startRoom();
 })();

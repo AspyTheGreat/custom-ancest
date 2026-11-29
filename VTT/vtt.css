@@ -131,6 +131,14 @@
   flex-basis: 100%;
 }
 
+.vtt-image-settings .vtt-token-size {
+  flex-basis: auto;
+}
+
+.vtt-token-size input {
+  width: 5rem;
+}
+
 .vtt-tools .tile {
   min-height: 2.5rem;
   padding: 0.4rem 0.75rem;
@@ -267,7 +275,7 @@
   color: #d6c6ff;
 }
 
-.vtt-map-preview :is(img, video) {
+.vtt-map-preview :is(img, video, canvas) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -309,8 +317,12 @@
   max-width: 100%;
   aspect-ratio: var(--map-ratio);
   margin-inline: auto;
-  overflow: hidden;
+  container-type: inline-size;
   isolation: isolate;
+}
+
+.vtt-map-viewport:has(.vtt-token) {
+  padding-block-end: 1.5rem;
 }
 
 .vtt-workspace:is(:fullscreen, .is-expanded-map) .vtt-board {
@@ -622,13 +634,12 @@
 
 .vtt-token {
   position: absolute;
+  left: calc(var(--token-x) * 1%);
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  max-width: 3.5rem;
   aspect-ratio: 1;
   padding: 0;
-  overflow: hidden;
   border: 1px solid #fff;
   border-radius: 50%;
   background: var(--token-color);
@@ -655,10 +666,25 @@
   outline-offset: -3px;
 }
 
-.vtt-token span {
-  max-width: 100%;
+.vtt-token-label {
+  position: absolute;
+  inset-block-start: calc(100% + 0.2rem);
+  inset-inline-start: 50%;
+  inline-size: max-content;
+  max-inline-size: calc(100cqw - 0.4rem);
+  box-sizing: border-box;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Shift the caption inward near the sides of the map. */
+  transform: translateX(clamp(
+    calc(0.2rem - var(--token-x) * 1cqw),
+    -50%,
+    calc((100 - var(--token-x)) * 1cqw - 100% - 0.2rem)
+  ));
+  padding: 0.2rem 0.35rem;
+  border-radius: 4px;
+  background: #171124d9;
+  color: #fff;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -668,16 +694,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
   pointer-events: none;
-}
-
-.vtt-token.has-image span {
-  position: relative;
-  align-self: end;
-  width: 100%;
-  background: #171124cc;
-  color: #fff;
 }
 
 .vtt-token.is-dragging {

@@ -276,7 +276,7 @@ begin
     room.geometry_version := room.geometry_version + 1;
   end if;
 
-  if p_action in ('add', 'move', 'portrait') then
+  if p_action in ('add', 'move', 'portrait', 'resize') then
     if id_key is null or id_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
       raise exception 'Invalid token ID.';
     end if;
@@ -302,6 +302,8 @@ begin
         raise exception 'Invalid token image.';
       end if;
       token := token || jsonb_build_object('imagePath', asset_path);
+    elsif p_action = 'resize' then
+      token := token || jsonb_build_object('size', public.vtt_integer(p_data, 'size', 25, 300));
     else
       col := public.vtt_integer(p_data, 'column', -1, 15999);
       row_no := public.vtt_integer(p_data, 'row', -1, 15999);

@@ -64,11 +64,10 @@
   }
 
   function setActive(key) {
+    if (activeKey === key) return;
+    cards.get(activeKey)?.button.removeAttribute("aria-current");
     activeKey = key;
-    for (const [id, card] of cards) {
-      if (id === key) card.button.setAttribute("aria-current", "true");
-      else card.button.removeAttribute("aria-current");
-    }
+    cards.get(activeKey)?.button.setAttribute("aria-current", "true");
   }
 
   function open(source, select) {
@@ -77,7 +76,6 @@
     panel.open = matchMedia("(min-width: 780px)").matches;
     panel.hidden = false;
     notice.textContent = "Loading saved maps…";
-    refresh();
   }
 
   async function use(entry) {
@@ -94,6 +92,37 @@
     if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
   }
 
+  function releaseCardPreview(card) {
+    if (card.videoElement) {
+      card.videoElement.removeAttribute("src");
+      card.videoElement.load();
+      card.videoElement = null;
+    }
+    releasePreview(card.url);
+    card.url = null;
+  }
+
+  function showVideoPreview(card, media) {
+    if (!card.item.isConnected) return;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    const { videoWidth, videoHeight } = media;
+    if (context && videoWidth && videoHeight) {
+      const scale = Math.min(1, 320 / Math.max(videoWidth, videoHeight));
+      canvas.width = Math.max(1, Math.round(videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(videoHeight * scale));
+      try {
+        context.drawImage(media, 0, 0, canvas.width, canvas.height);
+        media.replaceWith(canvas);
+        releaseCardPreview(card);
+        return;
+      } catch {
+        // Keep the browser's paused video preview if a frame cannot be copied.
+      }
+    }
+    media.hidden = false;
+  }
+
   async function loadPreview(card) {
     try {
       const url = await library.preview(card.entry);
@@ -107,6 +136,7 @@
       media.draggable = false;
       media.setAttribute("aria-hidden", "true");
       if (card.video) {
+        card.videoElement = media;
         media.muted = true;
         media.playsInline = true;
         media.preload = "metadata";
@@ -114,12 +144,12 @@
         media.alt = "";
       }
       media.addEventListener(card.video ? "loadeddata" : "load", () => {
-        media.hidden = false;
+        if (card.video) showVideoPreview(card, media);
+        else media.hidden = false;
       }, { once: true });
       media.addEventListener("error", () => {
         media.remove();
-        releasePreview(url);
-        card.url = null;
+        releaseCardPreview(card);
       }, { once: true });
       card.preview.append(media);
       media.src = card.video ? url + "#t=0.001" : url;
@@ -145,6 +175,7 @@
     button.className = "tile vtt-map-card";
     button.title = entry.name;
     button.draggable = true;
+    if (key === activeKey) button.setAttribute("aria-current", "true");
     const preview = document.createElement("span");
     preview.className = "vtt-map-preview";
     preview.setAttribute("aria-hidden", "true");
@@ -164,25 +195,25 @@
   }
 
   async function refresh() {
-    if (!library) return;
+    if (!library || !panel.open) return;
     const request = ++listRequest;
     let entries;
     try {
       entries = await library.list();
     } catch (error) {
-      if (request !== listRequest) return;
+      if (request !== listRequest || !panel.open) return;
       notice.textContent = error.code === "PGRST205" || error.code === "42P01"
         ? "Run the latest VTT/supabase.sql to enable saved maps."
         : "Could not load saved maps. Reload to try again.";
       return;
     }
-    if (request !== listRequest) return;
+    if (request !== listRequest || !panel.open) return;
 
     const keys = new Set(entries.map(entry => entry.path ?? entry.id));
     for (const [key, card] of cards) {
       if (keys.has(key)) continue;
       previewObserver.unobserve(card.item);
-      releasePreview(card.url);
+      releaseCardPreview(card);
       card.item.remove();
       cards.delete(key);
     }
@@ -201,7 +232,6 @@
       }
       position = card.item.nextElementSibling;
     }
-    setActive(activeKey);
     notice.textContent = library === local && storageWarning
       ? "Some maps could only be saved for this tab."
       : entries.length ? "" : "Upload a map to save it here.";
@@ -223,6 +253,7 @@
     const card = cards.get(event.dataTransfer.getData(dragType));
     if (card) use(card.entry);
   });
+  panel.addEventListener("toggle", refresh);
   window.addEventListener("focus", refresh);
 
   window.VttMapLibrary = { local, rememberLocal, open, refresh, setActive, videoContentType };

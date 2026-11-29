@@ -139,7 +139,7 @@
     return mesh(vertices, faces);
   }
 
-  function createDieMesh(sides) {
+  function createDieMesh(sides, count) {
     if (sides === 6) return cube();
     if (sides === 20) return icosahedron();
     if (sides === 4) {
@@ -147,7 +147,6 @@
       return mesh([[a, a, a], [-a, -a, a], [-a, a, -a], [a, -a, -a]],
         [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]]);
     }
-    const count = Math.min(20, Math.max(3, Math.ceil(sides / 2)));
     const vertices = [[0, 1.03, 0], ...ring(count, 0.88, 0), [0, -1.03, 0]];
     const faces = [];
     for (let i = 0; i < count; i++) {
@@ -231,6 +230,7 @@
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    active.settledFrame = false;
   }
 
   function stop() {
@@ -238,25 +238,17 @@
     frame = 0;
     active = null;
     canvas.hidden = true;
+    canvas.style.opacity = "";
     canvas.width = 0;
     canvas.height = 0;
   }
 
-  function draw(now) {
-    const elapsed = now - active.started;
-    if (elapsed > active.end) {
-      const next = pending;
-      pending = null;
-      stop();
-      if (next) play(next);
-      return;
-    }
+  function paintDice(elapsed) {
     const { dice, travel } = active;
     const columns = width < 520 ? Math.min(3, dice.length) : dice.length;
     const rows = Math.ceil(dice.length / columns);
     const radius = Math.min(46, width / (columns * 2.85), landingHeight / (rows * 3.4));
     const centerY = Math.min(height * 0.55, landingHeight - radius * (1.2 + (rows - 1) * 1.1) - 8);
-    const alpha = Math.min(1, (active.end - elapsed) / 275);
     ctx.clearRect(0, 0, width, height);
 
     for (const [i, die] of dice.entries()) {
@@ -274,16 +266,33 @@
       const rollProgress = (1 - t) ** 1.6;
       const turn = rotate(...die.rest.map((angle, axis) => angle + rollProgress * die.spin[axis]));
 
-      ctx.globalAlpha = alpha * (0.75 - Math.min(0.5, lift / Math.max(1, height)));
+      ctx.globalAlpha = 0.75 - Math.min(0.5, lift / Math.max(1, height));
       ctx.beginPath();
       ctx.ellipse(x, landingY + radius * 0.68, radius * 0.88, radius * 0.23, 0, 0, tau);
       ctx.fillStyle = "#130b24";
       ctx.fill();
 
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = 1;
       drawDie(die, x, landingY - lift, radius, turn, t >= 0.94);
     }
-    ctx.globalAlpha = 1;
+  }
+
+  function draw(now) {
+    const elapsed = now - active.started;
+    if (elapsed > active.end) {
+      const next = pending;
+      pending = null;
+      stop();
+      if (next) play(next);
+      return;
+    }
+    if (!active.settledFrame) {
+      paintDice(elapsed);
+      active.settledFrame = elapsed >= active.settlesAt;
+    }
+    if (elapsed > active.end - 275) {
+      canvas.style.opacity = String((active.end - elapsed) / 275);
+    }
     frame = requestAnimationFrame(draw);
   }
 
@@ -299,8 +308,10 @@
     }
 
     const sides = Number(roll.sides);
-    if (!meshes.has(sides)) meshes.set(sides, createDieMesh(sides));
-    const dieMesh = meshes.get(sides);
+    const ringSize = Math.min(20, Math.max(3, Math.ceil(sides / 2)));
+    const shape = sides === 4 || sides === 6 || sides === 20 ? sides : `ring-${ringSize}`;
+    if (!meshes.has(shape)) meshes.set(shape, createDieMesh(sides, ringSize));
+    const dieMesh = meshes.get(shape);
     const dice = roll.faces.slice(0, maxDice).map((value, i) => {
       const [ax, ay] = sides === 6 ? cubeRestAngles[value - 1] : [0.32, 0.38];
       return {
@@ -312,7 +323,8 @@
       };
     });
     const travel = 1000;
-    active = { dice, travel, started: performance.now(), end: travel + dice.at(-1).delay + 800 };
+    const settlesAt = travel + dice.at(-1).delay;
+    active = { dice, travel, started: performance.now(), settlesAt, end: settlesAt + 800 };
     canvas.hidden = false;
     resize();
     clatter(roll.faces.length);
