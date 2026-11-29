@@ -39,6 +39,12 @@ The map picker accepts GIFs and MP4s alongside still images. GIFs follow their f
 
 Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable shared video uploads up to 50 MB. It updates the existing storage bucket and preserves your rooms. If Supabase still rejects a file as too large, check the global file size limit under **Storage Settings**. Shared image uploads have a 10 MB limit. [Supabase Storage file limits](https://supabase.com/docs/guides/storage/uploads/file-limits)
 
+## Map library
+
+Upload a map once, then click its preview or drag it from the **Map library** onto the board. The DM can reuse saved maps across rooms under the same Supabase session. Players see the selected map. Local boards save their library in the current browser.
+
+Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable the shared library. It imports the currently selected map from each existing room. Older files that were replaced before the library was added have no saved map metadata.
+
 ## Room chat and dice
 
 Apply the latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat in new and existing rooms. After the site is updated, open **Room chat** in the bottom-right corner and enter a display name. The chat shows the latest 50 messages for room members.

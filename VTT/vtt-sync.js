@@ -69,6 +69,15 @@
       initial,
       read,
       isOwner: initial.owner_id === user.id,
+      mapLibrary: {
+        async list() {
+          return value(await client.from("vtt_maps").select("path, name, width, height")
+            .order("created_at", { ascending: false }).order("path"));
+        },
+        async preview(entry) {
+          return value(await storage.createSignedUrl(entry.path, 3600)).signedUrl;
+        },
+      },
       chat: {
         async post(request, name, message) {
           return value(await client.rpc("vtt_post_chat", {

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="vtt.css">
   <script src="supabase-config.js" defer></script>
   <script src="vtt-sync.js" defer></script>
+  <script src="vtt-maps.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
   <script src="vtt.js" defer></script>
@@ -60,13 +61,20 @@
 
     <p class="vtt-map-status" id="map-status" role="status"></p>
     <button class="tile vtt-map-playback" id="map-playback" type="button" hidden>Play map video</button>
-    <div class="vtt-workspace">
-      <p class="vtt-empty" id="empty-board">Choose an image, GIF, or MP4 map to start.</p>
-      <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
-        <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
-        <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
-        <div class="vtt-grid" aria-hidden="true"></div>
-        <div class="vtt-tokens" id="tokens"></div>
+    <div class="vtt-table">
+      <details class="vtt-map-library" id="map-library" hidden>
+        <summary>Map library</summary>
+        <p id="map-library-status" role="status"></p>
+        <ul id="map-library-list" aria-label="Saved maps"></ul>
+      </details>
+      <div class="vtt-workspace" id="map-workspace">
+        <p class="vtt-empty" id="empty-board">Choose an image, GIF, or MP4 map to start.</p>
+        <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
+          <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
+          <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
+          <div class="vtt-grid" aria-hidden="true"></div>
+          <div class="vtt-tokens" id="tokens"></div>
+        </div>
       </div>
     </div>
     <p class="vtt-help" id="board-help" hidden>Select a token to edit its image. Drag it or use the arrow keys to move it.</p>

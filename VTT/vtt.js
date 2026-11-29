@@ -42,6 +42,7 @@
   const roomUrl = new URL(location.href);
   const roomId = roomUrl.searchParams.get("room");
   const sync = window.VttSync;
+  const mapLibrary = window.VttMapLibrary;
   let room = null;
   let roomState = null;
   let selectedToken = null;
@@ -227,6 +228,7 @@
     }
     if (map?.url?.startsWith("blob:")) URL.revokeObjectURL(map.url);
     map = next;
+    mapLibrary.setActive(map.path ?? map.id);
     if (map.url) showMapMedia();
   }
 
@@ -240,6 +242,39 @@
     labelInput.disabled = !canEditBoard();
     addButton.disabled = !canEditBoard();
     renderGrid();
+  }
+
+  function showLocalMap(candidate, name) {
+    cancelDrag();
+    replaceMap(candidate);
+    showMap();
+
+    const [columns, rows] = axes();
+    for (const [element, token] of tokens) {
+      token.column = clamp(token.column, columns.first, columns.last);
+      token.row = clamp(token.row, rows.first, rows.last);
+      renderToken(element, token, [columns, rows]);
+    }
+    mapStatus.textContent = `Loaded ${name}.`;
+  }
+
+  async function useSavedMap(entry) {
+    if (!canEditBoard() || (entry.path ?? entry.id) === (map?.path ?? map?.id)) return;
+    const request = ++mapRequest;
+    if (!room) {
+      const { id, kind, width, height, file, name } = entry;
+      showLocalMap({ id, kind, width, height, url: URL.createObjectURL(file) }, name);
+      return;
+    }
+
+    mapStatus.textContent = `Loading ${entry.name} into the room…`;
+    try {
+      await sendChange("map", { path: entry.path, geometryVersion: Number(roomState.geometry_version) });
+    } catch (error) {
+      if (request === mapRequest) {
+        mapStatus.textContent = `Could not use this saved map. ${error.message || "Try again."}`;
+      }
+    }
   }
 
   mapInput.addEventListener("change", async () => {
@@ -279,7 +314,8 @@
         const path = await room.upload(file, { map: true });
         if (request !== mapRequest) return;
         mapStatus.textContent = "Saving the shared map…";
-        await sendChange("map", { path, width, height, geometryVersion });
+        await sendChange("map", { path, name: file.name, width, height, geometryVersion });
+        mapLibrary.refresh();
       } catch (error) {
         if (request !== mapRequest) return;
         const message = error?.message || "Unknown upload error.";
@@ -292,17 +328,11 @@
       return;
     }
 
-    cancelDrag();
-    replaceMap(candidate);
-    showMap();
-
-    const [columns, rows] = axes();
-    for (const [element, token] of tokens) {
-      token.column = clamp(token.column, columns.first, columns.last);
-      token.row = clamp(token.row, rows.first, rows.last);
-      renderToken(element, token, [columns, rows]);
-    }
-    mapStatus.textContent = `Loaded ${file.name}.`;
+    const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    showLocalMap({ ...candidate, id }, file.name);
+    mapLibrary.rememberLocal({
+      id, file, name: file.name, kind: candidate.kind, width, height, createdAt: Date.now(),
+    });
   });
 
   function readGrid() {
@@ -724,6 +754,7 @@
   async function startRoom() {
     if (roomId === null) {
       mapInput.disabled = false;
+      mapLibrary.open(mapLibrary.local, useSavedMap);
       createRoomButton.hidden = !sync.configured;
       if (!sync.configured) roomStatus.textContent = "Local board. Shared rooms need Supabase setup.";
       return;
@@ -739,6 +770,7 @@
         history.replaceState(null, "", roomUrl);
       }
       mapInput.disabled = !room.isOwner;
+      if (room.isOwner) mapLibrary.open(room.mapLibrary, useSavedMap);
       applyGridButton.hidden = !room.isOwner;
       copyInviteButton.hidden = !room.isOwner;
       if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";

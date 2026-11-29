@@ -21,6 +21,17 @@ create table if not exists public.vtt_invites (
   code uuid not null default gen_random_uuid()
 );
 
+create table if not exists public.vtt_maps (
+  path text primary key,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 120),
+  width integer not null check (width between 1 and 16000),
+  height integer not null check (height between 1 and 16000),
+  created_at timestamptz not null default now()
+);
+create index if not exists vtt_maps_owner_created_idx on public.vtt_maps (owner_id, created_at desc);
+create index if not exists vtt_rooms_map_path_idx on public.vtt_rooms ((map ->> 'path'));
+
 create table if not exists public.vtt_chat_messages (
   id bigint generated always as identity primary key,
   room_id uuid not null references public.vtt_rooms(id) on delete cascade,
@@ -36,9 +47,10 @@ alter table public.vtt_rooms enable row level security;
 alter table public.vtt_members enable row level security;
 alter table public.vtt_invites enable row level security;
 alter table public.vtt_chat_messages enable row level security;
-revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.vtt_chat_messages
+alter table public.vtt_maps enable row level security;
+revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.vtt_chat_messages, public.vtt_maps
   from public, anon, authenticated;
-grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages to authenticated;
+grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages, public.vtt_maps to authenticated;
 
 drop policy if exists vtt_read_membership on public.vtt_members;
 create policy vtt_read_membership on public.vtt_members for select to authenticated
@@ -54,6 +66,10 @@ create policy vtt_read_chat on public.vtt_chat_messages for select to authentica
     select 1 from public.vtt_members where room_id = vtt_chat_messages.room_id and user_id = (select auth.uid())
   ));
 
+drop policy if exists vtt_read_map_library on public.vtt_maps;
+create policy vtt_read_map_library on public.vtt_maps for select to authenticated
+  using (owner_id = (select auth.uid()));
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('vtt-media', 'vtt-media', false, 50000000, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4'])
 on conflict (id) do update set
@@ -62,9 +78,17 @@ on conflict (id) do update set
 drop policy if exists vtt_read_media on storage.objects;
 create policy vtt_read_media on storage.objects for select to authenticated
   using (
-    bucket_id = 'vtt-media' and exists (
-      select 1 from public.vtt_members
-      where room_id::text = split_part(name, '/', 1) and user_id = (select auth.uid())
+    bucket_id = 'vtt-media' and (
+      exists (
+        select 1 from public.vtt_members
+        where room_id::text = split_part(storage.objects.name, '/', 1) and user_id = (select auth.uid())
+      )
+      or exists (
+        select 1 from public.vtt_maps where path = storage.objects.name and owner_id = (select auth.uid())
+      )
+      or exists (
+        select 1 from public.vtt_rooms where map ->> 'path' = storage.objects.name
+      )
     )
   );
 
@@ -146,11 +170,21 @@ returns boolean language sql stable set search_path = '' as $$
     and exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = path);
 $$;
 
+-- Previous versions only kept metadata for each room's currently selected map.
+insert into public.vtt_maps (path, owner_id, name, width, height)
+select r.map ->> 'path', r.owner_id, coalesce(nullif(left(r.map ->> 'name', 120), ''), 'Saved map'),
+  (r.map ->> 'width')::integer, (r.map ->> 'height')::integer
+from public.vtt_rooms r
+where r.map is not null
+  and exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = r.map ->> 'path')
+on conflict (path) do nothing;
+
 create or replace function public.vtt_change(p_room uuid, p_action text, p_data jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   caller uuid := auth.uid();
   room public.vtt_rooms%rowtype;
+  saved_map public.vtt_maps%rowtype;
   width_px integer;
   height_px integer;
   grid_size integer;
@@ -185,10 +219,20 @@ begin
   previous_grid := room.grid;
   case p_action
     when 'map' then
-      if not public.vtt_asset_exists(p_room, asset_path) then raise exception 'Invalid map file.'; end if;
-      room.map := jsonb_build_object('path', asset_path,
-        'width', public.vtt_integer(p_data, 'width', 1, 16000),
-        'height', public.vtt_integer(p_data, 'height', 1, 16000));
+      select * into saved_map from public.vtt_maps where path = asset_path and owner_id = caller;
+      if found then
+        if not exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = asset_path) then
+          raise exception 'This saved map is missing from storage.';
+        end if;
+      else
+        if not public.vtt_asset_exists(p_room, asset_path) then raise exception 'Invalid map file.'; end if;
+        insert into public.vtt_maps (path, owner_id, name, width, height)
+        values (asset_path, caller, coalesce(nullif(left(btrim(p_data ->> 'name'), 120), ''), 'Saved map'),
+          public.vtt_integer(p_data, 'width', 1, 16000), public.vtt_integer(p_data, 'height', 1, 16000))
+        returning * into saved_map;
+      end if;
+      room.map := jsonb_build_object('path', saved_map.path, 'name', saved_map.name,
+        'width', saved_map.width, 'height', saved_map.height);
       geometry_changed := true;
     when 'grid' then
       if room.map is null then raise exception 'Upload a map first.'; end if;
