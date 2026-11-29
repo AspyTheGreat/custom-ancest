@@ -53,8 +53,9 @@
     return item;
   }
 
-  function addMessages(messages) {
+  function addMessages(messages, animate = false) {
     const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    let newestRoll;
     for (const message of messages) {
       const id = String(message.id);
       if (messageIds.has(id)) continue;
@@ -62,6 +63,9 @@
       const next = [...log.children].find((item) => Number(item.dataset.id) > Number(id));
       log.insertBefore(renderMessage(message), next ?? null);
       messageIds.add(id);
+      if (animate && message.roll && (!newestRoll || Number(id) > Number(newestRoll.id))) {
+        newestRoll = message;
+      }
       if (messageIds.size > 50) {
         const oldest = log.firstElementChild;
         messageIds.delete(oldest.dataset.id);
@@ -69,6 +73,7 @@
       }
     }
     if (atBottom) log.scrollTop = log.scrollHeight;
+    if (newestRoll) window.VttDiceEffects.play(newestRoll.roll);
   }
 
   function open(roomChat) {
@@ -79,6 +84,7 @@
       nameInput.value = "";
     }
     panel.hidden = false;
+    window.VttDiceEffects.enable();
     connection.textContent = "Loading chat…";
     chat.watch(addMessages, (error) => {
       ready = !error;
@@ -115,7 +121,7 @@
     setSendAvailability();
     feedback.textContent = "";
     try {
-      addMessages([await chat.post(draft.request, name, message)]);
+      addMessages([await chat.post(draft.request, name, message)], true);
       if (messageInput.value.trim() === message) messageInput.value = "";
       log.scrollTop = log.scrollHeight;
       draft = null;

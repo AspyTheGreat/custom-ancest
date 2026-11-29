@@ -44,3 +44,5 @@ Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable shared v
 Apply the latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat in new and existing rooms. After the site is updated, open **Room chat** in the bottom-right corner and enter a display name. The chat shows the latest 50 messages for room members.
 
 Send a command such as `/roll 2d6` or `/roll 20d40` to roll dice. Each command supports 1 to 100 dice with 2 to 1,000 sides. Supabase gives everyone in the room the same total and individual rolls.
+
+New rolls show a short 3D dice throw, with up to six dice on screen. The chat lists every result. Use **Roll sound** in the chat to mute the clatter. Browsers enable sound after an interaction with the page, and the animation follows your system's reduced-motion preference.

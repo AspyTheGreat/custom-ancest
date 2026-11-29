@@ -77,11 +77,13 @@
         },
         watch(onMessages, onStatus) {
           let reading = false;
-          async function refresh() {
+          let loaded = false;
+          async function refresh(animate = false) {
             if (reading) return;
             reading = true;
             try {
-              onMessages(await readChat());
+              onMessages(await readChat(), animate && loaded);
+              loaded = true;
               onStatus(null);
             } catch (error) {
               onStatus(error);
@@ -95,12 +97,12 @@
               schema: "public",
               table: "vtt_chat_messages",
               filter: `room_id=eq.${id}`,
-            }, ({ new: message }) => onMessages([message]))
-            .subscribe(refresh);
+            }, ({ new: message }) => onMessages([message], true))
+            .subscribe(() => refresh());
 
           refresh();
-          window.setInterval(refresh, 10000);
-          window.addEventListener("focus", refresh);
+          window.setInterval(() => refresh(true), 10000);
+          window.addEventListener("focus", () => refresh());
         },
       },
       async invite() {

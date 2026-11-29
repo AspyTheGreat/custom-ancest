@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="vtt.css">
   <script src="supabase-config.js" defer></script>
   <script src="vtt-sync.js" defer></script>
+  <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
   <script src="vtt.js" defer></script>
 </head>
@@ -70,6 +71,7 @@
     </div>
     <p class="vtt-help" id="board-help" hidden>Select a token to edit its image. Drag it or use the arrow keys to move it.</p>
     <p class="vtt-status" id="status" role="status"></p>
+    <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
     <details class="vtt-chat" id="room-chat" hidden>
       <summary>Room chat</summary>
       <div class="vtt-chat-panel">
@@ -82,6 +84,7 @@
             <button class="tile" id="chat-send" type="submit" disabled>Send</button>
           </div>
         </form>
+        <label class="vtt-roll-sound"><input id="roll-sound" type="checkbox" checked> Roll sound</label>
         <p class="vtt-chat-status" id="chat-connection" role="status"></p>
         <p class="vtt-chat-status" id="chat-status" role="status"></p>
       </div>
