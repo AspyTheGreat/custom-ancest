@@ -661,23 +661,6 @@
   background: #02002436;
 }
 
-.vtt-account-dialog form,
-.vtt-code-field {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.vtt-account-dialog form input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0.45rem;
-  font: inherit;
-  color: inherit;
-  background: #100d22;
-  border: 1px solid #8174ba;
-  border-radius: 4px;
-}
-
 .vtt-account-dialog p {
   color: #d6c6ff;
 }
@@ -700,7 +683,7 @@
   display: none;
 }
 
-.vtt-account-dialog :is(button, input):disabled {
+.vtt-account-dialog button:disabled {
   opacity: 0.6;
   cursor: default;
 }

@@ -43,24 +43,9 @@
       <div class="vtt-management-actions" id="account-actions" hidden>
         <button class="tile" id="link-discord" type="button" hidden>Link Discord account</button>
         <button class="tile" id="sign-in-discord" type="button">Sign in with Discord</button>
-        <button class="tile" id="save-account" type="button">Save with email</button>
-        <button class="tile" id="sign-in-account" type="button">Sign in with email</button>
         <button class="tile" id="account-library" type="button" hidden>My rooms and maps</button>
         <button class="tile" id="sign-out-account" type="button" hidden>Sign out</button>
       </div>
-      <form id="account-form" hidden>
-        <label for="account-email">Email address</label>
-        <input id="account-email" type="email" autocomplete="email" maxlength="254" required>
-        <div class="vtt-code-field" id="account-code-field" hidden>
-          <label for="account-code">Six-digit email code</label>
-          <input id="account-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required disabled>
-        </div>
-        <div class="vtt-management-actions">
-          <button class="tile" id="account-back" type="button">Back</button>
-          <button class="tile" id="account-resend" type="button" hidden>Resend code</button>
-          <button class="tile" id="account-submit" type="submit">Send code</button>
-        </div>
-      </form>
       <p id="account-status" role="status"></p>
       <button class="tile" id="account-close" type="button">Close</button>
     </dialog>

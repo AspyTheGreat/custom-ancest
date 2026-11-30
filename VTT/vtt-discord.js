@@ -51,7 +51,7 @@
     try {
       window.sessionStorage.removeItem(flowKey);
     } catch {
-      // Ordinary guest and email sessions can still use the VTT without tab storage.
+      // Guest room invites can still work without tab storage.
     }
   }
 

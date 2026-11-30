@@ -35,29 +35,14 @@ Guests can move any token. Anyone you share the invite with can join while the r
 
 Realtime keeps shared rooms current. The board checks the revision before fetching a snapshot. Chat checks for missed messages every 30 seconds while connected and every 10 seconds during a Realtime interruption. Background tabs pause polling and catch up when visible again.
 
-## Save an account and sign in on another device
-
-1. In **Authentication → Sign In / Providers**, enable **Email**, **Confirm Email**, and **Allow manual linking**. Keep **Allow anonymous sign-ins** enabled for guest invites. [Supabase Auth settings](https://supabase.com/docs/guides/auth/general-configuration)
-2. In **Authentication → Email Templates**, include the six-digit code in both **Change email address** and **Magic Link**. Enter the code in the VTT on the tab where you requested it. This template body works for both emails. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
-
-   ```html
-   <p>Your VTT code is <strong>{{ .Token }}</strong>.</p>
-   ```
-
-3. Test delivery with a Supabase project-team email address. Configure **Custom SMTP** in Supabase Auth before sending codes to other players. [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp)
-4. In the browser profile that owns your rooms or maps, open **Guest account → Save with email**. Enter a new email for that account and verify the code. The VTT keeps its Supabase user ID, including existing ownership and membership. **Account → Create with email** is available when starting from a signed-out browser.
-5. On another device or in a different profile, open **Account → Sign in with email**. Enter the same email and its new code. **My rooms and maps** opens your shared library and your DM room links. Open one of those rooms to reuse the shared maps on the board.
-
-The browser restores its guest or saved session on return to the same site. To save a guest account with existing data, start from the browser that still has its session. If the email is already used by a saved account, use a different email to save the guest account or sign into the saved account in a separate profile. Local board maps are kept in IndexedDB in the browser that imported them.
-
 ## Discord sign-in
 
 1. In **Supabase → Authentication → Sign In / Providers**, check that **Discord** and **Allow manual linking** are enabled. Copy the callback URL from the Discord provider settings into **Discord Developer Portal → OAuth2 → Redirects**. It usually ends in `/auth/v1/callback`. Store the Discord client secret in the Supabase provider settings. [Supabase Discord setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord)
 2. In **Supabase → Authentication → URL Configuration → Redirect URLs**, add the exact VTT directory URL including its trailing slash, for example `https://YOUR-NAME.github.io/YOUR-REPO/VTT/`. Add `http://127.0.0.1:8000/VTT/` if using the local server above. The app also uses the directory URL when opened through `VTT/index.html`. [Redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
-3. In the browser that owns your shared resources, choose **Guest account → Link Discord account** and approve in Discord. Your existing user ID carries your rooms, maps, media ownership, and memberships. You can also link Discord to a saved email account from **Account**. [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
+3. In the browser that owns your shared resources, open **Guest account** or **Account**, choose **Link Discord account**, and approve in Discord. Your existing user ID carries your rooms, maps, media ownership, and memberships. [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
 4. From another browser or device, choose **Account → Sign in with Discord** and approve with the same Discord account. Use **My rooms and maps** to reopen your resources. An invited player can still open a room as a guest.
 
-Complete Discord authorization in the tab that started it. The VTT uses PKCE and keeps the intended room and its invite in that tab during the redirect. If Discord is already linked to a different VTT account, sign into it from a separate profile or link a different Discord account to the current profile. [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+The browser restores your session when you revisit the same site. Complete Discord authorization in the tab that started it. The VTT uses PKCE to return you to the intended room, including its invite. If Discord is already linked to a different VTT account, sign into it from a separate profile or link a different Discord account to the current profile. [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 
 For a smoke test, link Discord while viewing a guest-owned room with an uploaded map. Check that the same room opens with DM controls, then verify its library from another profile using Discord sign-in. Try cancelling authorization and opening a guest invite as well.
 

@@ -61,8 +61,7 @@
     currentUser = user;
     const oldDiscord = discord.profile(previous);
     const currentDiscord = discord.profile(user);
-    if (previous?.id === user?.id && previous?.email === user?.email &&
-        previous?.is_anonymous === user?.is_anonymous && previous !== undefined &&
+    if (previous !== undefined && previous?.id === user?.id && previous?.is_anonymous === user?.is_anonymous &&
         oldDiscord?.name === currentDiscord?.name && oldDiscord?.avatar === currentDiscord?.avatar) return;
     // Run consumers after the SDK finishes updating its stored session.
     window.setTimeout(() => {
@@ -99,9 +98,6 @@
     client: clientInstance,
     async current() {
       return (await readSession(await clientInstance()))?.user ?? null;
-    },
-    async guest() {
-      return (await session()).user;
     },
     async hasSharedResources(owner) {
       return accountHasResources(await session(owner));
