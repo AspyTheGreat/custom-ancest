@@ -1,0 +1,194 @@
+﻿/* ============================================================
+   NAT 1 COMPENDIUM â€” CUSTOM ANCESTRY THEME
+   Loaded after 5etools main.css; overrides with !important.
+   ============================================================ */
+
+@import url('https://fonts.cdnfonts.com/css/forgore');
+
+/* ---- palette ---- */
+:root,
+:root.ve-night-mode,
+html {
+  /* NAT 1 dark purple base */
+  --nat1-bg:        #020024;
+  --nat1-bg-alt:    #14002b;
+  --nat1-panel:     rgba(55, 55, 55, 0.65);
+  --nat1-panel-solid: #1a1a24;
+  --nat1-accent:    #6a5acd;   /* slate purple */
+  --nat1-accent-2:  #689FD9;   /* custom-ancestry blue */
+  --nat1-text:      #f0f0ff;
+  --nat1-text-dim:  #c0b8e0;
+  --nat1-heading:   #d6c6ff;
+  --nat1-gold:      #e8c97a;
+  --nat1-border:    #6a5acd;
+
+  /* 5etools core variables */
+  --rgb-font:             #f0f0ff !important;
+  --rgb-font--muted:      #c0b8e0 !important;
+  --rgb-name:             #689FD9 !important;
+  --rgb-bg:               #0b0b14 !important;
+  --rgb-bg--alt:          #14002b !important;
+  --rgb-border--statblock:#6a5acd !important;
+}
+
+/* ---- base ---- */
+html { background: var(--nat1-bg) !important; }
+
+body {
+  background:
+    radial-gradient(circle at 30% 30%, #2a1a4a, #0b0b0f),
+    linear-gradient(120deg, #1a0033, #000814) !important;
+  background-blend-mode: screen !important;
+  color: var(--nat1-text) !important;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  min-height: 100vh;
+}
+
+/* NAT1 backdrop watermark on every page */
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background-image: url("../../assets/nat1backdrop.png") !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: 340px auto !important;
+  opacity: 0.05 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+/* ---- typography ---- */
+h1, h2, h3, h4,
+.page__title, .page__subtitle,
+.home__lbl-page, .ve-stats__h-name, .rd__h,
+.ve-rd__h, .home__stripe-header {
+  font-family: 'Forgore', 'Segoe UI', sans-serif !important;
+  color: var(--nat1-heading) !important;
+  letter-spacing: 0.5px;
+}
+h1 { color: var(--nat1-heading) !important; }
+
+a { color: var(--nat1-accent-2) !important; }
+a:hover { color: var(--nat1-accent) !important; }
+
+/* 5etools rendered content accents */
+.ve-stats__h-name, .ve-rd__h--2, .ve-rd__h--3 { color: var(--nat1-accent-2) !important; }
+.ve-stats__sect-header-inner { color: var(--nat1-gold) !important; border-bottom-color: var(--nat1-gold) !important; }
+.ve-night-mode .ve-stats__sect-header-inner { color: var(--nat1-gold) !important; border-bottom-color: var(--nat1-gold) !important; }
+
+/* ---- navbar ---- */
+.page__header, .page__nav, .nav-pills, .ve-night-mode .page__header {
+  background: var(--nat1-panel) !important;
+  border-color: var(--nat1-border) !important;
+}
+.nav-pills > li > a, .nav-pills .nav-link { color: var(--nat1-text) !important; }
+.nav-pills > li.active > a, .nav-pills > li > a:hover, .nav-pills .nav-link:hover {
+  background: var(--nat1-accent) !important; color: #0b0b0f !important;
+}
+.dropdown-menu, .ve-dropdown-menu, .ve-night-mode .dropdown-menu {
+  background: var(--nat1-panel-solid) !important; border-color: var(--nat1-border) !important;
+}
+.dropdown-menu > li > a, .ve-dropdown-menu a { color: var(--nat1-text) !important; }
+.dropdown-menu > li > a:hover, .ve-dropdown-menu a:hover { background: var(--nat1-accent) !important; color: #0b0b0f !important; }
+
+/* ---- panels / cards / statblocks ---- */
+.ve-stats, .ve-night-mode .ve-stats,
+.wrp-stats-table, .ve-lst__row, .list, .sublist,
+.ve-ui-modal__inner, .ve-night-mode .ve-ui-modal__inner,
+.home__btn-page, .home__stripe {
+  background: var(--nat1-panel) !important;
+  border-color: var(--nat1-border) !important;
+  color: var(--nat1-text) !important;
+}
+.ve-night-mode .ve-stats { background: var(--nat1-panel-solid) !important; }
+.ve-stats__th-name, .ve-stats .ve-stats__th-name { color: var(--nat1-accent-2) !important; }
+.ve-tbl-border { border-color: var(--nat1-border) !important; background: var(--nat1-panel-solid) !important; }
+
+/* inputs / buttons */
+.ve-form-control, input, select, textarea, .ve-night-mode .ve-form-control {
+  background: rgba(42, 42, 42, 0.85) !important;
+  color: var(--nat1-text) !important;
+  border-color: #747474 !important;
+}
+.ve-btn-default, .ve-night-mode .ve-btn-default {
+  background: rgba(60, 60, 60, 0.8) !important; color: var(--nat1-text) !important; border-color: #747474 !important;
+}
+.ve-btn-default:hover, .ve-night-mode .ve-btn-default:hover {
+  background: var(--nat1-accent) !important; color: #0b0b0f !important;
+}
+.ve-btn-primary { background: var(--nat1-accent-2) !important; border-color: var(--nat1-accent-2) !important; }
+
+/* filter pills */
+.ve-fltr__pill { background: #222 !important; border-color: #555 !important; color: var(--nat1-text) !important; }
+.ve-fltr__pill[data-state="yes"] { background: var(--nat1-accent) !important; border-color: var(--nat1-accent) !important; }
+.ve-fltr__pill[data-state="no"]  { background: #8a1a1b !important; }
+
+/* lists */
+.ve-lst__row:hover, .ve-lst__row-border:hover, .list li:hover { background: rgba(106, 90, 205, 0.25) !important; }
+.ve-lst__row.active, .list .active { background: rgba(106, 90, 205, 0.4) !important; }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--nat1-accent); border-radius: 6px; }
+::-webkit-scrollbar-track { background: var(--nat1-bg-alt); }
+
+/* ============================================================
+   hide ads / homebrew / printer-view / removed-section chrome
+   ============================================================ */
+.cancer__wrp-sidebar, .cancer__wrp-leaderboard, .cancer__wrp-mobile-1,
+.cancer__footer-pad, .cancer__disp-cancer,
+[name="manage-content"], [name="manage-prerelease"], [name="manage-brew"],
+#btngroup-manager, #btn-book,
+.ve-rd__stats-name-brew-link, .ve-rd__wrp-loadbrew--ready,
+[data-ccpa-link], #consent-box { display: none !important; }
+
+/* ============================================================
+   COMPENDIUM HOME
+   ============================================================ */
+body.compendium-home {
+  background:
+    linear-gradient(rgba(18, 18, 18, 0.55), rgba(18, 18, 18, 0.55)),
+    url("../../assets/custom ancestry.webp") no-repeat center center fixed !important;
+  background-size: cover !important;
+}
+body.compendium-home::before { opacity: 0 !important; }
+
+.compendium-wrap { max-width: 1100px; margin: 0 auto; padding: 48px 24px 64px; }
+
+.compendium-hero { text-align: center; margin-bottom: 40px; }
+.compendium-hero h1 {
+  font-family: 'Forgore', sans-serif !important;
+  font-size: clamp(2.4rem, 6vw, 4.5rem); letter-spacing: 6px; margin: 0;
+  color: var(--nat1-heading) !important;
+}
+.compendium-hero .coming-sub {
+  margin-top: 10px; opacity: 0.8; letter-spacing: 2px; color: var(--nat1-text-dim);
+}
+.compendium-back {
+  display: inline-block; margin: 18px auto 0; padding: 8px 16px;
+  border: 1px solid #888; border-radius: 6px; color: var(--nat1-text) !important; text-decoration: none;
+}
+.compendium-back:hover { background: var(--nat1-accent); color: #0b0b0f !important; }
+
+.compendium-section { margin-top: 34px; }
+.compendium-section h2 {
+  font-family: 'Forgore', sans-serif !important; color: var(--nat1-accent) !important;
+  border-bottom: 1px solid var(--nat1-border); padding-bottom: 8px; letter-spacing: 1px;
+}
+
+/* tile grid mimicking landing-page .tile */
+.tile-container { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.tile {
+  padding: 16px 28px; border: 1px solid var(--nat1-accent); background: rgba(106, 90, 205, 0.15);
+  border-radius: 8px; cursor: pointer; transition: 0.3s; color: var(--nat1-text) !important;
+  text-decoration: none; font-weight: 600; letter-spacing: 0.5px;
+}
+.tile:hover { background: var(--nat1-accent); color: #0b0b0f !important; }
+
+/* ---- attribution footer ---- */
+.compendium-footer {
+  margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--nat1-border);
+  text-align: center; font-size: 0.82rem; color: var(--nat1-text-dim);
+}
+.compendium-footer a { color: var(--nat1-accent-2) !important; }
