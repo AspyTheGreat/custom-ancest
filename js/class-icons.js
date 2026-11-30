@@ -68,10 +68,28 @@
     return null;
   }
 
+  function escapeAttr(text) {
+    return String(text).replace(/"/g, "&quot;");
+  }
+
+  // Pull the words before the class name out of a segment such as
+  // "Level-4 Wild Magic Sorcerer" -> "Wild Magic".
+  function subclassFrom(segment, cls) {
+    const withoutLevel = segment.replace(/Level\s*-?\s*\d+/gi, "").trim();
+    const matcher = MATCHERS.find(
+      match => match.cls === cls && match.regex.test(withoutLevel)
+    );
+
+    if (!matcher) return "";
+
+    const found = matcher.regex.exec(withoutLevel);
+    return withoutLevel.slice(0, found.index).replace(/[|,]/g, "").trim();
+  }
+
   /**
    * Parse free-form class text such as
    * "Level-9 School of Bladesinging Wizard | Level-8 Swashbuckler Rogue"
-   * into [{ name, file, level }], sorted by level (highest first).
+   * into [{ name, file, level, subclass }], sorted by level (highest first).
    */
   function parse(levelClass) {
     const raw = String(levelClass || "").trim();
@@ -86,10 +104,12 @@
 
       if (!cls) return;
 
+      const subclass = subclassFrom(segment, cls);
       const existing = found.get(cls.name);
 
       if (existing) {
         existing.level += level;
+        if (!existing.subclass) existing.subclass = subclass;
         return;
       }
 
@@ -97,6 +117,7 @@
         name: cls.name,
         file: cls.file,
         level,
+        subclass,
         index
       });
     });
@@ -122,16 +143,19 @@
       '<span class="class-icon-row">' +
       entries
         .map(entry => {
+          const className = [entry.subclass, entry.name]
+            .filter(Boolean)
+            .join(" ");
           const label = entry.level > 0
-            ? `${entry.name} · Level ${entry.level}`
-            : entry.name;
+            ? `${className} · Level ${entry.level}`
+            : className;
           const iconFile = encodeURIComponent(`${entry.file} compressed.webp`);
 
           return (
             `<img class="class-icon"` +
             ` src="${ICON_BASE}${iconFile}"` +
             ` alt="${entry.name}"` +
-            ` title="${label}"` +
+            ` title="${escapeAttr(label)}"` +
             ` loading="lazy"` +
             ` decoding="async"` +
             ` draggable="false"${sizeStyle}>`

@@ -647,6 +647,161 @@ if (!portrait) {
   });
 }
 
+// Find a saturated colour in the portrait that stands apart from the
+// dominant tone, so card borders can pick up an accent from the portrait.
+function colorHueAndSaturation(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+
+  let hue = 0;
+  let saturation = 0;
+
+  if (delta) {
+    saturation = delta / (1 - Math.abs(2 * lightness - 1));
+
+    if (max === r) hue = ((g - b) / delta + (g < b ? 6 : 0)) / 6;
+    else if (max === g) hue = ((b - r) / delta + 2) / 6;
+    else hue = ((r - g) / delta + 4) / 6;
+  }
+
+  return { hue, saturation };
+}
+
+function pickAccentColor(buckets, primary) {
+  const match = primary.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+
+  if (!match || !buckets.length) return primary;
+
+  const base = colorHueAndSaturation(
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3])
+  );
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const bucket of buckets) {
+    // Tiny specks are noise, not a deliberate accent.
+    if (bucket.count < 3) continue;
+
+    const r = Math.round(bucket.r / bucket.count);
+    const g = Math.round(bucket.g / bucket.count);
+    const b = Math.round(bucket.b / bucket.count);
+    const info = colorHueAndSaturation(r, g, b);
+
+    if (info.saturation < 0.18) continue;
+
+    const rawDistance = Math.abs(info.hue - base.hue);
+    const hueDistance = Math.min(rawDistance, 1 - rawDistance);
+
+    // A neutral average has no useful hue, so judge on saturation alone.
+    const distinctness = base.saturation < 0.15 ? 0.5 : hueDistance;
+    const score = info.saturation * (0.35 + distinctness);
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = `rgb(${r}, ${g}, ${b})`;
+    }
+  }
+
+  return best || primary;
+}
+
+async function getCharacterPortraitColors(character, fallbackIndex = 0) {
+  const cacheKey = `${character.name}__gradient`;
+
+  if (characterColorCache[cacheKey]) return characterColorCache[cacheKey];
+
+  const fallback = getCharacterColor(fallbackIndex);
+  const portrait = character.image || character.portrait;
+
+  const fallbackResult = () => {
+    const result = { primary: fallback, accent: fallback };
+
+    characterColorCache[cacheKey] = result;
+    characterColorCache[character.name] = fallback;
+
+    return result;
+  };
+
+  if (!portrait) return fallbackResult();
+
+  return new Promise(resolve => {
+    const img = new Image();
+
+    img.crossOrigin = "Anonymous";
+
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = 50;
+        canvas.height = 50;
+        ctx.drawImage(img, 0, 0, 50, 50);
+
+        const data = ctx.getImageData(0, 0, 50, 50).data;
+        const buckets = new Map();
+
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let count = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 128) continue;
+
+          const pr = data[i];
+          const pg = data[i + 1];
+          const pb = data[i + 2];
+
+          r += pr;
+          g += pg;
+          b += pb;
+          count++;
+
+          const key = `${pr >> 5},${pg >> 5},${pb >> 5}`;
+          let bucket = buckets.get(key);
+
+          if (!bucket) {
+            bucket = { r: 0, g: 0, b: 0, count: 0 };
+            buckets.set(key, bucket);
+          }
+
+          bucket.r += pr;
+          bucket.g += pg;
+          bucket.b += pb;
+          bucket.count++;
+        }
+
+        if (!count) throw new Error("No opaque portrait pixels");
+
+        const primary = `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
+        const accent = pickAccentColor(Array.from(buckets.values()), primary);
+        const result = { primary, accent };
+
+        characterColorCache[cacheKey] = result;
+        characterColorCache[character.name] = primary;
+
+        resolve(result);
+      } catch (error) {
+        resolve(fallbackResult());
+      }
+    };
+
+    img.onerror = () => resolve(fallbackResult());
+
+    img.src = normalizeImageSrc(portrait);
+  });
+}
+
 function sumObj(obj = {}) {
   return Object.values(obj).reduce((a, b) => a + b, 0);
 }
@@ -1399,7 +1554,7 @@ async function renderPartyBreakdown(characters) {
      console.log("CHAR:", char);
     const stats = char.stats || {};
     const defense = stats.defense || {};
-const color = await getCharacterColorFromPortrait(
+const { primary: color, accent } = await getCharacterPortraitColors(
   char,
   characters.indexOf(char)
 );
@@ -1414,6 +1569,7 @@ const color = await getCharacterColorFromPortrait(
   const dark1 = darkenColor(color, 0.45);
   const dark2 = darkenColor(color, 0.15);
   row.style.background = `linear-gradient(135deg, ${dark1}, ${dark2})`;
+  row.style.borderColor = accent;
 
     const rounds = char.roundCount || 1;
 
@@ -1513,13 +1669,9 @@ if (hpPercent === 0) {
 
     </div>
 
-    <div>
-      <h4>
-        ${char.name}
-        ${window.ClassIcons ? window.ClassIcons.html(char.levelClass) : ""}
-      </h4>
-
-      <span>${char.levelClass}</span>
+    <div class="party-name-block">
+      <h4>${char.name}</h4>
+      ${window.ClassIcons ? window.ClassIcons.html(char.levelClass) : ""}
     </div>
 
   </div>
@@ -2363,7 +2515,7 @@ const fortitude = savesTotal
   row.className = "party-row";
   if (char.slug) row.id = `char-${char.slug}`;
 
-  const color = await getCharacterColorFromPortrait(
+  const { primary: color, accent } = await getCharacterPortraitColors(
   char,
   characters.indexOf(char)
 );
@@ -2371,6 +2523,7 @@ const fortitude = savesTotal
   const dark1 = darkenColor(color, 0.45);
   const dark2 = darkenColor(color, 0.15);
   row.style.background = `linear-gradient(135deg, ${dark1}, ${dark2})`;
+  row.style.borderColor = accent;
 
   row.innerHTML = `
     <div class="party-left" style="background:transparent;">

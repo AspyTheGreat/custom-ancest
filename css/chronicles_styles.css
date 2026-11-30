@@ -1043,10 +1043,18 @@ width: 320px;
   margin-bottom: 18px;
 }
 
+.party-name-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  gap: 10px;
+}
+
 .party-header h4 {
   margin: 0;
 
-  font-size: 2rem;
+  font-size: 2.75rem;
   line-height: 1.1;
 
   color: #fff;
@@ -1896,7 +1904,7 @@ width: 320px;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 8px;
 
   vertical-align: middle;
 }
@@ -1906,7 +1914,7 @@ width: 320px;
 .party-left h4 .class-icon-row {
   display: inline-flex;
 
-  margin: 0 0 0 10px;
+  margin: 0 0 0 14px;
 
   font-size: 0;
   color: inherit;
@@ -1914,9 +1922,19 @@ width: 320px;
   vertical-align: middle;
 }
 
+/* Battle breakdown: name on top, icons underneath */
+.party-name-block .class-icon-row {
+  display: inline-flex;
+
+  margin: 0;
+
+  font-size: 0;
+  color: inherit;
+}
+
 .class-icon {
-  width: 26px;
-  height: 26px;
+  width: 40px;
+  height: 40px;
 
   border-radius: 50%;
   object-fit: cover;

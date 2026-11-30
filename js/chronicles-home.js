@@ -7,8 +7,8 @@
     {
       label: "Character Stats",
       href: "Chronicles_character_stats.html",
-      x: "83%",
-      y: "52%"
+      x: "83.6%",
+      y: "51.9%"
     },
     {
       label: "All Time Stats",
