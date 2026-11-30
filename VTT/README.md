@@ -62,6 +62,16 @@ Use **Pin chat** to dock chat beside the board on wide screens. The pin preferen
 
 Token labels appear below their artwork. Select a token and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
 
+### Measurements
+
+After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.
+
+The DM sets **Feet per cell** next to the grid controls and clicks **Apply grid**. Existing rooms start at 5 ft per cell unless a scale has been saved. The setting applies to the whole room and supports up to two decimal places.
+
+DMs and players see measurements as they are drawn, including in fullscreen. A finished drawing stays visible for 12 seconds. **Clear mine** removes your drawing immediately. Toggle **Measure** to return to moving tokens.
+
+Run the latest [supabase.sql](supabase.sql) in the project's SQL Editor before publishing the frontend. The grid stores the scale, and a private Realtime Broadcast channel lets room members share temporary drawings. When Realtime is interrupted, the tool can still measure on your screen. [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
+
 ## Animated maps
 
 The map picker accepts GIF, MP4, and WebM alongside still images. GIFs follow their file's loop settings. MP4 and WebM maps loop silently, and each viewer can pause or resume their own playback. Shared videos stream from private storage using a time-limited URL.

@@ -14,6 +14,7 @@
   const sizeInput = document.getElementById("cell-size");
   const xInput = document.getElementById("offset-x");
   const yInput = document.getElementById("offset-y");
+  const feetInput = document.getElementById("grid-feet");
   const applyGridButton = document.getElementById("apply-grid");
   const appearance = document.getElementById("grid-appearance");
   const appearanceForm = document.getElementById("grid-appearance-form");
@@ -76,6 +77,12 @@
   let drag = null;
   let fullscreenPending = false;
   const inertMapSiblings = [];
+  const defaultFeetPerCell = feetInput.valueAsNumber;
+  const measurements = window.VttMeasurements.create({
+    pointerPosition,
+    snapPoint: measurementPoint,
+    cancelTokenDrag: cancelDrag,
+  });
 
   function canEditBoard() {
     return Boolean(room?.isOwner);
@@ -335,6 +342,7 @@
 
   function clearBoard(message) {
     cancelDrag();
+    measurements.setGrid(null);
     leaveMapFullscreen();
     if (appearance.open) appearance.close();
     mapRequest++;
@@ -494,14 +502,22 @@
   applyGridButton.addEventListener("click", async () => {
     if (!room?.isOwner || !map) return;
     const next = readGrid();
+    const feetPerCell = feetInput.valueAsNumber;
     applyGridButton.disabled = true;
     try {
       if (!Object.values(next).every(Number.isSafeInteger) ||
           next.size < 1 || next.size > 16000 || Math.abs(next.x) > 16000 || Math.abs(next.y) > 16000) {
         throw new Error("Use a grid size from 1 to 16,000 and offsets from −16,000 to 16,000.");
       }
-      if (next.size === grid.size && next.x === grid.x && next.y === grid.y) return;
-      await sendChange("grid", { ...next, geometryVersion: Number(roomState.geometry_version) });
+      if (!feetInput.validity.valid) {
+        throw new Error("Enter 0.01 to 10,000 feet per cell with up to two decimal places.");
+      }
+      if (next.size === grid.size && next.x === grid.x && next.y === grid.y &&
+          feetPerCell === (roomState.grid.feetPerCell ?? defaultFeetPerCell)) return;
+      const saved = await sendChange("grid", { ...next, feetPerCell, geometryVersion: Number(roomState.geometry_version) });
+      if (feetPerCell !== defaultFeetPerCell && saved.grid.feetPerCell === undefined) {
+        throw new Error("Run the latest VTT/supabase.sql to change the measurement scale.");
+      }
     } catch (error) {
       showError(error);
     } finally {
@@ -709,6 +725,19 @@
     };
   }
 
+  function measurementPoint(point, snap) {
+    const x = clamp(point.x, 0, map.width);
+    const y = clamp(point.y, 0, map.height);
+    if (snap === "free") return { x, y };
+    const [columns, rows] = axes();
+    const [left, right] = cellBounds(cellAt(x, columns), columns);
+    const [top, bottom] = cellBounds(cellAt(y, rows), rows);
+    if (snap === "center") return { x: (left + right) / 2, y: (top + bottom) / 2 };
+    const edgeX = x - left <= right - x ? left : right;
+    const edgeY = y - top <= bottom - y ? top : bottom;
+    return Math.abs(x - edgeX) <= Math.abs(y - edgeY) ? { x: edgeX, y } : { x, y: edgeY };
+  }
+
   tokenLayer.addEventListener("pointerdown", (event) => {
     const element = event.target;
     const token = tokens.get(element);
@@ -813,9 +842,13 @@
 
   function applyRoomState(next) {
     if (roomState && Number(next.revision) <= Number(roomState.revision)) return;
-    const geometryChanged = !roomState || Number(next.geometry_version) !== Number(roomState.geometry_version);
+    const version = Number(next.geometry_version);
+    const geometryChanged = !roomState || version !== Number(roomState.geometry_version);
+    const feetPerCell = next.grid.feetPerCell ?? defaultFeetPerCell;
+    const scaleChanged = !roomState || feetPerCell !== (roomState.grid.feetPerCell ?? defaultFeetPerCell);
     if (geometryChanged) cancelDrag();
     roomState = next;
+    if (scaleChanged) feetInput.value = feetPerCell;
     window.VttChat.clearThrough(next.chat_cleared_through ?? 0);
     const color = next.grid.color ?? defaultGridStyle.color;
     const opacity = next.grid.opacity ?? defaultGridStyle.opacity;
@@ -843,6 +876,9 @@
       } else {
         renderGrid();
       }
+    }
+    if (geometryChanged || scaleChanged) {
+      measurements.setGrid({ version, width: map.width, height: map.height, cellSize: grid.size, feetPerCell });
     }
 
     const lines = axes();
@@ -877,7 +913,9 @@
       if (room === activeRoom) applyRoomState(state);
     }
     try {
-      applyIfOpen(await activeRoom.change(action, data));
+      const state = await activeRoom.change(action, data);
+      applyIfOpen(state);
+      return state;
     } catch (error) {
       // A rejected or interrupted write may have followed another client's update.
       if (room === activeRoom) await activeRoom.read().then(applyIfOpen).catch(() => {});
@@ -895,6 +933,7 @@
     copyInviteButton.hidden = true;
     inviteLink.hidden = true;
     inviteLink.value = "";
+    measurements.close();
     clearBoard(message);
     mapLibrary.close();
     window.VttChat.close();
@@ -960,6 +999,7 @@
       boardHelp.textContent = room.isOwner ? dmBoardHelp : "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       applyRoomState(room.initial);
+      measurements.open(room.watchMeasurements);
       roomStatus.textContent = `${role} · Connecting`;
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
@@ -988,6 +1028,9 @@
     management.accountChanged(user);
   });
 
-  new ResizeObserver(([entry]) => renderGrid(entry.contentRect.width)).observe(board);
+  new ResizeObserver(([{ contentRect }]) => {
+    renderGrid(contentRect.width);
+    measurements.resize(contentRect.width, contentRect.height);
+  }).observe(board);
   startRoom();
 })();

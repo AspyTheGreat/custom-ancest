@@ -22,6 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-maps.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
+  <script src="vtt-measurements.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="vtt-auth.js" defer></script>
 </head>
@@ -155,10 +156,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </div>
 
         <fieldset class="vtt-grid-settings" id="grid-settings" disabled>
-          <legend>Grid (image pixels)</legend>
-          <label>Cell size <input id="cell-size" type="number" value="50" min="1" step="1"></label>
-          <label>X offset <input id="offset-x" type="number" value="0" step="1"></label>
-          <label>Y offset <input id="offset-y" type="number" value="0" step="1"></label>
+          <legend>Grid</legend>
+          <label>Cell size (px) <input id="cell-size" type="number" value="50" min="1" step="1"></label>
+          <label>X offset (px) <input id="offset-x" type="number" value="0" step="1"></label>
+          <label>Y offset (px) <input id="offset-y" type="number" value="0" step="1"></label>
+          <label>Feet per cell <input id="grid-feet" type="number" value="5" min="0.01" max="10000" step="0.01" required></label>
           <button class="tile" id="apply-grid" type="button" hidden>Apply grid</button>
           <button class="tile" id="open-grid-appearance" type="button" aria-haspopup="dialog">Appearance</button>
         </fieldset>
@@ -206,6 +208,27 @@ SPDX-License-Identifier: AGPL-3.0-or-later
           <div class="vtt-map-controls" id="map-controls" hidden>
             <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
             <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
+            <button class="tile" id="measure-toggle" type="button" aria-pressed="false" aria-controls="measure-options" disabled>Measure</button>
+            <div class="vtt-measure-options" id="measure-options" hidden>
+              <label>Shape
+                <select id="measure-shape">
+                  <option value="line">Line</option>
+                  <option value="circle">Circle</option>
+                  <option value="square">Square</option>
+                  <option value="cone">Cone</option>
+                </select>
+              </label>
+              <label>Snap
+                <select id="measure-snap">
+                  <option value="center">Cell center</option>
+                  <option value="edge">Cell edge</option>
+                  <option value="free">Free draw</option>
+                </select>
+              </label>
+              <button class="tile" id="measure-clear" type="button" disabled>Clear mine</button>
+              <output id="measure-result"></output>
+              <p id="measure-status" role="status"></p>
+            </div>
           </div>
           <p class="vtt-map-status" id="map-status" role="status"></p>
           <div class="vtt-map-viewport">
@@ -215,6 +238,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
               <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
               <div class="vtt-grid" aria-hidden="true"></div>
               <div class="vtt-tokens" id="tokens"></div>
+              <canvas class="vtt-measure-overlay" id="measure-overlay" aria-hidden="true" hidden></canvas>
             </div>
           </div>
           <p class="vtt-status" id="status" role="status"></p>

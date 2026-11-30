@@ -1,0 +1,286 @@
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("measure-overlay");
+  if (!canvas) return;
+
+  const shapeLabels = { line: "Distance", circle: "Radius", square: "Side", cone: "Length" };
+  const distanceFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  const lifetime = 12_000;
+  const sendInterval = 125;
+  const keepAlive = 4_000;
+  const maxPeers = 64;
+  const senderPattern = /^[0-9a-f]{32}$/;
+
+  function lengthOf({ shape, start, end }) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    return shape === "square" ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy);
+  }
+
+  function labelFor(drawing, grid) {
+    const feet = lengthOf(drawing) / grid.cellSize * grid.feetPerCell;
+    return `${shapeLabels[drawing.shape]} ${distanceFormat.format(feet)} ft`;
+  }
+
+  function paintDrawing(ctx, drawing, grid, width, height, color) {
+    const { shape, start, end } = drawing;
+    const scaleX = width / grid.width;
+    const scaleY = height / grid.height;
+    const x = start.x * scaleX;
+    const y = start.y * scaleY;
+    let endX = end.x * scaleX;
+    let endY = end.y * scaleY;
+    const length = lengthOf(drawing);
+
+    ctx.fillStyle = color;
+    if (length) {
+      ctx.beginPath();
+      if (shape === "circle") {
+        ctx.ellipse(x, y, length * scaleX, length * scaleY, 0, 0, 2 * Math.PI);
+      } else if (shape === "square") {
+        endX = x + (end.x < start.x ? -1 : 1) * length * scaleX;
+        endY = y + (end.y < start.y ? -1 : 1) * length * scaleY;
+        ctx.rect(x, y, endX - x, endY - y);
+      } else {
+        ctx.moveTo(x, y);
+        if (shape === "cone") {
+          // The end of the cone is as wide as its centerline is long.
+          const sideX = (end.y - start.y) * scaleX / 2;
+          const sideY = (end.x - start.x) * scaleY / 2;
+          ctx.lineTo(endX - sideX, endY + sideY);
+          ctx.lineTo(endX + sideX, endY - sideY);
+          ctx.closePath();
+        } else {
+          ctx.lineTo(endX, endY);
+        }
+      }
+      if (shape !== "line") {
+        ctx.globalAlpha = 0.2;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#171124d9";
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, 2 * Math.PI);
+    ctx.fill();
+    if (!length) return;
+
+    const label = labelFor(drawing, grid);
+    const boxHeight = 22;
+    const boxWidth = Math.min(ctx.measureText(label).width + 12, width);
+    const labelX = Math.max(0, Math.min(endX + 8, width - boxWidth));
+    const labelY = Math.max(0, Math.min(endY - boxHeight - 6, height - boxHeight));
+    ctx.fillStyle = "#171124ed";
+    ctx.fillRect(labelX, labelY, boxWidth, boxHeight);
+    ctx.fillStyle = color;
+    ctx.fillText(label, labelX + 6, labelY + boxHeight / 2, Math.max(1, boxWidth - 12));
+  }
+
+  function create({ pointerPosition, snapPoint, cancelTokenDrag }) {
+    const board = canvas.parentElement;
+    const ctx = canvas.getContext("2d");
+    const toggle = document.getElementById("measure-toggle");
+    const options = document.getElementById("measure-options");
+    const shapeSelect = document.getElementById("measure-shape");
+    const snapSelect = document.getElementById("measure-snap");
+    const clear = document.getElementById("measure-clear");
+    const result = document.getElementById("measure-result");
+    const status = document.getElementById("measure-status");
+    const peers = new Map();
+    const sender = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+    let grid = null;
+    let active = false;
+    let drag = null;
+    let local = null;
+    let send = null;
+    let sequence = 0;
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let expireTimer = 0;
+
+    function requestPaint() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+
+    function paint() {
+      frame = 0;
+      const now = performance.now();
+      if (local && local.expiresAt <= now) local = null;
+      let nextExpiry = local?.expiresAt ?? Infinity;
+      const visible = [];
+      for (const [id, peer] of peers) {
+        if (peer.expiresAt <= now) {
+          peers.delete(id);
+          continue;
+        }
+        nextExpiry = Math.min(nextExpiry, peer.expiresAt);
+        if (peer.drawing) visible.push(peer);
+      }
+      if (local) visible.push(local);
+      window.clearTimeout(expireTimer);
+      if (nextExpiry < Infinity) expireTimer = window.setTimeout(requestPaint, nextExpiry - now);
+      const label = local && !drag ? labelFor(local.drawing, grid) : "";
+      if (result.value !== label) result.value = label;
+      clear.disabled = !local;
+      canvas.hidden = !active && !visible.length;
+      if (canvas.hidden || !ctx || !width || !height) return;
+
+      const resolution = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(width, height));
+      const pixelsWide = Math.max(1, Math.round(width * resolution));
+      const pixelsHigh = Math.max(1, Math.round(height * resolution));
+      if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
+      if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
+      ctx.setTransform(pixelsWide / width, 0, 0, pixelsHigh / height, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "600 13px Arial, sans-serif";
+      ctx.textBaseline = "middle";
+      for (const { drawing, color } of visible) paintDrawing(ctx, drawing, grid, width, height, color);
+    }
+
+    function broadcast(drawing) {
+      return send?.({ sender, sequence: ++sequence, geometryVersion: grid.version, drawing }) ?? false;
+    }
+
+    function receive(payload) {
+      if (!grid || !ctx || !payload || payload.geometryVersion !== grid.version ||
+          typeof payload.sender !== "string" || !senderPattern.test(payload.sender) || payload.sender === sender ||
+          !Number.isSafeInteger(payload.sequence) || payload.sequence < 1) return;
+      const { sender: id, sequence: incoming, drawing } = payload;
+      const previous = peers.get(id);
+      if (previous && incoming <= previous.sequence) return;
+      if (drawing !== null) {
+        const fits = point => Number.isFinite(point?.x) && Number.isFinite(point?.y) &&
+          point.x >= 0 && point.x <= grid.width && point.y >= 0 && point.y <= grid.height;
+        if (!drawing || typeof drawing.shape !== "string" || !Object.hasOwn(shapeLabels, drawing.shape) ||
+            !fits(drawing.start) || !fits(drawing.end) || !lengthOf(drawing)) return;
+      }
+      if (!previous && peers.size >= maxPeers) peers.delete(peers.keys().next().value);
+      const hue = parseInt(id.slice(0, 8), 16) % 360;
+      peers.set(id, { drawing, sequence: incoming, expiresAt: performance.now() + lifetime, color: `hsl(${hue} 85% 75%)` });
+      requestPaint();
+    }
+
+    function releaseDrag() {
+      if (!drag) return;
+      const { pointerId, timer } = drag;
+      drag = null;
+      window.clearInterval(timer);
+      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+    }
+
+    function clearOwn() {
+      releaseDrag();
+      if (!local) return;
+      local = null;
+      broadcast(null);
+      requestPaint();
+    }
+
+    function setActive(next) {
+      if (next === active) return;
+      active = next;
+      if (active) cancelTokenDrag();
+      else if (drag) clearOwn();
+      board.classList.toggle("is-measuring", active);
+      toggle.setAttribute("aria-pressed", String(active));
+      options.hidden = !active;
+      requestPaint();
+    }
+
+    function updateEnd(event) {
+      const end = snapPoint(pointerPosition(event), drag.snap);
+      if (end.x === local.drawing.end.x && end.y === local.drawing.end.y) return;
+      local.drawing = { ...local.drawing, end };
+      requestPaint();
+    }
+
+    function shareDrag() {
+      const drawing = lengthOf(local.drawing) ? local.drawing : null;
+      const now = performance.now();
+      if (!drawing && !drag.lastDrawing) return;
+      if (drag.lastDrawing === drawing && now - drag.lastSent < keepAlive) return;
+      if (broadcast(drawing)) {
+        drag.lastDrawing = drawing;
+        drag.lastSent = now;
+      }
+    }
+
+    toggle.addEventListener("click", () => { if (!toggle.disabled) setActive(!active); });
+    clear.addEventListener("click", clearOwn);
+    canvas.addEventListener("pointerdown", event => {
+      if (!active || drag || !event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      clearOwn();
+      const snap = snapSelect.value;
+      const start = snapPoint(pointerPosition(event), snap);
+      local = {
+        drawing: { shape: shapeSelect.value, start, end: start },
+        expiresAt: Infinity,
+        color: "#f9da94",
+      };
+      canvas.setPointerCapture(event.pointerId);
+      drag = { pointerId: event.pointerId, snap, timer: window.setInterval(shareDrag, sendInterval) };
+      requestPaint();
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (event.pointerId === drag?.pointerId) updateEnd(event);
+    });
+    canvas.addEventListener("pointerup", event => {
+      if (event.pointerId !== drag?.pointerId) return;
+      updateEnd(event);
+      releaseDrag();
+      if (!lengthOf(local.drawing)) {
+        clearOwn();
+        return;
+      }
+      local.expiresAt = performance.now() + lifetime;
+      broadcast(local.drawing);
+      requestPaint();
+    });
+    for (const name of ["pointercancel", "lostpointercapture"]) {
+      canvas.addEventListener(name, event => { if (event.pointerId === drag?.pointerId) clearOwn(); });
+    }
+    window.addEventListener("blur", () => { if (drag) clearOwn(); });
+
+    function setGrid(next) {
+      if (next?.version !== grid?.version) {
+        releaseDrag();
+        local = null;
+        peers.clear();
+      }
+      grid = next;
+      toggle.disabled = !ctx || !grid;
+      if (!grid) setActive(false);
+      requestPaint();
+    }
+
+    return {
+      open(watch) {
+        if (ctx) send = watch(receive, message => { status.textContent = message; });
+      },
+      close() {
+        send = null;
+        status.textContent = "";
+        setGrid(null);
+      },
+      setGrid,
+      resize(nextWidth, nextHeight) {
+        width = nextWidth;
+        height = nextHeight;
+        if (active || local || peers.size) requestPaint();
+      },
+    };
+  }
+
+  window.VttMeasurements = { create };
+})();

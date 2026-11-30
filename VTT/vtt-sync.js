@@ -12,6 +12,7 @@
   const liveChatCheckInterval = 30000;
   const discord = window.VttDiscord;
   const authListeners = new Set();
+  const measurementChannelRemovals = new Map();
   let connection;
   let signingInGuest;
   let currentUser;
@@ -271,11 +272,70 @@
       return observeState(state);
     }
 
+    function watchMeasurements(onMeasurement, onStatus) {
+      const topic = `vtt-measurements:${initial.id}`;
+      const unavailable = "Measurement sharing is unavailable. Check Realtime and the latest VTT setup.";
+      let channel;
+      let subscribed = false;
+      let sendAttempt = 0;
+      let lastReportedAttempt = 0;
+
+      subscriptions.push(() => {
+        subscribed = false;
+        if (!channel) return;
+        const removing = client.removeChannel(channel).catch(() => {}).finally(() => {
+          if (measurementChannelRemovals.get(topic) === removing) measurementChannelRemovals.delete(topic);
+        });
+        measurementChannelRemovals.set(topic, removing);
+      });
+
+      async function subscribe() {
+        try {
+          // Realtime reuses channels with the same topic, including across account changes.
+          await measurementChannelRemovals.get(topic);
+          if (closed) return;
+          await client.realtime.setAuth();
+          if (closed) return;
+          channel = client.channel(topic, { config: { private: true, broadcast: { ack: true } } });
+          channel.on("broadcast", { event: "measurement" }, ({ payload }) => {
+            if (subscribed && !closed) onMeasurement(payload);
+          }).subscribe(status => {
+            if (closed) return;
+            subscribed = status === "SUBSCRIBED";
+            lastReportedAttempt = sendAttempt;
+            onStatus(subscribed ? "" : unavailable);
+          });
+        } catch {
+          if (!closed) onStatus(unavailable);
+        }
+      }
+
+      onStatus("Connecting measurement sharing…");
+      subscribe();
+
+      return payload => {
+        if (closed || !subscribed) return false;
+        if (!client.realtime.isConnected()) {
+          onStatus(unavailable);
+          return false;
+        }
+        const attempt = ++sendAttempt;
+        function report(result) {
+          if (closed || !subscribed || attempt <= lastReportedAttempt) return;
+          lastReportedAttempt = attempt;
+          onStatus(result === "ok" ? "" : "Could not share the measurement. Check the Realtime connection.");
+        }
+        channel.send({ type: "broadcast", event: "measurement", payload }).then(report, () => report("error"));
+        return true;
+      };
+    }
+
     return {
       initial,
       read,
       close,
       isOwner: initial.owner_id === user.id,
+      watchMeasurements,
       mapLibrary: {
         async list() {
           return value(await client.from("vtt_maps").select("path, name, width, height")

@@ -10,7 +10,7 @@ create table if not exists public.vtt_rooms (
   revision bigint not null default 0,
   geometry_version bigint not null default 0,
   map jsonb,
-  grid jsonb not null default '{"size":50,"x":0,"y":0}',
+  grid jsonb not null default '{"size":50,"x":0,"y":0,"feetPerCell":5}',
   tokens jsonb not null default '{}'
 );
 
@@ -22,7 +22,8 @@ alter table public.vtt_rooms
   add column if not exists chat_cleared_through bigint not null default 0;
 alter table public.vtt_rooms
   alter column created_at set default now(),
-  alter column last_activity_at set default now();
+  alter column last_activity_at set default now(),
+  alter column grid set default '{"size":50,"x":0,"y":0,"feetPerCell":5}';
 create index if not exists vtt_rooms_owner_idx on public.vtt_rooms (owner_id);
 
 create table if not exists public.vtt_members (
@@ -90,6 +91,20 @@ grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages, 
 drop policy if exists vtt_read_membership on public.vtt_members;
 create policy vtt_read_membership on public.vtt_members for select to authenticated
   using (user_id = (select auth.uid()));
+
+-- Private Broadcast authorizes the topic without saving cursor updates in the board row.
+drop policy if exists vtt_receive_measurements on realtime.messages;
+create policy vtt_receive_measurements on realtime.messages for select to authenticated
+  using (extension = 'broadcast' and exists (
+    select 1 from public.vtt_members m where m.user_id = (select auth.uid())
+      and 'vtt-measurements:' || m.room_id::text = (select realtime.topic())
+  ));
+drop policy if exists vtt_send_measurements on realtime.messages;
+create policy vtt_send_measurements on realtime.messages for insert to authenticated
+  with check (extension = 'broadcast' and exists (
+    select 1 from public.vtt_members m where m.user_id = (select auth.uid())
+      and 'vtt-measurements:' || m.room_id::text = (select realtime.topic())
+  ));
 
 drop policy if exists vtt_read_room on public.vtt_rooms;
 create policy vtt_read_room on public.vtt_rooms for select to authenticated
@@ -280,6 +295,7 @@ declare
   caller uuid := auth.uid();
   room public.vtt_rooms%rowtype;
   saved_map public.vtt_maps%rowtype;
+  feet_per_cell numeric;
   width_px integer;
   height_px integer;
   grid_size integer;
@@ -337,6 +353,16 @@ begin
         'x', public.vtt_integer(p_data, 'x', -16000, 16000),
         'y', public.vtt_integer(p_data, 'y', -16000, 16000));
       geometry_changed := room.grid <> previous_grid;
+      if p_data ? 'feetPerCell' then
+        if jsonb_typeof(p_data -> 'feetPerCell') is distinct from 'number' then
+          raise exception 'Enter a measurement scale from 0.01 to 10,000 feet per cell.';
+        end if;
+        feet_per_cell := (p_data ->> 'feetPerCell')::numeric;
+        if feet_per_cell not between 0.01 and 10000 or round(feet_per_cell, 2) <> feet_per_cell then
+          raise exception 'Enter 0.01 to 10,000 feet per cell with up to two decimal places.';
+        end if;
+        room.grid := room.grid || jsonb_build_object('feetPerCell', feet_per_cell);
+      end if;
     when 'grid_style' then
       if room.map is null then raise exception 'Upload a map first.'; end if;
       if coalesce(p_data ->> 'color', '') !~ '^#[0-9a-fA-F]{6}$' then
