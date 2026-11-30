@@ -53,6 +53,8 @@
   const sharedTokens = new Map();
   const roomUrl = new URL(location.href);
   const roomId = roomUrl.searchParams.get("room");
+  const roomInvite = new URLSearchParams(roomUrl.hash.slice(1)).get("invite");
+  const dmBoardHelp = boardHelp.textContent;
   const sync = window.VttSync;
   const mapLibrary = window.VttMapLibrary;
   const management = window.VttManagement;
@@ -67,6 +69,8 @@
   let gridStyle = { color: colorInput.value, opacity: opacityInput.valueAsNumber };
   const defaultGridStyle = { ...gridStyle };
   let lastCreatedRoom;
+  let roomRequest = 0;
+  let accountVersion = 0;
   let drag = null;
   let fullscreenPending = false;
   const inertMapSiblings = [];
@@ -977,19 +981,26 @@
     return url.href;
   }
 
-  function roomUnavailable() {
-    if (!room) return;
-    room.close();
+  function closeSharedRoom(message) {
+    roomRequest++;
+    room?.close();
     room = null;
+    roomState = null;
     mapInput.disabled = true;
     applyGridButton.hidden = true;
     copyInviteButton.hidden = true;
     inviteLink.hidden = true;
-    roomStatus.textContent = "This shared room is no longer available.";
-    clearBoard("This room and its player invite are no longer available.");
+    inviteLink.value = "";
+    clearBoard(message);
     mapLibrary.close();
     window.VttChat.close();
     management.setCurrentRoom(null, null);
+  }
+
+  function roomUnavailable() {
+    if (!room) return;
+    roomStatus.textContent = "This shared room is no longer available.";
+    closeSharedRoom("This room and its player invite are no longer available.");
     management.refresh();
   }
 
@@ -1003,42 +1014,47 @@
   });
 
   createRoomButton.addEventListener("click", async () => {
+    const version = accountVersion;
     createRoomButton.disabled = true;
     roomStatus.textContent = "Creating room…";
     try {
       const id = await sync.create();
+      if (version !== accountVersion) return;
       lastCreatedRoom = id;
       openRoomLink.href = dmRoomUrl(id);
       openRoomLink.hidden = false;
       roomStatus.textContent = "Your shared room is ready. It opens in a new tab.";
       management.refresh();
     } catch (error) {
-      roomStatus.textContent = error.message;
+      if (version === accountVersion) roomStatus.textContent = error.message;
     } finally {
       createRoomButton.disabled = false;
     }
   });
 
   copyInviteButton.addEventListener("click", async () => {
+    const activeRoom = room;
     try {
-      const code = await room.invite();
+      const code = await activeRoom.invite();
+      if (room !== activeRoom) return;
       const url = new URL(location.href);
       url.hash = new URLSearchParams({ invite: code }).toString();
       inviteLink.value = url.href;
       try {
         await navigator.clipboard.writeText(inviteLink.value);
-        status.textContent = "Player invite copied.";
+        if (room === activeRoom) status.textContent = "Player invite copied.";
       } catch {
+        if (room !== activeRoom) return;
         inviteLink.hidden = false;
         inviteLink.focus();
         inviteLink.select();
       }
     } catch (error) {
-      showError(error);
+      if (room === activeRoom) showError(error);
     }
   });
 
-  async function startRoom() {
+  async function startRoom(expectedId) {
     if (roomId === null) {
       mapInput.disabled = false;
       mapLibrary.open(mapLibrary.local, useSavedMap);
@@ -1047,12 +1063,17 @@
       return;
     }
 
+    const request = ++roomRequest;
     roomStatus.textContent = "Joining shared room…";
     emptyBoard.textContent = "Loading shared board…";
     try {
-      const invite = new URLSearchParams(roomUrl.hash.slice(1)).get("invite");
-      room = await sync.open(roomId, invite);
-      if (invite) {
+      const opened = await sync.open(roomId, roomInvite, expectedId);
+      if (request !== roomRequest) {
+        opened.close();
+        return;
+      }
+      room = opened;
+      if (roomInvite && roomUrl.hash) {
         roomUrl.hash = "";
         history.replaceState(null, "", roomUrl);
       }
@@ -1062,7 +1083,7 @@
       copyInviteButton.hidden = !room.isOwner;
       if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";
       else emptyBoard.textContent = "Choose an image or video map to start.";
-      if (!room.isOwner) boardHelp.textContent = "Drag a token or focus one and use the arrow keys.";
+      boardHelp.textContent = room.isOwner ? dmBoardHelp : "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       applyRoomState(room.initial);
       roomStatus.textContent = `${role} · Connecting`;
@@ -1078,10 +1099,28 @@
         });
       }
     } catch (error) {
-      roomStatus.textContent = "Could not join the room. Check the invite and reload.";
+      if (request !== roomRequest) return;
+      roomStatus.textContent = "Could not join with this account. Check the player invite or sign in to the DM account.";
       emptyBoard.textContent = error.message || "Shared board unavailable.";
     }
   }
+
+  sync.auth.watch((user, previous) => {
+    // The initial room open already handles a restored session or a newly created guest.
+    if (previous === undefined || user?.id === previous?.id || (!previous && user?.is_anonymous)) return;
+    accountVersion++;
+    lastCreatedRoom = undefined;
+    openRoomLink.hidden = true;
+    openRoomLink.removeAttribute("href");
+    if (roomId === null) {
+      roomStatus.textContent = "";
+    } else {
+      closeSharedRoom(user ? "Loading shared board…" : "Sign in through Account to return to this room.");
+      if (user) startRoom(user.id);
+      else roomStatus.textContent = "Signed out of the shared room.";
+    }
+    management.accountChanged(user);
+  });
 
   new ResizeObserver(([entry]) => renderGrid(entry.contentRect.width)).observe(board);
   startRoom();

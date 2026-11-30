@@ -9,6 +9,7 @@
   const errorFiles = document.getElementById("management-error-files");
   const roomsList = document.getElementById("manage-room-list");
   const roomsEmpty = document.getElementById("manage-room-empty");
+  const savedMaps = document.getElementById("manage-saved-maps");
   const mapsList = document.getElementById("manage-map-list");
   const mapsEmpty = document.getElementById("manage-map-empty");
   const mapCount = document.getElementById("manage-map-count");
@@ -38,6 +39,7 @@
   let clearCurrentChat;
   let roomUrl, onRoomsDeleted, onMapsChanged;
   let request = 0;
+  let accountVersion = 0;
   let busy = false;
   let confirmation;
 
@@ -82,7 +84,10 @@
   }
 
   async function run(action) {
-    if (busy) return;
+    if (busy || !snapshot) return;
+    const version = accountVersion;
+    const isCurrent = () => version === accountVersion;
+    const owner = snapshot.accountId;
     busy = true;
     controls.disabled = true;
     errors.hidden = true;
@@ -90,13 +95,16 @@
     errorFiles.replaceChildren();
     feedback.textContent = "Working…";
     try {
-      feedback.textContent = await action();
+      const message = await action(owner, isCurrent);
+      if (isCurrent()) feedback.textContent = message;
     } catch (error) {
-      feedback.textContent = error?.message || "Could not finish the request. Check the updated list and retry.";
+      if (isCurrent()) feedback.textContent = error?.message || "Could not finish the request. Check the updated list and retry.";
     } finally {
-      busy = false;
-      controls.disabled = false;
-      await refresh();
+      if (isCurrent()) {
+        busy = false;
+        controls.disabled = false;
+        await refresh(owner);
+      }
     }
   }
 
@@ -122,7 +130,7 @@
     const withMedia = removeRoomMedia.checked;
     confirmation = null;
     dialog.close();
-    if (action) run(() => action(withMedia));
+    if (action) run((owner, isCurrent) => action(owner, isCurrent, withMedia));
   });
 
   function roomRow(room) {
@@ -140,8 +148,9 @@
     if (room.id === activeRoom) open.setAttribute("aria-current", "page");
 
     const remove = button("Delete room", () => confirm(`Delete ${label}?`,
-      "This permanently deletes the board, members, chat, and player invite.", "Delete room", async withMedia => {
-        const result = await api.deleteRoom(room.id, withMedia);
+      "This permanently deletes the board, members, chat, and player invite.", "Delete room", async (owner, isCurrent, withMedia) => {
+        const result = await api.deleteRoom(room.id, withMedia, owner);
+        if (!isCurrent()) return;
         onRoomsDeleted(room.id);
         return withMedia ? `Room deleted. ${describeMedia(result.media)}` : "Room deleted. All files and saved maps were kept.";
       }, room));
@@ -161,8 +170,9 @@
       : "";
     confirm(wholeLibrary ? "Clear the shared map library?" : "Delete saved maps?",
       `Permanently remove up to ${count(maps.length, "saved map")} and ${estimate} of media. ${effects}`.trim(),
-      "Delete maps", async () => {
-        const result = await api.deleteMaps(paths, wholeLibrary);
+      "Delete maps", async (owner, isCurrent) => {
+        const result = await api.deleteMaps(paths, wholeLibrary, owner);
+        if (!isCurrent()) return;
         onMapsChanged();
         const skipped = result.in_use ? ` ${count(result.in_use, "in-use map")} kept.` : "";
         const updated = result.rooms_updated ? ` ${count(result.rooms_updated, "room")} updated.` : "";
@@ -227,13 +237,13 @@
     retryMedia.hidden = !storage.pending_files;
   }
 
-  async function refresh() {
+  async function refresh(owner) {
     if (busy || !panel.open) return;
     const current = ++request;
     controls.disabled = true;
     loadStatus.textContent = "Loading shared rooms and storage…";
     try {
-      const result = await api.summary();
+      const result = await api.summary(owner);
       if (current !== request) return;
       snapshot = result;
       render(result);
@@ -252,8 +262,9 @@
 
   deleteRooms.addEventListener("click", () => confirm("Delete all my rooms?",
     `Permanently delete ${count(snapshot.rooms.length, "room")} and their boards, chat, memberships, and invites. Saved maps and files are kept.`,
-    "Delete all rooms", async () => {
-      const removed = await api.deleteRooms();
+    "Delete all rooms", async (owner, isCurrent) => {
+      const removed = await api.deleteRooms(owner);
+      if (!isCurrent()) return;
       onRoomsDeleted(null);
       return `${count(removed, "room")} deleted. Saved maps and files were kept.`;
     }));
@@ -271,21 +282,50 @@
     const { eligible_files: files, eligible_bytes: size } = snapshot.storage;
     confirm("Clean unused media?",
       `Permanently remove up to ${count(files, "file")} (${bytes(size)}). Only unreferenced uploads at least 24 hours old qualify.`,
-      "Clean unused media", async () => describeMedia((await api.cleanMedia("unused")).media));
+      "Clean unused media", async (owner, isCurrent) => {
+        const result = await api.cleanMedia("unused", owner);
+        if (isCurrent()) return describeMedia(result.media);
+      });
   });
 
   clearMedia.addEventListener("click", () => {
     const { files, bytes: size } = snapshot.storage;
     confirm("Clear all my shared media?",
       `Permanently remove up to ${count(files, "file")} (${bytes(size)}) and clear your shared map library. Affected rooms lose their selected maps or portraits. The rooms, tokens, and chat are kept.`,
-      "Permanently clear media", async () => {
-        const result = await api.cleanMedia("all");
+      "Permanently clear media", async (owner, isCurrent) => {
+        const result = await api.cleanMedia("all", owner);
+        if (!isCurrent()) return;
         onMapsChanged();
         return `${count(result.maps_deleted, "saved map")} cleared. ${count(result.rooms_updated, "room")} updated. ${describeMedia(result.media)}`;
       });
   });
-  retryMedia.addEventListener("click", () => run(async () => describeMedia(await api.retryMedia())));
-  panel.addEventListener("toggle", refresh);
+  retryMedia.addEventListener("click", () => run(async (owner, isCurrent) => {
+    const result = await api.retryMedia(owner);
+    if (isCurrent()) return describeMedia(result);
+  }));
+  panel.addEventListener("toggle", () => refresh());
+
+  function accountChanged(user) {
+    request++;
+    accountVersion++;
+    busy = false;
+    snapshot = undefined;
+    confirmation = null;
+    selected.clear();
+    if (dialog.open) dialog.close();
+    controls.disabled = true;
+    controls.hidden = true;
+    errors.hidden = true;
+    errorFiles.replaceChildren();
+    roomsList.replaceChildren();
+    mapsList.replaceChildren();
+    storageSummary.replaceChildren();
+    mapCount.textContent = "";
+    feedback.textContent = "";
+    loadStatus.textContent = "";
+    if (user) refresh(user.id);
+    else panel.open = false;
+  }
 
   function initialize(makeRoomUrl, roomsDeleted, mapsChanged) {
     roomUrl = makeRoomUrl;
@@ -300,5 +340,12 @@
     clearChat.hidden = !clear;
   }
 
-  window.VttManagement = { initialize, refresh, setCurrentRoom };
+  function showLibrary() {
+    savedMaps.open = true;
+    if (panel.open) refresh();
+    else panel.open = true;
+    panel.querySelector("summary").focus();
+  }
+
+  window.VttManagement = { initialize, refresh, setCurrentRoom, accountChanged, showLibrary };
 })();

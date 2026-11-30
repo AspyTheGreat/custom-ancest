@@ -6,7 +6,14 @@
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const pollInterval = 10000;
   const liveChatCheckInterval = 30000;
+  const discord = window.VttDiscord;
+  const authListeners = new Set();
   let connection;
+  let signingInGuest;
+  let currentUser;
+  let authVersion = 0;
+  let roomSequence = 0;
+  let discordResult;
 
   function value(result) {
     if (result.error) throw result.error;
@@ -29,14 +36,19 @@
     }
 
     const client = window.supabase.createClient(config.url, config.publishableKey, {
-      auth: { detectSessionInUrl: false },
+      auth: { flowType: "pkce", detectSessionInUrl: false, persistSession: true, autoRefreshToken: true },
     });
-    const { session } = value(await client.auth.getSession());
-    const user = session?.user || value(await client.auth.signInAnonymously()).user;
-    return { client, user };
+    discordResult = await discord.complete(client, original => accountHasResources({
+      client, accessToken: original.access_token,
+    }));
+    client.auth.onAuthStateChange((event, session) => {
+      authVersion++;
+      publishUser(session?.user ?? null);
+    });
+    return client;
   }
 
-  function session() {
+  function clientInstance() {
     connection ??= connect().catch((error) => {
       connection = null;
       throw error;
@@ -44,25 +56,90 @@
     return connection;
   }
 
+  function publishUser(user) {
+    const previous = currentUser;
+    currentUser = user;
+    const oldDiscord = discord.profile(previous);
+    const currentDiscord = discord.profile(user);
+    if (previous?.id === user?.id && previous?.email === user?.email &&
+        previous?.is_anonymous === user?.is_anonymous && previous !== undefined &&
+        oldDiscord?.name === currentDiscord?.name && oldDiscord?.avatar === currentDiscord?.avatar) return;
+    // Run consumers after the SDK finishes updating its stored session.
+    window.setTimeout(() => {
+      for (const listener of authListeners) listener(user, previous);
+    }, 0);
+  }
+
+  async function readSession(client) {
+    const version = authVersion;
+    const { session } = value(await client.auth.getSession());
+    if (version === authVersion) publishUser(session?.user ?? null);
+    return session;
+  }
+
+  async function session(expectedId, openingRoom = false) {
+    const client = await clientInstance();
+    let active = await readSession(client);
+    if (expectedId && active?.user.id !== expectedId) throw new Error("Your account changed. Try again with the current account.");
+    if (!active) {
+      if (openingRoom && discordResult?.ok === false) {
+        throw new Error("Sign in from Account, or reopen the original player invite to join as a guest.");
+      }
+      signingInGuest ??= readSession(client).then(async restored => {
+        if (restored) return restored;
+        const { session } = value(await client.auth.signInAnonymously());
+        return session;
+      }).finally(() => { signingInGuest = null; });
+      active = await signingInGuest;
+    }
+    return { client, user: active.user, accessToken: active.access_token };
+  }
+
+  const auth = {
+    client: clientInstance,
+    async current() {
+      return (await readSession(await clientInstance()))?.user ?? null;
+    },
+    async guest() {
+      return (await session()).user;
+    },
+    async hasSharedResources(owner) {
+      return accountHasResources(await session(owner));
+    },
+    async discordNotice() {
+      await clientInstance();
+      return discordResult;
+    },
+    watch(listener) {
+      authListeners.add(listener);
+      if (currentUser !== undefined) listener(currentUser, undefined);
+    },
+  };
+
   async function create() {
-    const { client } = await session();
-    return value(await client.rpc("vtt_create_room"));
+    return authenticatedRpc(await session(), "vtt_create_room");
   }
 
-  async function callManagement(name, args) {
-    const { client } = await session();
-    return value(await client.rpc(name, args));
+  async function authenticatedRpc({ client, accessToken }, name, args) {
+    // Keep each write bound to the account that initiated it if another tab signs in.
+    return value(await client.rpc(name, args).setHeader("Authorization", `Bearer ${accessToken}`));
   }
 
-  async function removeMedia(paths) {
+  async function accountHasResources(active) {
+    const { rooms, maps, storage } = await authenticatedRpc(active, "vtt_management");
+    return Boolean(rooms.length || maps.length || storage.files);
+  }
+
+  async function removeMedia(paths, owner) {
     if (!paths.length) return { removed: 0, failed: [], unconfirmed: [] };
-    const { client } = await session();
+    const client = await clientInstance();
     const storage = client.storage.from("vtt-media");
     const acknowledged = new Set();
     let issue;
     for (let i = 0; i < paths.length; i += 100) {
       const batch = paths.slice(i, i + 100);
       try {
+        await session(owner);
         for (const file of value(await storage.remove(batch)) ?? []) {
           acknowledged.add(file.name);
         }
@@ -73,7 +150,7 @@
     let failed;
     let unconfirmed = [];
     try {
-      const pending = new Set(await callManagement("vtt_pending_media"));
+      const pending = new Set(await authenticatedRpc(await session(owner), "vtt_pending_media"));
       failed = paths.filter(path => pending.has(path));
       unconfirmed = paths.filter(path => !acknowledged.has(path) && !pending.has(path));
     } catch (error) {
@@ -83,33 +160,42 @@
     return { removed: paths.length - failed.length - unconfirmed.length, failed, unconfirmed, issue };
   }
 
-  async function cleanAfter(request) {
-    const result = await request;
-    return { ...result, media: await removeMedia(result.paths) };
+  async function changeMedia(owner, name, args) {
+    const active = await session(owner);
+    const result = await authenticatedRpc(active, name, args);
+    return { ...result, media: await removeMedia(result.paths, active.user.id) };
   }
 
   const management = {
-    summary: () => callManagement("vtt_management"),
-    deleteRoom: (id, withMedia) => cleanAfter(callManagement(
+    async summary(owner) {
+      const active = await session(owner);
+      return { ...await authenticatedRpc(active, "vtt_management"), accountId: active.user.id };
+    },
+    deleteRoom: (id, withMedia, owner) => changeMedia(owner,
       withMedia ? "vtt_delete_room_with_media" : "vtt_delete_room", { p_room: id },
-    )),
-    deleteRooms: () => callManagement("vtt_delete_owned_rooms"),
-    deleteMaps: (paths, includeActive = false) => cleanAfter(callManagement("vtt_delete_saved_maps", {
+    ),
+    deleteRooms: async owner => authenticatedRpc(await session(owner), "vtt_delete_owned_rooms"),
+    deleteMaps: (paths, includeActive, owner) => changeMedia(owner, "vtt_delete_saved_maps", {
       p_paths: paths, p_include_active: includeActive,
-    })),
-    cleanMedia: mode => cleanAfter(callManagement("vtt_prepare_media_cleanup", { p_mode: mode })),
-    retryMedia: async () => removeMedia(await callManagement("vtt_pending_media")),
+    }),
+    cleanMedia: (mode, owner) => changeMedia(owner, "vtt_prepare_media_cleanup", { p_mode: mode }),
+    async retryMedia(owner) {
+      const active = await session(owner);
+      return removeMedia(await authenticatedRpc(active, "vtt_pending_media"), active.user.id);
+    },
   };
 
-  async function open(id, invite) {
+  async function open(id, invite, expectedId) {
     if (!uuid.test(id) || (invite !== null && !uuid.test(invite))) {
       throw new Error("Invalid room link.");
     }
-    const { client, user } = await session();
-    if (invite) value(await client.rpc("vtt_join_room", { p_room: id, p_invite: invite }));
+    const active = await session(expectedId, true);
+    const { client, user } = active;
+    if (invite) await authenticatedRpc(active, "vtt_join_room", { p_room: id, p_invite: invite });
     const storage = client.storage.from("vtt-media");
     const pendingDownloads = new Map();
     const subscriptions = [];
+    const channelSuffix = `${id}-${++roomSequence}`;
     let closed = false;
 
     function close() {
@@ -117,6 +203,12 @@
       closed = true;
       for (const stop of subscriptions) stop();
       subscriptions.length = 0;
+    }
+
+    async function roomRpc(name, args) {
+      const scoped = await session(user.id);
+      if (closed) throw new Error("Open the room again before making changes.");
+      return authenticatedRpc(scoped, name, { p_room: id, ...args });
     }
 
     function downloadAsset(path) {
@@ -168,9 +260,7 @@
       },
       chat: {
         async post(request, name, message) {
-          return value(await client.rpc("vtt_post_chat", {
-            p_room: id, p_request: request, p_name: name, p_body: message,
-          }));
+          return roomRpc("vtt_post_chat", { p_request: request, p_name: name, p_body: message });
         },
         watch(onMessages, onStatus) {
           let reading = false;
@@ -198,7 +288,7 @@
               }
             }
           }
-          const channel = client.channel(`vtt-chat-${id}`)
+          const channel = client.channel(`vtt-chat-${channelSuffix}`)
             .on("postgres_changes", {
               event: "INSERT",
               schema: "public",
@@ -225,15 +315,15 @@
         },
       },
       async clearChat() {
-        return observeState(value(await client.rpc("vtt_clear_chat", { p_room: id })));
+        return observeState(await roomRpc("vtt_clear_chat"));
       },
       async invite() {
-        const code = value(await client.rpc("vtt_get_invite", { p_room: id }));
+        const code = await roomRpc("vtt_get_invite");
         if (!code) throw new Error("Only the DM can share the player invite.");
         return code;
       },
       async change(action, data) {
-        return observeState(value(await client.rpc("vtt_change", { p_room: id, p_action: action, p_data: data })));
+        return observeState(await roomRpc("vtt_change", { p_action: action, p_data: data }));
       },
       async upload(file, { map = false } = {}) {
         const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -305,7 +395,7 @@
             reading = false;
           }
         }
-        const channel = client.channel(`vtt-room-${id}`)
+        const channel = client.channel(`vtt-room-${channelSuffix}`)
           .on("postgres_changes", {
             event: "UPDATE",
             schema: "public",
@@ -333,5 +423,5 @@
     };
   }
 
-  window.VttSync = { configured, create, management, open };
+  window.VttSync = { configured, auth, create, management, open };
 })();

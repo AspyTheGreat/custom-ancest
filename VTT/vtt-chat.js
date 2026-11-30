@@ -119,6 +119,11 @@
   function close() {
     chat = null;
     ready = false;
+    sending = false;
+    draft = null;
+    clearedThrough = 0;
+    messageInput.value = "";
+    feedback.textContent = "";
     setSendAvailability();
     messageIds.clear();
     log.replaceChildren();
@@ -180,10 +185,12 @@
       log.scrollTop = log.scrollHeight;
       draft = null;
     } catch (error) {
-      feedback.textContent = error.message || "Could not send that message. Try again.";
+      if (chat === activeChat) feedback.textContent = error.message || "Could not send that message. Try again.";
     } finally {
-      sending = false;
-      setSendAvailability();
+      if (chat === activeChat) {
+        sending = false;
+        setSendAvailability();
+      }
     }
   });
 
