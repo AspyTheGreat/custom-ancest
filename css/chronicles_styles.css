@@ -1628,6 +1628,23 @@ width: 320px;
   text-align: left;
 }
 
+/* Records: class icons sit beside the subclass name and the class count. */
+.stat-class-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stat-class-cell.is-count {
+  justify-content: flex-end;
+}
+
+.stat-class-cell .class-icon-row {
+  flex-wrap: nowrap;
+}
+
 .stat-header-row {
   display: grid;
   grid-template-columns: 1fr 80px 80px;

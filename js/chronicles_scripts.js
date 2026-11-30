@@ -2199,7 +2199,7 @@ createPie("chart-healing", "Healing", names, healing, colors);
 createPie("chart-cc", "CC", names, cc, colors);
 createPie("chart-targeted", "Targeted", names, targeted, colors);
 }
-//Character and all time stats//
+//Character and records stats//
 
 async function loadCampaignStats(campaignSlug) {
 
@@ -2679,7 +2679,7 @@ const fortitude = savesTotal
 }
 
 
-//All-time stats//
+//Records//
 async function getAllCharacterPortraits() {
 
   const battlesIndexRes =
@@ -3030,9 +3030,49 @@ async function loadAllTimeData() {
   return { campaigns, characters, stats: { totalDamage, totalHealing, totalCC, topDamage, topHealing, topCC, totalDamageTaken, totalNat20, totalNat1, topDamageTaken, topNat20, topNat1 }, classes: { classMap, subclassMap }, battles };
 }
 
+// Records campaign rows link into the worlds section. Battle folders and
+// campaign slugs are not always identical, so resolve the slug through the
+// worlds campaign manifest instead of assuming they match.
+let worldCampaignManifestCache = null;
+
+async function loadWorldCampaignManifest() {
+  if (worldCampaignManifestCache) return worldCampaignManifestCache;
+
+  try {
+    const response = await fetch("../worlds/campaigns.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const manifest = await response.json();
+    worldCampaignManifestCache = Array.isArray(manifest) ? manifest : manifest.campaigns || [];
+  } catch (err) {
+    logError("loadWorldCampaignManifest", err);
+    worldCampaignManifestCache = [];
+  }
+
+  return worldCampaignManifestCache;
+}
+
+function normalizeCampaignPath(value) {
+  return String(value || "").replace(/^battles?\//i, "").split("/")[0].toLowerCase();
+}
+
+function worldCampaignSlug(battleSlug, worldCampaigns) {
+  const target = normalizeCampaignPath(battleSlug);
+  const exact = worldCampaigns.find(c => c.slug === battleSlug);
+  if (exact) return exact.slug;
+
+  const byBattleHash = worldCampaigns.find(
+    c => normalizeCampaignPath(c.battleHash) === target
+  );
+
+  return byBattleHash ? byBattleHash.slug : battleSlug;
+}
+
 async function renderAllTimeStats() {
 
-  const data = await loadAllTimeData();
+  const [data, worldCampaigns] = await Promise.all([
+    loadAllTimeData(),
+    loadWorldCampaignManifest()
+  ]);
 
   const { campaigns, characters, stats, classes, battles } = data;
 
@@ -3041,12 +3081,17 @@ campaigns.sort((a, b) =>
 );
 
 document.getElementById("alltime-campaigns").innerHTML =
-  campaigns.map(c => `
-    <div class="stat-item">
-      <span>${c.name}</span>
-      <span>Number of battles: ${c.battles}</span>
-    </div>
-  `).join("");
+  campaigns.map(c => {
+    const worldSlug = worldCampaignSlug(c.slug, worldCampaigns);
+    const href = `../worlds/campaign.html?slug=${encodeURIComponent(worldSlug)}`;
+
+    return `
+      <div class="stat-item clickable" onclick="window.location.href='${href}'">
+        <span>${c.name}</span>
+        <span>Number of battles: ${c.battles}</span>
+      </div>
+    `;
+  }).join("");
 
 // sort by campaign, then name
 characters.sort((a, b) =>
@@ -3084,12 +3129,12 @@ const charHTML = Object.entries(groupedChars)
 document.getElementById("alltime-characters").innerHTML = charHTML;
   // Window 1
 document.getElementById("alltime-stats").innerHTML = `
-  ${renderTopStat("Damage", Math.round(stats.totalDamage), stats.topDamage)}
-  ${renderTopStat("Healing", Math.round(stats.totalHealing), stats.topHealing)}
-  ${renderTopStat("CC", Math.round(stats.totalCC), stats.topCC)}
-  ${renderTopStat("Damage Taken", Math.round(stats.totalDamageTaken), stats.topDamageTaken)}
-  ${renderTopStat("Nat 20s", Math.round(stats.totalNat20), stats.topNat20)}
-  ${renderTopStat("Nat 1s", Math.round(stats.totalNat1), stats.topNat1)}
+  ${renderTopStat("Total Damage", Math.round(stats.totalDamage), stats.topDamage)}
+  ${renderTopStat("Total Healing", Math.round(stats.totalHealing), stats.topHealing)}
+  ${renderTopStat("Total CC", Math.round(stats.totalCC), stats.topCC)}
+  ${renderTopStat("Total Damage Taken", Math.round(stats.totalDamageTaken), stats.topDamageTaken)}
+  ${renderTopStat("Total Nat 20s", Math.round(stats.totalNat20), stats.topNat20)}
+  ${renderTopStat("Total Nat 1s", Math.round(stats.totalNat1), stats.topNat1)}
 `;
 
   // Window 2
@@ -3176,6 +3221,25 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAllTimeStats();
   }
 });
+// Records stores subclass rows as "subclass (class)" keys. Split the class
+// out so the bracketed text can be replaced by the matching class icon.
+function splitSubclassKey(key) {
+  const match = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(key);
+
+  if (!match) return { name: capitalizeWords(key), className: "" };
+
+  return {
+    name: capitalizeWords(match[1]),
+    className: match[2]
+  };
+}
+
+function classIconHTML(className, size = 22) {
+  if (!className || !window.ClassIcons) return "";
+
+  return window.ClassIcons.html(className, { size });
+}
+
 function renderClassRows(entries, field, dir) {
   const sorted = [...entries].sort((a, b) => {
     if (field === 'class' || field === 'subclass') {
@@ -3183,13 +3247,35 @@ function renderClassRows(entries, field, dir) {
     }
     return dir === 'desc' ? b[1][field] - a[1][field] : a[1][field] - b[1][field];
   });
-  return sorted.map(([k, v]) => `
+
+  return sorted.map(([k, v]) => {
+    const subclass = splitSubclassKey(k);
+
+    if (subclass.className) {
+      const icon = classIconHTML(subclass.className);
+
+      // Unknown classes keep the old bracketed label instead of losing the class name.
+      const label = icon
+        ? subclass.name
+        : `${subclass.name} (${capitalizeWords(subclass.className)})`;
+
+      return `
     <div class="stat-item-3col">
-      <span>${capitalizeWords(k)}</span>
+      <span class="stat-class-cell">${label}${icon}</span>
       <span>${v.count}</span>
       <span>${v.levels}</span>
     </div>
-  `).join('');
+  `;
+    }
+
+    return `
+    <div class="stat-item-3col">
+      <span>${subclass.name}</span>
+      <span class="stat-class-cell is-count">${v.count}${classIconHTML(k)}</span>
+      <span>${v.levels}</span>
+    </div>
+  `;
+  }).join('');
 }
 function sortClasses(field) {
   const s = window.__classSort;

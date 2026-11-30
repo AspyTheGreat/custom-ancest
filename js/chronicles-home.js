@@ -11,7 +11,7 @@
       y: "51.9%"
     },
     {
-      label: "All Time Stats",
+      label: "Records",
       href: "Chronicles_all_time_stats.html",
       x: "60.3%",
       y: "31%"
