@@ -115,14 +115,16 @@
   font: inherit;
 }
 
-.vtt-lobby .vtt-primary {
+.vtt-lobby .vtt-primary,
+.vtt-attachment-dialog .vtt-primary {
   border-color: #c4b5fd;
   background: #c4b5fd;
   color: #171124;
   font-weight: 700;
 }
 
-.vtt-lobby .vtt-primary:hover {
+.vtt-lobby .vtt-primary:hover,
+.vtt-attachment-dialog .vtt-primary:hover {
   background: #ddd1ff;
 }
 
@@ -224,13 +226,13 @@
 .vtt-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 1rem 1.5rem;
-  margin-bottom: 1rem;
-  padding: 1rem;
-  border: 1px solid #6a5acd;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #514681;
   border-radius: 8px;
-  background: rgba(106, 90, 205, 0.15);
+  background: #151030;
 }
 
 .vtt-tools label,
@@ -248,11 +250,15 @@
   min-width: 0;
 }
 
+.vtt-map-picker .tile {
+  justify-self: start;
+}
+
 .vtt-tools input {
   box-sizing: border-box;
-  min-height: 2.5rem;
+  min-height: 2rem;
   max-width: 100%;
-  padding: 0.35rem 0.5rem;
+  padding: 0.25rem 0.4rem;
   border: 1px solid #8174ba;
   border-radius: 6px;
   background: #120e2b;
@@ -270,18 +276,66 @@
 .vtt-image-settings {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.4rem;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.vtt-tools legend {
-  margin-bottom: 0.35rem;
-  padding: 0;
-  color: #d6c6ff;
+.vtt-tool-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.vtt-tools :is(.vtt-grid-settings, .vtt-token-form) label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.vtt-tool-menu {
+  position: relative;
+}
+
+.vtt-tool-menu-panel {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: calc(100% + 0.35rem);
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2.5rem));
+  padding: 0.65rem;
+  border: 1px solid #8174ba;
+  border-radius: 8px;
+  background: #171133;
+  box-shadow: 0 0.5rem 1.5rem #020024b3;
+}
+
+.vtt-token-menu {
+  margin-inline-start: auto;
+}
+
+.vtt-token-menu .vtt-tool-menu-panel {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+@media (max-width: 620px) {
+  .vtt-tool-menu[open] {
+    width: 100%;
+  }
+
+  .vtt-tool-menu-panel {
+    position: static;
+    width: 100%;
+    margin-block-start: 0.35rem;
+  }
 }
 
 .vtt-grid-settings input {
@@ -309,9 +363,11 @@
 }
 
 .vtt-tools .tile {
-  min-height: 2.5rem;
-  padding: 0.4rem 0.75rem;
+  box-sizing: border-box;
+  min-height: 2rem;
+  padding: 0.3rem 0.55rem;
   font: inherit;
+  font-size: 0.875rem;
 }
 
 .vtt-tools :disabled {
@@ -503,10 +559,15 @@
   inset: 0;
 }
 
+.vtt-map-layers {
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .vtt-map-media {
+  position: absolute;
   display: block;
-  width: 100%;
-  height: 100%;
+  object-fit: contain;
   pointer-events: none;
   user-select: none;
 }
@@ -522,6 +583,11 @@
 .vtt-map-controls .tile {
   padding: 0.45rem 0.75rem;
   font: inherit;
+}
+
+.vtt-scale-note {
+  color: #d6c6ff;
+  font-size: 0.875rem;
 }
 
 .vtt-map-controls [aria-pressed="true"] {
@@ -912,6 +978,164 @@
   margin-block-start: 0.55rem;
 }
 
+.vtt-attachments {
+  margin-top: 0.75rem;
+}
+
+.vtt-attachments > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.vtt-attachments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vtt-attachments li > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vtt-attachments .tile {
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+.vtt-attachments p:empty {
+  display: none;
+}
+
+.vtt-attachment-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+}
+
+.vtt-attachment-dialog h2 {
+  margin: 0 0 1rem;
+  color: #e6daff;
+  font-size: 1.2rem;
+}
+
+.vtt-attachment-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vtt-attachment-dialog :is(select, input:not([type="range"])) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem;
+  border: 1px solid #8174ba;
+  border-radius: 6px;
+  background: #120e2b;
+  color: inherit;
+  font: inherit;
+}
+
+.vtt-attachment-sources,
+.vtt-attachment-placement {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.vtt-attachment-sources > p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.vtt-attachment-direction {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.vtt-attachment-offsets {
+  display: grid;
+  grid-template-columns: 1fr minmax(5rem, 8rem);
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.vtt-attachment-offsets input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+}
+
+.vtt-attachment-preview {
+  margin: 0.25rem 0 0;
+}
+
+.vtt-attachment-preview-stage {
+  --preview-height: clamp(8rem, 30vh, 12rem);
+  display: grid;
+  place-items: center;
+  height: var(--preview-height);
+  overflow: hidden;
+  border: 1px solid #514681;
+  border-radius: 6px;
+  background: #0b0b18;
+}
+
+#attachment-diagram {
+  position: relative;
+  width: min(100%, calc(var(--preview-height) * var(--placement-ratio, 1)));
+  aspect-ratio: var(--placement-ratio, 1);
+}
+
+.vtt-placement-tile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #8174ba;
+  background: #211941;
+}
+
+.vtt-placement-tile.is-candidate {
+  border: 2px solid #c4b5fd;
+  background: #3f3368;
+}
+
+.vtt-placement-tile :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.vtt-placement-tile span {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 0.25rem;
+  background: #171124e8;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vtt-attachment-preview figcaption {
+  margin-top: 0.35rem;
+  color: #d6c6ff;
+  font-size: 0.875rem;
+}
+
+.vtt-attachment-dialog .vtt-management-actions {
+  justify-content: flex-end;
+}
+
 .vtt-grid-appearance form {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -978,6 +1202,10 @@
   background-position: var(--grid-x) var(--grid-y);
   pointer-events: none;
   opacity: var(--grid-opacity, 1);
+}
+
+.vtt-board.is-grid-dense .vtt-grid {
+  background-image: none;
 }
 
 .vtt-tokens {

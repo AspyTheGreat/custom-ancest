@@ -10,11 +10,15 @@
   if (roomId === null) return;
 
   const mapInput = document.getElementById("map-file");
+  const boardTools = document.getElementById("board-tools");
+  const mapMenu = document.getElementById("map-menu");
+  const tokenMenu = document.getElementById("token-menu");
   const gridSettings = document.getElementById("grid-settings");
   const sizeInput = document.getElementById("cell-size");
   const xInput = document.getElementById("offset-x");
   const yInput = document.getElementById("offset-y");
   const feetInput = document.getElementById("grid-feet");
+  const scaleNote = document.getElementById("grid-scale-note");
   const applyGridButton = document.getElementById("apply-grid");
   const appearance = document.getElementById("grid-appearance");
   const appearanceForm = document.getElementById("grid-appearance-form");
@@ -36,10 +40,10 @@
   const mapControls = document.getElementById("map-controls");
   const fullscreenButton = document.getElementById("map-fullscreen");
   const board = document.getElementById("board");
-  const image = document.getElementById("map-image");
-  const video = document.getElementById("map-video");
   const mapPlayback = document.getElementById("map-playback");
+  const mediaRetry = document.getElementById("map-media-retry");
   const mapStatus = document.getElementById("map-status");
+  const mediaStatus = document.getElementById("map-media-status");
   const tokenLayer = document.getElementById("tokens");
   const status = document.getElementById("status");
   const emptyBoard = document.getElementById("empty-board");
@@ -63,10 +67,14 @@
   const sync = window.VttSync;
   const mapLibrary = window.VttMapLibrary;
   const management = window.VttManagement;
+  const mapLayout = window.VttMapLayout;
+  const mapMedia = mapLayout.createRenderer(mapPlayback, mediaRetry, mediaStatus);
+  const attachments = window.VttAttachments.create(sendChange, mapLibrary.refresh);
   let room = null;
   let roomState = null;
   let selectedToken = null;
-  let map = null;
+  let maps = [];
+  let area = null;
   let mapRequest = 0;
   let grid = { size: sizeInput.valueAsNumber, x: 0, y: 0 };
   let gridAxes;
@@ -96,10 +104,10 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  // Grid geometry lives in image pixels, independent of the displayed size.
-  function axis(length, size, offset) {
+  // Cell indices stay anchored at the base map as the visible bounds expand.
+  function axis(length, size, offset, start) {
     const remainder = offset % size;
-    const origin = remainder < 0 ? remainder + size : remainder;
+    const origin = (remainder < 0 ? remainder + size : remainder) - start;
     return {
       length,
       size,
@@ -110,7 +118,10 @@
   }
 
   function axes() {
-    return gridAxes ??= [axis(map.width, grid.size, grid.x), axis(map.height, grid.size, grid.y)];
+    return gridAxes ??= [
+      axis(area.width, grid.size, grid.x, area.left),
+      axis(area.height, grid.size, grid.y, area.top),
+    ];
   }
 
   function cellAt(point, line) {
@@ -126,22 +137,22 @@
     const [left, right] = cellBounds(token.column, columns);
     const [top, bottom] = cellBounds(token.row, rows);
     return {
-      x: (left + right) / 2,
-      y: (top + bottom) / 2,
+      x: token.anchor ? token.anchor.x - area.left : (left + right) / 2,
+      y: token.anchor ? token.anchor.y - area.top : (top + bottom) / 2,
       diameter: Math.min(right - left, bottom - top) * 0.78,
     };
   }
 
   function placeToken(element, x, y) {
-    element.style.setProperty("--token-x", String(x / map.width * 100));
-    element.style.top = `${y / map.height * 100}%`;
+    element.style.setProperty("--token-x", String(x / area.width * 100));
+    element.style.top = `${y / area.height * 100}%`;
   }
 
   function renderToken(element, token, lines = axes()) {
     const { x, y, diameter } = tokenPosition(token, lines);
     placeToken(element, x, y);
-    const base = `min(${diameter / map.width * 100}%, 3.5rem)`;
-    const edgeLimit = Math.min(x, map.width - x, y, map.height - y) * 200 / map.width;
+    const base = `min(${diameter / area.width * 100}%, 3.5rem)`;
+    const edgeLimit = Math.min(x, area.width - x, y, area.height - y) * 200 / area.width;
     element.style.width = `min(calc(${base} * ${(token.size ?? 100) / 100}), ${edgeLimit}%)`;
     const column = token.column - lines[0].first + 1;
     const row = token.row - lines[1].first + 1;
@@ -149,17 +160,18 @@
   }
 
   function renderGrid(measuredWidth) {
-    if (!map) return;
+    if (!area) return;
     const width = measuredWidth ?? board.getBoundingClientRect().width;
     const lines = axes();
     if (!width || (renderedGrid?.lines === lines && renderedGrid.width === width)) return;
-    const scale = width / map.width;
+    const scale = width / area.width;
     const [columns, rows] = lines;
     const step = grid.size * scale;
+    board.classList.toggle("is-grid-dense", step < 2);
     board.style.setProperty("--grid-step", `${step}px`);
     board.style.setProperty("--grid-line", `${Math.min(1, step / 5)}px`);
-    board.style.setProperty("--grid-x", `${columns.origin * scale}px`);
-    board.style.setProperty("--grid-y", `${rows.origin * scale}px`);
+    board.style.setProperty("--grid-x", `${(columns.origin % grid.size) * scale}px`);
+    board.style.setProperty("--grid-y", `${(rows.origin % grid.size) * scale}px`);
     renderedGrid = { lines, width };
   }
 
@@ -185,60 +197,6 @@
       throw error;
     }
   }
-
-  async function decodeMap(file) {
-    if (!file.type.startsWith("video/")) {
-      const candidate = await decodeImage(file);
-      return { kind: "image", url: candidate.src, width: candidate.naturalWidth, height: candidate.naturalHeight };
-    }
-
-    const url = URL.createObjectURL(file);
-    const probe = document.createElement("video");
-    probe.preload = "metadata";
-    try {
-      await new Promise((resolve, reject) => {
-        probe.addEventListener("loadedmetadata", resolve, { once: true });
-        probe.addEventListener("error", reject, { once: true });
-        probe.src = url;
-      });
-      const { videoWidth: width, videoHeight: height } = probe;
-      if (!width || !height) throw new Error("The file contains no video.");
-      return { kind: "video", url, width, height };
-    } catch (error) {
-      URL.revokeObjectURL(url);
-      throw error;
-    } finally {
-      probe.removeAttribute("src");
-      probe.load();
-    }
-  }
-
-  function updateMapPlayback() {
-    mapPlayback.textContent = video.paused ? "Play map video" : "Pause map video";
-  }
-
-  function playMapVideo() {
-    video.play().catch(updateMapPlayback);
-  }
-
-  video.addEventListener("play", updateMapPlayback);
-  video.addEventListener("pause", updateMapPlayback);
-  video.addEventListener("loadeddata", () => {
-    if (map?.path && !video.hidden) mapStatus.textContent = "";
-  });
-  video.addEventListener("error", () => {
-    if (video.hidden) return;
-    if (map.streaming) {
-      map.streaming = false;
-      loadSharedMap(map, { download: true });
-      return;
-    }
-    mapStatus.textContent = "Could not play this map video. Try an H.264 MP4 or a VP8/VP9 WebM.";
-  });
-  mapPlayback.addEventListener("click", () => {
-    if (video.paused) playMapVideo();
-    else video.pause();
-  });
 
   function updateFullscreenControl() {
     const expanded = document.fullscreenElement === mapWorkspace ||
@@ -270,7 +228,7 @@
   }
 
   fullscreenButton.addEventListener("click", async () => {
-    if (!map || fullscreenPending) return;
+    if (!area || fullscreenPending) return;
     if (mapWorkspace.classList.contains("is-expanded-map")) {
       setExpandedMap(false);
       return;
@@ -291,7 +249,7 @@
       else setExpandedMap(true);
     } finally {
       fullscreenPending = false;
-      if (!map) leaveMapFullscreen();
+      if (!area) leaveMapFullscreen();
     }
   });
 
@@ -302,38 +260,6 @@
       setExpandedMap(false);
     }
   });
-
-  function showMapMedia() {
-    if (map.kind === "video") {
-      video.muted = true;
-      video.src = map.url;
-      video.hidden = false;
-      mapPlayback.hidden = false;
-      updateMapPlayback();
-      playMapVideo();
-    } else {
-      image.src = map.url;
-      image.hidden = false;
-    }
-  }
-
-  function replaceMap(next) {
-    if (map?.kind === "video") {
-      video.pause();
-      video.hidden = true;
-      video.removeAttribute("src");
-      video.load();
-      mapPlayback.hidden = true;
-    } else {
-      image.hidden = true;
-      image.removeAttribute("src");
-    }
-    if (map?.url?.startsWith("blob:")) URL.revokeObjectURL(map.url);
-    map = next;
-    gridAxes = null;
-    mapLibrary.setActive(map?.path);
-    if (map?.url) showMapMedia();
-  }
 
   function leaveMapFullscreen() {
     if (mapWorkspace.classList.contains("is-expanded-map")) setExpandedMap(false);
@@ -346,7 +272,12 @@
     leaveMapFullscreen();
     if (appearance.open) appearance.close();
     mapRequest++;
-    replaceMap(null);
+    maps = [];
+    area = null;
+    gridAxes = null;
+    mapLibrary.setActive(undefined);
+    mapMedia.clear();
+    attachments.update(null, maps, 0);
     for (const [element, token] of tokens) {
       token.imageRequest++;
       token.imagePath = null;
@@ -358,6 +289,8 @@
     selectedToken = null;
     imageLabel.textContent = "Select a token";
     tokenSizeInput.value = 100;
+    tokenMenu.hidden = true;
+    tokenMenu.open = false;
     imageSettings.disabled = true;
     gridSettings.disabled = true;
     labelInput.disabled = true;
@@ -372,8 +305,8 @@
   }
 
   function showMap() {
-    board.style.setProperty("--map-width", `${map.width}px`);
-    board.style.setProperty("--map-ratio", String(map.width / map.height));
+    board.style.setProperty("--map-width", `${area.width}px`);
+    board.style.setProperty("--map-ratio", String(area.width / area.height));
     mapControls.hidden = false;
     emptyBoard.hidden = true;
     board.hidden = false;
@@ -385,12 +318,13 @@
   }
 
   async function useSavedMap(entry) {
-    if (!canEditBoard() || entry.path === map?.path) return;
+    if (!canEditBoard() || entry.path === roomState?.map?.path) return;
     const request = ++mapRequest;
 
     mapStatus.textContent = `Loading ${entry.name} into the room…`;
     try {
       await sendChange("map", { path: entry.path, geometryVersion: Number(roomState.geometry_version) });
+      if (request === mapRequest) mapStatus.textContent = "";
     } catch (error) {
       if (request === mapRequest) {
         mapStatus.textContent = `Could not use this saved map. ${error.message || "Try again."}`;
@@ -399,44 +333,40 @@
   }
 
   mapInput.addEventListener("change", async () => {
-    let file = mapInput.files[0];
+    const file = mapInput.files[0];
     if (!file || !canEditBoard()) return;
-    // The file extension covers browsers that supply a generic video MIME type.
-    const type = mapLibrary.videoContentType(file.name) ?? (/\.gif$/i.test(file.name) ? "image/gif" : file.type);
-    if (type && file.type !== type) file = new File([file], file.name, { type });
     const request = ++mapRequest;
+    mapMenu.open = false;
+    const activeRoom = room;
+    const geometryVersion = Number(roomState.geometry_version);
     mapInput.value = "";
     mapStatus.textContent = "Opening map file…";
     let candidate;
     try {
-      candidate = await decodeMap(file);
-    } catch {
-      if (request === mapRequest) {
-        mapStatus.textContent = "Could not open that map. Choose a PNG, JPEG, WebP, GIF, MP4, or WebM file your browser can play.";
+      candidate = await mapLayout.inspectFile(file);
+      URL.revokeObjectURL(candidate.url);
+      if (request !== mapRequest) return;
+      if (!roomState.map && maps.length) {
+        const limit = await activeRoom.mapPlacementLimit();
+        if (request !== mapRequest) return;
+        if (maps.length >= limit) throw new Error(`Detach a map before adding a base map. The room allows ${limit} placements.`);
       }
-      return;
-    }
-
-    const { url, width, height } = candidate;
-    URL.revokeObjectURL(url);
-    if (request !== mapRequest) return;
-    const geometryVersion = Number(roomState.geometry_version);
-    try {
-      if (width > 16000 || height > 16000) {
-        throw new Error("Shared maps can be up to 16,000 pixels wide and tall.");
+      if (geometryVersion !== Number(roomState.geometry_version)) {
+        throw new Error("The board changed. Choose the map again.");
       }
       const size = (file.size / 1_000_000).toFixed(1);
       mapStatus.textContent = `Uploading ${file.name} (${size} MB) to the room…`;
-      const path = await room.upload(file, { map: true });
+      const path = await activeRoom.upload(candidate.file, { map: true });
       if (request !== mapRequest) return;
       mapStatus.textContent = "Saving the shared map…";
-      await sendChange("map", { path, name: file.name, width, height, geometryVersion });
-      mapLibrary.refresh();
-      management.refresh();
+      const { width, height, name } = candidate;
+      await sendChange("map", { path, name, width, height, geometryVersion });
+      if (request === mapRequest) mapStatus.textContent = "";
+      if (room === activeRoom) mapLibrary.refresh();
     } catch (error) {
       if (request !== mapRequest) return;
       const message = error?.message || "Unknown upload error.";
-      if (candidate.kind === "video" && /^Invalid map (?:image|file)\.?$/i.test(message)) {
+      if (candidate?.isVideo && /^Invalid map (?:image|file)\.?$/i.test(message)) {
         mapStatus.textContent = "The video uploaded, but Supabase could not save it to the room. Run the latest VTT/supabase.sql and try again.";
       } else {
         mapStatus.textContent = `Could not share the map. ${message}`;
@@ -458,7 +388,7 @@
   }
 
   document.getElementById("open-grid-appearance").addEventListener("click", () => {
-    if (!map || !canEditBoard()) return;
+    if (!area || !canEditBoard()) return;
     colorInput.value = gridStyle.color;
     opacityInput.value = gridStyle.opacity;
     opacityValue.value = `${gridStyle.opacity}%`;
@@ -480,7 +410,7 @@
 
   appearanceForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!map || !canEditBoard() || appearanceApply.disabled) return;
+    if (!area || !canEditBoard() || appearanceApply.disabled) return;
     const draft = readGridStyle();
     const controls = [appearanceApply, appearanceCancel, colorInput, opacityInput];
     controls.forEach(control => { control.disabled = true; });
@@ -500,7 +430,7 @@
   });
 
   applyGridButton.addEventListener("click", async () => {
-    if (!room?.isOwner || !map) return;
+    if (!room?.isOwner || !area) return;
     const next = readGrid();
     const feetPerCell = feetInput.valueAsNumber;
     applyGridButton.disabled = true;
@@ -543,7 +473,7 @@
 
   tokenForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!map || drag || !canEditBoard()) return;
+    if (!area || drag || !canEditBoard()) return;
     const [columns, rows] = axes();
     const width = columns.last - columns.first + 1;
     const count = width * (rows.last - rows.first + 1);
@@ -555,8 +485,8 @@
       return;
     }
 
-    const centerColumn = cellAt(map.width / 2, columns) - columns.first;
-    const centerRow = cellAt(map.height / 2, rows) - rows.first;
+    const centerColumn = cellAt(area.width / 2, columns) - columns.first;
+    const centerRow = cellAt(area.height / 2, rows) - rows.first;
     let slot = centerRow * width + centerColumn;
     while (occupied.has(slot)) slot = (slot + 1) % count;
 
@@ -577,7 +507,7 @@
     } catch (error) {
       showError(error);
     } finally {
-      addButton.disabled = !map || !canEditBoard();
+      addButton.disabled = !area || !canEditBoard();
     }
   });
 
@@ -589,6 +519,7 @@
     element.setAttribute("aria-pressed", "true");
     const token = tokens.get(element);
     imageSettings.disabled = !canEditBoard();
+    tokenMenu.hidden = !canEditBoard();
     imageLabel.textContent = `Image for ${token.label}`;
     removeImageButton.disabled = !(token.image || token.imagePath);
     setTokenSizeInput(token);
@@ -692,9 +623,9 @@
 
   async function moveToken(element, column, row) {
     const token = tokens.get(element);
-    if (token.moving || (token.column === column && token.row === row)) return;
+    if (token.moving || (!token.anchor && token.column === column && token.row === row)) return;
     token.moving = true;
-    renderToken(element, { ...token, column, row });
+    renderToken(element, { ...token, column, row, anchor: null });
     try {
       await sendChange("move", { id: token.id, column, row, geometryVersion: Number(roomState.geometry_version) });
     } catch (error) {
@@ -720,14 +651,14 @@
   function pointerPosition(event) {
     const bounds = board.getBoundingClientRect();
     return {
-      x: (event.clientX - bounds.left) * map.width / bounds.width,
-      y: (event.clientY - bounds.top) * map.height / bounds.height,
+      x: (event.clientX - bounds.left) * area.width / bounds.width,
+      y: (event.clientY - bounds.top) * area.height / bounds.height,
     };
   }
 
   function measurementPoint(point, snap) {
-    const x = clamp(point.x, 0, map.width);
-    const y = clamp(point.y, 0, map.height);
+    const x = clamp(point.x, 0, area.width);
+    const y = clamp(point.y, 0, area.height);
     if (snap === "free") return { x, y };
     const [columns, rows] = axes();
     const [left, right] = cellBounds(cellAt(x, columns), columns);
@@ -748,6 +679,8 @@
     drag = {
       element,
       pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
       offsetX: center.x - pointer.x,
       offsetY: center.y - pointer.y,
     };
@@ -767,7 +700,7 @@
     drag.frame = requestAnimationFrame(() => {
       drag.frame = 0;
       const { x, y } = pointerPosition(drag);
-      placeToken(drag.element, clamp(x + drag.offsetX, 0, map.width), clamp(y + drag.offsetY, 0, map.height));
+      placeToken(drag.element, clamp(x + drag.offsetX, 0, area.width), clamp(y + drag.offsetY, 0, area.height));
     });
   });
 
@@ -775,8 +708,9 @@
     if (event.pointerId !== drag?.pointerId) return;
     const { x, y } = pointerPosition(event);
     const [columns, rows] = axes();
-    const { element, offsetX, offsetY } = drag;
+    const { element, offsetX, offsetY, startX, startY } = drag;
     cancelDrag();
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) < 3) return;
     moveToken(element, cellAt(x + offsetX, columns), cellAt(y + offsetY, rows));
   });
 
@@ -789,38 +723,6 @@
     sizeInput.value = grid.size;
     xInput.value = grid.x;
     yInput.value = grid.y;
-  }
-
-  async function loadSharedMap(currentMap, { download = false } = {}) {
-    const videoMap = currentMap.kind === "video";
-    mapStatus.textContent = download ? "Streaming interrupted. Downloading the shared video…"
-      : videoMap ? "Loading shared video…" : "Loading shared map…";
-    if (videoMap && !download) {
-      const url = await room.videoUrl(currentMap.path).catch(() => null);
-      if (currentMap !== map) return;
-      if (url) {
-        currentMap.url = url;
-        currentMap.streaming = true;
-        showMapMedia();
-        return;
-      }
-      mapStatus.textContent = "Downloading shared video…";
-    }
-    try {
-      const url = await room.asset(currentMap.path, mapLibrary.videoContentType(currentMap.path));
-      if (currentMap !== map) {
-        URL.revokeObjectURL(url);
-        return;
-      }
-      currentMap.url = url;
-      showMapMedia();
-      if (!videoMap) mapStatus.textContent = "";
-    } catch (error) {
-      if (currentMap === map) {
-        const detail = error?.message ? ` ${error.message}` : "";
-        mapStatus.textContent = `Could not load the shared ${videoMap ? "video" : "map"}.${detail} Reload to retry.`;
-      }
-    }
   }
 
   async function loadSharedPortrait(element, token, path) {
@@ -841,14 +743,22 @@
   }
 
   function applyRoomState(next) {
-    if (roomState && Number(next.revision) <= Number(roomState.revision)) return;
+    const previous = roomState;
+    if (previous && Number(next.revision) <= Number(previous.revision)) return;
     const version = Number(next.geometry_version);
-    const geometryChanged = !roomState || version !== Number(roomState.geometry_version);
+    const geometryChanged = !previous || version !== Number(previous.geometry_version);
+    const layoutChanged = geometryChanged && (!previous || JSON.stringify(next.map) !== JSON.stringify(previous.map) ||
+      JSON.stringify(next.attachments ?? []) !== JSON.stringify(previous.attachments ?? []));
+    const gridChanged = !previous || next.grid.size !== previous.grid.size ||
+      next.grid.x !== previous.grid.x || next.grid.y !== previous.grid.y;
     const feetPerCell = next.grid.feetPerCell ?? defaultFeetPerCell;
-    const scaleChanged = !roomState || feetPerCell !== (roomState.grid.feetPerCell ?? defaultFeetPerCell);
+    const scaleChanged = !previous || feetPerCell !== (previous.grid.feetPerCell ?? defaultFeetPerCell);
     if (geometryChanged) cancelDrag();
     roomState = next;
-    if (scaleChanged) feetInput.value = feetPerCell;
+    if (scaleChanged) {
+      feetInput.value = feetPerCell;
+      scaleNote.textContent = `${feetPerCell} ft/cell`;
+    }
     window.VttChat.clearThrough(next.chat_cleared_through ?? 0);
     const color = next.grid.color ?? defaultGridStyle.color;
     const opacity = next.grid.opacity ?? defaultGridStyle.opacity;
@@ -856,29 +766,34 @@
       gridStyle = { color, opacity };
       if (!appearance.open) renderGridStyle(gridStyle);
     }
-    if (!next.map) {
-      if (map) {
-        clearBoard(room.isOwner ? "Choose an image or video map to start." : "Waiting for the DM to choose a map.");
-        if (room.isOwner) mapLibrary.refresh();
-      }
-      return;
-    }
-
-    if (geometryChanged) {
+    if (gridChanged) {
       grid = next.grid;
       gridAxes = null;
       setGridInputs();
-      if (map?.path !== next.map.path) {
-        const kind = mapLibrary.videoContentType(next.map.path) ? "video" : "image";
-        replaceMap({ ...next.map, kind, url: null });
-        loadSharedMap(map);
-        showMap();
-      } else {
-        renderGrid();
-      }
     }
+    if (layoutChanged) {
+      maps = mapLayout.placements(next);
+      const nextArea = mapLayout.bounds(maps);
+      if (!nextArea) {
+        if (area) {
+          clearBoard(room.isOwner ? "Open Maps to upload a base map." : "Waiting for the DM to choose a map.");
+          if (room.isOwner) mapLibrary.refresh();
+        }
+        return;
+      }
+
+      area = nextArea;
+      gridAxes = null;
+      mapMedia.update(room, maps, area);
+      mapLibrary.setActive(next.map?.path);
+      showMap();
+    } else if (gridChanged) {
+      renderGrid();
+    }
+    if (!area) return;
+    if (geometryChanged) attachments.update(room, maps, version);
     if (geometryChanged || scaleChanged) {
-      measurements.setGrid({ version, width: map.width, height: map.height, cellSize: grid.size, feetPerCell });
+      measurements.setGrid({ version, width: area.width, height: area.height, cellSize: grid.size, feetPerCell });
     }
 
     const lines = axes();
@@ -889,11 +804,13 @@
         sharedTokens.set(id, element);
       }
       const token = tokens.get(element);
-      const positionChanged = token.column !== latest.column || token.row !== latest.row;
+      const positionChanged = token.column !== latest.column || token.row !== latest.row ||
+        token.anchor?.x !== latest.anchor?.x || token.anchor?.y !== latest.anchor?.y;
       const size = latest.size ?? 100;
       const sizeChanged = (token.size ?? 100) !== size;
       token.column = latest.column;
       token.row = latest.row;
+      token.anchor = latest.anchor;
       token.size = size;
       if (sizeChanged && selectedToken === element) setTokenSizeInput(token);
       if (token.imagePath !== latest.imagePath) {
@@ -901,7 +818,7 @@
         setPortrait(element, token, null);
         if (token.imagePath) loadSharedPortrait(element, token, token.imagePath);
       }
-      if (drag?.element !== element && (geometryChanged || ((positionChanged || sizeChanged) && !token.moving))) {
+      if (drag?.element !== element && (layoutChanged || gridChanged || ((positionChanged || sizeChanged) && !token.moving))) {
         renderToken(element, token, lines);
       }
     }
@@ -928,6 +845,8 @@
     room?.close();
     room = null;
     roomState = null;
+    boardTools.hidden = true;
+    mapMenu.open = false;
     mapInput.disabled = true;
     applyGridButton.hidden = true;
     copyInviteButton.hidden = true;
@@ -944,7 +863,6 @@
     if (!room) return;
     roomStatus.textContent = "This shared room is no longer available.";
     closeSharedRoom("This room and its player invite are no longer available.");
-    management.refresh();
   }
 
   function roomsDeleted(id) {
@@ -986,6 +904,7 @@
         return;
       }
       room = opened;
+      boardTools.hidden = !room.isOwner;
       if (roomInvite && roomUrl.hash) {
         roomUrl.hash = "";
         history.replaceState(null, "", roomUrl);
@@ -995,7 +914,7 @@
       applyGridButton.hidden = !room.isOwner;
       copyInviteButton.hidden = !room.isOwner;
       if (!room.isOwner) emptyBoard.textContent = "Waiting for the DM to upload a map.";
-      else emptyBoard.textContent = "Choose an image or video map to start.";
+      else emptyBoard.textContent = "Open Maps to upload a base map.";
       boardHelp.textContent = room.isOwner ? dmBoardHelp : "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       applyRoomState(room.initial);
