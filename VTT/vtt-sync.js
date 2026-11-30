@@ -218,6 +218,7 @@
     if (invite) await authenticatedRpc(active, "vtt_join_room", { p_room: id, p_invite: invite });
     const storage = client.storage.from("vtt-media");
     const pendingDownloads = new Map();
+    const signedUrls = new Map();
     const subscriptions = [];
     const channelSuffix = `${id}-${++roomSequence}`;
     let closed = false;
@@ -225,6 +226,8 @@
     function close() {
       if (closed) return;
       closed = true;
+      pendingDownloads.clear();
+      signedUrls.clear();
       for (const stop of subscriptions) stop();
       subscriptions.length = 0;
     }
@@ -242,6 +245,34 @@
         pendingDownloads.set(path, request);
       }
       return pendingDownloads.get(path);
+    }
+
+    function requireOpenRoom() {
+      if (closed || (currentUser !== undefined && currentUser?.id !== user.id)) {
+        throw new Error("Open the room again to load its media.");
+      }
+    }
+
+    async function signedAsset(path) {
+      requireOpenRoom();
+      const now = Date.now();
+      let entry = signedUrls.get(path);
+      if (!entry || entry.expiresAt <= now) {
+        const expiresIn = /\.(mp4|webm)$/i.test(path) ? 4 * 60 * 60 : 60 * 60;
+        entry = {
+          expiresAt: now + (expiresIn - 60) * 1000,
+          request: storage.createSignedUrl(path, expiresIn).then(value).then(result => result.signedUrl),
+        };
+        signedUrls.set(path, entry);
+      }
+      try {
+        const url = await entry.request;
+        requireOpenRoom();
+        return url;
+      } catch (error) {
+        if (signedUrls.get(path) === entry) signedUrls.delete(path);
+        throw error;
+      }
     }
 
     function readRoom(fields) {
@@ -332,14 +363,20 @@
       close,
       isOwner: initial.owner_id === user.id,
       watchMeasurements,
+      async mapPlacementLimit() {
+        const scoped = await session(user.id);
+        requireOpenRoom();
+        return authenticatedRpc(scoped, "vtt_map_placement_limit");
+      },
       mapLibrary: {
         async list() {
-          return value(await client.from("vtt_maps").select("path, name, width, height")
+          requireOpenRoom();
+          const maps = value(await client.from("vtt_maps").select("path, name, width, height")
             .order("created_at", { ascending: false }).order("path"));
+          requireOpenRoom();
+          return maps;
         },
-        async preview(entry) {
-          return value(await storage.createSignedUrl(entry.path, 3600)).signedUrl;
-        },
+        preview: entry => signedAsset(entry.path),
       },
       chat: {
         async post(request, name, message) {
@@ -409,6 +446,7 @@
         return observeState(await roomRpc("vtt_change", { p_action: action, p_data: data }));
       },
       async upload(file, { map = false } = {}) {
+        requireOpenRoom();
         const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
         if (map) Object.assign(extensions, { "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm" });
         const extension = extensions[file.type];
@@ -433,16 +471,17 @@
           }
           throw error;
         }
+        requireOpenRoom();
         return path;
       },
       async asset(path, contentType) {
+        requireOpenRoom();
         const blob = await downloadAsset(path);
+        requireOpenRoom();
         const media = contentType && blob.type !== contentType ? new Blob([blob], { type: contentType }) : blob;
         return URL.createObjectURL(media);
       },
-      async videoUrl(path) {
-        return value(await storage.createSignedUrl(path, 4 * 60 * 60)).signedUrl;
-      },
+      videoUrl: signedAsset,
       watch(onState, onStatus, onUnavailable) {
         let reading = false;
         let live = false;

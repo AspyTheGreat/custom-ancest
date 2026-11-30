@@ -26,7 +26,7 @@ For a local test, run this from the repository root and open [the VTT](http://lo
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-1. Click **Create shared room** to open your room. Upload a map. Set the grid, click **Apply grid**, and add two tokens.
+1. Click **Create shared room** to open your room. Open **Maps** and choose a base map file. Set the grid, click **Apply**, and add two tokens.
 2. Click **Copy player invite**. Open it directly or paste it into **Join a game** on the lobby in a private window or a different browser profile. A normal tab in the same profile uses the same sign-in.
 3. Check that the player sees the map and can move tokens, while only the DM can edit the map, grid, and portraits. Move different tokens from both windows, then refresh to check that both moves were saved.
 4. When the configured site is deployed, create your play room on the hosted HTTPS URL and copy the invite from there. Players need that hosted URL to join from their own devices.
@@ -50,17 +50,17 @@ For a smoke test, link Discord while viewing a guest-owned room with an uploaded
 
 Choose **Fullscreen map** above a loaded map to expand the board on your device. The grid, tokens, and video controls stay usable. Choose **Exit fullscreen** or press **Escape** to return to the room. Browsers that restrict native fullscreen use a map view that fills the page.
 
-Use **Appearance** beside the grid controls to preview a color and opacity. **Apply** saves the changes, and a shared room shows the DM's applied appearance to all players. Run the latest [supabase.sql](supabase.sql) to enable shared grid appearance.
+Use **Style** beside the grid controls to preview a color and opacity. **Apply** saves the changes, and a shared room shows the DM's applied appearance to all players. Run the latest [supabase.sql](supabase.sql) to enable shared grid appearance.
 
 Use **Pin chat** to dock chat beside the board on wide screens. The pin preference stays in your browser, and chat floats at the bottom right on narrow screens.
 
-Token labels appear below their artwork. Select a token and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
+Token labels appear below their artwork. Select a token, open **Edit token**, and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
 
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.
 
-The DM sets **Feet per cell** next to the grid controls and clicks **Apply grid**. Existing rooms start at 5 ft per cell unless a scale has been saved. The setting applies to the whole room and supports up to two decimal places.
+The DM sets **ft/cell** in the grid controls and clicks **Apply**. Existing rooms start at 5 ft per cell unless a scale has been saved. The setting applies to the whole room and supports up to two decimal places.
 
 DMs and players see measurements as they are drawn, including in fullscreen. A finished drawing stays visible for 12 seconds. **Clear mine** removes your drawing immediately. Toggle **Measure** to return to moving tokens.
 
@@ -78,12 +78,34 @@ Upload a map inside a shared room. To reuse it, click its preview or drag it fro
 
 Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable the shared library. It imports the currently selected map from each existing room. Older files that were replaced before the library was added have no saved map metadata.
 
+### Attach maps to a room
+
+With a map loaded, open **Maps → Attach map** and select a saved map or upload a new one. **Above**, **Below**, **Left**, and **Right** place it against the outer edge of the current board. **Custom** lets you set horizontal and vertical offsets in image pixels. Positive values move right and down from the base map's top-left corner. The preview follows your offsets. Confirm to share the placement with players and save any new upload in your map library.
+
+Set **Scale (%)** while attaching a map, or use **Maps → Scale base map** and **Maps → Attached maps → Edit** to adjust a map already on the board. The default is 100%. Scaling preserves proportions and keeps each map's top-left corner anchored when editing custom placement. The shared grid uses the same feet per cell across all maps.
+
+**Attached maps** also lets you detach a placement. Detaching keeps the saved asset in your library and moves tokens outside the resulting board to the closest cell within it. New attachments cover older maps in areas where they overlap. The board can be up to 64,000 pixels wide and tall.
+
+Rooms default to 10 map placements, including the base map. Each placement of a saved map counts separately. The attachment picker shows the room's usage. Rooms above a lowered limit can still be played and edited. New placements require an open slot.
+
+Changing a position or scale previews the new layout locally. Saving shares the final placement. Room calibration applies to the entire board and clears active measurements when it changes. Replacing the base with another map starts that placement at 100%.
+
+GIF, MP4, and WebM maps can play alongside each other. The playback button pauses or resumes the room's map videos on your device. Video loading starts when a placement comes into view, and playback pauses when it leaves view or the browser tab is hidden. **Retry media** retries a failed load.
+
+Apply the latest [supabase.sql](supabase.sql) in the SQL Editor before publishing this frontend. Existing rooms load with an empty attachment list. Active attachments are included in the room's media references and protected by Storage cleanup.
+
+To change the placement limit, run this in the SQL Editor with the number you want. The change applies to new placements across the project.
+
+```sql
+update public.vtt_settings set max_map_placements = 12 where singleton;
+```
+
 ## Shared room and storage management
 
 For an existing project, run the full updated [supabase.sql](supabase.sql) in **SQL Editor** before publishing the updated `VTT/` frontend. It adds room dates, cleanup functions, and Storage policies while preserving existing data. Older room creation dates show as **Unknown**, and existing chat rows receive the migration timestamp for retry eligibility. The management panel uses the existing Supabase URL, publishable key, and current user session. [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
 
 - **Delete Room Only** deletes the board, memberships, invite, and chat. **Delete Room and Unused Media** also removes files that lose their last reference when that room is deleted. Both keep saved maps. **Delete all my rooms** keeps saved maps and bucket files.
-- **Saved maps** supports individual, selected, and library-wide deletion. Any room reference, including a token portrait, protects a file from individual or selected deletion. **Clear shared map library** explicitly detaches the affected maps and matching portraits before removing saved maps. A room whose map was removed can load a new one with its existing tokens and grid. **Clear All My Shared Media** also covers other portraits and unused uploads.
+- **Saved maps** supports individual, selected, and library-wide deletion. Any room reference, including an attached map or token portrait, protects a file from individual or selected deletion. **Clear shared map library** removes the affected board placements and matching portraits before removing saved maps. A room can load new maps with its existing tokens and grid. **Clear All My Shared Media** also covers other portraits and unused uploads.
 - **Clean Unused Media** checks saved maps, selected maps, and token portraits across rooms. Unreferenced files become eligible after 24 hours. **Retry pending removals** handles files that remain queued after a cancellation, dropped connection, or partial Storage failure.
 - **Clear room chat** is available to the DM inside that room. Connected clients clear messages and dice rolls through the server’s clear marker. A player who misses the update catches up on the next room revision check.
 

@@ -15,12 +15,26 @@ alter table public.vtt_rooms
   add column if not exists created_at timestamptz,
   add column if not exists last_activity_at timestamptz,
   add column if not exists chat_pruned_at timestamptz,
+  add column if not exists attachments jsonb not null default '[]' check (jsonb_typeof(attachments) = 'array'),
   add column if not exists chat_cleared_through bigint not null default 0;
 alter table public.vtt_rooms
   alter column created_at set default now(),
   alter column last_activity_at set default now(),
   alter column grid set default '{"size":50,"x":0,"y":0,"feetPerCell":5}';
 create index if not exists vtt_rooms_owner_idx on public.vtt_rooms (owner_id);
+
+create table if not exists public.vtt_settings (
+  singleton boolean primary key default true check (singleton),
+  max_map_placements integer not null default 10 check (max_map_placements > 0)
+);
+insert into public.vtt_settings (singleton) values (true) on conflict (singleton) do nothing;
+alter table public.vtt_settings enable row level security;
+revoke all on public.vtt_settings from public, anon, authenticated;
+
+create or replace function public.vtt_map_placement_limit()
+returns integer language sql stable security definer set search_path = '' as $$
+  select coalesce((select max_map_placements from public.vtt_settings where singleton), 10);
+$$;
 
 create table if not exists public.vtt_members (
   room_id uuid not null references public.vtt_rooms(id) on delete cascade,
@@ -126,6 +140,9 @@ create or replace view public.vtt_media_references as
   union all
   select map ->> 'path', 'room map', id from public.vtt_rooms where map ->> 'path' is not null
   union all
+  select placement ->> 'path', 'attached map', r.id
+  from public.vtt_rooms r cross join lateral jsonb_array_elements(r.attachments) placement
+  union all
   select token.value ->> 'imagePath', 'portrait', room.id
   from public.vtt_rooms room cross join lateral jsonb_each(room.tokens) token
   where token.value ->> 'imagePath' is not null;
@@ -186,7 +203,8 @@ create policy vtt_read_media on storage.objects for select to authenticated
         select 1 from public.vtt_maps where path = storage.objects.name and owner_id = (select auth.uid())
       )
       or exists (
-        select 1 from public.vtt_rooms where map ->> 'path' = storage.objects.name
+        select 1 from public.vtt_rooms r where r.map ->> 'path' = storage.objects.name
+          or r.attachments @> jsonb_build_array(jsonb_build_object('path', storage.objects.name))
       )
     )
   );
@@ -268,6 +286,78 @@ returns numeric language sql immutable set search_path = '' as $$
   select (greatest(0, origin + cell * size) + least(extent, origin + (cell + 1) * size)) / 2.0;
 $$;
 
+create or replace function public.vtt_board_bounds(base_map jsonb, attachments jsonb)
+returns table (left_px integer, top_px integer, right_px integer, bottom_px integer)
+language sql immutable set search_path = '' as $$
+  select min(x), min(y),
+    max(x + greatest(1, round((map_data ->> 'width')::numeric * scale / 100)::integer)),
+    max(y + greatest(1, round((map_data ->> 'height')::numeric * scale / 100)::integer))
+  from (
+    select 0 as x, 0 as y, base_map as map_data, coalesce((base_map ->> 'scale')::numeric, 100) as scale
+    where base_map is not null
+    union all
+    select (placement ->> 'x')::integer, (placement ->> 'y')::integer,
+           placement, coalesce((placement ->> 'scale')::numeric, 100)
+    from jsonb_array_elements(attachments) placement
+  ) maps;
+$$;
+
+create or replace function public.vtt_fit_tokens(
+  token_data jsonb, grid_data jsonb, base_map jsonb, attachments jsonb,
+  previous_map jsonb, previous_attachments jsonb
+)
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare
+  bounds record;
+  previous_bounds record;
+  grid_size integer := (grid_data ->> 'size')::integer;
+  grid_x integer := public.vtt_origin(grid_size, (grid_data ->> 'x')::integer);
+  grid_y integer := public.vtt_origin(grid_size, (grid_data ->> 'y')::integer);
+  origin_x integer;
+  origin_y integer;
+  width_px integer;
+  height_px integer;
+  id_key text;
+  token jsonb;
+  col integer;
+  row_no integer;
+  next_col integer;
+  next_row integer;
+  anchor_x numeric;
+  anchor_y numeric;
+begin
+  select * into bounds from public.vtt_board_bounds(base_map, attachments);
+  if bounds.left_px is null then return token_data; end if;
+  select * into previous_bounds from public.vtt_board_bounds(previous_map, previous_attachments);
+  if bounds is not distinct from previous_bounds then return token_data; end if;
+  width_px := bounds.right_px - bounds.left_px;
+  height_px := bounds.bottom_px - bounds.top_px;
+  origin_x := grid_x - bounds.left_px;
+  origin_y := grid_y - bounds.top_px;
+  for id_key, token in select key, value from jsonb_each(token_data) loop
+    col := (token ->> 'column')::integer;
+    row_no := (token ->> 'row')::integer;
+    next_col := public.vtt_cell(width_px, grid_size, origin_x, origin_x + col * grid_size);
+    next_row := public.vtt_cell(height_px, grid_size, origin_y, origin_y + row_no * grid_size);
+    anchor_x := coalesce((token -> 'anchor' ->> 'x')::numeric, previous_bounds.left_px +
+      public.vtt_center(previous_bounds.right_px - previous_bounds.left_px, grid_size, grid_x - previous_bounds.left_px, col));
+    anchor_y := coalesce((token -> 'anchor' ->> 'y')::numeric, previous_bounds.top_px +
+      public.vtt_center(previous_bounds.bottom_px - previous_bounds.top_px, grid_size, grid_y - previous_bounds.top_px, row_no));
+    token := (token - 'anchor') || jsonb_build_object('column', next_col, 'row', next_row);
+    -- A previously clipped cell can become an interior cell. Preserve its token's visible position.
+    if previous_bounds.left_px is not null and next_col = col and next_row = row_no
+      and anchor_x > bounds.left_px and anchor_x < bounds.right_px
+      and anchor_y > bounds.top_px and anchor_y < bounds.bottom_px
+      and (anchor_x <> bounds.left_px + public.vtt_center(width_px, grid_size, origin_x, col)
+        or anchor_y <> bounds.top_px + public.vtt_center(height_px, grid_size, origin_y, row_no)) then
+      token := token || jsonb_build_object('anchor', jsonb_build_object('x', anchor_x, 'y', anchor_y));
+    end if;
+    token_data := jsonb_set(token_data, array[id_key], token);
+  end loop;
+  return token_data;
+end;
+$$;
+
 create or replace function public.vtt_asset_exists(room_id uuid, path text)
 returns boolean language sql stable set search_path = '' as $$
   select coalesce(path ~ ('^' || room_id::text || '/[0-9a-f-]{36}\.(png|jpg|webp|gif|mp4|webm)$'), false)
@@ -291,6 +381,13 @@ declare
   caller uuid := auth.uid();
   room public.vtt_rooms%rowtype;
   saved_map public.vtt_maps%rowtype;
+  bounds record;
+  placement jsonb;
+  placement_index integer;
+  placement_limit integer;
+  board_limit constant integer := 64000;
+  placement_scale jsonb := '{}';
+  scale_percent numeric;
   feet_per_cell numeric;
   width_px integer;
   height_px integer;
@@ -302,34 +399,74 @@ declare
   id_key text := p_data ->> 'id';
   asset_path text := p_data ->> 'path';
   token jsonb;
+  previous_token jsonb;
   previous_grid jsonb;
+  previous_map jsonb;
+  previous_attachments jsonb;
   old_size integer;
   old_x integer;
   old_y integer;
-  geometry_changed boolean := false;
+  layout_changed boolean;
+  grid_geometry_changed boolean := false;
+  calibration_changed boolean := false;
+  token_changed boolean := false;
 begin
   if caller is null or not exists (
     select 1 from public.vtt_members where room_id = p_room and user_id = caller
   ) then
     raise exception 'Join the room before making changes.';
   end if;
-  if p_action in ('map', 'portrait') then perform public.vtt_lock_media(); end if;
+  if p_action in ('map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map', 'portrait') then
+    perform public.vtt_lock_media();
+  end if;
   select * into strict room from public.vtt_rooms where id = p_room for update;
 
   if p_action is distinct from 'move' and room.owner_id <> caller then
     raise exception 'Only the DM can edit the board.';
   end if;
-  if p_action in ('move', 'add', 'grid', 'map')
+  if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'grid', 'grid_style',
+    'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map') then
+    raise exception 'Unknown board action.';
+  end if;
+  if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'Invalid board update.'; end if;
+  if p_action in ('attach_map', 'move_attachment', 'detach_map') and (
+    jsonb_typeof(p_data -> 'id') is distinct from 'string'
+    or id_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+  ) then raise exception 'Invalid attachment ID.'; end if;
+  if p_action in ('move', 'add', 'grid', 'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map')
     and (p_data -> 'geometryVersion') is distinct from to_jsonb(room.geometry_version) then
     raise exception 'The map or grid changed. Try again on the current board.';
   end if;
 
   previous_grid := room.grid;
+  previous_map := room.map;
+  previous_attachments := room.attachments;
+  if p_action is distinct from 'map' and room.map is null and room.attachments = '[]'::jsonb then
+    raise exception 'Upload a map first.';
+  end if;
+  if p_action = 'attach_map' or (p_action = 'map' and room.map is null) then
+    placement_limit := public.vtt_map_placement_limit();
+    if jsonb_array_length(room.attachments) + (room.map is not null)::integer >= placement_limit then
+      raise exception 'This room allows up to % map placements. Detach a map before adding another.', placement_limit;
+    end if;
+  end if;
+  if p_action = 'scale_base_map' or (p_action in ('attach_map', 'move_attachment') and p_data ? 'scale') then
+    if jsonb_typeof(p_data -> 'scale') is distinct from 'number' then
+      raise exception 'Enter a map scale from 1%% to 1,000%%.';
+    end if;
+    scale_percent := (p_data ->> 'scale')::numeric;
+    if scale_percent not between 1 and 1000 or round(scale_percent, 2) <> scale_percent then
+      raise exception 'Enter a map scale from 1%% to 1,000%% with up to two decimal places.';
+    end if;
+    placement_scale := jsonb_build_object('scale', scale_percent);
+  end if;
   case p_action
-    when 'map' then
+    when 'map', 'attach_map' then
+      if jsonb_typeof(p_data -> 'path') is distinct from 'string' then raise exception 'Invalid map file.'; end if;
       select * into saved_map from public.vtt_maps where path = asset_path and owner_id = caller;
       if found then
-        if not exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = asset_path)
+        if not exists (select 1 from storage.objects
+          where bucket_id = 'vtt-media' and name = asset_path and owner_id = caller::text)
           or exists (select 1 from public.vtt_media_deletions where path = asset_path) then
           raise exception 'This saved map is unavailable.';
         end if;
@@ -340,15 +477,48 @@ begin
           public.vtt_integer(p_data, 'width', 1, 16000), public.vtt_integer(p_data, 'height', 1, 16000))
         returning * into saved_map;
       end if;
-      room.map := jsonb_build_object('path', saved_map.path, 'name', saved_map.name,
+      placement := jsonb_build_object('path', saved_map.path, 'name', saved_map.name,
         'width', saved_map.width, 'height', saved_map.height);
-      geometry_changed := true;
+      if p_action = 'map' then
+        if room.map - 'scale' is distinct from placement or coalesce((room.map ->> 'scale')::numeric, 100) <> 100 then
+          room.map := placement;
+        end if;
+      else
+        if room.attachments @> jsonb_build_array(jsonb_build_object('id', id_key)) then
+          raise exception 'This map placement already exists.';
+        end if;
+        room.attachments := room.attachments || jsonb_build_array(placement || placement_scale || jsonb_build_object(
+          'id', id_key, 'x', public.vtt_integer(p_data, 'x', -board_limit, board_limit),
+          'y', public.vtt_integer(p_data, 'y', -board_limit, board_limit)));
+      end if;
+    when 'move_attachment', 'detach_map' then
+      select value, (ordinality - 1)::integer into placement, placement_index
+      from jsonb_array_elements(room.attachments) with ordinality
+      where value ->> 'id' = id_key;
+      if not found then raise exception 'Map attachment not found.'; end if;
+      if p_action = 'move_attachment' then
+        if scale_percent = coalesce((placement ->> 'scale')::numeric, 100) then placement_scale := '{}'; end if;
+        room.attachments := jsonb_set(room.attachments, array[placement_index::text],
+          placement || placement_scale || jsonb_build_object('x', public.vtt_integer(p_data, 'x', -board_limit, board_limit),
+            'y', public.vtt_integer(p_data, 'y', -board_limit, board_limit)));
+      else
+        room.attachments := room.attachments - placement_index;
+      end if;
+    when 'scale_base_map' then
+      if room.map is null then raise exception 'Upload a base map first.'; end if;
+      if scale_percent <> coalesce((room.map ->> 'scale')::numeric, 100) then
+        room.map := room.map || placement_scale;
+      end if;
     when 'grid' then
-      if room.map is null then raise exception 'Upload a map first.'; end if;
       room.grid := room.grid || jsonb_build_object('size', public.vtt_integer(p_data, 'size', 1, 16000),
         'x', public.vtt_integer(p_data, 'x', -16000, 16000),
         'y', public.vtt_integer(p_data, 'y', -16000, 16000));
-      geometry_changed := room.grid <> previous_grid;
+      old_size := (previous_grid ->> 'size')::integer;
+      grid_size := (room.grid ->> 'size')::integer;
+      old_x := public.vtt_origin(old_size, (previous_grid ->> 'x')::integer);
+      old_y := public.vtt_origin(old_size, (previous_grid ->> 'y')::integer);
+      grid_geometry_changed := row(grid_size, public.vtt_origin(grid_size, (room.grid ->> 'x')::integer),
+        public.vtt_origin(grid_size, (room.grid ->> 'y')::integer)) is distinct from row(old_size, old_x, old_y);
       if p_data ? 'feetPerCell' then
         if jsonb_typeof(p_data -> 'feetPerCell') is distinct from 'number' then
           raise exception 'Enter a measurement scale from 0.01 to 10,000 feet per cell.';
@@ -357,41 +527,53 @@ begin
         if feet_per_cell not between 0.01 and 10000 or round(feet_per_cell, 2) <> feet_per_cell then
           raise exception 'Enter 0.01 to 10,000 feet per cell with up to two decimal places.';
         end if;
-        room.grid := room.grid || jsonb_build_object('feetPerCell', feet_per_cell);
+        calibration_changed := feet_per_cell <> coalesce((previous_grid ->> 'feetPerCell')::numeric, 5);
+        if calibration_changed then
+          room.grid := room.grid || jsonb_build_object('feetPerCell', feet_per_cell);
+        end if;
       end if;
     when 'grid_style' then
-      if room.map is null then raise exception 'Upload a map first.'; end if;
       if coalesce(p_data ->> 'color', '') !~ '^#[0-9a-fA-F]{6}$' then
         raise exception 'Choose a valid grid color.';
       end if;
-      room.grid := room.grid || jsonb_build_object('color', lower(p_data ->> 'color'),
-        'opacity', public.vtt_integer(p_data, 'opacity', 0, 100));
-    else
-      if room.map is null then raise exception 'Upload a map first.'; end if;
+      if lower(p_data ->> 'color') <> coalesce(previous_grid ->> 'color', '#171124') then
+        room.grid := room.grid || jsonb_build_object('color', lower(p_data ->> 'color'));
+      end if;
+      if public.vtt_integer(p_data, 'opacity', 0, 100) <> coalesce((previous_grid ->> 'opacity')::integer, 100) then
+        room.grid := room.grid || jsonb_build_object('opacity', (p_data ->> 'opacity')::integer);
+      end if;
+    else null;
   end case;
 
-  width_px := (room.map ->> 'width')::integer;
-  height_px := (room.map ->> 'height')::integer;
-  grid_size := (room.grid ->> 'size')::integer;
-  origin_x := public.vtt_origin(grid_size, (room.grid ->> 'x')::integer);
-  origin_y := public.vtt_origin(grid_size, (room.grid ->> 'y')::integer);
+  layout_changed := room.map is distinct from previous_map or room.attachments <> previous_attachments;
+  if layout_changed or grid_geometry_changed or p_action in ('add', 'move') then
+    select * into bounds from public.vtt_board_bounds(room.map, room.attachments);
+    width_px := bounds.right_px - bounds.left_px;
+    height_px := bounds.bottom_px - bounds.top_px;
+    if width_px > board_limit or height_px > board_limit then
+      raise exception 'The combined board can be up to 64,000 pixels wide and tall.';
+    end if;
+    grid_size := (room.grid ->> 'size')::integer;
+    origin_x := public.vtt_origin(grid_size, (room.grid ->> 'x')::integer) - bounds.left_px;
+    origin_y := public.vtt_origin(grid_size, (room.grid ->> 'y')::integer) - bounds.top_px;
+  end if;
 
-  if geometry_changed then
-    old_size := (previous_grid ->> 'size')::integer;
-    old_x := public.vtt_origin(old_size, (previous_grid ->> 'x')::integer);
-    old_y := public.vtt_origin(old_size, (previous_grid ->> 'y')::integer);
+  if grid_geometry_changed then
+    old_x := old_x - bounds.left_px;
+    old_y := old_y - bounds.top_px;
     for id_key, token in select key, value from jsonb_each(room.tokens) loop
       col := (token ->> 'column')::integer;
       row_no := (token ->> 'row')::integer;
-      if p_action = 'grid' then
-        col := public.vtt_cell(width_px, grid_size, origin_x, public.vtt_center(width_px, old_size, old_x, col));
-        row_no := public.vtt_cell(height_px, grid_size, origin_y, public.vtt_center(height_px, old_size, old_y, row_no));
-      else
-        col := public.vtt_cell(width_px, grid_size, origin_x, origin_x + col * grid_size);
-        row_no := public.vtt_cell(height_px, grid_size, origin_y, origin_y + row_no * grid_size);
-      end if;
-      room.tokens := jsonb_set(room.tokens, array[id_key], token || jsonb_build_object('column', col, 'row', row_no));
+      col := public.vtt_cell(width_px, grid_size, origin_x, coalesce(
+        (token -> 'anchor' ->> 'x')::numeric - bounds.left_px, public.vtt_center(width_px, old_size, old_x, col)));
+      row_no := public.vtt_cell(height_px, grid_size, origin_y, coalesce(
+        (token -> 'anchor' ->> 'y')::numeric - bounds.top_px, public.vtt_center(height_px, old_size, old_y, row_no)));
+      room.tokens := jsonb_set(room.tokens, array[id_key], (token - 'anchor') || jsonb_build_object('column', col, 'row', row_no));
     end loop;
+  elsif layout_changed then
+    room.tokens := public.vtt_fit_tokens(room.tokens, room.grid, room.map, room.attachments, previous_map, previous_attachments);
+  end if;
+  if layout_changed or grid_geometry_changed or calibration_changed then
     room.geometry_version := room.geometry_version + 1;
   end if;
 
@@ -399,7 +581,8 @@ begin
     if id_key is null or id_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
       raise exception 'Invalid token ID.';
     end if;
-    token := room.tokens -> id_key;
+    previous_token := room.tokens -> id_key;
+    token := previous_token;
     if p_action = 'add' then
       if token is not null or (select count(*) from jsonb_object_keys(room.tokens)) >= 200 then
         raise exception 'Cannot add this token.';
@@ -415,30 +598,38 @@ begin
     end if;
 
     if p_action = 'portrait' then
+      if p_data ? 'path' and jsonb_typeof(p_data -> 'path') not in ('null', 'string') then
+        raise exception 'Invalid token image.';
+      end if;
       if asset_path is not null and (
         asset_path !~ '\.(png|jpg|webp)$' or not public.vtt_asset_exists(p_room, asset_path)
       ) then
         raise exception 'Invalid token image.';
       end if;
-      token := token || jsonb_build_object('imagePath', asset_path);
-    elsif p_action = 'resize' then
-      token := token || jsonb_build_object('size', public.vtt_integer(p_data, 'size', 25, 300));
-    else
-      col := public.vtt_integer(p_data, 'column', -1, 15999);
-      row_no := public.vtt_integer(p_data, 'row', -1, 15999);
-      if col <> public.vtt_cell(width_px, grid_size, origin_x, origin_x + col * grid_size)
-        or row_no <> public.vtt_cell(height_px, grid_size, origin_y, origin_y + row_no * grid_size) then
-        raise exception 'That cell is outside the map.';
+      if asset_path is distinct from token ->> 'imagePath' then
+        token := token || jsonb_build_object('imagePath', asset_path);
       end if;
-      token := token || jsonb_build_object('column', col, 'row', row_no);
+    elsif p_action = 'resize' then
+      if public.vtt_integer(p_data, 'size', 25, 300) <> coalesce((token ->> 'size')::integer, 100) then
+        token := token || jsonb_build_object('size', (p_data ->> 'size')::integer);
+      end if;
+    else
+      col := public.vtt_integer(p_data, 'column', public.vtt_cell(width_px, grid_size, origin_x, 0),
+        public.vtt_cell(width_px, grid_size, origin_x, width_px));
+      row_no := public.vtt_integer(p_data, 'row', public.vtt_cell(height_px, grid_size, origin_y, 0),
+        public.vtt_cell(height_px, grid_size, origin_y, height_px));
+      token := (token - 'anchor') || jsonb_build_object('column', col, 'row', row_no);
     end if;
-    room.tokens := jsonb_set(room.tokens, array[id_key], token);
-  elsif p_action is null or p_action not in ('map', 'grid', 'grid_style') then
-    raise exception 'Unknown board action.';
+    token_changed := token is distinct from previous_token;
+    if token_changed then room.tokens := jsonb_set(room.tokens, array[id_key], token); end if;
+  end if;
+
+  if not layout_changed and room.grid = previous_grid and not token_changed then
+    return to_jsonb(room);
   end if;
 
   update public.vtt_rooms set revision = revision + 1, geometry_version = room.geometry_version,
-    map = room.map, grid = room.grid, tokens = room.tokens, last_activity_at = clock_timestamp()
+    map = room.map, attachments = room.attachments, grid = room.grid, tokens = room.tokens, last_activity_at = clock_timestamp()
   where id = p_room returning * into room;
   return to_jsonb(room);
 end;
@@ -585,7 +776,7 @@ begin
   )
   select coalesce(jsonb_agg(to_jsonb(summary) order by last_activity_at desc nulls last, id), '[]')
   into rooms from (
-    select r.id, r.created_at, r.map ->> 'name' as map_name,
+    select r.id, r.created_at, coalesce(r.map ->> 'name', r.attachments -> 0 ->> 'name') as map_name,
       greatest(r.last_activity_at, (select created_at from public.vtt_chat_messages
         where room_id = r.id order by id desc limit 1)) as last_activity_at,
       (select count(*) from public.vtt_members where room_id = r.id) as members,
@@ -697,17 +888,36 @@ $$;
 -- Internal only. Remove references to authorized assets while holding the media lock.
 create or replace function public.vtt_detach_media(p_paths text[])
 returns bigint language plpgsql set search_path = '' as $$
-declare rooms_updated bigint;
+declare
+  room public.vtt_rooms%rowtype;
+  next_map jsonb;
+  next_attachments jsonb;
+  next_tokens jsonb;
+  layout_changed boolean;
+  rooms_updated bigint := 0;
 begin
-  update public.vtt_rooms r set
-    map = case when r.map ->> 'path' = any(p_paths) then null else r.map end,
-    geometry_version = r.geometry_version + case when r.map ->> 'path' = any(p_paths) then 1 else 0 end,
-    tokens = (select coalesce(jsonb_object_agg(key, case
+  for room in
+    select r.* from public.vtt_rooms r
+    where r.id in (select room_id from public.vtt_media_references where path = any(p_paths))
+    for update
+  loop
+    next_map := case when room.map ->> 'path' = any(p_paths) then null else room.map end;
+    select coalesce(jsonb_agg(value order by ordinality), '[]') into next_attachments
+    from jsonb_array_elements(room.attachments) with ordinality
+    where not (value ->> 'path' = any(p_paths));
+    layout_changed := next_map is distinct from room.map or next_attachments <> room.attachments;
+    select coalesce(jsonb_object_agg(key, case
       when value ->> 'imagePath' = any(p_paths) then value || jsonb_build_object('imagePath', null)
-      else value end), '{}') from jsonb_each(r.tokens)),
-    revision = r.revision + 1, last_activity_at = clock_timestamp()
-  where r.id in (select room_id from public.vtt_media_references where path = any(p_paths));
-  get diagnostics rooms_updated = row_count;
+      else value end), '{}') into next_tokens from jsonb_each(room.tokens);
+    if layout_changed then
+      next_tokens := public.vtt_fit_tokens(next_tokens, room.grid, next_map, next_attachments, room.map, room.attachments);
+    end if;
+    update public.vtt_rooms set map = next_map, attachments = next_attachments, tokens = next_tokens,
+      geometry_version = room.geometry_version + (layout_changed::integer),
+      revision = room.revision + 1, last_activity_at = clock_timestamp()
+    where id = room.id;
+    rooms_updated := rooms_updated + 1;
+  end loop;
   return rooms_updated;
 end;
 $$;
@@ -794,7 +1004,11 @@ begin
 end;
 $$;
 
-revoke all on function public.vtt_integer(jsonb, text, integer, integer),
+-- The previous multi-map release had a shorter private overload.
+drop function if exists public.vtt_fit_tokens(jsonb, jsonb, jsonb, jsonb);
+
+revoke all on function public.vtt_board_bounds(jsonb, jsonb), public.vtt_fit_tokens(jsonb, jsonb, jsonb, jsonb, jsonb, jsonb),
+  public.vtt_integer(jsonb, text, integer, integer),
   public.vtt_origin(integer, integer), public.vtt_cell(integer, integer, integer, numeric),
   public.vtt_center(integer, integer, integer, integer), public.vtt_asset_exists(uuid, text),
   public.vtt_prune_chat(uuid), public.vtt_lock_media(), public.vtt_reserve_media(uuid, text[], timestamptz),
@@ -806,14 +1020,14 @@ revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_post_chat(uuid, uuid, text, text), public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
-  public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid)
+  public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid), public.vtt_map_placement_limit()
   from public, anon, authenticated;
 grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text, text), public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
-  public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid) to authenticated;
+  public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid), public.vtt_map_placement_limit() to authenticated;
 
 do $$
 begin

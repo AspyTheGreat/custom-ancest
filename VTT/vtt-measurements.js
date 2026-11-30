@@ -10,6 +10,8 @@
   const sendInterval = 125;
   const keepAlive = 4_000;
   const maxPeers = 64;
+  const maxCanvasSide = 4096;
+  const maxCanvasPixels = 4_194_304;
   const senderPattern = /^[0-9a-f]{32}$/;
 
   function lengthOf({ shape, start, end }) {
@@ -133,11 +135,17 @@
       if (result.value !== label) result.value = label;
       clear.disabled = !local;
       canvas.hidden = !active && !visible.length;
-      if (canvas.hidden || !ctx || !width || !height) return;
+      if (canvas.hidden) {
+        if (canvas.width !== 1) canvas.width = 1;
+        if (canvas.height !== 1) canvas.height = 1;
+        return;
+      }
+      if (!ctx || !width || !height) return;
 
-      const resolution = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(width, height));
-      const pixelsWide = Math.max(1, Math.round(width * resolution));
-      const pixelsHigh = Math.max(1, Math.round(height * resolution));
+      const resolution = Math.min(window.devicePixelRatio || 1, 2, maxCanvasSide / Math.max(width, height),
+        Math.sqrt(maxCanvasPixels / (width * height)));
+      const pixelsWide = Math.max(1, Math.floor(width * resolution));
+      const pixelsHigh = Math.max(1, Math.floor(height * resolution));
       if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
       if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
       ctx.setTransform(pixelsWide / width, 0, 0, pixelsHigh / height, 0, 0);
