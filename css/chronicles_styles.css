@@ -1986,8 +1986,14 @@ width: 320px;
 
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
   pointer-events: none;
+
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
 }
 
-.class-icon-tooltip[hidden] {
-  display: none;
+.class-icon-tooltip.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s ease, visibility 0s linear 0s;
 }

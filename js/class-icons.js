@@ -228,7 +228,6 @@
       tip.id = TOOLTIP_ID;
       tip.className = "class-icon-tooltip";
       tip.setAttribute("role", "tooltip");
-      tip.hidden = true;
       document.body.appendChild(tip);
     }
 
@@ -263,7 +262,7 @@
     tip.textContent = icon.dataset.tip || "";
     tip.style.backgroundColor = background || "#111";
     tip.style.color = tooltipTextColor(background || "#111");
-    tip.hidden = false;
+    tip.classList.add("is-visible");
     positionTooltip(tip, event);
   }
 
@@ -276,7 +275,7 @@
   document.addEventListener("mousemove", event => {
     const tip = document.getElementById(TOOLTIP_ID);
 
-    if (tip && !tip.hidden) positionTooltip(tip, event);
+    if (tip && tip.classList.contains("is-visible")) positionTooltip(tip, event);
   });
 
   document.addEventListener("mouseout", event => {
@@ -286,7 +285,7 @@
     if (event.relatedTarget && icon.contains(event.relatedTarget)) return;
 
     const tip = document.getElementById(TOOLTIP_ID);
-    if (tip) tip.hidden = true;
+    if (tip) tip.classList.remove("is-visible");
   });
 
   global.ClassIcons = { parse, html, iconBase: ICON_BASE };
