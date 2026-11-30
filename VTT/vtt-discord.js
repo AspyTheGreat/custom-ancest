@@ -164,11 +164,10 @@
   function profile(user) {
     const identity = user?.identities?.find(entry => entry.provider === "discord");
     if (!identity) return null;
-    const { global_name, full_name, name, picture, avatar_url } = identity.identity_data ?? {};
-    const displayName = [global_name, full_name, name].find(value => typeof value === "string" && value.trim());
+    const { picture, avatar_url } = identity.identity_data ?? {};
     // Supabase supplies Discord's avatar CDN URLs. Keep provider data out of permission checks.
     const avatar = [picture, avatar_url].find(value => typeof value === "string" && value.startsWith("https://cdn.discordapp.com/"));
-    return { name: displayName ?? "Discord account", avatar };
+    return { avatar, updatedAt: identity.updated_at };
   }
 
   window.VttDiscord = { complete, start, cancelPending, profile };

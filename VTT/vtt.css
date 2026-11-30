@@ -32,9 +32,47 @@
 }
 
 .vtt-header .tile {
-  margin-inline-start: auto;
   padding: 0.45rem 0.75rem;
   font: inherit;
+}
+
+.vtt-header-account,
+.vtt-display-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.vtt-header-account {
+  margin-inline-start: auto;
+}
+
+.vtt-display-name input {
+  box-sizing: border-box;
+  width: min(11rem, 100%);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #8174ba;
+  border-radius: 6px;
+  background: #120e2b;
+  color: inherit;
+  font: inherit;
+}
+
+.vtt-display-name .tile:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+#display-name-status {
+  flex-basis: 100%;
+  color: #d6c6ff;
+  font-size: 0.8rem;
+}
+
+#display-name-status:empty {
+  display: none;
 }
 
 .vtt-header h1 {
@@ -154,7 +192,7 @@
 }
 
 .vtt-lobby :is(a, button, input):focus-visible,
-.vtt-header :is(a, button):focus-visible {
+.vtt-header :is(a, button, input):focus-visible {
   outline: 2px solid #d6c6ff;
   outline-offset: 3px;
 }
@@ -1037,6 +1075,11 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
+}
+
+.vtt-account-identity p {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .vtt-account-identity img {

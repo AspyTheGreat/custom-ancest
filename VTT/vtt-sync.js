@@ -67,7 +67,8 @@
     const oldDiscord = discord.profile(previous);
     const currentDiscord = discord.profile(user);
     if (previous !== undefined && previous?.id === user?.id && previous?.is_anonymous === user?.is_anonymous &&
-        oldDiscord?.name === currentDiscord?.name && oldDiscord?.avatar === currentDiscord?.avatar) return;
+        Boolean(oldDiscord) === Boolean(currentDiscord) && oldDiscord?.updatedAt === currentDiscord?.updatedAt &&
+        oldDiscord?.avatar === currentDiscord?.avatar) return;
     // Run consumers after the SDK finishes updating its stored session.
     window.setTimeout(() => {
       for (const listener of authListeners) listener(user, previous);
@@ -103,6 +104,12 @@
     client: clientInstance,
     async current() {
       return (await readSession(await clientInstance()))?.user ?? null;
+    },
+    async playerIdentity(owner) {
+      return authenticatedRpc(await session(owner), "vtt_get_player_identity");
+    },
+    async saveDisplayName(owner, name) {
+      return authenticatedRpc(await session(owner), "vtt_set_player_name", { p_name: name });
     },
     async hasSharedResources(owner) {
       return accountHasResources(await session(owner));
@@ -293,6 +300,7 @@
 
     const initial = await readRoom("*");
     if (!initial) throw new Error("This shared room is no longer available.");
+    const isOwner = initial.owner_id === user.id;
     let latestRevision = Number(initial.revision);
 
     function observeState(state) {
@@ -390,7 +398,7 @@
       initial,
       read,
       close,
-      isOwner: initial.owner_id === user.id,
+      isOwner,
       userId: user.id,
       visibility: {
         read: readVisibility,
@@ -425,8 +433,8 @@
         preview: entry => signedAsset(entry.path),
       },
       chat: {
-        async post(request, name, message) {
-          return roomRpc("vtt_post_chat", { p_request: request, p_name: name, p_body: message });
+        async post(request, message) {
+          return roomRpc("vtt_post_chat", { p_request: request, p_body: message });
         },
         watch(onMessages, onStatus) {
           let reading = false;
@@ -528,7 +536,7 @@
         return URL.createObjectURL(media);
       },
       videoUrl: signedAsset,
-      watch(onState, onStatus, onUnavailable, onRefresh = () => {}) {
+      watch(onState, onStatus, onUnavailable, onRefresh = () => {}, onRosterChange = () => {}) {
         let reading = false;
         let live = false;
         let roomStatus;
@@ -572,19 +580,31 @@
             filter: `id=eq.${id}`,
           }, ({ new: state }) => {
             if (!closed && Number(state.revision) > latestRevision) onState(observeState(state));
-          })
-          .subscribe((status) => {
-            live = status === "SUBSCRIBED";
-            refresh();
           });
+        if (isOwner) {
+          for (const event of ["INSERT", "UPDATE"]) {
+            channel.on("postgres_changes", {
+              event, schema: "public", table: "vtt_player_names",
+            }, () => { if (!closed) onRosterChange(); });
+          }
+        }
+        channel.subscribe((status) => {
+          if (!closed && !live && status === "SUBSCRIBED" && isOwner) onRosterChange();
+          live = status === "SUBSCRIBED";
+          refresh();
+        });
 
         // Recover missed events and keep a board usable when the socket is interrupted.
         const poll = window.setInterval(refresh, pollInterval);
-        window.addEventListener("focus", refresh);
+        const focus = () => {
+          if (!closed && isOwner) onRosterChange();
+          refresh();
+        };
+        window.addEventListener("focus", focus);
         document.addEventListener("visibilitychange", refresh);
         subscriptions.push(() => {
           window.clearInterval(poll);
-          window.removeEventListener("focus", refresh);
+          window.removeEventListener("focus", focus);
           document.removeEventListener("visibilitychange", refresh);
           client.removeChannel(channel);
         });

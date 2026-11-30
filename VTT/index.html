@@ -36,7 +36,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <header class="vtt-header">
       <a class="back" id="vtt-back" href="../index.html">Back to archive</a>
       <h1>Virtual Tabletop</h1>
-      <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
+      <div class="vtt-header-account">
+        <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
+        <form class="vtt-display-name" id="display-name-form" hidden>
+          <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
+          <button class="tile" id="save-display-name" type="submit" disabled>Save</button>
+          <span id="display-name-status" role="status"></span>
+        </form>
+      </div>
     </header>
 
     <div class="vtt-lobby" id="vtt-lobby" hidden>
@@ -401,8 +408,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <button class="tile vtt-chat-pin" id="pin-chat" type="button" aria-pressed="false">Pin chat</button>
             <ul class="vtt-chat-log" id="chat-log" role="log" aria-label="Room messages" tabindex="0"></ul>
             <form class="vtt-chat-form" id="chat-form">
-              <label for="chat-name">Display name</label>
-              <input id="chat-name" type="text" maxlength="24" autocomplete="nickname" required>
               <div class="vtt-chat-compose">
                 <input id="chat-message" type="text" maxlength="300" placeholder="Message or /roll 2d6" aria-label="Message" autocomplete="off" required>
                 <button class="tile" id="chat-send" type="submit" disabled>Send</button>

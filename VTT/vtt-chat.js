@@ -10,12 +10,10 @@
   const pin = document.getElementById("pin-chat");
   const log = document.getElementById("chat-log");
   const form = document.getElementById("chat-form");
-  const nameInput = document.getElementById("chat-name");
   const messageInput = document.getElementById("chat-message");
   const sendButton = document.getElementById("chat-send");
   const connection = document.getElementById("chat-connection");
   const feedback = document.getElementById("chat-status");
-  const storageKey = "nat1-vtt-chat-name";
   const pinKey = "nat1-vtt-chat-pinned";
   const messageIds = new Set();
   let chat;
@@ -39,14 +37,6 @@
       // Pinning still works for this tab.
     }
   });
-
-  function rememberName() {
-    try {
-      localStorage.setItem(storageKey, nameInput.value.trim());
-    } catch {
-      // The name can still be used in this tab.
-    }
-  }
 
   function setSendAvailability() {
     sendButton.disabled = !ready || sending;
@@ -139,10 +129,9 @@
   function open(roomChat) {
     chat = roomChat;
     try {
-      nameInput.value = localStorage.getItem(storageKey) || "";
       setPinned(localStorage.getItem(pinKey) === "true");
     } catch {
-      nameInput.value = "";
+      // Chat still works without a stored pin preference.
     }
     panel.hidden = false;
     window.VttDiceEffects.enable();
@@ -163,27 +152,24 @@
   panel.addEventListener("toggle", () => {
     if (panel.open) log.scrollTop = log.scrollHeight;
   });
-  nameInput.addEventListener("change", rememberName);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!ready || sending) return;
 
-    const name = nameInput.value.trim();
     const message = messageInput.value.trim();
-    if (!name || !message) {
-      feedback.textContent = "Enter a display name and a message.";
+    if (!message) {
+      feedback.textContent = "Enter a message.";
       return;
     }
-    rememberName();
-    if (!draft || draft.name !== name || draft.message !== message) {
-      draft = { request: crypto.randomUUID(), name, message };
+    if (!draft || draft.message !== message) {
+      draft = { request: crypto.randomUUID(), message };
     }
     sending = true;
     setSendAvailability();
     feedback.textContent = "";
     const activeChat = chat;
     try {
-      const posted = await activeChat.post(draft.request, name, message);
+      const posted = await activeChat.post(draft.request, message);
       if (chat !== activeChat) return;
       addMessages([posted], true);
       if (messageInput.value.trim() === message) messageInput.value = "";

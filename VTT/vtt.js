@@ -952,7 +952,7 @@
       roomStatus.textContent = `${role} · Connecting`;
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
-      }, roomUnavailable, visibility.refresh);
+      }, roomUnavailable, visibility.refresh, visibility.rosterChanged);
       window.VttChat.open(room.chat);
       if (room.isOwner) {
         management.setCurrentRoom(roomId, async () => {
