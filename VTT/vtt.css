@@ -44,9 +44,18 @@
 
 .vtt:has(.vtt-lobby:not([hidden])) {
   min-height: 100vh;
+  isolation: isolate;
+}
+
+.vtt:has(.vtt-lobby:not([hidden]))::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     linear-gradient(135deg, rgb(20 0 43 / 86%), rgb(2 0 36 / 90%)),
-    #020024 url("../assets/nat1_takes_over.webp") center 35% / cover no-repeat;
+    #020024 url("../assets/nat1_takes_over.webp") center / contain no-repeat;
 }
 
 .vtt-layout:has(.vtt-lobby) {
