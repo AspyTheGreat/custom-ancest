@@ -19,6 +19,9 @@
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
   <script src="vtt-measurements.js" defer></script>
+  <script src="vtt-visibility-geometry.js" defer></script>
+  <script src="vtt-visibility-editor.js" defer></script>
+  <script src="vtt-visibility.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="vtt-auth.js" defer></script>
 </head>
@@ -194,6 +197,78 @@
               </label>
               <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
             </fieldset>
+            <form class="vtt-token-vision" id="token-vision" hidden>
+              <label><input id="token-vision-enabled" type="checkbox"> Enable vision</label>
+              <label>Range (ft) <input id="token-vision-range" type="number" min="0" max="10000" step="0.01" value="60" required></label>
+              <label>Assigned player <select id="token-vision-player"><option value="">Unassigned</option></select></label>
+              <button class="tile" id="token-vision-save" type="submit">Save vision</button>
+              <p class="vtt-visibility-status" id="token-vision-status" role="status"></p>
+            </form>
+          </div>
+        </details>
+
+        <details class="vtt-tool-menu vtt-visibility-menu" id="visibility-menu" name="board-tool-menu">
+          <summary class="tile">Visibility</summary>
+          <div class="vtt-tool-menu-panel vtt-visibility-panel">
+            <fieldset id="visibility-settings" disabled>
+              <legend class="vtt-tool-legend">Player visibility</legend>
+              <label title="Limit the visible board to manually revealed areas"><input id="fog-enabled" type="checkbox"> Fog of war</label>
+              <label title="Limit the visible board to areas tokens can see"><input id="lighting-enabled" type="checkbox"> Dynamic lighting</label>
+              <label title="Give all players vision from every vision-enabled token"><input id="shared-vision" type="checkbox"> Shared vision</label>
+            </fieldset>
+            <label>DM preview
+              <select id="visibility-preview">
+                <option value="dm">Full board</option>
+                <option value="shared">Shared vision</option>
+                <option value="player">Player vision</option>
+                <option value="token">Selected token vision</option>
+              </select>
+            </label>
+            <label id="visibility-player-field" hidden>Preview as <select id="visibility-player"></select></label>
+            <label>Edit on board
+              <select id="visibility-mode">
+                <option value="">Off</option>
+                <option value="fog">Fog</option>
+                <option value="barriers">Barriers</option>
+              </select>
+            </label>
+            <fieldset id="fog-tools" hidden>
+              <legend>Fog</legend>
+              <div class="vtt-visibility-actions">
+                <label>Paint <select id="fog-action"><option value="reveal">Reveal</option><option value="hide">Hide</option></select></label>
+                <label>Shape <select id="fog-tool"><option value="brush">Brush</option><option value="rectangle">Rectangle</option><option value="polygon">Polygon</option></select></label>
+                <label id="fog-brush-field">Brush (px) <input id="fog-brush" type="number" min="8" max="4096" step="1" value="100"></label>
+              </div>
+              <div class="vtt-visibility-actions">
+                <button class="tile" id="fog-reveal-all" type="button">Reveal all</button>
+                <button class="tile" id="fog-hide-all" type="button">Hide all</button>
+                <button class="tile" id="fog-undo" type="button">Undo</button>
+              </div>
+            </fieldset>
+            <fieldset id="barrier-tools" hidden>
+              <legend>Barriers</legend>
+              <div class="vtt-visibility-actions">
+                <label>Tool <select id="barrier-tool">
+                  <option value="line">Line</option>
+                  <option value="polyline">Connected lines</option>
+                  <option value="rectangle">Rectangle</option>
+                  <option value="polygon">Polygon</option>
+                  <option value="select">Select / move endpoint</option>
+                </select></label>
+                <label title="Place wall endpoints at global grid intersections"><input id="barrier-snap" type="checkbox" checked> Snap to grid</label>
+              </div>
+              <div class="vtt-visibility-actions">
+                <button class="tile" id="barrier-delete" type="button">Delete selected</button>
+                <button class="tile" id="barrier-undo" type="button">Undo</button>
+                <button class="tile" id="barrier-clear" type="button">Clear all</button>
+              </div>
+            </fieldset>
+            <div class="vtt-visibility-actions" id="visibility-edit-actions" hidden>
+              <button class="tile" id="visibility-finish" type="button">Finish shape</button>
+              <button class="tile" id="visibility-exit" type="button">Exit editing</button>
+            </div>
+            <p class="vtt-visibility-status" id="visibility-hint"></p>
+            <p class="vtt-visibility-status" id="visibility-status" role="status"></p>
           </div>
         </details>
       </div>
@@ -299,6 +374,7 @@
           </div>
           <p class="vtt-map-status" id="map-status" role="status"></p>
           <p class="vtt-map-status" id="map-media-status" role="status"></p>
+          <p class="vtt-map-status" id="visibility-load-status" role="status"></p>
           <div class="vtt-map-viewport">
             <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
             <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
@@ -306,6 +382,8 @@
               <div class="vtt-grid" aria-hidden="true"></div>
               <div class="vtt-tokens" id="tokens"></div>
               <canvas class="vtt-measure-overlay" id="measure-overlay" aria-hidden="true" hidden></canvas>
+              <canvas class="vtt-visibility-mask" id="visibility-mask" width="1" height="1" aria-hidden="true" hidden></canvas>
+              <canvas class="vtt-visibility-editor" id="visibility-editor" width="1" height="1" aria-hidden="true" hidden></canvas>
             </div>
           </div>
           <p class="vtt-status" id="status" role="status"></p>

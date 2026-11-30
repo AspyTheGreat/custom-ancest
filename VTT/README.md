@@ -66,6 +66,33 @@ DMs and players see measurements as they are drawn, including in fullscreen. A f
 
 Run the latest [supabase.sql](supabase.sql) in the project's SQL Editor before publishing the frontend. The grid stores the scale, and a private Realtime Broadcast channel lets room members share temporary drawings. When Realtime is interrupted, the tool can still measure on your screen. [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
 
+### Fog, lighting, and player vision
+
+In an existing Supabase project, run the full updated [supabase.sql](supabase.sql) in **SQL Editor** before publishing the frontend. The migration adds room-scoped visibility storage and RPCs. Existing rooms start fully visible, and existing tokens start with vision disabled and a 60 ft range. The feature uses the room's current authentication and Realtime connection.
+
+- Open **Visibility** as DM to turn on **Fog of war**, **Dynamic lighting**, or **Shared vision** independently. Fog initially hides the entire board. Turning off a restriction preserves its settings and geometry.
+- Under **Edit on board → Fog**, choose **Reveal** or **Hide**, and draw with the brush, a rectangle, or a polygon. Drag to use the brush or rectangle. Click vertices and choose **Finish shape** or press Enter for a polygon. **Reveal all** reveals the current board bounds, and **Hide all** resets the fog mask. **Undo** restores the previous committed fog edit.
+- Select a token and open **Edit token** to set its range in feet, enable vision, and assign it to a room member. Choose **Unassigned** and save to remove the assignment. The roster shows Discord display names and short guest identifiers. Reconnecting with the same account restores its assignments. Room members can still move any token they can interact with.
+- Individual lighting combines all enabled tokens assigned to the signed-in player. A player with no assigned token providing vision sees darkness. Shared vision combines every enabled token, including unassigned tokens. With fog and lighting active, players see only the regions that satisfy both. Moving a token leaves manual fog as drawn.
+- Under **Edit on board → Barriers**, drag a line or rectangle, or click the vertices of connected lines or a polygon and finish the shape. Turn off **Snap to grid** for free placement. Choose **Select / move endpoint**, click an existing wall, and drag either handle to adjust it. Delete, clear, and undo operate on committed edits. Walls block vision in both directions.
+- Use **DM preview** to inspect shared vision, a particular player's vision, or the selected token's vision. These previews can show token vision while you prepare a room with lighting off. **Full board** restores the DM view. Fog editing uses translucent darkness so the map stays visible. Escape cancels an unfinished shape, and **Exit editing** returns to regular board interaction.
+
+Fog and walls use the global battlefield coordinates and stay fixed as the viewport scrolls or zooms, or as map attachments expand the board. Moving or scaling a map under them leaves them in place. Use the wall endpoint handles and fog tools to adjust them after relocating a map.
+
+#### Line of sight and limits
+
+Vision originates at the token's grid or anchored center. The radius in board pixels is its range in feet divided by **ft/cell**, multiplied by the grid cell size. With 50 px cells at 5 ft per cell, 60 ft reaches 600 board pixels. The renderer checks nearby walls, casts rays around endpoints and through wall intersections, and stops each ray at its nearest hit or its maximum range. A token centered directly on a wall contributes zero sight until it moves off the wall.
+
+The room accepts 128 wall segments, with two endpoints per segment at up to two decimal places. Fog stores revealed 8 px tiles as merged horizontal spans and vertical bands, so repeated painting preserves a bounded current mask. A room can store up to 8,192 bands, 12,000 spans, and 225 KB of server-side fog JSON per mask. The editor targets 180 KB of compact fog JSON to allow for PostgreSQL's JSON formatting. The server caps barrier JSON at 32 KB. Global coordinates are bounded to ±128,000 px. Fog strokes use up to 2,048 samples, and polygons use up to 128 vertices. Each tool keeps one previous mask or wall set for Undo.
+
+The mask and editing canvases each use up to 2,097,152 backing pixels and 4,096 pixels per side, even on a 64,000 px board. Extreme zoom can make the mask edges coarser. Browsers reuse token sight when its position, range, grid calibration, and relevant walls are unchanged.
+
+#### Sync and visibility access
+
+Each completed fog or wall edit makes one RPC. A successful edit updates the visibility record and the room revision in the same transaction. Browsers refresh the separate record when its revision changes. Ordinary token moves keep their existing board RPC, and camera changes, drawing previews, and rendering create zero database writes. The DM roster loads on demand.
+
+Fog and lighting conceal gameplay visually. Authenticated room members still receive the map files, token positions, and current fog and wall geometry, which they can inspect through browser tools. Room membership gates access to the saved record, and the server authorizes editing and token assignments through room ownership.
+
 ## Animated maps
 
 The map picker accepts GIF, MP4, and WebM alongside still images. GIFs follow their file's loop settings. MP4 and WebM maps loop silently, and each viewer can pause or resume their own playback. Shared videos stream from private storage using a time-limited URL.

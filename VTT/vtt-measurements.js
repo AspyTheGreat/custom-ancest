@@ -101,6 +101,7 @@
       byte => byte.toString(16).padStart(2, "0")).join("");
     let grid = null;
     let active = false;
+    let blocked = false;
     let drag = null;
     let local = null;
     let send = null;
@@ -267,7 +268,7 @@
         peers.clear();
       }
       grid = next;
-      toggle.disabled = !ctx || !grid;
+      toggle.disabled = !ctx || !grid || blocked;
       if (!grid) setActive(false);
       requestPaint();
     }
@@ -282,6 +283,13 @@
         setGrid(null);
       },
       setGrid,
+      get active() { return active; },
+      setBlocked(next) {
+        if (blocked === next) return;
+        blocked = next;
+        if (blocked) setActive(false);
+        toggle.disabled = !ctx || !grid || blocked;
+      },
       resize(nextWidth, nextHeight) {
         width = nextWidth;
         height = nextHeight;

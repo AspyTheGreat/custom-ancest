@@ -16,6 +16,7 @@ alter table public.vtt_rooms
   add column if not exists last_activity_at timestamptz,
   add column if not exists chat_pruned_at timestamptz,
   add column if not exists attachments jsonb not null default '[]' check (jsonb_typeof(attachments) = 'array'),
+  add column if not exists visibility_revision bigint not null default 0,
   add column if not exists chat_cleared_through bigint not null default 0;
 alter table public.vtt_rooms
   alter column created_at set default now(),
@@ -40,6 +41,18 @@ create table if not exists public.vtt_members (
   room_id uuid not null references public.vtt_rooms(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   primary key (room_id, user_id)
+);
+
+create table if not exists public.vtt_visibility (
+  room_id uuid primary key references public.vtt_rooms(id) on delete cascade,
+  revision bigint not null,
+  settings jsonb not null default '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false}',
+  fog jsonb not null default '[]',
+  barriers jsonb not null default '[]',
+  previous_fog jsonb,
+  previous_barriers jsonb,
+  can_undo_fog boolean generated always as (previous_fog is not null) stored,
+  can_undo_barriers boolean generated always as (previous_barriers is not null) stored
 );
 
 create table if not exists public.vtt_invites (
@@ -97,6 +110,17 @@ revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.v
   public.vtt_chat_receipts, public.vtt_media_deletions
   from public, anon, authenticated;
 grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages, public.vtt_maps to authenticated;
+
+alter table public.vtt_visibility enable row level security;
+revoke all on public.vtt_visibility from public, anon, authenticated;
+grant select (room_id, revision, settings, fog, barriers, can_undo_fog, can_undo_barriers)
+  on public.vtt_visibility to authenticated;
+drop policy if exists vtt_read_visibility on public.vtt_visibility;
+create policy vtt_read_visibility on public.vtt_visibility for select to authenticated
+  using (exists (
+    select 1 from public.vtt_members m
+    where m.room_id = vtt_visibility.room_id and m.user_id = (select auth.uid())
+  ));
 
 drop policy if exists vtt_read_membership on public.vtt_members;
 create policy vtt_read_membership on public.vtt_members for select to authenticated
@@ -389,6 +413,8 @@ declare
   placement_scale jsonb := '{}';
   scale_percent numeric;
   feet_per_cell numeric;
+  vision_range numeric;
+  assigned_user uuid;
   width_px integer;
   height_px integer;
   grid_size integer;
@@ -424,7 +450,7 @@ begin
   if p_action is distinct from 'move' and room.owner_id <> caller then
     raise exception 'Only the DM can edit the board.';
   end if;
-  if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'grid', 'grid_style',
+  if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'token_vision', 'grid', 'grid_style',
     'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map') then
     raise exception 'Unknown board action.';
   end if;
@@ -577,7 +603,7 @@ begin
     room.geometry_version := room.geometry_version + 1;
   end if;
 
-  if p_action in ('add', 'move', 'portrait', 'resize') then
+  if p_action in ('add', 'move', 'portrait', 'resize', 'token_vision') then
     if id_key is null or id_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
       raise exception 'Invalid token ID.';
     end if;
@@ -613,6 +639,33 @@ begin
       if public.vtt_integer(p_data, 'size', 25, 300) <> coalesce((token ->> 'size')::integer, 100) then
         token := token || jsonb_build_object('size', (p_data ->> 'size')::integer);
       end if;
+    elsif p_action = 'token_vision' then
+      if jsonb_typeof(p_data -> 'enabled') is distinct from 'boolean'
+        or jsonb_typeof(p_data -> 'rangeFt') is distinct from 'number' then
+        raise exception 'Choose whether to enable vision and enter a range in feet.';
+      end if;
+      vision_range := (p_data ->> 'rangeFt')::numeric;
+      if vision_range not between 0 and 10000 or round(vision_range, 2) <> vision_range then
+        raise exception 'Enter a vision range of 0 to 10,000 feet with up to two decimal places.';
+      end if;
+      if p_data -> 'assignedUserId' is distinct from 'null'::jsonb then
+        if jsonb_typeof(p_data -> 'assignedUserId') is distinct from 'string'
+          or (p_data ->> 'assignedUserId') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
+          raise exception 'Choose a member of this room.';
+        end if;
+        assigned_user := (p_data ->> 'assignedUserId')::uuid;
+        if not exists (select 1 from public.vtt_members where room_id = p_room and user_id = assigned_user) then
+          raise exception 'That player is no longer a member of this room.';
+        end if;
+      end if;
+      if coalesce(token -> 'vision', '{"enabled":false,"rangeFt":60}') <>
+        jsonb_build_object('enabled', p_data -> 'enabled', 'rangeFt', vision_range)
+        or (token ->> 'assignedUserId') is distinct from assigned_user::text then
+        token := token || jsonb_build_object(
+          'vision', jsonb_build_object('enabled', p_data -> 'enabled', 'rangeFt', vision_range),
+          'assignedUserId', assigned_user
+        );
+      end if;
     else
       col := public.vtt_integer(p_data, 'column', public.vtt_cell(width_px, grid_size, origin_x, 0),
         public.vtt_cell(width_px, grid_size, origin_x, width_px));
@@ -634,6 +687,230 @@ begin
   return to_jsonb(room);
 end;
 $$;
+
+-- Fog consists of half-open 8px tile bands and sorted, disjoint x spans.
+create or replace function public.vtt_validate_fog(data jsonb)
+returns void language plpgsql immutable set search_path = '' as $$
+declare
+  band jsonb;
+  number_value jsonb;
+  start_y integer;
+  end_y integer;
+  previous_y integer := -16000;
+  previous_x integer;
+  start_x integer;
+  position_index integer;
+  coordinate integer;
+  span_count integer := 0;
+begin
+  if jsonb_typeof(data) is distinct from 'array' or octet_length(data::text) > 225000 then
+    raise exception 'The fog mask is invalid or too detailed.';
+  end if;
+  if jsonb_array_length(data) > 8192 then raise exception 'The fog mask has too many bands.'; end if;
+  for band in select value from jsonb_array_elements(data) loop
+    if jsonb_typeof(band) is distinct from 'array' then raise exception 'Invalid fog band.'; end if;
+    if jsonb_array_length(band) <> 3 or jsonb_typeof(band -> 2) is distinct from 'array' then
+      raise exception 'Invalid fog band.';
+    end if;
+    start_y := public.vtt_integer(jsonb_build_object('y', band -> 0), 'y', previous_y, 16000);
+    end_y := public.vtt_integer(jsonb_build_object('y', band -> 1), 'y', start_y + 1, 16000);
+    previous_y := end_y;
+    position_index := jsonb_array_length(band -> 2);
+    if position_index = 0 or position_index % 2 <> 0 then raise exception 'Invalid fog spans.'; end if;
+    span_count := span_count + position_index / 2;
+    if span_count > 12000 then raise exception 'The fog mask has too many spans.'; end if;
+    previous_x := -16001;
+    position_index := 0;
+    for number_value in select value from jsonb_array_elements(band -> 2) loop
+      coordinate := public.vtt_integer(jsonb_build_object('x', number_value), 'x', -16000, 16000);
+      if position_index % 2 = 0 then
+        if coordinate <= previous_x then raise exception 'Fog spans must be sorted and disjoint.'; end if;
+        start_x := coordinate;
+      else
+        if coordinate <= start_x then raise exception 'Fog spans must have positive width.'; end if;
+        previous_x := coordinate;
+      end if;
+      position_index := position_index + 1;
+    end loop;
+  end loop;
+end;
+$$;
+
+create or replace function public.vtt_validate_barriers(data jsonb)
+returns void language plpgsql immutable set search_path = '' as $$
+declare
+  wall jsonb;
+  endpoint jsonb;
+  axis text;
+  coordinate numeric;
+  wall_id text;
+  ids text[] := '{}';
+begin
+  if jsonb_typeof(data) is distinct from 'array' or octet_length(data::text) > 32000 then
+    raise exception 'Invalid barrier geometry.';
+  end if;
+  if jsonb_array_length(data) > 128 then raise exception 'A room can have up to 128 barrier segments.'; end if;
+  for wall in select value from jsonb_array_elements(data) loop
+    wall_id := wall ->> 'id';
+    if jsonb_typeof(wall) is distinct from 'object' or wall - 'id' - 'start' - 'end' <> '{}'::jsonb
+      or jsonb_typeof(wall -> 'id') is distinct from 'string'
+      or wall_id !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or wall_id = any(ids)
+      or (wall -> 'start') is not distinct from (wall -> 'end') then
+      raise exception 'Invalid barrier segment.';
+    end if;
+    ids := array_append(ids, wall_id);
+    foreach endpoint in array array[wall -> 'start', wall -> 'end'] loop
+      if jsonb_typeof(endpoint) is distinct from 'object' or endpoint - 'x' - 'y' <> '{}'::jsonb then
+        raise exception 'Invalid barrier endpoint.';
+      end if;
+      foreach axis in array array['x', 'y'] loop
+        if jsonb_typeof(endpoint -> axis) is distinct from 'number' then raise exception 'Invalid barrier coordinate.'; end if;
+        coordinate := (endpoint ->> axis)::numeric;
+        if coordinate not between -128000 and 128000 or round(coordinate, 2) <> coordinate then
+          raise exception 'Barrier coordinates must be within the battlefield and use up to two decimal places.';
+        end if;
+      end loop;
+    end loop;
+  end loop;
+end;
+$$;
+
+create or replace function public.vtt_change_visibility(
+  p_room uuid, p_action text, p_data jsonb, p_geometry_version bigint, p_visibility_revision bigint
+)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  room public.vtt_rooms%rowtype;
+  current_visibility public.vtt_visibility%rowtype;
+  new_settings jsonb;
+  new_fog jsonb;
+  new_barriers jsonb;
+  undo_fog jsonb;
+  undo_barriers jsonb;
+begin
+  select r.* into room from public.vtt_rooms r
+  where r.id = p_room and r.owner_id = caller and exists (
+    select 1 from public.vtt_members m where m.room_id = r.id and m.user_id = caller
+  ) for update of r;
+  if not found then raise exception 'Only the DM can edit visibility.'; end if;
+  if p_visibility_revision is distinct from room.visibility_revision then
+    raise exception 'Visibility changed. Try again with the current settings.';
+  end if;
+  if p_action in ('fog', 'barriers') and p_geometry_version is distinct from room.geometry_version then
+    raise exception 'The map or grid changed. Try again on the current board.';
+  end if;
+
+  select * into current_visibility from public.vtt_visibility where room_id = p_room;
+  new_settings := coalesce(current_visibility.settings, '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false}');
+  new_fog := coalesce(current_visibility.fog, '[]');
+  new_barriers := coalesce(current_visibility.barriers, '[]');
+  undo_fog := current_visibility.previous_fog;
+  undo_barriers := current_visibility.previous_barriers;
+  case p_action
+    when 'settings' then
+      if jsonb_typeof(p_data) is distinct from 'object'
+        or jsonb_typeof(p_data -> 'fogEnabled') is distinct from 'boolean'
+        or jsonb_typeof(p_data -> 'dynamicLightingEnabled') is distinct from 'boolean'
+        or jsonb_typeof(p_data -> 'sharedVision') is distinct from 'boolean'
+        or p_data - 'fogEnabled' - 'dynamicLightingEnabled' - 'sharedVision' <> '{}'::jsonb then
+        raise exception 'Invalid visibility settings.';
+      end if;
+      new_settings := p_data;
+    when 'fog' then
+      perform public.vtt_validate_fog(p_data);
+      if p_data <> new_fog then
+        undo_fog := new_fog;
+        new_fog := p_data;
+      end if;
+    when 'barriers' then
+      perform public.vtt_validate_barriers(p_data);
+      if p_data <> new_barriers then
+        undo_barriers := new_barriers;
+        new_barriers := p_data;
+      end if;
+    when 'undo_fog' then
+      if undo_fog is not null then
+        new_fog := undo_fog;
+        undo_fog := null;
+      end if;
+    when 'undo_barriers' then
+      if undo_barriers is not null then
+        new_barriers := undo_barriers;
+        undo_barriers := null;
+      end if;
+    else raise exception 'Unknown visibility action.';
+  end case;
+
+  if new_settings <> coalesce(current_visibility.settings, '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false}')
+    or new_fog <> coalesce(current_visibility.fog, '[]') or new_barriers <> coalesce(current_visibility.barriers, '[]')
+    or undo_fog is distinct from current_visibility.previous_fog or undo_barriers is distinct from current_visibility.previous_barriers then
+    insert into public.vtt_visibility (room_id, revision, settings, fog, barriers, previous_fog, previous_barriers)
+      values (p_room, room.visibility_revision + 1, new_settings, new_fog, new_barriers, undo_fog, undo_barriers)
+      on conflict (room_id) do update set
+        revision = excluded.revision, settings = excluded.settings, fog = excluded.fog, barriers = excluded.barriers,
+        previous_fog = excluded.previous_fog, previous_barriers = excluded.previous_barriers;
+    update public.vtt_rooms set revision = revision + 1, visibility_revision = visibility_revision + 1,
+      last_activity_at = clock_timestamp()
+    where id = p_room returning * into room;
+  end if;
+  return jsonb_build_object('room', to_jsonb(room), 'visibility', jsonb_build_object(
+    'room_id', p_room, 'revision', room.visibility_revision, 'settings', new_settings, 'fog', new_fog,
+    'barriers', new_barriers, 'can_undo_fog', undo_fog is not null, 'can_undo_barriers', undo_barriers is not null
+  ));
+end;
+$$;
+
+create or replace function public.vtt_member_roster(p_room uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  roster jsonb;
+begin
+  if not exists (
+    select 1 from public.vtt_rooms r join public.vtt_members m on m.room_id = r.id
+    where r.id = p_room and r.owner_id = caller and m.user_id = caller
+  ) then raise exception 'Only the DM can open the room roster.'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', m.user_id,
+    'name', coalesce(discord.name, 'Guest ' || left(m.user_id::text, 8))
+  ) order by m.user_id), '[]') into roster
+  from public.vtt_members m
+  left join lateral (
+    select left(coalesce(
+      nullif(btrim(i.identity_data ->> 'global_name'), ''),
+      nullif(btrim(i.identity_data ->> 'full_name'), ''),
+      nullif(btrim(i.identity_data ->> 'name'), ''),
+      nullif(btrim(i.identity_data ->> 'preferred_username'), '')
+    ), 64) as name
+    from auth.identities i where i.user_id = m.user_id and i.provider = 'discord'
+    limit 1
+  ) discord on true
+  where m.room_id = p_room;
+  return roster;
+end;
+$$;
+
+create or replace function public.vtt_clear_member_assignments()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  room_tokens jsonb;
+begin
+  select tokens into room_tokens from public.vtt_rooms where id = old.room_id for update;
+  if exists (select 1 from jsonb_each(room_tokens) t where t.value ->> 'assignedUserId' = old.user_id::text) then
+    update public.vtt_rooms set revision = revision + 1, tokens = (
+      select jsonb_object_agg(t.key, case when t.value ->> 'assignedUserId' = old.user_id::text
+        then t.value - 'assignedUserId' else t.value end)
+      from jsonb_each(room_tokens) t
+    ) where id = old.room_id;
+  end if;
+  return old;
+end;
+$$;
+
+drop trigger if exists vtt_clear_member_assignments on public.vtt_members;
+create trigger vtt_clear_member_assignments after delete on public.vtt_members
+  for each row execute function public.vtt_clear_member_assignments();
 
 create or replace function public.vtt_prune_chat(p_room uuid default null)
 returns bigint language plpgsql set search_path = '' as $$
@@ -1014,6 +1291,11 @@ revoke all on function public.vtt_board_bounds(jsonb, jsonb), public.vtt_fit_tok
   public.vtt_prune_chat(uuid), public.vtt_lock_media(), public.vtt_reserve_media(uuid, text[], timestamptz),
   public.vtt_remove_room(uuid, boolean), public.vtt_detach_media(text[]), public.vtt_media_is_unversioned()
   from public, anon, authenticated;
+revoke all on function public.vtt_validate_fog(jsonb), public.vtt_validate_barriers(jsonb),
+  public.vtt_clear_member_assignments(), public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
+  public.vtt_member_roster(uuid) from public, anon, authenticated;
+grant execute on function public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
+  public.vtt_member_roster(uuid) to authenticated;
 
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
