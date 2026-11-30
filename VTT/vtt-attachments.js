@@ -9,7 +9,7 @@
   const { videoContentType } = window.VttMapLibrary;
   const get = name => document.getElementById(`attachment-${name}`);
 
-  function create(change, refreshLibrary) {
+  function create(change, refreshLibrary, beforeOpen) {
     const panel = document.getElementById("attached-maps");
     const list = document.getElementById("attached-map-list");
     const attachedCount = document.getElementById("attached-map-count");
@@ -230,6 +230,7 @@
       side.value = map ? "custom" : "right";
       for (const { axis, input } of axes) input.value = map?.[axis] ?? 0;
       controls.disabled = cancel.disabled = false;
+      beforeOpen();
       dialog.showModal();
       if (map) {
         setMap(placing, { ...map });

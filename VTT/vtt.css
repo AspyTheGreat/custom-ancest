@@ -317,13 +317,95 @@
   box-shadow: 0 0.5rem 1.5rem #020024b3;
 }
 
-.vtt-token-menu {
+.vtt-token-menu,
+.vtt-visibility-menu {
   margin-inline-start: auto;
 }
 
-.vtt-token-menu .vtt-tool-menu-panel {
+:is(.vtt-token-menu, .vtt-visibility-menu) .vtt-tool-menu-panel {
   inset-inline-start: auto;
   inset-inline-end: 0;
+}
+
+.vtt-visibility-panel,
+.vtt-token-vision {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.vtt-visibility-menu.is-editing {
+  width: 100%;
+}
+
+.vtt-visibility-menu.is-editing .vtt-visibility-panel {
+  position: static;
+  width: 100%;
+  margin-block-start: 0.35rem;
+}
+
+@media (min-width: 621px) {
+  .vtt-visibility-menu.is-editing .vtt-visibility-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vtt-visibility-menu.is-editing :is(#visibility-settings, #fog-tools, #barrier-tools) {
+    grid-column: 1 / -1;
+  }
+}
+
+.vtt-token-vision {
+  margin-block-start: 0.65rem;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid #8174ba66;
+}
+
+.vtt-visibility-panel fieldset {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid #8174ba66;
+  border-radius: 6px;
+}
+
+#visibility-settings,
+.vtt-visibility-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.vtt-visibility-actions + .vtt-visibility-actions {
+  margin-block-start: 0.4rem;
+}
+
+:is(.vtt-visibility-panel, .vtt-token-vision) label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+:is(.vtt-visibility-panel, .vtt-token-vision) input[type="number"] {
+  width: 5rem;
+}
+
+:is(.vtt-visibility-panel, .vtt-token-vision) select {
+  max-width: 100%;
+}
+
+.vtt-tools :is(.vtt-visibility-panel, .vtt-token-vision) input[type="checkbox"] {
+  min-height: 0;
+  margin: 0;
+  accent-color: #a899ff;
+}
+
+.vtt-visibility-status {
+  margin: 0;
+  font-size: 0.83rem;
+}
+
+.vtt-visibility-status:empty {
+  display: none;
 }
 
 @media (max-width: 620px) {
@@ -1224,6 +1306,34 @@
   pointer-events: auto;
   touch-action: none;
   user-select: none;
+}
+
+.vtt-visibility-mask,
+.vtt-visibility-editor {
+  width: 100%;
+  height: 100%;
+}
+
+.vtt-visibility-mask {
+  z-index: 4;
+  pointer-events: none;
+}
+
+.vtt-visibility-mask.is-awaiting-visibility {
+  background: #000;
+}
+
+.vtt-visibility-editor {
+  z-index: 5;
+  cursor: crosshair;
+  touch-action: pinch-zoom;
+  user-select: none;
+}
+
+.vtt-board.is-visibility-loading .vtt-token,
+.vtt-token.is-visibility-hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .vtt-token {

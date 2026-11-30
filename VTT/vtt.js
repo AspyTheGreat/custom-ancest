@@ -69,7 +69,7 @@
   const management = window.VttManagement;
   const mapLayout = window.VttMapLayout;
   const mapMedia = mapLayout.createRenderer(mapPlayback, mediaRetry, mediaStatus);
-  const attachments = window.VttAttachments.create(sendChange, mapLibrary.refresh);
+  const attachments = window.VttAttachments.create(sendChange, mapLibrary.refresh, () => visibility.exitEditing());
   let room = null;
   let roomState = null;
   let selectedToken = null;
@@ -90,6 +90,13 @@
     pointerPosition,
     snapPoint: measurementPoint,
     cancelTokenDrag: cancelDrag,
+  });
+  const visibility = window.VttVisibility.create({
+    pointerPosition, applyRoomState, sendChange,
+    setEditing(active) {
+      if (active) cancelDrag();
+      measurements.setBlocked(active);
+    },
   });
 
   function canEditBoard() {
@@ -287,6 +294,7 @@
     tokens.clear();
     sharedTokens.clear();
     selectedToken = null;
+    visibility.selectToken(null);
     imageLabel.textContent = "Select a token";
     tokenSizeInput.value = 100;
     tokenMenu.hidden = true;
@@ -319,6 +327,7 @@
 
   async function useSavedMap(entry) {
     if (!canEditBoard() || entry.path === roomState?.map?.path) return;
+    visibility.exitEditing();
     const request = ++mapRequest;
 
     mapStatus.textContent = `Loading ${entry.name} into the room…`;
@@ -523,6 +532,7 @@
     imageLabel.textContent = `Image for ${token.label}`;
     removeImageButton.disabled = !(token.image || token.imagePath);
     setTokenSizeInput(token);
+    if (canEditBoard()) visibility.selectToken(token.id);
   }
 
   function setTokenSizeInput(token) {
@@ -640,7 +650,7 @@
 
   tokenLayer.addEventListener("keydown", (event) => {
     const token = tokens.get(event.target);
-    if (!token || drag || !Object.hasOwn(directions, event.key)) return;
+    if (!token || drag || measurements.active || visibility.editing || !Object.hasOwn(directions, event.key)) return;
     event.preventDefault();
     const [dx, dy] = directions[event.key];
     const [columns, rows] = axes();
@@ -672,7 +682,7 @@
   tokenLayer.addEventListener("pointerdown", (event) => {
     const element = event.target;
     const token = tokens.get(element);
-    if (!token || token.moving || drag || event.button !== 0) return;
+    if (!token || token.moving || drag || measurements.active || visibility.editing || event.button !== 0) return;
     selectToken(element);
     const pointer = pointerPosition(event);
     const center = tokenPosition(token, axes());
@@ -771,6 +781,11 @@
       gridAxes = null;
       setGridInputs();
     }
+    const visibilityTokens = [];
+    const visibilityScene = {
+      area, grid: { ...grid, feetPerCell }, geometryVersion: version,
+      visibilityRevision: Number(next.visibility_revision ?? 0), tokens: visibilityTokens,
+    };
     if (layoutChanged) {
       maps = mapLayout.placements(next);
       const nextArea = mapLayout.bounds(maps);
@@ -779,6 +794,7 @@
           clearBoard(room.isOwner ? "Open Maps to upload a base map." : "Waiting for the DM to choose a map.");
           if (room.isOwner) mapLibrary.refresh();
         }
+        visibility.update({ ...visibilityScene, area: null });
         return;
       }
 
@@ -790,7 +806,10 @@
     } else if (gridChanged) {
       renderGrid();
     }
-    if (!area) return;
+    if (!area) {
+      visibility.update(visibilityScene);
+      return;
+    }
     if (geometryChanged) attachments.update(room, maps, version);
     if (geometryChanged || scaleChanged) {
       measurements.setGrid({ version, width: area.width, height: area.height, cellSize: grid.size, feetPerCell });
@@ -821,7 +840,16 @@
       if (drag?.element !== element && (layoutChanged || gridChanged || ((positionChanged || sizeChanged) && !token.moving))) {
         renderToken(element, token, lines);
       }
+      if (positionChanged || layoutChanged || gridChanged || !token.visibilityCenter) {
+        const { x, y } = tokenPosition(token, lines);
+        token.visibilityCenter = { x: x + area.left, y: y + area.top };
+      }
+      visibilityTokens.push({
+        id, element, ...token.visibilityCenter, vision: latest.vision ?? visibility.defaultVision,
+        assignedUserId: latest.assignedUserId ?? null,
+      });
     }
+    visibility.update({ ...visibilityScene, area });
   }
 
   async function sendChange(action, data) {
@@ -853,6 +881,7 @@
     inviteLink.hidden = true;
     inviteLink.value = "";
     measurements.close();
+    visibility.close();
     clearBoard(message);
     mapLibrary.close();
     window.VttChat.close();
@@ -917,12 +946,13 @@
       else emptyBoard.textContent = "Open Maps to upload a base map.";
       boardHelp.textContent = room.isOwner ? dmBoardHelp : "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
+      visibility.open(room);
       applyRoomState(room.initial);
       measurements.open(room.watchMeasurements);
       roomStatus.textContent = `${role} · Connecting`;
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
-      }, roomUnavailable);
+      }, roomUnavailable, visibility.refresh);
       window.VttChat.open(room.chat);
       if (room.isOwner) {
         management.setCurrentRoom(roomId, async () => {
@@ -950,6 +980,7 @@
   new ResizeObserver(([{ contentRect }]) => {
     renderGrid(contentRect.width);
     measurements.resize(contentRect.width, contentRect.height);
+    visibility.resize(contentRect.width, contentRect.height);
   }).observe(board);
   startRoom();
 })();

@@ -226,12 +226,15 @@
     const subscriptions = [];
     const channelSuffix = `${id}-${++roomSequence}`;
     let closed = false;
+    let visibilityState;
+    let visibilityRead;
 
     function close() {
       if (closed) return;
       closed = true;
       pendingDownloads.clear();
       signedUrls.clear();
+      visibilityState = undefined;
       for (const stop of subscriptions) stop();
       subscriptions.length = 0;
     }
@@ -253,7 +256,7 @@
 
     function requireOpenRoom() {
       if (closed || (currentUser !== undefined && currentUser?.id !== user.id)) {
-        throw new Error("Open the room again to load its media.");
+        throw new Error("Open the room again to continue.");
       }
     }
 
@@ -301,6 +304,28 @@
       const state = await readRoom("*");
       if (!state) throw new Error("This shared room is no longer available.");
       return observeState(state);
+    }
+
+    function rememberVisibility(state) {
+      requireOpenRoom();
+      if (state && (!visibilityState || Number(state.revision) >= Number(visibilityState.revision))) {
+        visibilityState = state;
+      }
+      return visibilityState;
+    }
+
+    async function readVisibility(revision) {
+      requireOpenRoom();
+      if (visibilityState && Number(visibilityState.revision) >= revision) return visibilityState;
+      if (!visibilityRead) {
+        visibilityRead = client.from("vtt_visibility")
+          .select("room_id, revision, settings, fog, barriers, can_undo_fog, can_undo_barriers")
+          .eq("room_id", id).maybeSingle().then(value).then(rememberVisibility)
+          .finally(() => { visibilityRead = undefined; });
+      }
+      const state = await visibilityRead;
+      if (!state || Number(state.revision) < revision) throw new Error("Waiting for the current visibility settings.");
+      return state;
     }
 
     function watchMeasurements(onMeasurement, onStatus) {
@@ -366,6 +391,23 @@
       read,
       close,
       isOwner: initial.owner_id === user.id,
+      userId: user.id,
+      visibility: {
+        read: readVisibility,
+        async change(action, data, { geometryVersion, visibilityRevision }) {
+          const result = await roomRpc("vtt_change_visibility", {
+            p_action: action, p_data: data, p_geometry_version: geometryVersion, p_visibility_revision: visibilityRevision,
+          });
+          rememberVisibility(result.visibility);
+          observeState(result.room);
+          return result;
+        },
+        async roster() {
+          const members = await roomRpc("vtt_member_roster");
+          requireOpenRoom();
+          return members;
+        },
+      },
       watchMeasurements,
       async mapPlacementLimit() {
         const scoped = await session(user.id);
@@ -486,7 +528,7 @@
         return URL.createObjectURL(media);
       },
       videoUrl: signedAsset,
-      watch(onState, onStatus, onUnavailable) {
+      watch(onState, onStatus, onUnavailable, onRefresh = () => {}) {
         let reading = false;
         let live = false;
         let roomStatus;
@@ -514,6 +556,7 @@
               onUnavailable();
               return;
             }
+            onRefresh();
             report(live ? "Live" : "Polling");
           } catch {
             if (!closed) report("Sync interrupted");
