@@ -20,6 +20,31 @@
     return new URL(folder, document.baseURI).href;
   })();
 
+  // Fixed background colour per class, sampled from the compressed icon
+  // artwork in assets/IMAGE ASSETS/Class icons. The tooltip reuses this value.
+  const CLASS_COLORS = {
+    Artificer: "#A59476",
+    Barbarian: "#C45933",
+    Bard: "#764C71",
+    Bloodhunter: "#682C2A",
+    Cleric: "#576A70",
+    Druid: "#7B8747",
+    Fighter: "#592D1B",
+    Flickwrist: "#108897",
+    Gunslinger: "#322990",
+    Illrigger: "#994529",
+    Mesmer: "#AC174E",
+    Monk: "#8FCFE9",
+    Paladin: "#B49A4D",
+    Prodigy: "#EA9210",
+    Pugilist: "#484F3B",
+    Ranger: "#327049",
+    Rogue: "#4D4D48",
+    Sorcerer: "#B45150",
+    Warlock: "#663996",
+    Wizard: "#184FA6"
+  };
+
   // Compressed icons are lowercase `<class> compressed.webp` files.
   // Keep any `file` overrides lowercase so URLs work on case-sensitive hosts.
   const CLASSES = [
@@ -72,6 +97,24 @@
     return String(text).replace(/"/g, "&quot;");
   }
 
+  // Keep tooltip text readable when a class colour is light.
+  function tooltipTextColor(hex) {
+    const match = /^#([0-9a-f]{6})$/i.exec(hex);
+    if (!match) return "#f0f0ff";
+
+    const channels = [0, 2, 4].map(index => {
+      const value = parseInt(match[1].slice(index, index + 2), 16) / 255;
+      return value <= 0.03928
+        ? value / 12.92
+        : Math.pow((value + 0.055) / 1.055, 2.4);
+    });
+
+    const luminance =
+      0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+
+    return luminance > 0.28 ? "#111111" : "#f0f0ff";
+  }
+
   // Pull the words before the class name out of a segment such as
   // "Level-4 Wild Magic Sorcerer" -> "Wild Magic".
   function subclassFrom(segment, cls) {
@@ -89,7 +132,7 @@
   /**
    * Parse free-form class text such as
    * "Level-9 School of Bladesinging Wizard | Level-8 Swashbuckler Rogue"
-   * into [{ name, file, level, subclass }], sorted by level (highest first).
+   * into [{ name, file, level, subclass, color }], sorted by level (highest first).
    */
   function parse(levelClass) {
     const raw = String(levelClass || "").trim();
@@ -118,6 +161,7 @@
         file: cls.file,
         level,
         subclass,
+        color: CLASS_COLORS[cls.name] || "#111",
         index
       });
     });
@@ -135,10 +179,6 @@
     const entries = parse(levelClass);
     if (!entries.length) return "";
 
-    const sizeStyle = options.size
-      ? ` style="width:${options.size}px;height:${options.size}px"`
-      : "";
-
     return (
       '<span class="class-icon-row">' +
       entries
@@ -150,21 +190,104 @@
             ? `${className} · Level ${entry.level}`
             : className;
           const iconFile = encodeURIComponent(`${entry.file} compressed.webp`);
+          const styles = [
+            `--class-icon-bg:${entry.color}`,
+            options.size ? `width:${options.size}px` : "",
+            options.size ? `height:${options.size}px` : ""
+          ]
+            .filter(Boolean)
+            .join(";");
 
           return (
             `<img class="class-icon"` +
             ` src="${ICON_BASE}${iconFile}"` +
             ` alt="${entry.name}"` +
-            ` title="${escapeAttr(label)}"` +
+            ` data-tip="${escapeAttr(label)}"` +
+            ` aria-label="${escapeAttr(label)}"` +
             ` loading="lazy"` +
             ` decoding="async"` +
-            ` draggable="false"${sizeStyle}>`
+            ` draggable="false"` +
+            ` style="${styles}">`
           );
         })
         .join("") +
       "</span>"
     );
   }
+
+  // Native title tooltips have a long, browser-controlled delay and cannot
+  // be styled. Use one shared tooltip element so hover feedback is immediate;
+  // its background colour comes from the icon's --class-icon-bg CSS variable.
+  const TOOLTIP_ID = "class-icon-tooltip";
+
+  function ensureTooltip() {
+    let tip = document.getElementById(TOOLTIP_ID);
+
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.id = TOOLTIP_ID;
+      tip.className = "class-icon-tooltip";
+      tip.setAttribute("role", "tooltip");
+      tip.hidden = true;
+      document.body.appendChild(tip);
+    }
+
+    return tip;
+  }
+
+  function positionTooltip(tip, event) {
+    const gap = 14;
+    const rect = tip.getBoundingClientRect();
+
+    let left = event.clientX + gap;
+    let top = event.clientY + gap;
+
+    if (left + rect.width > window.innerWidth - 8) {
+      left = event.clientX - rect.width - gap;
+    }
+
+    if (top + rect.height > window.innerHeight - 8) {
+      top = event.clientY - rect.height - gap;
+    }
+
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+  }
+
+  function showTooltip(icon, event) {
+    const tip = ensureTooltip();
+    const background = getComputedStyle(icon)
+      .getPropertyValue("--class-icon-bg")
+      .trim();
+
+    tip.textContent = icon.dataset.tip || "";
+    tip.style.backgroundColor = background || "#111";
+    tip.style.color = tooltipTextColor(background || "#111");
+    tip.hidden = false;
+    positionTooltip(tip, event);
+  }
+
+  document.addEventListener("mouseover", event => {
+    const icon = event.target.closest(".class-icon[data-tip]");
+
+    if (icon) showTooltip(icon, event);
+  });
+
+  document.addEventListener("mousemove", event => {
+    const tip = document.getElementById(TOOLTIP_ID);
+
+    if (tip && !tip.hidden) positionTooltip(tip, event);
+  });
+
+  document.addEventListener("mouseout", event => {
+    const icon = event.target.closest(".class-icon[data-tip]");
+    if (!icon) return;
+
+    if (event.relatedTarget && icon.contains(event.relatedTarget)) return;
+
+    const tip = document.getElementById(TOOLTIP_ID);
+    if (tip) tip.hidden = true;
+  });
 
   global.ClassIcons = { parse, html, iconBase: ICON_BASE };
 })(window);
