@@ -46,6 +46,16 @@ The browser restores your session when you revisit the same site. Complete Disco
 
 For a smoke test, link Discord while viewing a guest-owned room with an uploaded map. Check that the same room opens with DM controls, then verify its library from another profile using Discord sign-in. Try cancelling authorization and opening a guest invite as well.
 
+### Display names
+
+Run the updated [supabase.sql](supabase.sql) in **SQL Editor** before publishing the frontend. Guests can save a display name beside **Guest account** with **Save** or Enter. The original Guest ID stays in Account and on the chip's tooltip. The saved name follows the same Supabase account across rooms.
+
+New chat messages and dice rolls use the account name at posting time. Earlier messages keep their original author. To reuse a browser-only nickname from the old chat field, save it once in the new field.
+
+Linked accounts use the Discord username from Supabase's provider identity. The VTT keeps the saved guest name with its original account and uses the Discord name while linked. Discord names stay read-only, and chat limits the displayed author to 24 characters. [Supabase Discord provider mapping](https://github.com/supabase/auth/blob/master/internal/api/provider/discord.go)
+
+Open token assignment and player preview controls refresh after a guest name change through the room's existing Realtime channel. Duplicate names include part of the account ID. Assignments reference the same UUID before and after a name change or Discord link.
+
 ## Board controls
 
 Choose **Fullscreen map** above a loaded map to expand the board on your device. The grid, tokens, and video controls stay usable. Choose **Exit fullscreen** or press **Escape** to return to the room. Browsers that restrict native fullscreen use a map view that fills the page.
@@ -72,7 +82,7 @@ In an existing Supabase project, run the full updated [supabase.sql](supabase.sq
 
 - Open **Visibility** as DM to turn on **Fog of war**, **Dynamic lighting**, or **Shared vision** independently. Fog initially hides the entire board. Turning off a restriction preserves its settings and geometry.
 - Under **Edit on board → Fog**, choose **Reveal** or **Hide**, and draw with the brush, a rectangle, or a polygon. Drag to use the brush or rectangle. Click vertices and choose **Finish shape** or press Enter for a polygon. **Reveal all** reveals the current board bounds, and **Hide all** resets the fog mask. **Undo** restores the previous committed fog edit.
-- Select a token and open **Edit token** to set its range in feet, enable vision, and assign it to a room member. Choose **Unassigned** and save to remove the assignment. The roster shows Discord display names and short guest identifiers. Reconnecting with the same account restores its assignments. Room members can still move any token they can interact with.
+- Select a token and open **Edit token** to set its range in feet, enable vision, and assign it to a room member. Choose **Unassigned** and save to remove the assignment. The roster shows each guest's saved name or Guest ID, and linked players' Discord usernames. Reconnecting with the same account restores its assignments. Room members can still move any token they can interact with.
 - Individual lighting combines all enabled tokens assigned to the signed-in player. A player with no assigned token providing vision sees darkness. Shared vision combines every enabled token, including unassigned tokens. With fog and lighting active, players see only the regions that satisfy both. Moving a token leaves manual fog as drawn.
 - Under **Edit on board → Barriers**, drag a line or rectangle, or click the vertices of connected lines or a polygon and finish the shape. Turn off **Snap to grid** for free placement. Choose **Select / move endpoint**, click an existing wall, and drag either handle to adjust it. Delete, clear, and undo operate on committed edits. Walls block vision in both directions.
 - Use **DM preview** to inspect shared vision, a particular player's vision, or the selected token's vision. These previews can show token vision while you prepare a room with lighting off. **Full board** restores the DM view. Fog editing uses translucent darkness so the map stays visible. Escape cancels an unfinished shape, and **Exit editing** returns to regular board interaction.
@@ -158,7 +168,7 @@ For a smoke test, use disposable rooms in a Supabase test project. Reuse a map a
 
 ## Room chat and dice
 
-Apply the latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat in new and existing rooms. After the site is updated, open **Room chat** in the bottom-right corner and enter a display name. The chat shows the latest 50 messages for room members.
+Apply the latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat in new and existing rooms. Open **Room chat** in the bottom-right corner to send a message using your account display name. The chat shows the latest 50 messages for room members.
 
 Send a command such as `/roll 2d6` or `/roll 20d40` to roll dice. Each command supports 1 to 100 dice with 2 to 1,000 sides. Supabase gives everyone in the room the same total and individual rolls.
 

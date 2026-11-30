@@ -42,6 +42,32 @@ create table if not exists public.vtt_members (
   user_id uuid not null references auth.users(id) on delete cascade,
   primary key (room_id, user_id)
 );
+create index if not exists vtt_members_user_room_idx on public.vtt_members (user_id, room_id);
+
+-- Realtime deletes carry the primary key without a row-visibility check. Use an opaque row ID.
+create table if not exists public.vtt_player_names (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 1 and 24)
+);
+
+create or replace function public.vtt_can_read_player_name(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_user = auth.uid() or exists (
+    select 1 from public.vtt_members member
+    join auth.users guest on guest.id = member.user_id and guest.is_anonymous
+    join public.vtt_rooms room on room.id = member.room_id and room.owner_id = auth.uid()
+    join public.vtt_members dm on dm.room_id = room.id and dm.user_id = room.owner_id
+    where member.user_id = p_user
+  );
+$$;
+
+alter table public.vtt_player_names enable row level security;
+revoke all on public.vtt_player_names from public, anon, authenticated;
+grant select on public.vtt_player_names to authenticated;
+drop policy if exists vtt_read_player_names on public.vtt_player_names;
+create policy vtt_read_player_names on public.vtt_player_names for select to authenticated
+  using (public.vtt_can_read_player_name(user_id));
 
 create table if not exists public.vtt_visibility (
   room_id uuid primary key references public.vtt_rooms(id) on delete cascade,
@@ -861,6 +887,85 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_clean_player_name(p_name text)
+returns text language sql immutable set search_path = '' as $$
+  -- Match the browser's trim whitespace and reject C0 and C1 controls before trimming.
+  select case when p_name ~ U&'[\0001-\001F\007F-\009F]' then null
+    else nullif(btrim(p_name, U&'\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'), '')
+    end;
+$$;
+
+create or replace function public.vtt_discord_name(data jsonb)
+returns text language sql immutable set search_path = '' as $$
+  select left(candidate.name, 64)
+  from (values
+    (1, data ->> 'username'),
+    (2, data ->> 'preferred_username'),
+    (3, data ->> 'user_name'),
+    -- Supabase's Discord provider uses name for the tagged username and full_name for the bare username.
+    (4, substring(data ->> 'name' from '^(.+)#(?:0|[0-9]{4})$')),
+    (5, data ->> 'full_name'),
+    (6, data ->> 'global_name'),
+    (7, data #>> '{custom_claims,global_name}'),
+    (8, data ->> 'display_name'),
+    (9, data ->> 'name')
+  ) fields(priority, value)
+  cross join lateral (select public.vtt_clean_player_name(fields.value) as name) candidate
+  where candidate.name is not null
+    and lower(candidate.name) is distinct from lower(data ->> 'email')
+    and candidate.name !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+  order by fields.priority
+  limit 1;
+$$;
+
+create or replace function public.vtt_player_identity(p_user uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'id', u.id,
+    'name', case when discord.linked then coalesce(discord.name, fallback.guest_id)
+      else coalesce(p.display_name, fallback.guest_id) end,
+    'kind', case when discord.linked then 'discord' when u.is_anonymous then 'guest' else 'account' end,
+    'guestId', fallback.guest_id
+  )
+  from auth.users u
+  left join public.vtt_player_names p on p.user_id = u.id
+  left join lateral (
+    select true as linked, public.vtt_discord_name(i.identity_data) as name
+    from auth.identities i where i.user_id = u.id and i.provider = 'discord'
+    order by i.identity_data ->> 'provider_id'
+    limit 1
+  ) discord on true
+  cross join lateral (select 'Guest ' || left(u.id::text, 8) as guest_id) fallback
+  where u.id = p_user;
+$$;
+
+create or replace function public.vtt_get_player_identity()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select public.vtt_player_identity(auth.uid());
+$$;
+
+create or replace function public.vtt_set_player_name(p_name text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  player jsonb := public.vtt_player_identity(caller);
+  name text := public.vtt_clean_player_name(p_name);
+begin
+  if (player ->> 'kind') is distinct from 'guest' then
+    raise exception 'Only guests can edit their VTT display name.';
+  end if;
+  if name is null or char_length(name) > 24 then
+    raise exception 'Enter 1 to 24 characters without control characters.';
+  end if;
+  if player ->> 'name' = name then return player; end if;
+
+  insert into public.vtt_player_names as p (user_id, display_name) values (caller, name)
+  on conflict (user_id) do update set display_name = excluded.display_name
+    where p.display_name is distinct from excluded.display_name;
+  return public.vtt_player_identity(caller);
+end;
+$$;
+
 create or replace function public.vtt_member_roster(p_room uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -871,21 +976,8 @@ begin
     select 1 from public.vtt_rooms r join public.vtt_members m on m.room_id = r.id
     where r.id = p_room and r.owner_id = caller and m.user_id = caller
   ) then raise exception 'Only the DM can open the room roster.'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'id', m.user_id,
-    'name', coalesce(discord.name, 'Guest ' || left(m.user_id::text, 8))
-  ) order by m.user_id), '[]') into roster
+  select coalesce(jsonb_agg(public.vtt_player_identity(m.user_id) - 'guestId' order by m.user_id), '[]') into roster
   from public.vtt_members m
-  left join lateral (
-    select left(coalesce(
-      nullif(btrim(i.identity_data ->> 'global_name'), ''),
-      nullif(btrim(i.identity_data ->> 'full_name'), ''),
-      nullif(btrim(i.identity_data ->> 'name'), ''),
-      nullif(btrim(i.identity_data ->> 'preferred_username'), '')
-    ), 64) as name
-    from auth.identities i where i.user_id = m.user_id and i.provider = 'discord'
-    limit 1
-  ) discord on true
   where m.room_id = p_room;
   return roster;
 end;
@@ -933,7 +1025,7 @@ begin
 end;
 $$;
 
-create or replace function public.vtt_post_chat(p_room uuid, p_request uuid, p_name text, p_body text)
+create or replace function public.vtt_post_chat(p_room uuid, p_request uuid, p_body text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   caller uuid := auth.uid();
@@ -941,7 +1033,7 @@ declare
   activity_at timestamptz;
   pruned_at timestamptz;
   prune_due boolean;
-  name text := regexp_replace(p_name, '^[[:space:]]+|[[:space:]]+$', '', 'g');
+  name text;
   message text := regexp_replace(p_body, '^[[:space:]]+|[[:space:]]+$', '', 'g');
   dice text[];
   dice_count integer;
@@ -968,9 +1060,6 @@ begin
     return jsonb_build_object('cleared', true);
   end if;
 
-  if name is null or char_length(name) not between 1 and 24 then
-    raise exception 'Enter a display name of 1 to 24 characters.';
-  end if;
   if message is null or char_length(message) not between 1 and 300 then
     raise exception 'Enter a message of 1 to 300 characters.';
   end if;
@@ -991,6 +1080,7 @@ begin
     result := jsonb_build_object('count', dice_count, 'sides', sides, 'faces', faces, 'total', total);
   end if;
 
+  name := left(public.vtt_player_identity(caller) ->> 'name', 24);
   insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
   values (p_room, p_request, name, message, result, clock_timestamp())
   returning * into entry;
@@ -1004,6 +1094,12 @@ begin
   end if;
   return to_jsonb(entry);
 end;
+$$;
+
+-- Preserve cached clients during the frontend update. All authors come from the authenticated session.
+create or replace function public.vtt_post_chat(p_room uuid, p_request uuid, p_name text, p_body text)
+returns jsonb language sql set search_path = '' as $$
+  select public.vtt_post_chat(p_room, p_request, p_body);
 $$;
 
 create or replace function public.vtt_clear_chat(p_room uuid)
@@ -1297,16 +1393,24 @@ revoke all on function public.vtt_validate_fog(jsonb), public.vtt_validate_barri
 grant execute on function public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
   public.vtt_member_roster(uuid) to authenticated;
 
+revoke all on function public.vtt_clean_player_name(text), public.vtt_discord_name(jsonb),
+  public.vtt_player_identity(uuid), public.vtt_can_read_player_name(uuid),
+  public.vtt_get_player_identity(), public.vtt_set_player_name(text) from public, anon, authenticated;
+grant execute on function public.vtt_can_read_player_name(uuid),
+  public.vtt_get_player_identity(), public.vtt_set_player_name(text) to authenticated;
+
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
-  public.vtt_post_chat(uuid, uuid, text, text), public.vtt_clear_chat(uuid), public.vtt_management(),
+  public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
+  public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
   public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid), public.vtt_map_placement_limit()
   from public, anon, authenticated;
 grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
-  public.vtt_post_chat(uuid, uuid, text, text), public.vtt_clear_chat(uuid), public.vtt_management(),
+  public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
+  public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
   public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid), public.vtt_map_placement_limit() to authenticated;
@@ -1324,6 +1428,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'vtt_chat_messages'
   ) then
     alter publication supabase_realtime add table public.vtt_chat_messages;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'vtt_player_names'
+  ) then
+    alter publication supabase_realtime add table public.vtt_player_names;
   end if;
 end;
 $$;

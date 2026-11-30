@@ -42,6 +42,8 @@
     let tokenBaseline;
     let tokenSaving;
     let rosterRead;
+    let rosterDirty = false;
+    let rosterError;
     let roster;
     let loading;
     let saving;
@@ -330,7 +332,23 @@
 
     function setOptions(select, emptyLabel, value) {
       const options = [new Option(emptyLabel, "")];
-      for (const member of roster ?? []) options.push(new Option(member.name, member.id));
+      const members = roster ?? [];
+      const nameCounts = new Map();
+      const shortIdCounts = new Map();
+      for (const { name, id } of members) {
+        const key = name.normalize().toLowerCase();
+        const shortKey = key + " " + id.slice(0, 8);
+        nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+        shortIdCounts.set(shortKey, (shortIdCounts.get(shortKey) ?? 0) + 1);
+      }
+      const kinds = { guest: "Guest", discord: "Discord", account: "Account" };
+      for (const member of members) {
+        const key = member.name.normalize().toLowerCase();
+        const shortId = member.id.slice(0, 8);
+        const identifier = shortIdCounts.get(key + " " + shortId) > 1 ? member.id : shortId;
+        const suffix = nameCounts.get(key) > 1 ? " · " + identifier : "";
+        options.push(new Option(member.name + " (" + (kinds[member.kind] ?? "Account") + suffix + ")", member.id));
+      }
       if (value && !roster?.some(member => member.id === value)) {
         options.push(new Option("Member " + value.slice(0, 8), value));
       }
@@ -338,21 +356,35 @@
       select.value = value || "";
     }
 
+    function rosterChanged() {
+      if (!(tokenMenu.open && selectedToken) && !(menu.open && preview.value === "player")) return;
+      if (rosterRead) rosterDirty = true;
+      else loadRoster();
+    }
+
     function loadRoster() {
       if (!room?.isOwner || rosterRead) return;
       const activeRoom = room;
       rosterRead = activeRoom.visibility.roster().then(members => {
-        if (room !== activeRoom) return;
+        if (room !== activeRoom || rosterDirty) return;
         roster = members;
         setOptions(tokenPlayer, "Unassigned", tokenPlayer.value);
         setOptions(previewPlayer, "Choose a player", previewPlayer.value);
+        if (tokenStatus.textContent === rosterError) tokenStatus.textContent = "";
+        if (status.textContent === rosterError) status.textContent = "";
+        rosterError = undefined;
       }).catch(error => {
         if (room !== activeRoom) return;
-        const message = error.message || "Could not load room members.";
-        if (tokenMenu.open) tokenStatus.textContent = message;
-        if (menu.open && preview.value === "player") status.textContent = message;
+        rosterError = error.message || "Could not load room members.";
+        if (tokenMenu.open) tokenStatus.textContent = rosterError;
+        if (menu.open && preview.value === "player") status.textContent = rosterError;
       }).finally(() => {
-        if (room === activeRoom) rosterRead = undefined;
+        if (room !== activeRoom) return;
+        rosterRead = undefined;
+        if (rosterDirty) {
+          rosterDirty = false;
+          rosterChanged();
+        }
       });
     }
 
@@ -417,7 +449,8 @@
       width = height = undefined;
       fogPath = preparedWalls = combinedSight = visionPath = undefined;
       wallKey = "";
-      roster = rosterRead = loading = saving = undefined;
+      roster = rosterRead = rosterError = loading = saving = undefined;
+      rosterDirty = false;
       tokenSaving = tokenBaseline = selectedToken = undefined;
       visionCache.clear();
       preview.value = "dm";
@@ -483,7 +516,7 @@
 
     return {
       open(activeRoom) { room = activeRoom; },
-      close, update, refresh, selectToken,
+      close, update, refresh, selectToken, rosterChanged,
       resize(nextWidth, nextHeight) {
         if (width === nextWidth && height === nextHeight) return;
         width = nextWidth;
