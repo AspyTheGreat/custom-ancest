@@ -1,6 +1,10 @@
 (() => {
   "use strict";
 
+  const roomUrl = new URL(location.href);
+  const roomId = roomUrl.searchParams.get("room");
+  if (roomId === null) return;
+
   const mapInput = document.getElementById("map-file");
   const gridSettings = document.getElementById("grid-settings");
   const sizeInput = document.getElementById("cell-size");
@@ -35,8 +39,6 @@
   const status = document.getElementById("status");
   const emptyBoard = document.getElementById("empty-board");
   const boardHelp = document.getElementById("board-help");
-  const createRoomButton = document.getElementById("create-room");
-  const openRoomLink = document.getElementById("open-room");
   const copyInviteButton = document.getElementById("copy-invite");
   const inviteLink = document.getElementById("invite-link");
   const roomStatus = document.getElementById("room-status");
@@ -51,8 +53,6 @@
 
   const tokens = new Map();
   const sharedTokens = new Map();
-  const roomUrl = new URL(location.href);
-  const roomId = roomUrl.searchParams.get("room");
   const roomInvite = new URLSearchParams(roomUrl.hash.slice(1)).get("invite");
   const dmBoardHelp = boardHelp.textContent;
   const sync = window.VttSync;
@@ -68,15 +68,13 @@
   let renderedGrid;
   let gridStyle = { color: colorInput.value, opacity: opacityInput.valueAsNumber };
   const defaultGridStyle = { ...gridStyle };
-  let lastCreatedRoom;
   let roomRequest = 0;
-  let accountVersion = 0;
   let drag = null;
   let fullscreenPending = false;
   const inertMapSiblings = [];
 
   function canEditBoard() {
-    return roomId === null || room?.isOwner;
+    return Boolean(room?.isOwner);
   }
 
   function showError(error) {
@@ -322,7 +320,7 @@
     if (map?.url?.startsWith("blob:")) URL.revokeObjectURL(map.url);
     map = next;
     gridAxes = null;
-    mapLibrary.setActive(map?.path ?? map?.id);
+    mapLibrary.setActive(map?.path);
     if (map?.url) showMapMedia();
   }
 
@@ -374,28 +372,9 @@
     renderGrid();
   }
 
-  function showLocalMap(candidate, name) {
-    cancelDrag();
-    replaceMap(candidate);
-    showMap();
-
-    const [columns, rows] = axes();
-    for (const [element, token] of tokens) {
-      token.column = clamp(token.column, columns.first, columns.last);
-      token.row = clamp(token.row, rows.first, rows.last);
-      renderToken(element, token, [columns, rows]);
-    }
-    mapStatus.textContent = `Loaded ${name}.`;
-  }
-
   async function useSavedMap(entry) {
-    if (!canEditBoard() || (entry.path ?? entry.id) === (map?.path ?? map?.id)) return;
+    if (!canEditBoard() || entry.path === map?.path) return;
     const request = ++mapRequest;
-    if (!room) {
-      const { id, kind, width, height, file, name } = entry;
-      showLocalMap({ id, kind, width, height, url: URL.createObjectURL(file) }, name);
-      return;
-    }
 
     mapStatus.textContent = `Loading ${entry.name} into the room…`;
     try {
@@ -427,43 +406,30 @@
     }
 
     const { url, width, height } = candidate;
-    if (request !== mapRequest) {
-      URL.revokeObjectURL(url);
-      return;
-    }
-
-    if (room) {
-      const geometryVersion = Number(roomState.geometry_version);
-      URL.revokeObjectURL(url);
-      try {
-        if (width > 16000 || height > 16000) {
-          throw new Error("Shared maps can be up to 16,000 pixels wide and tall.");
-        }
-        const size = (file.size / 1_000_000).toFixed(1);
-        mapStatus.textContent = `Uploading ${file.name} (${size} MB) to the room…`;
-        const path = await room.upload(file, { map: true });
-        if (request !== mapRequest) return;
-        mapStatus.textContent = "Saving the shared map…";
-        await sendChange("map", { path, name: file.name, width, height, geometryVersion });
-        mapLibrary.refresh();
-        management.refresh();
-      } catch (error) {
-        if (request !== mapRequest) return;
-        const message = error?.message || "Unknown upload error.";
-        if (candidate.kind === "video" && /^Invalid map (?:image|file)\.?$/i.test(message)) {
-          mapStatus.textContent = "The video uploaded, but Supabase could not save it to the room. Run the latest VTT/supabase.sql and try again.";
-        } else {
-          mapStatus.textContent = `Could not share the map. ${message}`;
-        }
+    URL.revokeObjectURL(url);
+    if (request !== mapRequest) return;
+    const geometryVersion = Number(roomState.geometry_version);
+    try {
+      if (width > 16000 || height > 16000) {
+        throw new Error("Shared maps can be up to 16,000 pixels wide and tall.");
       }
-      return;
+      const size = (file.size / 1_000_000).toFixed(1);
+      mapStatus.textContent = `Uploading ${file.name} (${size} MB) to the room…`;
+      const path = await room.upload(file, { map: true });
+      if (request !== mapRequest) return;
+      mapStatus.textContent = "Saving the shared map…";
+      await sendChange("map", { path, name: file.name, width, height, geometryVersion });
+      mapLibrary.refresh();
+      management.refresh();
+    } catch (error) {
+      if (request !== mapRequest) return;
+      const message = error?.message || "Unknown upload error.";
+      if (candidate.kind === "video" && /^Invalid map (?:image|file)\.?$/i.test(message)) {
+        mapStatus.textContent = "The video uploaded, but Supabase could not save it to the room. Run the latest VTT/supabase.sql and try again.";
+      } else {
+        mapStatus.textContent = `Could not share the map. ${message}`;
+      }
     }
-
-    const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    showLocalMap({ ...candidate, id }, file.name);
-    mapLibrary.rememberLocal({
-      id, file, name: file.name, kind: candidate.kind, width, height, createdAt: Date.now(),
-    });
   });
 
   function readGrid() {
@@ -508,10 +474,8 @@
     controls.forEach(control => { control.disabled = true; });
     appearanceStatus.textContent = "";
     try {
-      if (room && (draft.color !== gridStyle.color || draft.opacity !== gridStyle.opacity)) {
+      if (draft.color !== gridStyle.color || draft.opacity !== gridStyle.opacity) {
         await sendChange("grid_style", draft);
-      } else if (!room) {
-        gridStyle = draft;
       }
       appearance.close();
     } catch (error) {
@@ -521,24 +485,6 @@
     } finally {
       controls.forEach(control => { control.disabled = false; });
     }
-  });
-
-  gridSettings.addEventListener("input", () => {
-    if (roomId !== null) return;
-    const next = readGrid();
-    if (!map || !Object.values(next).every(Number.isSafeInteger) || next.size < 1) return;
-    cancelDrag();
-    const oldLines = axes();
-    grid = next;
-    gridAxes = null;
-    const newLines = axes();
-    for (const [element, token] of tokens) {
-      const { x, y } = tokenPosition(token, oldLines);
-      token.column = cellAt(x, newLines[0]);
-      token.row = cellAt(y, newLines[1]);
-      renderToken(element, token, newLines);
-    }
-    renderGrid();
   });
 
   applyGridButton.addEventListener("click", async () => {
@@ -596,37 +542,23 @@
 
     const number = tokens.size + 1;
     const label = labelInput.value.trim() || String(number);
-    const token = {
-      label,
-      column: columns.first + slot % width,
-      row: rows.first + Math.floor(slot / width),
-      image: null,
-      imageRequest: 0,
-    };
+    const id = crypto.randomUUID();
+    const column = columns.first + slot % width;
+    const row = rows.first + Math.floor(slot / width);
     const color = colors[(number - 1) % colors.length];
-    if (room) {
-      const id = crypto.randomUUID();
-      const { column, row } = token;
-      addButton.disabled = true;
-      try {
-        await sendChange("add", { id, label, color, column, row, geometryVersion: Number(roomState.geometry_version) });
-        const element = sharedTokens.get(id);
-        if (!element) return;
-        selectToken(element);
-        labelInput.value = "";
-        status.textContent = `Added token ${label}.`;
-      } catch (error) {
-        showError(error);
-      } finally {
-        addButton.disabled = !map || !canEditBoard();
-      }
-      return;
+    addButton.disabled = true;
+    try {
+      await sendChange("add", { id, label, color, column, row, geometryVersion: Number(roomState.geometry_version) });
+      const element = sharedTokens.get(id);
+      if (!element) return;
+      selectToken(element);
+      labelInput.value = "";
+      status.textContent = `Added token ${label}.`;
+    } catch (error) {
+      showError(error);
+    } finally {
+      addButton.disabled = !map || !canEditBoard();
     }
-    const element = makeToken(token, color);
-    renderToken(element, token, [columns, rows]);
-    selectToken(element);
-    labelInput.value = "";
-    status.textContent = `Added token ${label}.`;
   });
 
   function selectToken(element) {
@@ -659,12 +591,6 @@
     }
     status.textContent = "";
     if ((token.size ?? 100) === size) return;
-
-    if (!room) {
-      token.size = size;
-      if (drag?.element !== element) renderToken(element, token);
-      return;
-    }
 
     token.resizing = true;
     tokenSizeInput.disabled = true;
@@ -703,26 +629,16 @@
       return;
     }
 
-    if (request !== token.imageRequest) {
-      URL.revokeObjectURL(candidate.src);
-      return;
+    URL.revokeObjectURL(candidate.src);
+    if (request !== token.imageRequest) return;
+    try {
+      const path = await room.upload(file);
+      if (request !== token.imageRequest) return;
+      await sendChange("portrait", { id: token.id, path });
+      if (request === token.imageRequest) status.textContent = `Image attached to ${token.label}.`;
+    } catch (error) {
+      if (request === token.imageRequest) showError(error);
     }
-
-    if (room) {
-      URL.revokeObjectURL(candidate.src);
-      try {
-        const path = await room.upload(file);
-        if (request !== token.imageRequest) return;
-        await sendChange("portrait", { id: token.id, path });
-        if (request === token.imageRequest) status.textContent = `Image attached to ${token.label}.`;
-      } catch (error) {
-        if (request === token.imageRequest) showError(error);
-      }
-      return;
-    }
-
-    setPortrait(element, token, candidate);
-    status.textContent = `Image attached to ${token.label}.`;
   });
 
   function setPortrait(element, token, candidate) {
@@ -746,8 +662,7 @@
     if (!canEditBoard() || !(token?.image || token?.imagePath)) return;
     token.imageRequest += 1;
     try {
-      if (room) await sendChange("portrait", { id: token.id, path: null });
-      else setPortrait(element, token, null);
+      await sendChange("portrait", { id: token.id, path: null });
       if (element === selectedToken) tokenImageInput.focus();
       status.textContent = `Image removed from ${token.label}.`;
     } catch (error) {
@@ -757,24 +672,17 @@
 
   async function moveToken(element, column, row) {
     const token = tokens.get(element);
-    if (token.column === column && token.row === row) return;
-    if (room) {
-      if (token.moving) return;
-      token.moving = true;
-      renderToken(element, { ...token, column, row });
-      try {
-        await sendChange("move", { id: token.id, column, row, geometryVersion: Number(roomState.geometry_version) });
-      } catch (error) {
-        showError(error);
-        return;
-      } finally {
-        token.moving = false;
-        if (tokens.has(element)) renderToken(element, token);
-      }
-    } else {
-      token.column = column;
-      token.row = row;
-      renderToken(element, token);
+    if (token.moving || (token.column === column && token.row === row)) return;
+    token.moving = true;
+    renderToken(element, { ...token, column, row });
+    try {
+      await sendChange("move", { id: token.id, column, row, geometryVersion: Number(roomState.geometry_version) });
+    } catch (error) {
+      showError(error);
+      return;
+    } finally {
+      token.moving = false;
+      if (tokens.has(element)) renderToken(element, token);
     }
     status.textContent = element.getAttribute("aria-label");
   }
@@ -973,14 +881,6 @@
     }
   }
 
-  function dmRoomUrl(id) {
-    const url = new URL(location.href);
-    url.search = "";
-    url.hash = "";
-    url.searchParams.set("room", id);
-    return url.href;
-  }
-
   function closeSharedRoom(message) {
     roomRequest++;
     room?.close();
@@ -1005,31 +905,11 @@
   }
 
   function roomsDeleted(id) {
-    if (id === null || id === lastCreatedRoom) openRoomLink.hidden = true;
     if (room && (id === roomId || (id === null && room.isOwner))) roomUnavailable();
   }
 
-  management.initialize(dmRoomUrl, roomsDeleted, () => {
+  management.initialize(sync.roomLink, roomsDeleted, () => {
     if (room?.isOwner) mapLibrary.refresh();
-  });
-
-  createRoomButton.addEventListener("click", async () => {
-    const version = accountVersion;
-    createRoomButton.disabled = true;
-    roomStatus.textContent = "Creating room…";
-    try {
-      const id = await sync.create();
-      if (version !== accountVersion) return;
-      lastCreatedRoom = id;
-      openRoomLink.href = dmRoomUrl(id);
-      openRoomLink.hidden = false;
-      roomStatus.textContent = "Your shared room is ready. It opens in a new tab.";
-      management.refresh();
-    } catch (error) {
-      if (version === accountVersion) roomStatus.textContent = error.message;
-    } finally {
-      createRoomButton.disabled = false;
-    }
   });
 
   copyInviteButton.addEventListener("click", async () => {
@@ -1037,9 +917,7 @@
     try {
       const code = await activeRoom.invite();
       if (room !== activeRoom) return;
-      const url = new URL(location.href);
-      url.hash = new URLSearchParams({ invite: code }).toString();
-      inviteLink.value = url.href;
+      inviteLink.value = sync.roomLink(roomId, code);
       try {
         await navigator.clipboard.writeText(inviteLink.value);
         if (room === activeRoom) status.textContent = "Player invite copied.";
@@ -1055,14 +933,6 @@
   });
 
   async function startRoom(expectedId) {
-    if (roomId === null) {
-      mapInput.disabled = false;
-      mapLibrary.open(mapLibrary.local, useSavedMap);
-      createRoomButton.hidden = !sync.configured;
-      if (!sync.configured) roomStatus.textContent = "Local board. Shared rooms need Supabase setup.";
-      return;
-    }
-
     const request = ++roomRequest;
     roomStatus.textContent = "Joining shared room…";
     emptyBoard.textContent = "Loading shared board…";
@@ -1108,17 +978,9 @@
   sync.auth.watch((user, previous) => {
     // The initial room open already handles a restored session or a newly created guest.
     if (previous === undefined || user?.id === previous?.id || (!previous && user?.is_anonymous)) return;
-    accountVersion++;
-    lastCreatedRoom = undefined;
-    openRoomLink.hidden = true;
-    openRoomLink.removeAttribute("href");
-    if (roomId === null) {
-      roomStatus.textContent = "";
-    } else {
-      closeSharedRoom(user ? "Loading shared board…" : "Sign in through Account to return to this room.");
-      if (user) startRoom(user.id);
-      else roomStatus.textContent = "Signed out of the shared room.";
-    }
+    closeSharedRoom(user ? "Loading shared board…" : "Sign in through Account to return to this room.");
+    if (user) startRoom(user.id);
+    else roomStatus.textContent = "Signed out of the shared room.";
     management.accountChanged(user);
   });
 

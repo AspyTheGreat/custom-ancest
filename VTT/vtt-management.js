@@ -238,7 +238,7 @@
   }
 
   async function refresh(owner) {
-    if (busy || !panel.open) return;
+    if (busy || panel.hidden || !panel.open) return;
     const current = ++request;
     controls.disabled = true;
     loadStatus.textContent = "Loading shared rooms and storage…";

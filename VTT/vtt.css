@@ -25,9 +25,152 @@
   text-decoration: none;
 }
 
+.vtt-header .tile {
+  margin-inline-start: auto;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
 .vtt-header h1 {
   font: clamp(1.8rem, 5vw, 3rem) Forgore, Arial, sans-serif;
   letter-spacing: 0.025em;
+}
+
+.vtt-layout:has(.vtt-lobby) {
+  max-width: 66rem;
+}
+
+.vtt-lobby {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.vtt-lobby-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+
+.vtt-lobby-card {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #514681;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #211941, #130e2c);
+}
+
+.vtt-lobby h2 {
+  margin: 0 0 0.55rem;
+  color: #e6daff;
+  font-size: 1.3rem;
+}
+
+.vtt-lobby p {
+  margin: 0;
+  color: #d6c6ff;
+  line-height: 1.5;
+}
+
+.vtt-lobby p:empty,
+#lobby-room-list:empty {
+  display: none;
+}
+
+.vtt-lobby-card > .vtt-lobby-buttons,
+.vtt-lobby-join {
+  margin-top: 1rem;
+}
+
+.vtt-lobby-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vtt-lobby .tile {
+  padding: 0.6rem 0.85rem;
+  font: inherit;
+}
+
+.vtt-lobby .vtt-primary {
+  border-color: #c4b5fd;
+  background: #c4b5fd;
+  color: #171124;
+  font-weight: 700;
+}
+
+.vtt-lobby .vtt-primary:hover {
+  background: #ddd1ff;
+}
+
+.vtt-lobby button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.vtt-lobby-join {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.vtt-lobby-join label {
+  font-size: 0.875rem;
+}
+
+.vtt-lobby-join input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid #8174ba;
+  border-radius: 6px;
+  background: #120e2b;
+  color: inherit;
+  font: inherit;
+}
+
+.vtt-lobby :is(a, button, input):focus-visible,
+.vtt-header :is(a, button):focus-visible {
+  outline: 2px solid #d6c6ff;
+  outline-offset: 3px;
+}
+
+#lobby-room-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vtt-lobby-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.vtt-lobby-room strong,
+.vtt-lobby-room small {
+  grid-column: 1;
+}
+
+.vtt-lobby-room small,
+.vtt-lobby-room span {
+  color: #d6c6ff;
+}
+
+.vtt-lobby-room span {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  font-size: 0.875rem;
+}
+
+.vtt-lobby-room:hover {
+  border-color: #c4b5fd;
+  background: #2e244e;
+  color: inherit;
 }
 
 .vtt-room {

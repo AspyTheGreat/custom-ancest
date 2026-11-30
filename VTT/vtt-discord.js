@@ -123,7 +123,7 @@
       if (!session?.user || session.user.is_anonymous) {
         return { ok: false, message: "Discord authorization did not complete. Start again from Account." };
       }
-      return { ok: true, message: linked ? "Discord linked to your account. You can now sign in with Discord on other devices." : "Signed in with Discord. Open My rooms and maps to see your library." };
+      return { ok: true, message: linked ? "Discord linked to your account. You can now sign in with Discord on other devices." : "Signed in with Discord." };
     } catch (error) {
       return { ok: false, message: messageFor(error?.code) };
     } finally {

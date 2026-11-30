@@ -2,6 +2,7 @@
   "use strict";
 
   const canvas = document.getElementById("dice-overlay");
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const chatPanel = document.getElementById("room-chat");
   const soundToggle = document.getElementById("roll-sound");

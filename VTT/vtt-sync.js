@@ -112,8 +112,35 @@
     },
   };
 
-  async function create() {
-    return authenticatedRpc(await session(), "vtt_create_room");
+  function roomLink(id, invite) {
+    const url = new URL(location.href);
+    url.search = "";
+    url.hash = "";
+    if (id) url.searchParams.set("room", id);
+    if (invite) url.hash = new URLSearchParams({ invite }).toString();
+    return url.href;
+  }
+
+  function validRoomLink(id, invite = null) {
+    return uuid.test(id) && (invite === null || uuid.test(invite));
+  }
+
+  async function create(owner) {
+    const active = await session(owner);
+    const id = await authenticatedRpc(active, "vtt_create_room");
+    if ((await readSession(active.client))?.user.id !== active.user.id) {
+      throw new Error("Your account changed. Check My rooms before creating another room.");
+    }
+    return id;
+  }
+
+  async function listOwnedRooms(owner) {
+    const { client, user, accessToken } = await session(owner);
+    return value(await client.from("vtt_rooms").select("id, map, last_activity_at")
+      .eq("owner_id", user.id)
+      .order("last_activity_at", { ascending: false, nullsFirst: false })
+      .order("id")
+      .setHeader("Authorization", `Bearer ${accessToken}`));
   }
 
   async function authenticatedRpc({ client, accessToken }, name, args) {
@@ -182,7 +209,7 @@
   };
 
   async function open(id, invite, expectedId) {
-    if (!uuid.test(id) || (invite !== null && !uuid.test(invite))) {
+    if (!validRoomLink(id, invite)) {
       throw new Error("Invalid room link.");
     }
     const active = await session(expectedId, true);
@@ -419,5 +446,5 @@
     };
   }
 
-  window.VttSync = { configured, auth, create, management, open };
+  window.VttSync = { configured, auth, create, listOwnedRooms, management, open, roomLink, validRoomLink };
 })();

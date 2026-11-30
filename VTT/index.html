@@ -11,26 +11,58 @@
   <script src="supabase-config.js" defer></script>
   <script src="vtt-discord.js" defer></script>
   <script src="vtt-sync.js" defer></script>
+  <script src="vtt-management.js" defer></script>
+  <script src="vtt-lobby.js" defer></script>
   <script src="vtt-maps.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
-  <script src="vtt-management.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="vtt-auth.js" defer></script>
 </head>
 <body class="vtt">
   <main class="vtt-layout">
     <header class="vtt-header">
-      <a class="back" href="../index.html">Back to archive</a>
+      <a class="back" id="vtt-back" href="../index.html">Back to archive</a>
       <h1>Virtual Tabletop</h1>
+      <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
     </header>
 
-    <section class="vtt-room" aria-label="Shared room">
-      <button class="tile" id="create-room" type="button" hidden>Create shared room</button>
-      <a class="tile" id="open-room" target="_blank" rel="noopener" hidden>Open DM room</a>
+    <div class="vtt-lobby" id="vtt-lobby" hidden>
+      <p id="lobby-status" role="status"></p>
+      <div class="vtt-lobby-actions">
+        <section class="vtt-lobby-card" aria-labelledby="host-title">
+          <h2 id="host-title">Host a game</h2>
+          <p>Create a room to upload a map and invite your players.</p>
+          <div class="vtt-lobby-buttons">
+            <button class="tile vtt-primary" id="create-room" type="button">Create shared room</button>
+            <button class="tile" id="lobby-discord" type="button" aria-haspopup="dialog" hidden>Sign in with Discord</button>
+          </div>
+        </section>
+
+        <section class="vtt-lobby-card" aria-labelledby="join-title">
+          <h2 id="join-title">Join a game</h2>
+          <p>Join with the invite from your DM. Guests are welcome.</p>
+          <form class="vtt-lobby-join" id="join-room">
+            <label for="join-invite">Player invite link</label>
+            <div class="vtt-lobby-buttons">
+              <input id="join-invite" type="url" autocomplete="off" required>
+              <button class="tile" id="join-button" type="submit">Join room</button>
+            </div>
+            <p id="join-status" role="status"></p>
+          </form>
+        </section>
+      </div>
+
+      <section class="vtt-lobby-card" aria-labelledby="lobby-rooms-title">
+        <h2 id="lobby-rooms-title">My rooms</h2>
+        <p id="lobby-rooms-status" role="status"></p>
+        <ul id="lobby-room-list"></ul>
+      </section>
+    </div>
+
+    <section class="vtt-room" id="room-controls" aria-label="Shared room" hidden>
       <button class="tile" id="copy-invite" type="button" hidden>Copy player invite</button>
       <input id="invite-link" aria-label="Player invite link" readonly hidden>
-      <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
       <p id="room-status" role="status"></p>
     </section>
 
@@ -43,7 +75,7 @@
       <div class="vtt-management-actions" id="account-actions" hidden>
         <button class="tile" id="link-discord" type="button" hidden>Link Discord account</button>
         <button class="tile" id="sign-in-discord" type="button">Sign in with Discord</button>
-        <button class="tile" id="account-library" type="button" hidden>My rooms and maps</button>
+        <button class="tile" id="account-library" type="button" hidden>Manage rooms and storage</button>
         <button class="tile" id="sign-out-account" type="button" hidden>Sign out</button>
       </div>
       <p id="account-status" role="status"></p>
@@ -109,98 +141,100 @@
       </form>
     </dialog>
 
-    <div class="vtt-tools">
-      <div class="vtt-map-picker">
-        <label for="map-file">Map file</label>
-        <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm" disabled>
+    <template id="shared-room-template">
+      <div class="vtt-tools">
+        <div class="vtt-map-picker">
+          <label for="map-file">Map file</label>
+          <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm" disabled>
+        </div>
+
+        <fieldset class="vtt-grid-settings" id="grid-settings" disabled>
+          <legend>Grid (image pixels)</legend>
+          <label>Cell size <input id="cell-size" type="number" value="50" min="1" step="1"></label>
+          <label>X offset <input id="offset-x" type="number" value="0" step="1"></label>
+          <label>Y offset <input id="offset-y" type="number" value="0" step="1"></label>
+          <button class="tile" id="apply-grid" type="button" hidden>Apply grid</button>
+          <button class="tile" id="open-grid-appearance" type="button" aria-haspopup="dialog">Appearance</button>
+        </fieldset>
+
+        <form class="vtt-token-form" id="token-form">
+          <label>Token label
+            <input id="token-label" type="text" maxlength="8" autocomplete="off" placeholder="Optional" disabled>
+          </label>
+          <button class="tile" id="add-token" type="submit" disabled>Add token</button>
+        </form>
+
+        <fieldset class="vtt-image-settings" id="token-image-settings" disabled>
+          <legend>Selected token</legend>
+          <label for="token-image-file" id="token-image-label">Select a token</label>
+          <input id="token-image-file" type="file" accept="image/png,image/jpeg,image/webp">
+          <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
+          <label class="vtt-token-size">Size (%)
+            <input id="token-size" type="number" min="25" max="300" step="1" value="100">
+          </label>
+        </fieldset>
       </div>
 
-      <fieldset class="vtt-grid-settings" id="grid-settings" disabled>
-        <legend>Grid (image pixels)</legend>
-        <label>Cell size <input id="cell-size" type="number" value="50" min="1" step="1"></label>
-        <label>X offset <input id="offset-x" type="number" value="0" step="1"></label>
-        <label>Y offset <input id="offset-y" type="number" value="0" step="1"></label>
-        <button class="tile" id="apply-grid" type="button" hidden>Apply grid</button>
-        <button class="tile" id="open-grid-appearance" type="button" aria-haspopup="dialog">Appearance</button>
-      </fieldset>
-
-      <form class="vtt-token-form" id="token-form">
-        <label>Token label
-          <input id="token-label" type="text" maxlength="8" autocomplete="off" placeholder="Optional" disabled>
-        </label>
-        <button class="tile" id="add-token" type="submit" disabled>Add token</button>
-      </form>
-
-      <fieldset class="vtt-image-settings" id="token-image-settings" disabled>
-        <legend>Selected token</legend>
-        <label for="token-image-file" id="token-image-label">Select a token</label>
-        <input id="token-image-file" type="file" accept="image/png,image/jpeg,image/webp">
-        <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
-        <label class="vtt-token-size">Size (%)
-          <input id="token-size" type="number" min="25" max="300" step="1" value="100">
-        </label>
-      </fieldset>
-    </div>
-
-    <dialog class="vtt-grid-appearance" id="grid-appearance" aria-labelledby="grid-appearance-title">
-      <form id="grid-appearance-form">
-        <h2 id="grid-appearance-title">Grid appearance</h2>
-        <label for="grid-color">Grid color</label>
-        <input id="grid-color" type="color" value="#171124">
-        <label for="grid-opacity">Opacity <output id="grid-opacity-value" for="grid-opacity">100%</output></label>
-        <input id="grid-opacity" type="range" min="0" max="100" value="100">
-        <p id="grid-appearance-status" role="status"></p>
-        <div class="vtt-grid-appearance-actions">
-          <button class="tile" id="cancel-grid-appearance" type="button">Cancel</button>
-          <button class="tile" id="apply-grid-appearance" type="submit">Apply</button>
-        </div>
-      </form>
-    </dialog>
-
-    <div class="vtt-table">
-      <details class="vtt-map-library" id="map-library" hidden>
-        <summary>Map library</summary>
-        <p id="map-library-status" role="status"></p>
-        <ul id="map-library-list" aria-label="Saved maps"></ul>
-      </details>
-      <div class="vtt-workspace" id="map-workspace">
-        <div class="vtt-map-controls" id="map-controls" hidden>
-          <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
-          <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
-        </div>
-        <p class="vtt-map-status" id="map-status" role="status"></p>
-        <div class="vtt-map-viewport">
-          <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
-          <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
-            <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
-            <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
-            <div class="vtt-grid" aria-hidden="true"></div>
-            <div class="vtt-tokens" id="tokens"></div>
+      <dialog class="vtt-grid-appearance" id="grid-appearance" aria-labelledby="grid-appearance-title">
+        <form id="grid-appearance-form">
+          <h2 id="grid-appearance-title">Grid appearance</h2>
+          <label for="grid-color">Grid color</label>
+          <input id="grid-color" type="color" value="#171124">
+          <label for="grid-opacity">Opacity <output id="grid-opacity-value" for="grid-opacity">100%</output></label>
+          <input id="grid-opacity" type="range" min="0" max="100" value="100">
+          <p id="grid-appearance-status" role="status"></p>
+          <div class="vtt-grid-appearance-actions">
+            <button class="tile" id="cancel-grid-appearance" type="button">Cancel</button>
+            <button class="tile" id="apply-grid-appearance" type="submit">Apply</button>
           </div>
-        </div>
-        <p class="vtt-status" id="status" role="status"></p>
-        <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
-      </div>
-      <details class="vtt-chat" id="room-chat" hidden>
-        <summary>Room chat</summary>
-        <div class="vtt-chat-panel">
-          <button class="tile vtt-chat-pin" id="pin-chat" type="button" aria-pressed="false">Pin chat</button>
-          <ul class="vtt-chat-log" id="chat-log" role="log" aria-label="Room messages" tabindex="0"></ul>
-          <form class="vtt-chat-form" id="chat-form">
-            <label for="chat-name">Display name</label>
-            <input id="chat-name" type="text" maxlength="24" autocomplete="nickname" required>
-            <div class="vtt-chat-compose">
-              <input id="chat-message" type="text" maxlength="300" placeholder="Message or /roll 2d6" aria-label="Message" autocomplete="off" required>
-              <button class="tile" id="chat-send" type="submit" disabled>Send</button>
+        </form>
+      </dialog>
+
+      <div class="vtt-table">
+        <details class="vtt-map-library" id="map-library" hidden>
+          <summary>Map library</summary>
+          <p id="map-library-status" role="status"></p>
+          <ul id="map-library-list" aria-label="Saved maps"></ul>
+        </details>
+        <div class="vtt-workspace" id="map-workspace">
+          <div class="vtt-map-controls" id="map-controls" hidden>
+            <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
+            <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
+          </div>
+          <p class="vtt-map-status" id="map-status" role="status"></p>
+          <div class="vtt-map-viewport">
+            <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
+            <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
+              <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
+              <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
+              <div class="vtt-grid" aria-hidden="true"></div>
+              <div class="vtt-tokens" id="tokens"></div>
             </div>
-          </form>
-          <label class="vtt-roll-sound"><input id="roll-sound" type="checkbox" checked> Roll sound</label>
-          <p class="vtt-chat-status" id="chat-connection" role="status"></p>
-          <p class="vtt-chat-status" id="chat-status" role="status"></p>
+          </div>
+          <p class="vtt-status" id="status" role="status"></p>
+          <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
         </div>
-      </details>
-    </div>
-    <p class="vtt-help" id="board-help" hidden>Select a token to change its image or size. Drag it or use the arrow keys to move it.</p>
+        <details class="vtt-chat" id="room-chat" hidden>
+          <summary>Room chat</summary>
+          <div class="vtt-chat-panel">
+            <button class="tile vtt-chat-pin" id="pin-chat" type="button" aria-pressed="false">Pin chat</button>
+            <ul class="vtt-chat-log" id="chat-log" role="log" aria-label="Room messages" tabindex="0"></ul>
+            <form class="vtt-chat-form" id="chat-form">
+              <label for="chat-name">Display name</label>
+              <input id="chat-name" type="text" maxlength="24" autocomplete="nickname" required>
+              <div class="vtt-chat-compose">
+                <input id="chat-message" type="text" maxlength="300" placeholder="Message or /roll 2d6" aria-label="Message" autocomplete="off" required>
+                <button class="tile" id="chat-send" type="submit" disabled>Send</button>
+              </div>
+            </form>
+            <label class="vtt-roll-sound"><input id="roll-sound" type="checkbox" checked> Roll sound</label>
+            <p class="vtt-chat-status" id="chat-connection" role="status"></p>
+            <p class="vtt-chat-status" id="chat-status" role="status"></p>
+          </div>
+        </details>
+      </div>
+      <p class="vtt-help" id="board-help" hidden>Select a token to change its image or size. Drag it or use the arrow keys to move it.</p>
+    </template>
   </main>
 </body>
 </html>

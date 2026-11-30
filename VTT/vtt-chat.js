@@ -2,6 +2,7 @@
   "use strict";
 
   const panel = document.getElementById("room-chat");
+  if (!panel) return;
   const pin = document.getElementById("pin-chat");
   const log = document.getElementById("chat-log");
   const form = document.getElementById("chat-form");

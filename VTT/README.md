@@ -1,6 +1,6 @@
-# Shared VTT setup
+# Shared VTT
 
-The VTT runs as a local board until you configure Supabase. A shared room starts empty, and opening it in a new tab keeps any local board open in the original tab.
+Use the VTT lobby to create a shared room, paste a player invite, or reopen a room under **My rooms**. Maps, tokens, and chat are available inside shared rooms. Guests can host and join rooms. Sign in or link Discord to open the rooms you own from another device.
 
 ## In Supabase
 
@@ -26,12 +26,12 @@ For a local test, run this from the repository root and open [the VTT](http://lo
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-1. Click **Create shared room**, then **Open DM room**. Upload a map. Set the grid, click **Apply grid**, and add two tokens.
-2. Click **Copy player invite**. Open that link in a private window or a different browser profile. A normal tab in the same profile uses the same sign-in.
+1. Click **Create shared room** to open your room. Upload a map. Set the grid, click **Apply grid**, and add two tokens.
+2. Click **Copy player invite**. Open it directly or paste it into **Join a game** on the lobby in a private window or a different browser profile. A normal tab in the same profile uses the same sign-in.
 3. Check that the player sees the map and can move tokens, while only the DM can edit the map, grid, and portraits. Move different tokens from both windows, then refresh to check that both moves were saved.
 4. When the configured site is deployed, create your play room on the hosted HTTPS URL and copy the invite from there. Players need that hosted URL to join from their own devices.
 
-Guests can move any token. Anyone you share the invite with can join while the room exists. Open **Manage rooms and storage** to reopen a room you created. DM access follows the Supabase user ID that created the room.
+Guests can move any token. Anyone you share the invite with can join while the room exists. Use **Back to rooms** to return to the lobby. **My rooms** shows rooms owned by your current account, with the most recently active first. DM access follows the Supabase user ID that created the room.
 
 Realtime keeps shared rooms current. The board checks the revision before fetching a snapshot. Chat checks for missed messages every 30 seconds while connected and every 10 seconds during a Realtime interruption. Background tabs pause polling and catch up when visible again.
 
@@ -39,8 +39,8 @@ Realtime keeps shared rooms current. The board checks the revision before fetchi
 
 1. In **Supabase → Authentication → Sign In / Providers**, check that **Discord** and **Allow manual linking** are enabled. Copy the callback URL from the Discord provider settings into **Discord Developer Portal → OAuth2 → Redirects**. It usually ends in `/auth/v1/callback`. Store the Discord client secret in the Supabase provider settings. [Supabase Discord setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord)
 2. In **Supabase → Authentication → URL Configuration → Redirect URLs**, add the exact VTT directory URL including its trailing slash, for example `https://YOUR-NAME.github.io/YOUR-REPO/VTT/`. Add `http://127.0.0.1:8000/VTT/` if using the local server above. The app also uses the directory URL when opened through `VTT/index.html`. [Redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
-3. In the browser that owns your shared resources, open **Guest account** or **Account**, choose **Link Discord account**, and approve in Discord. Your existing user ID carries your rooms, maps, media ownership, and memberships. [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
-4. From another browser or device, choose **Account → Sign in with Discord** and approve with the same Discord account. Use **My rooms and maps** to reopen your resources. An invited player can still open a room as a guest.
+3. In the browser that owns your shared resources, choose **Link Discord account** on the lobby or in **Account**, and approve in Discord. Your existing user ID carries your rooms, maps, media ownership, and memberships. [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
+4. From another browser or device, choose **Sign in with Discord** and approve with the same Discord account. Your rooms appear under **My rooms**. Reopen a room to use your **Map library**. Invite links also work for guests.
 
 The browser restores your session when you revisit the same site. Complete Discord authorization in the tab that started it. The VTT uses PKCE to return you to the intended room, including its invite. If Discord is already linked to a different VTT account, sign into it from a separate profile or link a different Discord account to the current profile. [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 
@@ -64,7 +64,7 @@ Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable shared M
 
 ## Map library
 
-Upload a map once, then click its preview or drag it from the **Map library** onto the board. The DM can reuse saved maps across rooms under the same Supabase session. Players see the selected map. Local boards save their library in the current browser.
+Upload a map inside a shared room. To reuse it, click its preview or drag it from the **Map library** onto the board. The DM can use saved maps across rooms under the same Supabase account. Players see the selected map.
 
 Run the latest [supabase.sql](supabase.sql) in the SQL Editor to enable the shared library. It imports the currently selected map from each existing room. Older files that were replaced before the library was added have no saved map metadata.
 
@@ -79,7 +79,7 @@ For an existing project, run the full updated [supabase.sql](supabase.sql) in **
 
 Room and media management are based on the signed-in identity. Every file removal uses the private `vtt-media` bucket’s Storage API. The database reserves exact owned objects, blocks new references to their paths, and checks for existing references again when Storage authorizes removal. Physical removal uses the default unversioned bucket. A bucket with versioning enabled or suspended needs administrator review so stored versions are handled explicitly. Review files without a recorded Storage owner in an administrator session. [Storage ownership](https://supabase.com/docs/guides/storage/security/ownership) · [Object versioning](https://supabase.com/docs/guides/storage/buckets/object-versioning)
 
-Storage estimates use object metadata. Images include portrait images. The portrait total counts files currently attached to tokens. Shared cleanup leaves the IndexedDB map library and browser preferences intact.
+Storage estimates use object metadata. Images include portrait images. The portrait total counts files currently attached to tokens.
 
 ## Maintenance schedule
 

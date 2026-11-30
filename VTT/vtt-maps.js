@@ -2,65 +2,21 @@
   "use strict";
 
   const panel = document.getElementById("map-library");
+  if (!panel) return;
   const list = document.getElementById("map-library-list");
   const notice = document.getElementById("map-library-status");
   const workspace = document.getElementById("map-workspace");
   const dragType = "application/x-nat1-vtt-map";
   const cards = new Map();
-  const sessionMaps = new Map();
   let library;
   let onSelect;
   let activeKey;
   let listRequest = 0;
   let selecting = false;
-  let localDatabase;
-  let storageWarning = false;
 
   function videoContentType(path) {
     const extension = path.match(/\.(mp4|webm)$/i)?.[1];
     return extension ? `video/${extension.toLowerCase()}` : undefined;
-  }
-
-  function database() {
-    localDatabase ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open("nat1-vtt-maps", 1);
-      request.onupgradeneeded = () => request.result.createObjectStore("maps", { keyPath: "id" });
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    return localDatabase;
-  }
-
-  async function withStore(mode, action) {
-    const db = await database();
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction("maps", mode);
-      const request = action(transaction.objectStore("maps"));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  }
-
-  const local = {
-    async list() {
-      const stored = await withStore("readonly", store => store.getAll()).catch(() => {
-        storageWarning = true;
-        return [];
-      });
-      const maps = new Map(stored.map(entry => [entry.id, entry]));
-      for (const [id, entry] of sessionMaps) maps.set(id, entry);
-      return [...maps.values()].sort((a, b) => b.createdAt - a.createdAt);
-    },
-    preview(entry) {
-      return URL.createObjectURL(entry.file);
-    },
-  };
-
-  function rememberLocal(entry) {
-    sessionMaps.set(entry.id, entry);
-    withStore("readwrite", store => store.put(entry)).catch(() => {
-      storageWarning = true;
-    }).finally(refresh);
   }
 
   function setActive(key) {
@@ -195,7 +151,7 @@
     const preview = document.createElement("span");
     preview.className = "vtt-map-preview";
     preview.setAttribute("aria-hidden", "true");
-    const video = entry.kind === "video" || Boolean(videoContentType(entry.path ?? entry.name));
+    const video = Boolean(videoContentType(entry.path));
     preview.textContent = video ? "Video map" : "Map";
     const name = document.createElement("span");
     name.textContent = entry.name;
@@ -225,7 +181,7 @@
     }
     if (request !== listRequest || !panel.open) return;
 
-    const keys = new Set(entries.map(entry => entry.path ?? entry.id));
+    const keys = new Set(entries.map(entry => entry.path));
     for (const [key, card] of cards) {
       if (keys.has(key)) continue;
       removeCard(key, card);
@@ -233,7 +189,7 @@
 
     let position = list.firstElementChild;
     for (const entry of entries) {
-      const key = entry.path ?? entry.id;
+      const key = entry.path;
       let card = cards.get(key);
       if (!card) {
         card = makeCard(entry, key);
@@ -245,9 +201,7 @@
       }
       position = card.item.nextElementSibling;
     }
-    notice.textContent = library === local && storageWarning
-      ? "Some maps could only be saved for this tab."
-      : entries.length ? "" : "Upload a map to save it here.";
+    notice.textContent = entries.length ? "" : "Upload a map to save it here.";
   }
 
   workspace.addEventListener("dragover", (event) => {
@@ -269,5 +223,5 @@
   panel.addEventListener("toggle", refresh);
   window.addEventListener("focus", refresh);
 
-  window.VttMapLibrary = { local, rememberLocal, open, close, refresh, setActive, videoContentType };
+  window.VttMapLibrary = { open, close, refresh, setActive, videoContentType };
 })();

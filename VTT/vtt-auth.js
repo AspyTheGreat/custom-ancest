@@ -7,6 +7,7 @@
   const { auth } = sync;
   const discord = window.VttDiscord;
   const opener = document.getElementById("open-account");
+  const lobbyDiscord = document.getElementById("lobby-discord");
   const dialog = document.getElementById("vtt-account");
   const identity = document.getElementById("account-identity");
   const avatar = document.getElementById("account-avatar");
@@ -29,6 +30,11 @@
     signInDiscord.hidden = saved;
     linkDiscord.hidden = !user || Boolean(profile);
     signOut.hidden = library.hidden = !saved;
+    if (lobbyDiscord) {
+      lobbyDiscord.hidden = user === undefined || Boolean(profile);
+      lobbyDiscord.textContent = user ? "Link Discord account" : "Sign in with Discord";
+      lobbyDiscord.disabled = busy;
+    }
     if (saved && profile) identity.textContent = `Signed in as ${profile.name} · Discord linked`;
     else if (saved) identity.textContent = "Link Discord to sign in to this account again.";
     else if (user) identity.textContent = "You’re a guest. Link Discord to open your shared rooms and maps on other devices.";
@@ -94,6 +100,10 @@
 
   function showDiscordNotice(result) {
     if (!result) return;
+    if (result.ok && lobbyDiscord && !dialog.open) {
+      document.getElementById("lobby-status").textContent = result.message;
+      return;
+    }
     feedback.textContent = result.message;
     if (!dialog.open) dialog.showModal();
   }
@@ -102,6 +112,10 @@
   opener.addEventListener("click", () => {
     dialog.showModal();
     if (user === undefined) perform(async () => { showUser(await auth.current()); return ""; });
+  });
+  lobbyDiscord?.addEventListener("click", () => {
+    dialog.showModal();
+    openDiscord(user ? "link" : "signin");
   });
   linkDiscord.addEventListener("click", () => openDiscord("link"));
   signInDiscord.addEventListener("click", () => openDiscord("signin"));
