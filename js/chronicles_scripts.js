@@ -1482,42 +1482,45 @@ if (hpPercent === 0) {
 
   <div class="party-header">
 
-    ${
-      (char.image || char.portrait)
-        ? `
-          <img
-            class="character-portrait"
-            src="${normalizeImageSrc(char.image || char.portrait)}"
-            alt="${char.name}"
-            loading="lazy"
-          >
-        `
-        : ""
-    }
+    <div class="character-portrait-block">
+
+      ${
+        (char.image || char.portrait)
+          ? `
+            <img
+              class="character-portrait"
+              src="${normalizeImageSrc(char.image || char.portrait)}"
+              alt="${char.name}"
+              loading="lazy"
+            >
+          `
+          : ""
+      }
+
+      ${
+        char.initiative !== undefined
+          ? `
+            <div class="initiative-chip" title="Initiative">
+              <span
+                class="initiative-i"
+                style="background:${color}; box-shadow:0 0 8px ${color};"
+              >I</span>
+              ${char.initiative}
+            </div>
+          `
+          : ""
+      }
+
+    </div>
 
     <div>
-  <h4>
-    ${char.name}
+      <h4>
+        ${char.name}
+        ${window.ClassIcons ? window.ClassIcons.html(char.levelClass) : ""}
+      </h4>
 
-    ${
-      char.initiative !== undefined
-        ? `
-          <span
-  class="initiative-badge"
-  style="
-  background:${color};
-  box-shadow:0 0 12px ${color};
-"
->
-            INITIATIVE ${char.initiative}
-          </span>
-        `
-        : ""
-    }
-  </h4>
-
-  <span>${char.levelClass}</span>
-</div>
+      <span>${char.levelClass}</span>
+    </div>
 
   </div>
 

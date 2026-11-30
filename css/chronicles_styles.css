@@ -1841,3 +1841,105 @@ width: 320px;
 
   opacity: 0.8;
 }
+
+/* =========================================================
+   CLASS ICONS
+   ========================================================= */
+.character-portrait-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.initiative-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 3px 10px 3px 4px;
+
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+
+  background: rgba(0, 0, 0, 0.55);
+
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.party-header .initiative-i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 20px;
+  height: 20px;
+
+  margin: 0;
+
+  border-radius: 50%;
+
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0;
+
+  flex-shrink: 0;
+}
+
+.class-icon-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+
+  vertical-align: middle;
+}
+
+/* Beat the generic .party-header span / .party-left h4 span rules */
+.party-header h4 .class-icon-row,
+.party-left h4 .class-icon-row {
+  display: inline-flex;
+
+  margin: 0 0 0 10px;
+
+  font-size: 0;
+  color: inherit;
+
+  vertical-align: middle;
+}
+
+.class-icon {
+  width: 26px;
+  height: 26px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #111;
+
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+
+  flex-shrink: 0;
+
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.class-icon:hover {
+  transform: translateY(-1px) scale(1.08);
+
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 0 10px rgba(255, 255, 255, 0.35);
+
+  position: relative;
+  z-index: 2;
+}
