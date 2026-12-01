@@ -1,12 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" class="ve-night-mode ve-night-mode--standard">
+<html lang="en" class="ve-night-mode ve-night-mode--standard" data-wf-status="1">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Compendium - Nat 1 Archive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Compendium - Nat 1 Archive</title>
 
-<link href="https://fonts.cdnfonts.com/css/forgore" rel="stylesheet">
+<!-- newcompendium (Webflow export) chrome, hotlinked CDN assets -->
+<link href="https://fonts.googleapis.com/" rel="preconnect">
+<link href="https://fonts.gstatic.com/" rel="preconnect" crossorigin>
+<link href="https://fonts.googleapis.com/css?family=Great+Vibes:400%7CPT+Serif:400,400italic,700,700italic" rel="stylesheet" media="all">
+<link rel="stylesheet" href="https://cdn.prod.website-files.com/6b0e82d3008bf299923b0001/css/flightalchemys-cool-site.webflow.shared.5302fd186.css" type="text/css" crossorigin="anonymous">
+<style>.wf-force-outline-none[tabindex="-1"]:focus{outline:none;}</style>
+<style>.w-webflow-badge{display:none!important}</style>
 <link rel="icon" type="image/x-icon" href="../assets/favicon.ico">
+
+<!-- retained compendium + Nat1 functionality -->
 <link rel="stylesheet" href="css/bootstrap.css">
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/custom-ancestry.css">
@@ -15,79 +23,52 @@
 <meta name="theme-color" content="#020024">
 </head>
 
-<body class="compendium-home ve-night-mode ve-night-mode--standard">
+<body class="body ve-night-mode ve-night-mode--standard">
 
-<div class="compendium-wrap">
-
-  <div class="compendium-hero">
-    <h1>COMPENDIUM</h1>
-    <div class="coming-sub">PLAYER &middot; RULES &middot; REFERENCES</div>
-    <a class="compendium-back" href="../index.html">&larr; Nat 1 Archive</a>
-  </div>
-
-  <!-- ================= PLAYER ================= -->
-  <section class="compendium-section">
-    <h2>Player</h2>
-    <div class="tile-container">
-      <a class="tile" href="classes.html">CLASSES</a>
-      <a class="tile" href="races.html">SPECIES</a>
-      <a class="tile" href="backgrounds.html">BACKGROUNDS</a>
-      <a class="tile" href="feats.html">FEATS</a>
-      <a class="tile" href="optionalfeatures.html">OTHER OPTIONS &amp; FEATURES</a>
-    </div>
-  </section>
-
-  <!-- ================= CHARACTER CREATOR ================= -->
-  <section class="compendium-section" id="character-creator">
-    <h2>Character Creator</h2>
-    <div class="tile-container">
-      <a class="tile" href="../sheet/dist/sheet.html">CHARACTER CREATOR</a>
-    </div>
-  </section>
-
-  <!-- ================= RULES ================= -->
-  <section class="compendium-section">
-    <h2>Rules</h2>
-    <div class="tile-container">
-      <a class="tile" href="variantrules.html">RULES GLOSSARY</a>
-      <a class="tile" href="tables.html">TABLES</a>
-    </div>
-  </section>
-
-  <!-- ================= REFERENCES ================= -->
-  <section class="compendium-section">
-    <h2>References</h2>
-    <div class="tile-container">
-      <a class="tile" href="actions.html">ACTIONS</a>
-      <a class="tile" href="bestiary.html">BESTIARY</a>
-      <a class="tile" href="conditionsdiseases.html">CONDITIONS &amp; DISEASES</a>
-      <a class="tile" href="items.html">ITEMS</a>
-      <a class="tile" href="languages.html">LANGUAGES</a>
-      <a class="tile" href="spells.html">SPELLS</a>
-    </div>
-  </section>
-
-  <!-- slot for your custom ancestries -->
-  <section class="compendium-section">
-    <h2>Custom Ancestry</h2>
-    <div class="tile-container">
-      <a class="tile" href="../custom_ancest.html">CUSTOM ANCESTRY BUILDER</a>
-    </div>
-  </section>
-
-  <footer class="compendium-footer">
-    <p>
-      <strong>Nat 1 Compendium</strong> &middot; Powered by
-      <a href="https://5e.tools" target="_blank" rel="noopener noreferrer">5etools</a>
-      v2.41.3 (unofficial fan project). Rules text &amp; data sourced from official 5e books
-      under the <em>OGL</em> / <em>SRD</em>; not affiliated with or endorsed by Wizards of the Coast.
-    </p>
-    <p>Theming: NAT 1 dark-purple + custom-ancestry accents.</p>
-  </footer>
-
+<div class="w-layout-layout quick-stack wf-layout-layout">
+  <div class="w-layout-cell"><h1 class="heading">The Compendium</h1></div>
+  <div class="w-layout-cell"><a href="../index.html" class="button w-button">← Back to Nat1</a></div>
+  <div class="w-layout-cell"><div class="text-block">Yeah... We pretty much just ripped 5e.tools....</div></div>
+  <div class="w-layout-cell"></div>
 </div>
 
-<!-- character-creation footer injector; no-op unless tag active -->
+<div class="w-layout-layout quick-stack-2 wf-layout-layout">
+  <div class="w-layout-cell cell"><h1 class="heading-2">Player</h1></div>
+  <div class="w-layout-cell cell-2"><a href="classes.html" class="button-2 w-button">Classes</a></div>
+  <div class="w-layout-cell"><a href="backgrounds.html" class="button-2 w-button">Backgrounds</a></div>
+  <div class="w-layout-cell"><a href="races.html" class="button-2 w-button">Species</a></div>
+  <div class="w-layout-cell cell-3"><a href="optionalfeatures.html" class="button-2 w-button">Other Options and features</a></div>
+  <div class="w-layout-cell"><a href="feats.html" class="button-2 w-button">Feats</a></div>
+  <div class="w-layout-cell"><a href="../sheet/dist/sheet.html" class="button-2 w-button">Character Creator</a></div>
+</div>
+
+<div class="w-layout-layout quick-stack-2 wf-layout-layout">
+  <div class="w-layout-cell cell"><h1 class="heading-2">Rules</h1></div>
+  <div class="w-layout-cell"><a href="variantrules.html" class="button-2 w-button">Rules Glossary</a></div>
+  <div class="w-layout-cell"><a href="tables.html" class="button-2 w-button">Tables</a></div>
+</div>
+
+<div class="w-layout-layout quick-stack-2 wf-layout-layout">
+  <div class="w-layout-cell cell"><h1 class="heading-2">References</h1></div>
+  <div class="w-layout-cell"><a href="actions.html" class="button-2 w-button">Actions</a></div>
+  <div class="w-layout-cell"><a href="bestiary.html" class="button-2 w-button">Bestiary</a></div>
+  <div class="w-layout-cell"><a href="conditionsdiseases.html" class="button-2 w-button">Conditions</a></div>
+  <div class="w-layout-cell"><a href="items.html" class="button-2 w-button">Items</a></div>
+  <div class="w-layout-cell"><a href="languages.html" class="button-2 w-button">Languages</a></div>
+  <div class="w-layout-cell"><a href="spells.html" class="button-2 w-button">Spells</a></div>
+</div>
+
+<!-- Custom Ancestry (retained) -->
+<section class="compendium-section">
+  <h2>Custom Ancestry</h2>
+  <div class="tile-container"><a class="tile" href="../custom_ancest.html">CUSTOM ANCESTRY BUILDER</a></div>
+</section>
+
+<!-- retained 5etools navigation -->
+<nav class="container page__nav" id="navigation"><ul class="nav nav-pills page__nav-inner" id="navbar"></ul></nav>
+<script type="text/javascript" src="js/navigation.js"></script>
+
+<!-- Nat1 character-creation footer injector; no-op unless nat1.characterCreator.active=true -->
 <script type="module" src="../sheet/dist/nat1-sheet.es.js"></script>
 
 </body>
