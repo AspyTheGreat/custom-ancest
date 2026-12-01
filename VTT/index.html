@@ -21,6 +21,8 @@
   <script src="vtt-camera.js" defer></script>
   <script src="vtt-measurements.js" defer></script>
   <script src="vtt-visibility-geometry.js" defer></script>
+  <script src="vtt-ambient-regions.js" defer></script>
+  <script src="vtt-exploration.js" defer></script>
   <script src="vtt-visibility-editor.js" defer></script>
   <script src="vtt-visibility.js" defer></script>
   <script src="vtt-token-motion.js" defer></script>
@@ -211,6 +213,7 @@
               <label>Range (ft) <input id="token-vision-range" type="number" min="0" max="10000" step="0.01" value="60" required></label>
               <label>Assigned player <select id="token-vision-player"><option value="">Unassigned</option></select></label>
               <button class="tile" id="token-vision-save" type="submit">Save vision</button>
+              <button class="tile" id="clear-token-exploration" type="button" disabled>Clear exploration memory</button>
               <p class="vtt-visibility-status" id="token-vision-status" role="status"></p>
             </form>
           </div>
@@ -224,6 +227,22 @@
               <label title="Limit the visible board to manually revealed areas"><input id="fog-enabled" type="checkbox"> Fog of war</label>
               <label title="Limit the visible board to areas tokens can see"><input id="lighting-enabled" type="checkbox"> Dynamic lighting</label>
               <label title="Give all players vision from every vision-enabled token"><input id="shared-vision" type="checkbox"> Shared vision</label>
+              <label><input id="exploration-enabled" type="checkbox"> Exploration memory</label>
+              <div class="vtt-visibility-actions">
+                <label>Ambient illumination <select id="ambient-preset">
+                  <option value="0">Daylight</option>
+                  <option value="25">Overcast</option>
+                  <option value="50">Dusk</option>
+                  <option value="85">Night</option>
+                  <option value="100" selected>Dungeon</option>
+                  <option value="custom" disabled>Custom</option>
+                </select></label>
+                <label>Unseen terrain darkness <input id="unseen-terrain-darkness" type="range" min="0" max="100" step="1" value="100"></label>
+                <output id="unseen-terrain-value" for="unseen-terrain-darkness" aria-live="off">100%</output>
+                <label>Explored terrain darkness <input id="explored-terrain-darkness" type="range" min="0" max="100" step="1" value="55"></label>
+                <output id="explored-terrain-value" for="explored-terrain-darkness" aria-live="off">55%</output>
+                <button class="tile" id="apply-terrain-darkness" type="button" disabled>Apply darkness</button>
+              </div>
             </fieldset>
             <label>DM preview
               <select id="visibility-preview">
@@ -239,6 +258,7 @@
                 <option value="">Off</option>
                 <option value="fog">Fog</option>
                 <option value="barriers">Barriers</option>
+                <option value="ambient">Ambient regions</option>
               </select>
             </label>
             <fieldset id="fog-tools" hidden>
@@ -269,6 +289,18 @@
                 </select></label>
                 <label title="Place wall endpoints or curve control points at grid intersections"><input id="barrier-snap" type="checkbox" checked> Snap to grid</label>
                 <label id="barrier-endpoint-snap-field" title="Join nearby endpoints exactly. Takes priority over grid snapping."><input id="barrier-endpoint-snap" type="checkbox"> Snap to existing endpoints</label>
+                <label>Barrier type <select id="barrier-type">
+                  <option value="solid">Solid wall</option>
+                  <option value="concealment">Concealment</option>
+                  <option value="" disabled>Mixed</option>
+                </select></label>
+                <label title="Left and right are relative to the drawing direction. Arrows point from the blocking side toward the wall.">Blocks from <select id="barrier-direction">
+                  <option value="both">Both sides</option>
+                  <option value="left">Left of the stroke</option>
+                  <option value="right">Right of the stroke</option>
+                  <option value="" disabled>Mixed</option>
+                </select></label>
+                <label><input id="barrier-enabled" type="checkbox" checked> Enabled</label>
               </div>
               <div class="vtt-visibility-actions" id="barrier-path-tools" hidden>
                 <label>Detail <select id="barrier-detail">
@@ -286,6 +318,7 @@
               <div class="vtt-visibility-actions" id="barrier-select-tools" hidden>
                 <label title="Select walls that share endpoints with this wall or its neighbors"><input id="barrier-select-connected" type="checkbox"> Select connected walls</label>
                 <label title="Move all wall endpoints at the selected vertex together"><input id="barrier-keep-joined" type="checkbox" checked> Keep joined endpoints</label>
+                <button class="tile" id="barrier-reverse" type="button" disabled title="Swap the blocking and open sides of the selected walls">Reverse direction</button>
               </div>
               <div class="vtt-visibility-actions">
                 <button class="tile" id="barrier-delete" type="button">Delete selected</button>
@@ -293,6 +326,34 @@
                 <button class="tile" id="barrier-clear" type="button">Clear all</button>
               </div>
               <output class="vtt-barrier-usage vtt-visibility-status" id="barrier-usage" aria-live="off"></output>
+            </fieldset>
+            <fieldset id="ambient-tools" hidden>
+              <legend>Ambient regions</legend>
+              <div class="vtt-visibility-actions">
+                <label title="Highest precedence first. Later-created regions win ties.">Region <select id="ambient-region"></select></label>
+                <label>Shape <select id="ambient-shape"><option value="rectangle">Rectangle</option><option value="polygon">Polygon</option></select></label>
+                <label>Name <input id="ambient-name" type="text" maxlength="64" size="12"></label>
+                <label title="Higher priorities override lower priorities where regions overlap.">Priority <input id="ambient-priority" type="number" min="-100" max="100" step="1" value="0" required></label>
+                <label><input id="ambient-enabled" type="checkbox" checked> Enabled</label>
+              </div>
+              <div class="vtt-visibility-actions">
+                <label>Preset <select id="ambient-preset-region">
+                  <option value="0">Daylight</option>
+                  <option value="25">Overcast</option>
+                  <option value="50">Dusk</option>
+                  <option value="85">Night</option>
+                  <option value="100" selected>Dungeon</option>
+                  <option value="custom" disabled>Custom</option>
+                </select></label>
+                <label>Darkness <input id="ambient-opacity" type="range" min="0" max="100" step="1" value="100"></label>
+                <output id="ambient-value" for="ambient-opacity" aria-live="off">100%</output>
+              </div>
+              <div class="vtt-visibility-actions">
+                <button class="tile" id="ambient-save" type="button">Apply settings</button>
+                <button class="tile" id="ambient-delete" type="button">Delete region</button>
+                <button class="tile" id="ambient-undo" type="button">Undo</button>
+                <button class="tile" id="ambient-clear" type="button">Clear all</button>
+              </div>
             </fieldset>
             <div class="vtt-visibility-actions" id="visibility-edit-actions" hidden>
               <button class="tile" id="visibility-finish" type="button">Finish shape</button>
@@ -389,6 +450,7 @@
               <button class="tile" id="board-pan" type="button" aria-pressed="false" title="Drag the view instead of using the active board tool" disabled>Pan</button>
             </div>
             <button class="tile" id="measure-toggle" type="button" aria-pressed="false" aria-controls="measure-options" disabled>Measure</button>
+            <button class="tile" id="clear-my-exploration" type="button" hidden>Clear my exploration memory</button>
             <span class="vtt-scale-note" id="grid-scale-note">5 ft/cell</span>
             <div class="vtt-measure-options" id="measure-options" hidden>
               <label>Shape
@@ -414,6 +476,7 @@
           <p class="vtt-map-status" id="map-status" role="status"></p>
           <p class="vtt-map-status" id="map-media-status" role="status"></p>
           <p class="vtt-map-status" id="visibility-load-status" role="status"></p>
+          <p class="vtt-map-status" id="exploration-status" role="status"></p>
           <div class="vtt-map-viewport" id="board-viewport" role="group" aria-label="Battlefield viewport" aria-describedby="board-help" tabindex="0">
             <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
             <div class="vtt-board" id="board" hidden>

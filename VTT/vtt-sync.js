@@ -328,7 +328,7 @@
       if (visibilityState && Number(visibilityState.revision) >= revision) return visibilityState;
       if (!visibilityRead) {
         visibilityRead = client.from("vtt_visibility")
-          .select("room_id, revision, settings, fog, barriers, can_undo_fog, can_undo_barriers")
+          .select("room_id, revision, settings, fog, barriers, regions, can_undo_fog, can_undo_barriers, can_undo_regions")
           .eq("room_id", id).maybeSingle().then(value).then(rememberVisibility)
           .finally(() => { visibilityRead = undefined; });
       }
@@ -430,6 +430,21 @@
           const members = await roomRpc("vtt_member_roster");
           requireOpenRoom();
           return members;
+        },
+      },
+      exploration: {
+        async read(ids) {
+          requireOpenRoom();
+          const rows = value(await client.from("vtt_token_exploration").select("token_id, revision, memory_epoch, explored")
+            .eq("room_id", id).in("token_id", ids));
+          requireOpenRoom();
+          return rows;
+        },
+        async clear(tokenId = null) {
+          const result = await roomRpc("vtt_clear_exploration", { p_token: tokenId });
+          requireOpenRoom();
+          observeState(result.room);
+          return result;
         },
       },
       watchMeasurements: (receive, status) => watchBroadcast("measurement", receive, status),

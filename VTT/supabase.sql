@@ -72,13 +72,31 @@ create policy vtt_read_player_names on public.vtt_player_names for select to aut
 create table if not exists public.vtt_visibility (
   room_id uuid primary key references public.vtt_rooms(id) on delete cascade,
   revision bigint not null,
-  settings jsonb not null default '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false}',
+  settings jsonb not null default '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55}',
   fog jsonb not null default '[]',
   barriers jsonb not null default '[]',
   previous_fog jsonb,
   previous_barriers jsonb,
   can_undo_fog boolean generated always as (previous_fog is not null) stored,
   can_undo_barriers boolean generated always as (previous_barriers is not null) stored
+);
+
+alter table public.vtt_visibility alter column settings set default
+  '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55}';
+
+alter table public.vtt_visibility
+  add column if not exists regions jsonb not null default '[]',
+  add column if not exists previous_regions jsonb,
+  add column if not exists can_undo_regions boolean generated always as (previous_regions is not null) stored;
+
+create table if not exists public.vtt_token_exploration (
+  room_id uuid not null references public.vtt_rooms(id) on delete cascade,
+  token_id uuid not null,
+  revision bigint not null,
+  memory_epoch bigint not null,
+  explored jsonb not null default '[]' check (jsonb_typeof(explored) = 'array' and octet_length(explored::text) <= 64000),
+  updated_at timestamptz not null default now(),
+  primary key (room_id, token_id)
 );
 
 create table if not exists public.vtt_invites (
@@ -139,7 +157,7 @@ grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages, 
 
 alter table public.vtt_visibility enable row level security;
 revoke all on public.vtt_visibility from public, anon, authenticated;
-grant select (room_id, revision, settings, fog, barriers, can_undo_fog, can_undo_barriers)
+grant select (room_id, revision, settings, fog, barriers, regions, can_undo_fog, can_undo_barriers, can_undo_regions)
   on public.vtt_visibility to authenticated;
 drop policy if exists vtt_read_visibility on public.vtt_visibility;
 create policy vtt_read_visibility on public.vtt_visibility for select to authenticated
@@ -151,6 +169,23 @@ create policy vtt_read_visibility on public.vtt_visibility for select to authent
 drop policy if exists vtt_read_membership on public.vtt_members;
 create policy vtt_read_membership on public.vtt_members for select to authenticated
   using (user_id = (select auth.uid()));
+
+alter table public.vtt_token_exploration enable row level security;
+revoke all on public.vtt_token_exploration from public, anon, authenticated;
+grant select (room_id, token_id, revision, memory_epoch, explored) on public.vtt_token_exploration to authenticated;
+drop policy if exists vtt_read_exploration on public.vtt_token_exploration;
+create policy vtt_read_exploration on public.vtt_token_exploration for select to authenticated using (exists (
+  select 1 from public.vtt_rooms r
+  join public.vtt_members m on m.room_id = r.id and m.user_id = (select auth.uid())
+  left join public.vtt_visibility v on v.room_id = r.id
+  cross join lateral (values (r.tokens -> vtt_token_exploration.token_id::text)) t(token)
+  where r.id = vtt_token_exploration.room_id and t.token is not null
+    and (r.owner_id = m.user_id or t.token ->> 'assignedUserId' = m.user_id::text or (
+      v.settings -> 'sharedVision' = 'true'::jsonb and v.settings -> 'dynamicLightingEnabled' = 'true'::jsonb
+      and v.settings -> 'explorationEnabled' = 'true'::jsonb and t.token -> 'vision' -> 'enabled' = 'true'::jsonb
+      and coalesce((t.token -> 'vision' ->> 'rangeFt')::numeric, 0) > 0
+    ))
+));
 
 -- Private Broadcast authorizes measurements and token previews by room membership.
 drop policy if exists vtt_receive_measurements on realtime.messages;
@@ -452,6 +487,7 @@ declare
   asset_path text := p_data ->> 'path';
   token jsonb;
   previous_token jsonb;
+  exploration_result text;
   previous_grid jsonb;
   previous_map jsonb;
   previous_attachments jsonb;
@@ -644,7 +680,8 @@ begin
         or coalesce(p_data ->> 'color', '') !~ '^#[0-9a-f]{6}$' then
         raise exception 'Invalid token label or color.';
       end if;
-      token := jsonb_build_object('label', p_data ->> 'label', 'color', p_data ->> 'color', 'imagePath', null);
+      token := jsonb_build_object('label', p_data ->> 'label', 'color', p_data ->> 'color', 'imagePath', null,
+        'memoryEpoch', room.revision + 1);
     elsif token is null then
       raise exception 'Token not found.';
     end if;
@@ -708,6 +745,12 @@ begin
       if p_action = 'move' then
         -- Bind previews to the last committed position, including moves back to the same cell.
         token := token || jsonb_build_object('moveRevision', room.revision + 1);
+        if p_data ? 'exploration' and p_data ? 'moveRevision' then
+          exploration_result := public.vtt_remember_move(room, id_key::uuid, previous_token, token, p_data -> 'exploration');
+          if exploration_result = 'saved' then
+            token := token || jsonb_build_object('memoryRevision', room.revision + 1);
+          end if;
+        end if;
       end if;
       room.tokens := jsonb_set(room.tokens, array[id_key], token);
     end if;
@@ -720,7 +763,7 @@ begin
   update public.vtt_rooms set revision = revision + 1, geometry_version = room.geometry_version,
     map = room.map, attachments = room.attachments, grid = room.grid, tokens = room.tokens, last_activity_at = clock_timestamp()
   where id = p_room returning * into room;
-  return to_jsonb(room);
+  return to_jsonb(room) || case when exploration_result = 'limit' then '{"explorationStatus":"limit"}'::jsonb else '{}'::jsonb end;
 end;
 $$;
 
@@ -772,13 +815,213 @@ begin
 end;
 $$;
 
+-- Sweep the band boundaries and merge or intersect only the active spans.
+create or replace function public.vtt_combine_exploration(p_a jsonb, p_b jsonb, p_clip boolean)
+returns jsonb language sql immutable set search_path = '' as $$
+  with bands as materialized (
+    select side, i, (band ->> 0)::integer as lo, (band ->> 1)::integer as hi,
+      (select range_agg(int4range((band -> 2 ->> j)::integer, (band -> 2 ->> (j + 1))::integer))
+       from generate_series(0, jsonb_array_length(band -> 2) - 2, 2) j) as spans
+    from (values (0, p_a), (1, p_b)) data(side, mask)
+    cross join lateral jsonb_array_elements(mask) with ordinality e(band, i)
+  ), edges as (
+    select y, max(a) as a, max(b) as b
+    from (
+      select lo as y, case when side = 0 then i end as a, case when side = 1 then i end as b from bands
+      union all
+      select hi, null, null from bands
+    ) boundaries
+    group by y
+  ), strips as (
+    select y as lo, lead(y) over (order by y) as hi,
+      max(a) over (order by y) as a, max(b) over (order by y) as b
+    from edges
+  ), combined as (
+    select s.lo, s.hi,
+      case when p_clip then coalesce(a.spans, '{}'::int4multirange) * coalesce(b.spans, '{}'::int4multirange)
+      else coalesce(a.spans, '{}'::int4multirange) + coalesce(b.spans, '{}'::int4multirange) end as spans
+    from strips s
+    left join bands a on a.side = 0 and a.i = s.a and s.lo < a.hi
+    left join bands b on b.side = 1 and b.i = s.b and s.lo < b.hi
+    where s.hi is not null
+  ), runs as (
+    select *, lag(hi) over (order by lo) = lo and lag(spans) over (order by lo) = spans as joined
+    from combined where not isempty(spans)
+  ), groups as (
+    select *, count(*) filter (where joined is not true) over (order by lo) as band_group
+    from runs
+  ), merged as (
+    select min(lo) as lo, max(hi) as hi, spans from groups group by band_group, spans
+  )
+  select coalesce(jsonb_agg(jsonb_build_array(lo, hi, (
+    select jsonb_agg(value order by lower(span), edge)
+    from unnest(spans) span cross join lateral (values (lower(span), 0), (upper(span), 1)) e(value, edge)
+  )) order by lo), '[]') from merged;
+$$;
+
+create or replace function public.vtt_exploration_fits(data jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_array_length(data) <= 1024 and octet_length(data::text) <= 64000
+    and coalesce((select sum(jsonb_array_length(band -> 2) / 2) from jsonb_array_elements(data) band), 0) <= 4096;
+$$;
+
+-- Called by vtt_change after it validates a move and locks the room.
+create or replace function public.vtt_remember_move(
+  p_board public.vtt_rooms, p_token uuid, p_before jsonb, p_after jsonb, p_patch jsonb
+) returns text language plpgsql set search_path = '' as $$
+declare
+  visibility public.vtt_visibility%rowtype;
+  memory public.vtt_token_exploration%rowtype;
+  epoch bigint := coalesce((p_before ->> 'memoryEpoch')::bigint, 0);
+  added jsonb;
+  previous jsonb;
+  merged jsonb;
+  allowed jsonb := '[]';
+  bounds record;
+  token jsonb;
+  grid_size integer := (p_board.grid ->> 'size')::integer;
+  radius numeric;
+  x numeric;
+  y numeric;
+  x1 integer;
+  x2 integer;
+  y1 integer;
+  y2 integer;
+begin
+  if p_before -> 'vision' -> 'enabled' is distinct from 'true'::jsonb
+    or coalesce((p_before -> 'vision' ->> 'rangeFt')::numeric, 0) <= 0 then return null; end if;
+  if jsonb_typeof(p_patch) is distinct from 'object' or p_patch - 'epoch' - 'visibilityRevision' - 'bands' <> '{}'::jsonb
+    or jsonb_typeof(p_patch -> 'epoch') is distinct from 'number'
+    or jsonb_typeof(p_patch -> 'visibilityRevision') is distinct from 'number' then
+    raise exception 'Invalid exploration update.';
+  end if;
+  if p_patch -> 'epoch' is distinct from to_jsonb(epoch)
+    or p_patch -> 'visibilityRevision' is distinct from to_jsonb(p_board.visibility_revision) then return null; end if;
+  select * into visibility from public.vtt_visibility where room_id = p_board.id;
+  if visibility.settings -> 'explorationEnabled' is distinct from 'true'::jsonb
+    or visibility.settings -> 'dynamicLightingEnabled' is distinct from 'true'::jsonb then return null; end if;
+  added := p_patch -> 'bands';
+  if jsonb_typeof(added) is distinct from 'array' then raise exception 'Invalid exploration mask.'; end if;
+  if octet_length(added::text) > 64000 or jsonb_array_length(added) > 1024 then return 'limit'; end if;
+  perform public.vtt_validate_fog(added);
+  if not public.vtt_exploration_fits(added) then return 'limit'; end if;
+  if added = '[]'::jsonb then return null; end if;
+
+  select * into bounds from public.vtt_board_bounds(p_board.map, p_board.attachments);
+  radius := (p_before -> 'vision' ->> 'rangeFt')::numeric * grid_size / coalesce((p_board.grid ->> 'feetPerCell')::numeric, 5);
+  foreach token in array array[p_before, p_after] loop
+    x := coalesce((token -> 'anchor' ->> 'x')::numeric, bounds.left_px + public.vtt_center(
+      bounds.right_px - bounds.left_px, grid_size, public.vtt_origin(grid_size, (p_board.grid ->> 'x')::integer) - bounds.left_px,
+      (token ->> 'column')::integer));
+    y := coalesce((token -> 'anchor' ->> 'y')::numeric, bounds.top_px + public.vtt_center(
+      bounds.bottom_px - bounds.top_px, grid_size, public.vtt_origin(grid_size, (p_board.grid ->> 'y')::integer) - bounds.top_px,
+      (token ->> 'row')::integer));
+    x1 := ceil(greatest(bounds.left_px, x - radius) / 8 - 0.5);
+    x2 := ceil(least(bounds.right_px, x + radius) / 8 - 0.5);
+    y1 := ceil(greatest(bounds.top_px, y - radius) / 8 - 0.5);
+    y2 := ceil(least(bounds.bottom_px, y + radius) / 8 - 0.5);
+    if x1 < x2 and y1 < y2 then
+      allowed := public.vtt_combine_exploration(allowed, jsonb_build_array(jsonb_build_array(y1, y2, jsonb_build_array(x1, x2))), false);
+    end if;
+  end loop;
+  added := public.vtt_combine_exploration(added, allowed, true);
+  if visibility.settings -> 'fogEnabled' = 'true'::jsonb then
+    added := public.vtt_combine_exploration(added, visibility.fog, true);
+  end if;
+  if added = '[]'::jsonb then return null; end if;
+
+  select * into memory from public.vtt_token_exploration where room_id = p_board.id and token_id = p_token;
+  if memory.memory_epoch is not null and memory.memory_epoch <> epoch then return null; end if;
+  previous := coalesce(memory.explored, '[]');
+  merged := public.vtt_combine_exploration(previous, added, false);
+  if merged = previous then return null; end if;
+  if not public.vtt_exploration_fits(merged) then return 'limit'; end if;
+  insert into public.vtt_token_exploration (room_id, token_id, revision, memory_epoch, explored, updated_at)
+    values (p_board.id, p_token, p_board.revision + 1, epoch, merged, clock_timestamp())
+    on conflict (room_id, token_id) do update set revision = excluded.revision,
+      explored = excluded.explored, updated_at = excluded.updated_at;
+  return 'saved';
+end;
+$$;
+
+create or replace function public.vtt_prune_token_exploration()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not (new.tokens ?& array(select jsonb_object_keys(old.tokens))) then
+    delete from public.vtt_token_exploration where room_id = new.id and not (new.tokens ? token_id::text);
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists vtt_prune_token_exploration on public.vtt_rooms;
+create trigger vtt_prune_token_exploration after update of tokens on public.vtt_rooms
+  for each row when (old.tokens is distinct from new.tokens) execute function public.vtt_prune_token_exploration();
+
+create or replace function public.vtt_clear_exploration(p_room uuid, p_token uuid default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  room public.vtt_rooms%rowtype;
+  target_ids uuid[];
+  keys text[];
+  next_epoch bigint;
+  cleared integer;
+begin
+  select r.* into room from public.vtt_rooms r
+  where r.id = p_room and exists (
+    select 1 from public.vtt_members m where m.room_id = r.id and m.user_id = caller
+  ) for update of r;
+  if not found then raise exception 'Join the room to clear exploration memory.'; end if;
+  if p_token is not null then
+    if room.owner_id <> caller then raise exception 'Only the DM can clear a selected token.'; end if;
+    if not (room.tokens ? p_token::text) then raise exception 'Token not found.'; end if;
+    keys := array[p_token::text];
+  else
+    keys := array(select key from jsonb_each(room.tokens) where value ->> 'assignedUserId' = caller::text);
+  end if;
+  if cardinality(keys) = 0 then
+    return jsonb_build_object('room', to_jsonb(room), 'tokens', 0, 'cleared', 0);
+  end if;
+  target_ids := keys::uuid[];
+  next_epoch := room.revision + 1;
+  select count(*) into cleared from public.vtt_token_exploration
+    where room_id = p_room and token_id = any(target_ids) and explored <> '[]'::jsonb;
+  update public.vtt_token_exploration set explored = '[]', revision = next_epoch,
+    memory_epoch = next_epoch, updated_at = clock_timestamp()
+    where room_id = p_room and token_id = any(target_ids);
+  update public.vtt_rooms set revision = next_epoch, last_activity_at = clock_timestamp(), tokens = (
+    select jsonb_object_agg(key, case when key = any(keys)
+      then (value - 'memoryRevision') || jsonb_build_object('memoryEpoch', next_epoch) else value end)
+    from jsonb_each(room.tokens)
+  ) where id = p_room returning * into room;
+  return jsonb_build_object('room', to_jsonb(room), 'tokens', cardinality(keys), 'cleared', cleared);
+end;
+$$;
+
+create or replace function public.vtt_validate_board_point(point jsonb)
+returns void language plpgsql immutable set search_path = '' as $$
+declare
+  axis text;
+  coordinate numeric;
+begin
+  if jsonb_typeof(point) is distinct from 'object' or point - 'x' - 'y' <> '{}'::jsonb then
+    raise exception 'Invalid battlefield point.';
+  end if;
+  foreach axis in array array['x', 'y'] loop
+    if jsonb_typeof(point -> axis) is distinct from 'number' then raise exception 'Invalid battlefield coordinate.'; end if;
+    coordinate := (point ->> axis)::numeric;
+    if coordinate not between -128000 and 128000 or round(coordinate, 2) <> coordinate then
+      raise exception 'Battlefield coordinates must be within range and use up to two decimal places.';
+    end if;
+  end loop;
+end;
+$$;
+
 create or replace function public.vtt_validate_barriers(data jsonb)
 returns void language plpgsql immutable set search_path = '' as $$
 declare
   wall jsonb;
-  endpoint jsonb;
-  axis text;
-  coordinate numeric;
   wall_id text;
   ids text[] := '{}';
 begin
@@ -788,25 +1031,79 @@ begin
   if jsonb_array_length(data) > 128 then raise exception 'A room can have up to 128 barrier segments.'; end if;
   for wall in select value from jsonb_array_elements(data) loop
     wall_id := wall ->> 'id';
-    if jsonb_typeof(wall) is distinct from 'object' or wall - 'id' - 'start' - 'end' <> '{}'::jsonb
+    if jsonb_typeof(wall) is distinct from 'object'
+      or wall - 'id' - 'start' - 'end' - 'direction' - 'type' - 'enabled' <> '{}'::jsonb
       or jsonb_typeof(wall -> 'id') is distinct from 'string'
       or wall_id !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or wall_id = any(ids)
       or (wall -> 'start') is not distinct from (wall -> 'end') then
       raise exception 'Invalid barrier segment.';
     end if;
+    if wall ? 'direction' and (jsonb_typeof(wall -> 'direction') is distinct from 'string'
+      or wall ->> 'direction' not in ('both', 'left', 'right')) then
+      raise exception 'Invalid barrier direction.';
+    end if;
+    if wall ? 'type' and (jsonb_typeof(wall -> 'type') is distinct from 'string'
+      or wall ->> 'type' not in ('solid', 'concealment')) then
+      raise exception 'Invalid barrier type.';
+    end if;
+    if wall ? 'enabled' and jsonb_typeof(wall -> 'enabled') is distinct from 'boolean' then
+      raise exception 'Invalid barrier enabled state.';
+    end if;
     ids := array_append(ids, wall_id);
-    foreach endpoint in array array[wall -> 'start', wall -> 'end'] loop
-      if jsonb_typeof(endpoint) is distinct from 'object' or endpoint - 'x' - 'y' <> '{}'::jsonb then
-        raise exception 'Invalid barrier endpoint.';
-      end if;
-      foreach axis in array array['x', 'y'] loop
-        if jsonb_typeof(endpoint -> axis) is distinct from 'number' then raise exception 'Invalid barrier coordinate.'; end if;
-        coordinate := (endpoint ->> axis)::numeric;
-        if coordinate not between -128000 and 128000 or round(coordinate, 2) <> coordinate then
-          raise exception 'Barrier coordinates must be within the battlefield and use up to two decimal places.';
-        end if;
-      end loop;
+    perform public.vtt_validate_board_point(wall -> 'start');
+    perform public.vtt_validate_board_point(wall -> 'end');
+  end loop;
+end;
+$$;
+
+create or replace function public.vtt_validate_regions(data jsonb)
+returns void language plpgsql immutable set search_path = '' as $$
+declare
+  region jsonb;
+  point jsonb;
+  previous jsonb;
+  points jsonb;
+  region_id text;
+  ids text[] := '{}';
+  vertices integer;
+  total_vertices integer := 0;
+  double_area numeric;
+begin
+  if jsonb_typeof(data) is distinct from 'array' or octet_length(data::text) > 96000 then
+    raise exception 'Invalid ambient region geometry.';
+  end if;
+  if jsonb_array_length(data) > 32 then raise exception 'A room can have up to 32 ambient regions.'; end if;
+  for region in select value from jsonb_array_elements(data) loop
+    region_id := region ->> 'id';
+    points := region -> 'points';
+    if jsonb_typeof(region) is distinct from 'object'
+      or region - 'id' - 'name' - 'enabled' - 'opacity' - 'priority' - 'points' <> '{}'::jsonb
+      or jsonb_typeof(region -> 'id') is distinct from 'string'
+      or region_id !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or region_id = any(ids)
+      or jsonb_typeof(region -> 'enabled') is distinct from 'boolean'
+      or jsonb_typeof(points) is distinct from 'array'
+      or (region ? 'name' and (jsonb_typeof(region -> 'name') is distinct from 'string' or char_length(region ->> 'name') > 64)) then
+      raise exception 'Invalid ambient region.';
+    end if;
+    perform public.vtt_integer(region, 'opacity', 0, 100);
+    perform public.vtt_integer(region, 'priority', -100, 100);
+    vertices := jsonb_array_length(points);
+    total_vertices := total_vertices + vertices;
+    if vertices not between 3 and 128 or total_vertices > 2048 then
+      raise exception 'Ambient regions allow 3 to 128 vertices per region and 2,048 total.';
+    end if;
+    ids := array_append(ids, region_id);
+    previous := points -> (vertices - 1);
+    perform public.vtt_validate_board_point(previous);
+    double_area := 0;
+    for point in select value from jsonb_array_elements(points) loop
+      perform public.vtt_validate_board_point(point);
+      if previous = point then raise exception 'Region edges need distinct endpoints.'; end if;
+      double_area := double_area + (previous ->> 'x')::numeric * (point ->> 'y')::numeric
+        - (previous ->> 'y')::numeric * (point ->> 'x')::numeric;
+      previous := point;
     end loop;
+    if double_area = 0 then raise exception 'An ambient region must enclose an area.'; end if;
   end loop;
 end;
 $$;
@@ -819,11 +1116,16 @@ declare
   caller uuid := auth.uid();
   room public.vtt_rooms%rowtype;
   current_visibility public.vtt_visibility%rowtype;
+  default_settings constant jsonb :=
+    '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55}';
+  old_settings jsonb;
   new_settings jsonb;
   new_fog jsonb;
   new_barriers jsonb;
+  new_regions jsonb;
   undo_fog jsonb;
   undo_barriers jsonb;
+  undo_regions jsonb;
 begin
   select r.* into room from public.vtt_rooms r
   where r.id = p_room and r.owner_id = caller and exists (
@@ -833,26 +1135,39 @@ begin
   if p_visibility_revision is distinct from room.visibility_revision then
     raise exception 'Visibility changed. Try again with the current settings.';
   end if;
-  if p_action in ('fog', 'barriers') and p_geometry_version is distinct from room.geometry_version then
+  if p_action in ('fog', 'barriers', 'regions') and p_geometry_version is distinct from room.geometry_version then
     raise exception 'The map or grid changed. Try again on the current board.';
   end if;
 
   select * into current_visibility from public.vtt_visibility where room_id = p_room;
-  new_settings := coalesce(current_visibility.settings, '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false}');
+  old_settings := default_settings || coalesce(current_visibility.settings, '{}');
+  new_settings := old_settings;
   new_fog := coalesce(current_visibility.fog, '[]');
   new_barriers := coalesce(current_visibility.barriers, '[]');
+  new_regions := coalesce(current_visibility.regions, '[]');
   undo_fog := current_visibility.previous_fog;
   undo_barriers := current_visibility.previous_barriers;
+  undo_regions := current_visibility.previous_regions;
   case p_action
     when 'settings' then
       if jsonb_typeof(p_data) is distinct from 'object'
         or jsonb_typeof(p_data -> 'fogEnabled') is distinct from 'boolean'
         or jsonb_typeof(p_data -> 'dynamicLightingEnabled') is distinct from 'boolean'
         or jsonb_typeof(p_data -> 'sharedVision') is distinct from 'boolean'
-        or p_data - 'fogEnabled' - 'dynamicLightingEnabled' - 'sharedVision' <> '{}'::jsonb then
+        or p_data - 'fogEnabled' - 'dynamicLightingEnabled' - 'sharedVision' - 'unseenTerrainOpacity'
+          - 'explorationEnabled' - 'exploredTerrainOpacity' <> '{}'::jsonb then
         raise exception 'Invalid visibility settings.';
       end if;
-      new_settings := p_data;
+      if p_data ? 'unseenTerrainOpacity' then
+        perform public.vtt_integer(p_data, 'unseenTerrainOpacity', 0, 100);
+      end if;
+      if p_data ? 'explorationEnabled' and jsonb_typeof(p_data -> 'explorationEnabled') is distinct from 'boolean' then
+        raise exception 'Invalid exploration setting.';
+      end if;
+      if p_data ? 'exploredTerrainOpacity' then
+        perform public.vtt_integer(p_data, 'exploredTerrainOpacity', 0, 100);
+      end if;
+      new_settings := new_settings || p_data;
     when 'fog' then
       perform public.vtt_validate_fog(p_data);
       if p_data <> new_fog then
@@ -865,6 +1180,12 @@ begin
         undo_barriers := new_barriers;
         new_barriers := p_data;
       end if;
+    when 'regions' then
+      perform public.vtt_validate_regions(p_data);
+      if p_data <> new_regions then
+        undo_regions := new_regions;
+        new_regions := p_data;
+      end if;
     when 'undo_fog' then
       if undo_fog is not null then
         new_fog := undo_fog;
@@ -875,24 +1196,32 @@ begin
         new_barriers := undo_barriers;
         undo_barriers := null;
       end if;
+    when 'undo_regions' then
+      if undo_regions is not null then
+        new_regions := undo_regions;
+        undo_regions := null;
+      end if;
     else raise exception 'Unknown visibility action.';
   end case;
 
-  if new_settings <> coalesce(current_visibility.settings, '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false}')
+  if new_settings <> old_settings
     or new_fog <> coalesce(current_visibility.fog, '[]') or new_barriers <> coalesce(current_visibility.barriers, '[]')
+    or new_regions <> coalesce(current_visibility.regions, '[]') or undo_regions is distinct from current_visibility.previous_regions
     or undo_fog is distinct from current_visibility.previous_fog or undo_barriers is distinct from current_visibility.previous_barriers then
-    insert into public.vtt_visibility (room_id, revision, settings, fog, barriers, previous_fog, previous_barriers)
-      values (p_room, room.visibility_revision + 1, new_settings, new_fog, new_barriers, undo_fog, undo_barriers)
+    insert into public.vtt_visibility (room_id, revision, settings, fog, barriers, regions, previous_fog, previous_barriers, previous_regions)
+      values (p_room, room.visibility_revision + 1, new_settings, new_fog, new_barriers, new_regions, undo_fog, undo_barriers, undo_regions)
       on conflict (room_id) do update set
         revision = excluded.revision, settings = excluded.settings, fog = excluded.fog, barriers = excluded.barriers,
-        previous_fog = excluded.previous_fog, previous_barriers = excluded.previous_barriers;
+        regions = excluded.regions, previous_fog = excluded.previous_fog,
+        previous_barriers = excluded.previous_barriers, previous_regions = excluded.previous_regions;
     update public.vtt_rooms set revision = revision + 1, visibility_revision = visibility_revision + 1,
       last_activity_at = clock_timestamp()
     where id = p_room returning * into room;
   end if;
   return jsonb_build_object('room', to_jsonb(room), 'visibility', jsonb_build_object(
     'room_id', p_room, 'revision', room.visibility_revision, 'settings', new_settings, 'fog', new_fog,
-    'barriers', new_barriers, 'can_undo_fog', undo_fog is not null, 'can_undo_barriers', undo_barriers is not null
+    'barriers', new_barriers, 'regions', new_regions, 'can_undo_fog', undo_fog is not null,
+    'can_undo_barriers', undo_barriers is not null, 'can_undo_regions', undo_regions is not null
   ));
 end;
 $$;
@@ -1398,10 +1727,15 @@ revoke all on function public.vtt_board_bounds(jsonb, jsonb), public.vtt_fit_tok
   public.vtt_remove_room(uuid, boolean), public.vtt_detach_media(text[]), public.vtt_media_is_unversioned()
   from public, anon, authenticated;
 revoke all on function public.vtt_validate_fog(jsonb), public.vtt_validate_barriers(jsonb),
+  public.vtt_combine_exploration(jsonb, jsonb, boolean), public.vtt_exploration_fits(jsonb),
+  public.vtt_remember_move(public.vtt_rooms, uuid, jsonb, jsonb, jsonb), public.vtt_prune_token_exploration(),
+  public.vtt_validate_board_point(jsonb), public.vtt_validate_regions(jsonb),
   public.vtt_clear_member_assignments(), public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
   public.vtt_member_roster(uuid) from public, anon, authenticated;
 grant execute on function public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
   public.vtt_member_roster(uuid) to authenticated;
+revoke all on function public.vtt_clear_exploration(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.vtt_clear_exploration(uuid, uuid) to authenticated;
 
 revoke all on function public.vtt_clean_player_name(text), public.vtt_discord_name(jsonb),
   public.vtt_player_identity(uuid), public.vtt_can_read_player_name(uuid),

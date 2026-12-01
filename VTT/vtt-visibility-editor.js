@@ -42,6 +42,10 @@
     const hideAll = get("fog-hide-all");
     const undoFog = get("fog-undo");
     const deleteWall = get("barrier-delete");
+    const direction = get("barrier-direction");
+    const wallType = get("barrier-type");
+    const wallEnabled = get("barrier-enabled");
+    const reverse = get("barrier-reverse");
     const undoWalls = get("barrier-undo");
     const clearWalls = get("barrier-clear");
     const finish = get("visibility-finish");
@@ -53,8 +57,11 @@
     let draft;
     let selected;
     let selection = new Set();
+    const drawing = { direction: "both", type: "solid", enabled: true };
+    const ambient = window.VttAmbientRegions.createEditor({ state, apply, commit, resetDraft: changeTool, invalidate, report });
 
     function currentTool() {
+      if (mode === "ambient") return ambient.tool;
       return mode === "fog" ? fogTool.value : wallTool.value;
     }
 
@@ -98,7 +105,25 @@
       }
       if (pointTool(tool)) return "Click each " + (tool === "curve" ? "control point" : "vertex") +
         ", then choose Finish shape or press Enter. Escape cancels.";
+      if (mode === "ambient") return "Drag a region on the map. Select an existing region to redraw its outline.";
       return "Drag on the battlefield. Escape cancels.";
+    }
+
+    function syncBarrierProperties(walls, tool) {
+      const editing = tool === "select";
+      const selected = walls.filter(wall => selection.has(wall.id));
+      const first = selected[0];
+      for (const [field, property] of [[direction, "direction"], [wallType, "type"]]) {
+        const fallback = property === "type" ? "solid" : "both";
+        const value = first?.[property] ?? fallback;
+        field.disabled = editing && !first;
+        field.value = editing ? (first && selected.every(wall => (wall[property] ?? fallback) === value) ? value : "")
+          : drawing[property];
+      }
+      wallEnabled.disabled = editing && !first;
+      wallEnabled.checked = editing ? Boolean(first && first.enabled !== false) : drawing.enabled;
+      wallEnabled.indeterminate = editing && selected.some(wall => (wall.enabled !== false) !== wallEnabled.checked);
+      reverse.disabled = !selected.some(wall => wall.direction === "left" || wall.direction === "right");
     }
 
     function sync() {
@@ -116,6 +141,7 @@
       selection = selectConnected.checked ? geometry.connectedWalls(config.barriers, selected)
         : new Set(selected ? [selected] : []);
       const tool = currentTool();
+      syncBarrierProperties(config.barriers, tool);
       const preferences = snapPreferences();
       const used = config.barriers.length;
       const isPath = draft && organicTool(draft.tool);
@@ -145,6 +171,7 @@
       clearWalls.disabled = !used;
       hint.textContent = editHint(tool, overBudget);
       updateUsage(used, count);
+      ambient.sync(mode === "ambient");
     }
 
     function releasePointer(edit) {
@@ -253,7 +280,8 @@
           const point = globalPoint(cursor, true);
           draft ??= { version: snapshot(), tool, points: [] };
           const previous = draft.points.at(-1);
-          if (draft.points.length >= geometry.maxWalls) throw new Error("Choose Finish shape to finish this path.");
+          const limit = mode === "ambient" ? ambient.maxVertices : geometry.maxWalls;
+          if (draft.points.length >= limit) throw new Error("Choose Finish shape to finish this path.");
           if (!previous || !samePoint(previous, point)) draft.points.push(point);
           draft.cursor = point;
         } else {
@@ -343,7 +371,12 @@
         throw new Error("This edit exceeds the room limit of " + geometry.maxWalls + " barrier segments.");
       }
       if (segments.length) commit("barriers", [
-        ...barriers, ...segments.map(segment => ({ id: crypto.randomUUID(), ...segment })),
+        ...barriers, ...segments.map(segment => ({
+          id: crypto.randomUUID(), ...segment,
+          ...(drawing.direction === "both" ? {} : { direction: drawing.direction }),
+          ...(drawing.type === "solid" ? {} : { type: drawing.type }),
+          ...(drawing.enabled ? {} : { enabled: false }),
+        })),
       ], version);
     }
 
@@ -367,6 +400,12 @@
           if (edit.tool !== "brush" && points.length < pointCount(edit.tool)) return;
           const fog = geometry.paintFog(config.fog, scene.area, edit.tool, points, edit.brush, fogAction.value === "reveal");
           commit("fog", fog, edit.version);
+          return;
+        }
+
+        if (mode === "ambient") {
+          if (points.length < pointCount(edit.tool)) return;
+          ambient.saveShape(edit.tool === "rectangle" ? geometry.rectangle(points[0], points[1]) : points, edit.version);
           return;
         }
 
@@ -426,6 +465,13 @@
       commit(action, data, snapshot());
     }
 
+    function editSelectedWalls(edit) {
+      if (currentTool() !== "select" || !selection.size) return;
+      const { barriers } = state().config;
+      const updated = barriers.map(wall => selection.has(wall.id) ? edit(wall) : wall);
+      if (updated.some((wall, i) => wall !== barriers[i])) apply("barriers", updated);
+    }
+
     function drawPath(ctx, points, closed) {
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
@@ -442,6 +488,48 @@
       ctx.stroke();
     }
 
+    function drawDirections(ctx, segments, unit, draftDirection) {
+      ctx.beginPath();
+      for (const wall of segments) {
+        const side = draftDirection ?? wall.direction;
+        if (side !== "left" && side !== "right") continue;
+        const { start, end } = wall;
+        const length = Math.hypot(end.x - start.x, end.y - start.y);
+        if (length < unit * 7) continue;
+        const dx = (end.x - start.x) / length * unit;
+        const dy = (end.y - start.y) / length * unit;
+        const nx = side === "left" ? dy : -dy;
+        const ny = side === "left" ? -dx : dx;
+        const x = (start.x + end.x) / 2;
+        const y = (start.y + end.y) / 2;
+        ctx.moveTo(x + nx * 10, y + ny * 10);
+        ctx.lineTo(x, y);
+        ctx.moveTo(x + nx * 4 - dx * 3, y + ny * 4 - dy * 3);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + nx * 4 + dx * 3, y + ny * 4 + dy * 3);
+      }
+      ctx.stroke();
+    }
+
+    function drawWalls(ctx, walls, unit, draftProperties) {
+      const groups = [[], [], []];
+      for (const wall of walls) {
+        const { enabled, type } = draftProperties ?? wall;
+        groups[enabled === false ? 2 : type === "concealment" ? 1 : 0].push(wall);
+      }
+      const dashes = [[], [unit * 5, unit * 4], [unit, unit * 5]];
+      for (let i = 0; i < groups.length; i++) {
+        if (!groups[i].length) continue;
+        ctx.save();
+        if (i === 2) ctx.globalAlpha *= 0.45;
+        ctx.setLineDash(dashes[i]);
+        drawSegments(ctx, groups[i]);
+        ctx.setLineDash([]);
+        drawDirections(ctx, groups[i], unit, draftProperties?.direction);
+        ctx.restore();
+      }
+    }
+
     function drawPoint(ctx, point, radius) {
       ctx.beginPath();
       ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
@@ -450,26 +538,25 @@
 
     function renderWalls(ctx, unit, barriers) {
       const highlighted = [];
+      const normal = [];
       let primary;
       ctx.lineWidth = unit * 2;
       ctx.strokeStyle = "#79e5ff";
-      ctx.beginPath();
       for (const wall of barriers) {
         const display = updatedWall(wall, draft);
         if (wall.id === selected) primary = display;
         if (selection.has(wall.id) || display !== wall) {
           highlighted.push(display);
         } else {
-          ctx.moveTo(wall.start.x, wall.start.y);
-          ctx.lineTo(wall.end.x, wall.end.y);
+          normal.push(wall);
         }
       }
-      ctx.stroke();
+      drawWalls(ctx, normal, unit);
       if (!primary) return;
       ctx.strokeStyle = highlighted.length > 1 ? "#ffb676" : "#ffd27b";
       ctx.fillStyle = ctx.strokeStyle;
       ctx.lineWidth = unit * 3;
-      drawSegments(ctx, highlighted);
+      drawWalls(ctx, highlighted, unit);
       drawPoint(ctx, primary.start, unit * 5);
       drawPoint(ctx, primary.end, unit * 5);
     }
@@ -481,7 +568,7 @@
         const end = globalPoint(draft.cursor, true);
         const preview = pathPreview(draft, end);
         updateUsage(used, preview.length);
-        if (preview.length) drawSegments(ctx, preview);
+        if (preview.length) drawWalls(ctx, preview, unit, drawing);
         else if (draft.points.length > 1 || !samePoint(draft.points[0], end)) {
           ctx.strokeStyle = "#b5ffe580";
           drawPath(ctx, [...draft.points, end], false);
@@ -489,11 +576,12 @@
         }
         return;
       }
-      drawSegments(ctx, draft.preview);
+      drawWalls(ctx, draft.preview, unit, drawing);
       if (draft.tool !== "curve") return;
       ctx.strokeStyle = "#b5ffe580";
       if (draft.cursor && draft.points.length < geometry.maxWalls && !samePoint(draft.points.at(-1), draft.cursor)) {
-        drawSegments(ctx, pathPreview(draft, draft.cursor));
+        const forecast = pathPreview(draft, draft.cursor);
+        drawWalls(ctx, forecast, unit, drawing);
       }
       ctx.fillStyle = "#d6c6ff";
       for (const point of draft.points) drawPoint(ctx, point, unit * 3);
@@ -502,6 +590,7 @@
     function render(ctx, unit) {
       const { barriers } = state().config;
       if (mode === "barriers") renderWalls(ctx, unit, barriers);
+      if (mode === "ambient") ambient.render(ctx, unit);
       if (!draft || draft.tool === "select") return;
       if (organicTool(draft.tool)) {
         renderOrganic(ctx, unit, barriers.length);
@@ -527,9 +616,17 @@
         }
         ctx.globalAlpha = 1;
       } else {
-        drawPath(ctx, tool === "rectangle" ? geometry.rectangle(points[0], cursor) : vertices, closed);
+        const shape = tool === "rectangle" ? geometry.rectangle(points[0], cursor) : vertices;
+        if (mode === "barriers") {
+          drawWalls(ctx, geometry.pathSegments(shape, closed), unit, drawing);
+          return;
+        }
+        drawPath(ctx, shape, closed);
         if (mode === "fog") {
           ctx.fillStyle = fogAction.value === "hide" ? "#ff9fb64d" : "#b5ffe54d";
+          ctx.fill("evenodd");
+        } else if (mode === "ambient") {
+          ctx.fillStyle = ambient.previewFill();
           ctx.fill("evenodd");
         }
         ctx.stroke();
@@ -547,6 +644,22 @@
       if (!organicTool(wallTool.value)) changeTool();
     });
     snapEndpoint.addEventListener("change", () => { snapPreferences().endpoints = snapEndpoint.checked; });
+    function setBarrierProperty(property, value, fallback) {
+      if (currentTool() === "select") {
+        editSelectedWalls(wall => (wall[property] ?? fallback) === value ? wall : { ...wall, [property]: value });
+      } else {
+        drawing[property] = value;
+        invalidate();
+      }
+    }
+    direction.addEventListener("change", () => { if (direction.value) setBarrierProperty("direction", direction.value, "both"); });
+    wallType.addEventListener("change", () => { if (wallType.value) setBarrierProperty("type", wallType.value, "solid"); });
+    wallEnabled.addEventListener("change", () => setBarrierProperty("enabled", wallEnabled.checked, true));
+    reverse.addEventListener("click", () => editSelectedWalls(wall => {
+      if (wall.direction === "left") return { ...wall, direction: "right" };
+      if (wall.direction === "right") return { ...wall, direction: "left" };
+      return wall;
+    }));
     canvas.addEventListener("pointerdown", start);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", end);
