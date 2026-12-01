@@ -65,7 +65,10 @@
   const management = window.VttManagement;
   const mapLayout = window.VttMapLayout;
   const mapMedia = mapLayout.createRenderer(mapPlayback, mediaRetry, mediaStatus);
-  const attachments = window.VttAttachments.create(sendChange, mapLibrary.refresh, () => visibility.exitEditing());
+  const attachments = window.VttAttachments.create(sendChange, mapLibrary.refresh, () => {
+    cancelDrag();
+    visibility.exitEditing();
+  });
   let room = null;
   let roomState = null;
   let selectedToken = null;
@@ -92,6 +95,15 @@
     setEditing(active) {
       if (active) cancelDrag();
       measurements.setBlocked(active);
+    },
+  });
+  const movement = window.VttTokenMotion.create({
+    getToken: id => tokens.get(sharedTokens.get(id)),
+    paint(id, point, continuous) {
+      const element = sharedTokens.get(id);
+      const token = tokens.get(element);
+      if (area && token?.center) positionToken(element, token, point);
+      visibility.moveToken(id, point, continuous);
     },
   });
 
@@ -146,14 +158,21 @@
     };
   }
 
-  function placeToken(element, x, y) {
-    element.style.setProperty("--token-x", String(x / area.width * 100));
-    element.style.top = `${y / area.height * 100}%`;
+  function positionToken(element, token, point) {
+    const { x, y } = point ?? token.center;
+    element.style.setProperty("--token-x", String((x - area.left) / area.width * 100));
+    const dx = (x - token.center.x) / area.width * 100;
+    const dy = (y - token.center.y) / area.width * 100;
+    element.style.transform = point ? `translate(calc(-50% + ${dx}cqw), calc(-50% + ${dy}cqw))` : "";
+    element.classList.toggle("is-moving", Boolean(point));
   }
 
   function renderToken(element, token, lines = axes()) {
     const { x, y, diameter } = tokenPosition(token, lines);
-    placeToken(element, x, y);
+    token.center = { x: x + area.left, y: y + area.top };
+    element.style.setProperty("--token-base-x", String(x / area.width * 100));
+    element.style.top = `${y / area.height * 100}%`;
+    positionToken(element, token, movement.position(token.id));
     const base = `min(${diameter / area.width * 100}%, 3.5rem)`;
     const edgeLimit = Math.min(x, area.width - x, y, area.height - y) * 200 / area.width;
     element.style.width = `min(calc(${base} * ${(token.size ?? 100) / 100}), ${edgeLimit}%)`;
@@ -178,14 +197,19 @@
     renderedGrid = { lines, width };
   }
 
-  function cancelDrag() {
+  function releaseDrag() {
     if (!drag) return;
-    const { element, pointerId, frame } = drag;
+    const active = drag;
     drag = null;
-    if (frame) cancelAnimationFrame(frame);
-    element.classList.remove("is-dragging");
-    if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
-    renderToken(element, tokens.get(element));
+    if (active.frame) cancelAnimationFrame(active.frame);
+    active.element.classList.remove("is-dragging");
+    if (board.hasPointerCapture(active.pointerId)) board.releasePointerCapture(active.pointerId);
+    return active;
+  }
+
+  function cancelDrag() {
+    const active = releaseDrag();
+    if (active) movement.clearLocal(active.id);
   }
 
   async function decodeImage(file) {
@@ -271,6 +295,8 @@
 
   function clearBoard(message) {
     cancelDrag();
+    for (const token of tokens.values()) clearPendingMove(token);
+    movement.setBoard(null);
     measurements.setGrid(null);
     leaveMapFullscreen();
     if (appearance.open) appearance.close();
@@ -289,13 +315,7 @@
     tokenLayer.replaceChildren();
     tokens.clear();
     sharedTokens.clear();
-    selectedToken = null;
-    visibility.selectToken(null);
-    imageLabel.textContent = "Select a token";
-    tokenSizeInput.value = 100;
-    tokenMenu.hidden = true;
-    tokenMenu.open = false;
-    imageSettings.disabled = true;
+    clearTokenSelection();
     gridSettings.disabled = true;
     labelInput.disabled = true;
     addButton.disabled = true;
@@ -323,6 +343,7 @@
 
   async function useSavedMap(entry) {
     if (!canEditBoard() || entry.path === roomState?.map?.path) return;
+    cancelDrag();
     visibility.exitEditing();
     const request = ++mapRequest;
 
@@ -531,6 +552,16 @@
     if (canEditBoard()) visibility.selectToken(token.id);
   }
 
+  function clearTokenSelection() {
+    selectedToken = null;
+    visibility.selectToken(null);
+    imageLabel.textContent = "Select a token";
+    tokenSizeInput.value = 100;
+    tokenMenu.hidden = true;
+    tokenMenu.open = false;
+    imageSettings.disabled = true;
+  }
+
   function setTokenSizeInput(token) {
     tokenSizeInput.value = token.size ?? 100;
     tokenSizeInput.disabled = Boolean(token.resizing);
@@ -627,31 +658,77 @@
     }
   });
 
-  async function moveToken(element, column, row) {
+  function clearPendingMove(token, committed = false) {
+    if (!token.moving) return;
+    window.clearTimeout(token.moving.timeout);
+    token.moving = null;
+    movement.clearLocal(token.id, committed);
+  }
+
+  function finishMove(element, pending) {
     const token = tokens.get(element);
-    if (token.moving || (!token.anchor && token.column === column && token.row === row)) return;
-    token.moving = true;
-    renderToken(element, { ...token, column, row, anchor: null });
-    try {
-      await sendChange("move", { id: token.id, column, row, geometryVersion: Number(roomState.geometry_version) });
-    } catch (error) {
-      showError(error);
+    if (token?.moving !== pending) return;
+    clearPendingMove(token, true);
+    if (pending.queued) moveToken(element, pending.queued.column, pending.queued.row);
+    else status.textContent = element.getAttribute("aria-label");
+  }
+
+  async function moveToken(element, column, row, pointerDrag = null) {
+    const token = tokens.get(element);
+    if (!token || !room || !area || token.moving?.pointer) return;
+    const from = token.moving?.queued ?? token.moving ?? token;
+    if (!from.anchor && from.column === column && from.row === row) {
+      if (pointerDrag) movement.clearLocal(token.id);
       return;
-    } finally {
-      token.moving = false;
-      if (tokens.has(element)) renderToken(element, token);
     }
-    status.textContent = element.getAttribute("aria-label");
+
+    const { x, y } = tokenPosition({ column, row }, axes());
+    const point = { x: x + area.left, y: y + area.top };
+    if (token.moving) {
+      token.moving.queued = { column, row };
+      movement.show(token.id, point);
+      return;
+    }
+
+    const pending = { column, row, pointer: Boolean(pointerDrag) };
+    token.moving = pending;
+    if (pointerDrag) movement.drop(token.id, point);
+    else movement.show(token.id, point);
+    pending.timeout = window.setTimeout(() => {
+      if (token.moving !== pending) return;
+      clearPendingMove(token);
+      status.textContent = "The move timed out. Waiting for room sync.";
+    }, 8000);
+    try {
+      await sendChange("move", {
+        id: token.id, column, row,
+        geometryVersion: pointerDrag?.version ?? Number(roomState.geometry_version),
+        moveRevision: token.moveRevision,
+      }, error => {
+        if (token.moving !== pending) return;
+        clearPendingMove(token);
+        showError(error);
+      });
+    } catch {
+      return;
+    }
+    finishMove(element, pending);
+  }
+
+  function canMoveToken(element) {
+    return room && area && !measurements.active && !visibility.editing &&
+      !board.classList.contains("is-visibility-loading") && !element.classList.contains("is-visibility-hidden");
   }
 
   tokenLayer.addEventListener("keydown", (event) => {
     const token = tokens.get(event.target);
-    if (!token || drag || measurements.active || visibility.editing || !Object.hasOwn(directions, event.key)) return;
+    if (!token || drag || !canMoveToken(event.target) || !Object.hasOwn(directions, event.key)) return;
     event.preventDefault();
+    const from = token.moving?.queued ?? token.moving ?? token;
     const [dx, dy] = directions[event.key];
     const [columns, rows] = axes();
-    moveToken(event.target, clamp(token.column + dx, columns.first, columns.last),
-      clamp(token.row + dy, rows.first, rows.last));
+    moveToken(event.target, clamp(from.column + dx, columns.first, columns.last),
+      clamp(from.row + dy, rows.first, rows.last));
   });
 
   function pointerPosition(event) {
@@ -678,52 +755,87 @@
   tokenLayer.addEventListener("pointerdown", (event) => {
     const element = event.target;
     const token = tokens.get(element);
-    if (!token || token.moving || drag || measurements.active || visibility.editing || event.button !== 0) return;
-    selectToken(element);
+    if (!token || token.moving || drag || !canMoveToken(element) || event.button !== 0 || event.isPrimary === false) return;
     const pointer = pointerPosition(event);
-    const center = tokenPosition(token, axes());
+    if (!Number.isFinite(pointer.x) || !Number.isFinite(pointer.y)) return;
+    const center = movement.position(token.id) ?? token.center;
+    event.preventDefault();
+    board.setPointerCapture(event.pointerId);
+    selectToken(element);
+    element.focus({ preventScroll: true });
     drag = {
-      element,
+      element, id: token.id, version: Number(roomState.geometry_version),
       pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      offsetX: center.x - pointer.x,
-      offsetY: center.y - pointer.y,
+      startX: event.clientX, clientX: event.clientX,
+      startY: event.clientY, clientY: event.clientY,
+      offsetX: center.x - area.left - pointer.x,
+      offsetY: center.y - area.top - pointer.y,
     };
-    element.setPointerCapture(event.pointerId);
+    movement.begin(token.id);
     element.classList.add("is-dragging");
   });
 
+  function dragPosition(active, event = active) {
+    const { x, y } = pointerPosition(event);
+    return {
+      x: area.left + clamp(x + active.offsetX, 0, area.width),
+      y: area.top + clamp(y + active.offsetY, 0, area.height),
+    };
+  }
+
+  function scheduleDrag() {
+    if (!drag || drag.frame) return;
+    const active = drag;
+    active.frame = requestAnimationFrame(() => {
+      if (drag !== active) return;
+      active.frame = 0;
+      const point = dragPosition(active);
+      if (Number.isFinite(point.x) && Number.isFinite(point.y)) movement.drag(active.id, point);
+    });
+  }
+
   window.addEventListener("pointermove", (event) => {
     if (event.pointerId !== drag?.pointerId) return;
-    if (!event.buttons) {
+    if (event.pointerType === "mouse" && !(event.buttons & 1)) {
       cancelDrag();
       return;
     }
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
-    if (drag.frame) return;
-    drag.frame = requestAnimationFrame(() => {
-      drag.frame = 0;
-      const { x, y } = pointerPosition(drag);
-      placeToken(drag.element, clamp(x + drag.offsetX, 0, area.width), clamp(y + drag.offsetY, 0, area.height));
-    });
+    drag.moved ||= Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 3;
+    scheduleDrag();
   });
 
   window.addEventListener("pointerup", (event) => {
     if (event.pointerId !== drag?.pointerId) return;
-    const { x, y } = pointerPosition(event);
+    const active = releaseDrag();
+    const { x, y } = dragPosition(active, event);
+    if (!Number.isFinite(x) || !Number.isFinite(y) ||
+      (!active.moved && Math.hypot(event.clientX - active.startX, event.clientY - active.startY) < 3)) {
+      movement.clearLocal(active.id);
+      return;
+    }
     const [columns, rows] = axes();
-    const { element, offsetX, offsetY, startX, startY } = drag;
-    cancelDrag();
-    if (Math.hypot(event.clientX - startX, event.clientY - startY) < 3) return;
-    moveToken(element, cellAt(x + offsetX, columns), cellAt(y + offsetY, rows));
+    moveToken(active.element, cellAt(x - area.left, columns), cellAt(y - area.top, rows), active);
   });
 
   window.addEventListener("pointercancel", (event) => {
     if (event.pointerId === drag?.pointerId) cancelDrag();
   });
+  board.addEventListener("lostpointercapture", event => {
+    if (event.pointerId === drag?.pointerId && !board.hasPointerCapture(event.pointerId)) cancelDrag();
+  });
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !drag) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelDrag();
+  }, true);
   window.addEventListener("blur", cancelDrag);
+  window.addEventListener("pagehide", cancelDrag);
+  window.addEventListener("scroll", scheduleDrag, { capture: true, passive: true });
+  document.addEventListener("dragstart", cancelDrag);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cancelDrag(); });
 
   function setGridInputs() {
     sizeInput.value = grid.size;
@@ -759,7 +871,10 @@
       next.grid.x !== previous.grid.x || next.grid.y !== previous.grid.y;
     const feetPerCell = next.grid.feetPerCell ?? defaultFeetPerCell;
     const scaleChanged = !previous || feetPerCell !== (previous.grid.feetPerCell ?? defaultFeetPerCell);
-    if (geometryChanged) cancelDrag();
+    if (geometryChanged) {
+      cancelDrag();
+      for (const token of tokens.values()) clearPendingMove(token);
+    }
     roomState = next;
     if (scaleChanged) {
       feetInput.value = feetPerCell;
@@ -790,6 +905,7 @@
           clearBoard(room.isOwner ? "Open Maps to upload a base map." : "Waiting for the DM to choose a map.");
           if (room.isOwner) mapLibrary.refresh();
         }
+        movement.setBoard(null, version);
         visibility.update({ ...visibilityScene, area: null });
         return;
       }
@@ -802,6 +918,7 @@
     } else if (gridChanged) {
       renderGrid();
     }
+    movement.setBoard(area, version);
     if (!area) {
       visibility.update(visibilityScene);
       return;
@@ -812,43 +929,70 @@
     }
 
     const lines = axes();
+    for (const [id, element] of sharedTokens) {
+      if (Object.hasOwn(next.tokens, id)) continue;
+      if (drag?.element === element) cancelDrag();
+      const token = tokens.get(element);
+      clearPendingMove(token);
+      movement.reconcile(id);
+      token.imageRequest++;
+      token.imagePath = null;
+      setPortrait(element, token, null);
+      if (selectedToken === element) clearTokenSelection();
+      element.remove();
+      sharedTokens.delete(id);
+      tokens.delete(element);
+    }
+    const completedMoves = [];
     for (const [id, latest] of Object.entries(next.tokens)) {
       let element = sharedTokens.get(id);
       if (!element) {
-        element = makeToken({ id, label: latest.label, image: null, imagePath: null, imageRequest: 0 }, latest.color);
+        element = makeToken({ id, label: latest.label, image: null, imagePath: null, imageRequest: 0, moveRevision: 0 }, latest.color);
         sharedTokens.set(id, element);
       }
       const token = tokens.get(element);
       const positionChanged = token.column !== latest.column || token.row !== latest.row ||
         token.anchor?.x !== latest.anchor?.x || token.anchor?.y !== latest.anchor?.y;
+      const moveRevision = Number(latest.moveRevision ?? 0);
+      const moved = positionChanged || token.moveRevision !== moveRevision;
       const size = latest.size ?? 100;
       const sizeChanged = (token.size ?? 100) !== size;
       token.column = latest.column;
       token.row = latest.row;
       token.anchor = latest.anchor;
       token.size = size;
+      token.moveRevision = moveRevision;
+      if (moved) {
+        if (drag?.element === element) cancelDrag();
+        movement.reconcile(id);
+        const pending = token.moving;
+        if (pending) {
+          if (!token.anchor && token.column === pending.column && token.row === pending.row) {
+            completedMoves.push([element, pending]);
+          } else {
+            clearPendingMove(token);
+          }
+        }
+      }
       if (sizeChanged && selectedToken === element) setTokenSizeInput(token);
       if (token.imagePath !== latest.imagePath) {
         token.imagePath = latest.imagePath;
         setPortrait(element, token, null);
         if (token.imagePath) loadSharedPortrait(element, token, token.imagePath);
       }
-      if (drag?.element !== element && (layoutChanged || gridChanged || ((positionChanged || sizeChanged) && !token.moving))) {
+      if (layoutChanged || gridChanged || positionChanged || sizeChanged || !token.center) {
         renderToken(element, token, lines);
       }
-      if (positionChanged || layoutChanged || gridChanged || !token.visibilityCenter) {
-        const { x, y } = tokenPosition(token, lines);
-        token.visibilityCenter = { x: x + area.left, y: y + area.top };
-      }
       visibilityTokens.push({
-        id, element, ...token.visibilityCenter, vision: latest.vision ?? visibility.defaultVision,
+        id, element, ...token.center, vision: latest.vision ?? visibility.defaultVision,
         assignedUserId: latest.assignedUserId ?? null,
       });
     }
     visibility.update({ ...visibilityScene, area });
+    for (const [element, pending] of completedMoves) finishMove(element, pending);
   }
 
-  async function sendChange(action, data) {
+  async function sendChange(action, data, onRejected) {
     const activeRoom = room;
     function applyIfOpen(state) {
       if (room === activeRoom) applyRoomState(state);
@@ -859,13 +1003,18 @@
       return state;
     } catch (error) {
       // A rejected or interrupted write may have followed another client's update.
-      if (room === activeRoom) await activeRoom.read().then(applyIfOpen).catch(() => {});
+      if (room === activeRoom) {
+        onRejected?.(error);
+        await activeRoom.read().then(applyIfOpen).catch(() => {});
+      }
       throw error;
     }
   }
 
   function closeSharedRoom(message) {
     roomRequest++;
+    cancelDrag();
+    movement.close();
     room?.close();
     room = null;
     roomState = null;
@@ -945,6 +1094,7 @@
       visibility.open(room);
       applyRoomState(room.initial);
       measurements.open(room.watchMeasurements);
+      movement.open(room.watchTokenMovement);
       roomStatus.textContent = `${role} · Connecting`;
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
@@ -975,6 +1125,7 @@
 
   new ResizeObserver(([{ contentRect }]) => {
     renderGrid(contentRect.width);
+    scheduleDrag();
     measurements.resize(contentRect.width, contentRect.height);
     visibility.resize(contentRect.width, contentRect.height);
   }).observe(board);

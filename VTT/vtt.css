@@ -1375,7 +1375,7 @@
 
 .vtt-token {
   position: absolute;
-  left: calc(var(--token-x) * 1%);
+  left: calc(var(--token-base-x) * 1%);
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -1442,6 +1442,10 @@
 
 .vtt-token.is-dragging {
   cursor: grabbing;
+}
+
+.vtt-token.is-moving {
+  will-change: transform;
 }
 
 .vtt-help,

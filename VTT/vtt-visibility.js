@@ -11,6 +11,9 @@
   const syncInterrupted = "Visibility sync interrupted. The room will retry automatically.";
   const maxCanvasSide = 4096;
   const maxCanvasPixels = 2097152;
+  const lightingFrameBudget = 8;
+  const complexLightingInterval = 1000 / 30;
+  const movementFrameInterval = 1000 / 60;
 
   function create({ pointerPosition, setEditing, applyRoomState, sendChange }) {
     const board = get("board");
@@ -36,6 +39,7 @@
     const tokenSave = get("token-vision-save");
     const tokenStatus = get("token-vision-status");
     const visionCache = new Map();
+    const visualPositions = new Map();
     let room;
     let scene;
     let config = defaults;
@@ -52,7 +56,12 @@
     let height;
     let frame;
     let maskDirty = false;
+    let motionOnly = false;
+    let nextMotionPaint = 0;
     let editorDirty = false;
+    let paintedView = {};
+    let paintedFog = [];
+    let paintedSight = [];
     let fogPath;
     let combinedSight;
     let visionPath;
@@ -140,24 +149,28 @@
 
     function tokenSight(token) {
       const { grid, area, geometryVersion } = scene;
-      const key = [token.x, token.y, token.vision.rangeFt, grid.size, grid.feetPerCell, geometryVersion].join(":");
+      const position = visualPositions.get(token.id) ?? token;
+      const key = [position.x, position.y, token.vision.rangeFt, grid.size, grid.feetPerCell, geometryVersion].join(":");
       const cached = visionCache.get(token.id);
       if (cached?.key === key && cached.walls === preparedWalls) return cached.sight;
-      const radius = geometry.visionRadius(token, token.vision.rangeFt, grid, area);
-      const nearby = geometry.nearbyWalls(token, radius, preparedWalls.walls);
+      const radius = geometry.visionRadius(position, token.vision.rangeFt, grid, area);
+      const nearby = geometry.nearbyWalls(position, radius, preparedWalls.walls);
       const relevant = nearby.map(({ wall }) => wall.key).join("|");
       const sight = cached?.key === key && cached.relevant === relevant ? cached.sight
-        : geometry.lineOfSight({ x: token.x, y: token.y }, radius, nearby, preparedWalls.crossings);
+        : geometry.lineOfSight({ x: position.x, y: position.y }, radius, nearby, preparedWalls.crossings);
       visionCache.set(token.id, { key, walls: preparedWalls, relevant, sight });
       return sight;
     }
 
+    function contributes(token, view) {
+      return token.vision.enabled && token.vision.rangeFt > 0 &&
+        (view.scope === "shared" || (view.scope === "token" && token.id === view.token) ||
+        (view.scope === "player" && view.player && token.assignedUserId === view.player));
+    }
+
     function collectSight(view) {
       preparedWalls ??= geometry.prepareWalls(config.barriers);
-      const sources = scene.tokens.filter(token => token.vision.enabled && token.vision.rangeFt > 0 &&
-        (view.scope === "shared" || (view.scope === "token" && token.id === view.token) ||
-        (view.scope === "player" && view.player && token.assignedUserId === view.player)));
-      return sources.map(tokenSight).filter(Boolean);
+      return scene.tokens.filter(token => contributes(token, view)).map(tokenSight).filter(Boolean);
     }
 
     function unionPath(sight) {
@@ -183,16 +196,38 @@
       return path;
     }
 
+    function updateTokenVisibility(token) {
+      const position = visualPositions.get(token.id) ?? token;
+      const hidden = !room?.isOwner && ((paintedView.fog && !geometry.isRevealed(paintedFog, position)) ||
+        (paintedView.lighting && !paintedSight.some(shape => geometry.inSight(shape, position))));
+      token.element.classList.toggle("is-visibility-hidden", hidden);
+    }
+
     function updateTokens(view = {}, sight = []) {
-      for (const token of scene?.tokens ?? []) {
-        const hidden = !room?.isOwner && ((view.fog && !geometry.isRevealed(config.fog, token)) ||
-          (view.lighting && !sight.some(shape => geometry.inSight(shape, token))));
-        token.element.classList.toggle("is-visibility-hidden", hidden);
+      paintedView = view;
+      paintedFog = config.fog;
+      paintedSight = sight;
+      for (const token of scene?.tokens ?? []) updateTokenVisibility(token);
+    }
+
+    function moveToken(id, position, continuous) {
+      const previous = visualPositions.get(id);
+      if (position) visualPositions.set(id, position);
+      else visualPositions.delete(id);
+      const token = scene?.tokens.find(item => item.id === id);
+      if (!room || !scene?.area || !token || !ready()) return;
+      // Hit targets and labels use the mask currently on screen between lighting frames.
+      updateTokenVisibility(token);
+      const view = restriction();
+      if (view.lighting && contributes(token, view) &&
+        (!continuous || position?.x !== previous?.x || position?.y !== previous?.y)) {
+        invalidate(true, false, continuous);
       }
     }
 
     function renderMask() {
       if (!room || !scene?.area) {
+        updateTokens();
         gate(false);
         release(mask);
         return;
@@ -247,16 +282,29 @@
       ctx.restore();
     }
 
-    function invalidate(drawMask, drawEditor = false) {
-      maskDirty ||= drawMask;
+    function invalidate(drawMask, drawEditor = false, continuous = false) {
+      if (drawMask) {
+        motionOnly = continuous && (!maskDirty || motionOnly);
+        maskDirty = true;
+      }
       editorDirty ||= drawEditor;
       if (frame || (!maskDirty && !editorDirty)) return;
       frame = requestAnimationFrame(() => {
         frame = undefined;
-        if (maskDirty) renderMask();
-        if (editorDirty) renderEditor();
-        maskDirty = false;
-        editorDirty = false;
+        const now = performance.now();
+        if (maskDirty && (!motionOnly || now >= nextMotionPaint)) {
+          maskDirty = false;
+          renderMask();
+          const finished = performance.now();
+          nextMotionPaint = finished - now > lightingFrameBudget
+            ? Math.max(now + complexLightingInterval, finished + movementFrameInterval)
+            : 0;
+        }
+        if (editorDirty) {
+          editorDirty = false;
+          renderEditor();
+        }
+        if (maskDirty) invalidate(false);
       });
     }
 
@@ -467,6 +515,10 @@
       rosterDirty = false;
       tokenSaving = tokenBaseline = selectedToken = undefined;
       visionCache.clear();
+      visualPositions.clear();
+      paintedView = {};
+      paintedFog = paintedSight = [];
+      nextMotionPaint = 0;
       preview.value = "dm";
       setOptions(previewPlayer, "Choose a player", "");
       setOptions(tokenPlayer, "Unassigned", "");
@@ -530,7 +582,7 @@
 
     return {
       open(activeRoom) { room = activeRoom; },
-      close, update, refresh, selectToken, rosterChanged,
+      close, update, refresh, selectToken, rosterChanged, moveToken,
       resize(nextWidth, nextHeight) {
         if (width === nextWidth && height === nextHeight) return;
         width = nextWidth;
