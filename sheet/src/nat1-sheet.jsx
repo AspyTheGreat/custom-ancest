@@ -53,7 +53,7 @@ export function compendiumUrl() {
     return new URL('../../compendium/index.html', here.href).href;
   } catch (e) { return '../../compendium/index.html'; }
 }
-export function goToCompendium() { window.location.href = compendiumUrl(); }
+export function goToCompendium() { try { window.__nat1AllowLeave = true; } catch (e) {} window.location.href = compendiumUrl(); }
 
 // ---------- Save (functionality later; stub now) ----------
 export function save(character) {
@@ -69,6 +69,44 @@ export function cancel() { persistSheet(loadSheet()); setTag(false); goToCompend
 
 // ---------- Browse ----------
 export function browse(character) { if (character) persistSheet(character); setTag(true); goToCompendium(); }
+
+// ---------- scope: compendium-only ----------
+export const LEAVE_WARNING = 'You are in the process of creating a sheet. Navigating away from the compendium will hide your character sheet footer. Leave anyway?';
+export function isInsideCompendium() { try { return typeof window !== 'undefined' && window.location.pathname.includes('/compendium/'); } catch (e) { return false; } }
+export function isCompendiumUrl(u) {
+  try { const url = new URL(u, window.location.href); return url.origin === window.location.origin && url.pathname.includes('/compendium/'); } catch (e) { return false; }
+}
+
+// Warn if user tries to navigate away from compendium while tag active.
+// (a) capture-phase <a> interception -> warn only when target is OUTSIDE compendium;
+// (b) beforeunload fallback for address bar / back / window.location.
+function _nat1SetupLeaveWarning() {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || window.__nat1LeaveWarningSetup) return;
+  window.__nat1LeaveWarningSetup = true;
+
+  document.addEventListener('click', function (e) {
+    try {
+      if (!isTagActive() || !isInsideCompendium()) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!a || !a.href) return;
+      if (a.hasAttribute('download')) return;
+      if (a.target && a.target !== '_self' && a.target !== '') return; // _blank etc. doesn't navigate current away
+      if (isCompendiumUrl(a.href)) { window.__nat1AllowLeave = true; return; } // staying inside compendium
+      // leaving compendium
+      e.preventDefault();
+      if (window.confirm(LEAVE_WARNING)) { window.__nat1AllowLeave = true; window.location.href = a.href; }
+    } catch (err) { /* never break host */ }
+  }, true);
+
+  window.addEventListener('beforeunload', function (e) {
+    try {
+      if (!isTagActive() || !isInsideCompendium()) return;
+      if (window.__nat1AllowLeave) return;
+      e.preventDefault(); e.returnValue = LEAVE_WARNING; return LEAVE_WARNING;
+    } catch (err) { return undefined; }
+  });
+}
 
 // ---------- component ----------
 export function Nat1Sheet(props) {
@@ -115,7 +153,11 @@ function setFooterSheetHidden(h) { try { const ls = store(); if (ls) ls.setItem(
 
 export function injectFooter() {
   if (typeof document === 'undefined') return null;
-  if (!isTagActive()) { removeFooter(); return null; }
+  // scope restricted to compendium; hidden when tag off; disappears on character-creation page; not outside compendium
+  if (!isTagActive() || !isInsideCompendium()
+      || document.getElementById('nat1-sheet-root') || document.querySelector('.nat1-sheet--creator')) {
+    removeFooter(); return null;
+  }
   if (document.getElementById('nat1-footer')) return document.getElementById('nat1-footer');
 
   const footer = document.createElement('footer');
@@ -166,7 +208,8 @@ function autoInit() {
   if (typeof document === 'undefined') return;
   const root = document.getElementById('nat1-sheet-root');
   if (root) mountCreator(root);
-  injectFooter(); // no-op unless tag active; also used on compendium
+  _nat1SetupLeaveWarning();      // warn on leaving compendium while tag active
+  injectFooter();                // compendium-only; no-op unless tag active
 }
 
 // site-wide injector: used by a page or by compendium navigation.js
