@@ -4,6 +4,7 @@
   const tile = 8;
   const maxWalls = 128;
   const epsilon = 1e-6;
+  const wallSideTolerance = 0.005;
   const angleOffset = 1e-6;
   const tau = 2 * Math.PI;
   const tileIndex = value => Math.ceil(value / tile - 0.5);
@@ -190,6 +191,66 @@
       else lo = mid + 1;
     }
     return lo % 2 === 1;
+  }
+
+  function intersectFog(a, b) {
+    const result = [];
+    let i = 0;
+    let j = 0;
+    while (i < a.length && j < b.length) {
+      const [aTop, aBottom, aSpans] = a[i];
+      const [bTop, bBottom, bSpans] = b[j];
+      const top = Math.max(aTop, bTop);
+      const bottom = Math.min(aBottom, bBottom);
+      if (top < bottom) {
+        const spans = [];
+        let x = 0;
+        let y = 0;
+        while (x < aSpans.length && y < bSpans.length) {
+          const left = Math.max(aSpans[x], bSpans[y]);
+          const right = Math.min(aSpans[x + 1], bSpans[y + 1]);
+          if (left < right) spans.push(left, right);
+          const endA = aSpans[x + 1];
+          const endB = bSpans[y + 1];
+          if (endA <= endB) x += 2;
+          if (endB <= endA) y += 2;
+        }
+        addBand(result, top, bottom, spans);
+      }
+      if (aBottom <= bBottom) i++;
+      if (bBottom <= aBottom) j++;
+    }
+    return result;
+  }
+
+  function sightBands(sight, area) {
+    if (!sight) return [];
+    const left = tileIndex(area.left);
+    const right = tileIndex(area.right);
+    const top = tileIndex(area.top);
+    const bottom = tileIndex(area.bottom);
+    if (left >= right || top >= bottom) return [];
+    if (sight.points) return intersectFog(paintBands(area, "polygon", sight.points, 0), [[top, bottom, [left, right]]]);
+    const bands = [];
+    const start = Math.max(top, tileIndex(sight.y - sight.radius));
+    const end = Math.min(bottom, tileIndex(sight.y + sight.radius));
+    for (let row = start; row < end; row++) {
+      const dy = (row + 0.5) * tile - sight.y;
+      const dx = Math.sqrt(Math.max(0, sight.radius ** 2 - dy ** 2));
+      const x1 = Math.max(left, tileIndex(sight.x - dx));
+      const x2 = Math.min(right, tileIndex(sight.x + dx));
+      if (x1 < x2) addBand(bands, row, row + 1, [x1, x2]);
+    }
+    return bands;
+  }
+
+  function bandPath(bands, path) {
+    for (const [top, bottom, spans] of bands) {
+      for (let i = 0; i < spans.length; i += 2) {
+        path.rect(spans[i] * tile, top * tile, (spans[i + 1] - spans[i]) * tile, (bottom - top) * tile);
+      }
+    }
+    return path;
   }
 
   function cross(ax, ay, bx, by) {
@@ -393,11 +454,14 @@
   }
 
   function prepareWalls(barriers) {
-    const walls = barriers.map(wall => ({
+    const walls = barriers.filter(wall => wall.enabled !== false).map(wall => ({
       ...wall,
       dx: wall.end.x - wall.start.x,
       dy: wall.end.y - wall.start.y,
-      key: [wall.id, wall.start.x, wall.start.y, wall.end.x, wall.end.y].join(":"),
+      length: Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y),
+      direction: wall.direction ?? "both",
+      type: wall.type ?? "solid",
+      key: [wall.id, wall.start.x, wall.start.y, wall.end.x, wall.end.y, wall.direction ?? "both", wall.type ?? "solid"].join(":"),
     }));
     const crossings = [];
     for (let i = 0; i < walls.length; i++) {
@@ -418,12 +482,21 @@
     return { walls, crossings };
   }
 
+  function blocksFrom(point, wall) {
+    if (wall.direction === "both") return true;
+    // With Y increasing downwards, a positive cross product is to the right.
+    const side = cross(wall.dx, wall.dy, point.x - wall.start.x, point.y - wall.start.y);
+    const tolerance = wallSideTolerance * wall.length;
+    return wall.direction === "left" ? side <= tolerance : side >= -tolerance;
+  }
+
   function nearbyWalls(point, radius, walls) {
     return walls.filter(wall =>
       Math.min(wall.start.x, wall.end.x) <= point.x + radius &&
       Math.max(wall.start.x, wall.end.x) >= point.x - radius &&
       Math.min(wall.start.y, wall.end.y) <= point.y + radius &&
-      Math.max(wall.start.y, wall.end.y) >= point.y - radius
+      Math.max(wall.start.y, wall.end.y) >= point.y - radius &&
+      blocksFrom(point, wall)
     ).map(wall => ({ wall, distance: segmentDistance(point, wall.start, wall.end) }))
       .filter(({ distance }) => distance <= radius)
       .sort((a, b) => a.distance - b.distance);
@@ -436,7 +509,8 @@
   }
 
   function lineOfSight(point, radius, nearby, crossings) {
-    if (!(radius > 0) || nearby[0]?.distance <= epsilon) return null;
+    if (!(radius > 0) || (nearby[0]?.distance <= wallSideTolerance && nearby.some(({ wall, distance }) =>
+      distance <= (wall.direction === "both" ? epsilon : wallSideTolerance)))) return null;
     if (!nearby.length) return { ...point, radius, points: null };
     const local = nearby.map(({ wall, distance }) => ({
       id: wall.id, x: wall.start.x - point.x, y: wall.start.y - point.y,
@@ -537,5 +611,6 @@
   window.VttVisibilityGeometry = {
     tile, maxWalls, rectangle, wholeFog, mergeFog, paintFog, isRevealed, segmentDistance, prepareWalls,
     nearbyWalls, visionRadius, lineOfSight, inSight, samePoint, wallPoint, pathSegments, organicSegments, connectedWalls,
+    intersectFog, sightBands, bandPath,
   };
 })();

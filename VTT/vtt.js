@@ -98,6 +98,14 @@
   const visibility = window.VttVisibility.create({
     pointerPosition, applyRoomState, sendChange,
     worldUnits: pixels => pixels / camera.view.scale,
+    onConcealed(element) {
+      if (document.activeElement === element) viewport.focus({ preventScroll: true });
+      if (drag?.element === element) cancelDrag();
+      if (!canEditBoard() && selectedToken === element) {
+        if (status.textContent === element.getAttribute("aria-label")) status.textContent = "";
+        clearTokenSelection();
+      }
+    },
     setEditing(active) {
       if (active) cancelDrag();
       measurements.setBlocked(active);
@@ -560,7 +568,7 @@
   });
 
   function selectToken(element) {
-    if (selectedToken === element) return;
+    if (selectedToken === element || element.inert || board.inert) return;
     if (document.activeElement === tokenSizeInput) tokenSizeInput.blur();
     selectedToken?.setAttribute("aria-pressed", "false");
     selectedToken = element;
@@ -575,6 +583,7 @@
   }
 
   function clearTokenSelection() {
+    selectedToken?.setAttribute("aria-pressed", "false");
     selectedToken = null;
     visibility.selectToken(null);
     imageLabel.textContent = "Select a token";
@@ -697,7 +706,7 @@
 
   async function moveToken(element, column, row, pointerDrag = null) {
     const token = tokens.get(element);
-    if (!token || !room || !area || token.moving?.pointer) return;
+    if (!token || !canMoveToken(element) || token.moving?.pointer) return;
     const from = token.moving?.queued ?? token.moving ?? token;
     if (!from.anchor && from.column === column && from.row === row) {
       if (pointerDrag) movement.clearLocal(token.id);
@@ -722,15 +731,18 @@
       status.textContent = "The move timed out. Waiting for room sync.";
     }, 8000);
     try {
-      await sendChange("move", {
+      const exploration = visibility.explorationPatch(token.id, point, pointerDrag?.memoryEpoch ?? token.memoryEpoch);
+      const result = await sendChange("move", {
         id: token.id, column, row,
         geometryVersion: pointerDrag?.version ?? Number(roomState.geometry_version),
         moveRevision: token.moveRevision,
+        ...(exploration ? { exploration } : {}),
       }, error => {
         if (token.moving !== pending) return;
         clearPendingMove(token);
         showError(error);
       });
+      if (tokens.get(element) === token) visibility.moveResult(result);
     } catch {
       return;
     }
@@ -784,6 +796,7 @@
     element.focus({ preventScroll: true });
     drag = {
       element, id: token.id, version: Number(roomState.geometry_version),
+      memoryEpoch: token.memoryEpoch,
       pointerId: event.pointerId,
       startX: event.clientX, clientX: event.clientX,
       startY: event.clientY, clientY: event.clientY,
@@ -829,7 +842,7 @@
     if (event.pointerId !== drag?.pointerId) return;
     const active = releaseDrag();
     const { x, y } = dragPosition(active, event);
-    if (!Number.isFinite(x) || !Number.isFinite(y) ||
+    if (!canMoveToken(active.element) || !Number.isFinite(x) || !Number.isFinite(y) ||
       (!active.moved && Math.hypot(event.clientX - active.startX, event.clientY - active.startY) < 3)) {
       movement.clearLocal(active.id);
       return;
@@ -982,6 +995,7 @@
       token.anchor = latest.anchor;
       token.size = size;
       token.moveRevision = moveRevision;
+      token.memoryEpoch = Number(latest.memoryEpoch ?? 0);
       if (moved) {
         if (drag?.element === element) cancelDrag();
         movement.reconcile(id);
@@ -1006,6 +1020,7 @@
       visibilityTokens.push({
         id, element, ...token.center, vision: latest.vision ?? visibility.defaultVision,
         assignedUserId: latest.assignedUserId ?? null,
+        memoryEpoch: token.memoryEpoch, memoryRevision: Number(latest.memoryRevision ?? 0),
       });
     }
     visibility.update({ ...visibilityScene, area });

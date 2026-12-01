@@ -386,7 +386,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .vtt-visibility-menu.is-editing :is(#visibility-settings, #fog-tools, #barrier-tools) {
+  .vtt-visibility-menu.is-editing :is(#visibility-settings, #fog-tools, #barrier-tools, #ambient-tools) {
     grid-column: 1 / -1;
   }
 }
@@ -450,6 +450,12 @@
   display: block;
   margin-block-start: 0.4rem;
   font-variant-numeric: tabular-nums;
+}
+
+.vtt-visibility-panel input[type="range"] {
+  width: clamp(5rem, 13vw, 8rem);
+  max-width: 100%;
+  accent-color: #a899ff;
 }
 
 @media (max-width: 620px) {
