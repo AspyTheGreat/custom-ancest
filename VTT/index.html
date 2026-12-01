@@ -268,15 +268,37 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                   <option value="polyline">Connected lines</option>
                   <option value="rectangle">Rectangle</option>
                   <option value="polygon">Polygon</option>
+                  <option value="freehand">Freehand line</option>
+                  <option value="freehand-loop">Freehand loop</option>
+                  <option value="curve">Smooth curve</option>
                   <option value="select">Select / move endpoint</option>
                 </select></label>
-                <label title="Place wall endpoints at global grid intersections"><input id="barrier-snap" type="checkbox" checked> Snap to grid</label>
+                <label title="Place wall endpoints or curve control points at grid intersections"><input id="barrier-snap" type="checkbox" checked> Snap to grid</label>
+                <label id="barrier-endpoint-snap-field" title="Join nearby endpoints exactly. Takes priority over grid snapping."><input id="barrier-endpoint-snap" type="checkbox"> Snap to existing endpoints</label>
+              </div>
+              <div class="vtt-visibility-actions" id="barrier-path-tools" hidden>
+                <label>Detail <select id="barrier-detail">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select></label>
+                <label id="barrier-smoothing-field">Smoothing <select id="barrier-smoothing">
+                  <option value="off">Off</option>
+                  <option value="light">Light</option>
+                  <option value="medium">Medium</option>
+                </select></label>
+                <label id="barrier-curve-closed-field" hidden><input id="barrier-curve-closed" type="checkbox"> Close curve</label>
+              </div>
+              <div class="vtt-visibility-actions" id="barrier-select-tools" hidden>
+                <label title="Select walls that share endpoints with this wall or its neighbors"><input id="barrier-select-connected" type="checkbox"> Select connected walls</label>
+                <label title="Move all wall endpoints at the selected vertex together"><input id="barrier-keep-joined" type="checkbox" checked> Keep joined endpoints</label>
               </div>
               <div class="vtt-visibility-actions">
                 <button class="tile" id="barrier-delete" type="button">Delete selected</button>
                 <button class="tile" id="barrier-undo" type="button">Undo</button>
                 <button class="tile" id="barrier-clear" type="button">Clear all</button>
               </div>
+              <output class="vtt-barrier-usage vtt-visibility-status" id="barrier-usage" aria-live="off"></output>
             </fieldset>
             <div class="vtt-visibility-actions" id="visibility-edit-actions" hidden>
               <button class="tile" id="visibility-finish" type="button">Finish shape</button>
