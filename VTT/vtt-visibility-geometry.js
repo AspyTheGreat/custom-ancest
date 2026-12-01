@@ -196,12 +196,200 @@
     return ax * by - ay * bx;
   }
 
-  function segmentDistance(point, start, end) {
+  function segmentDistanceSquared(point, start, end) {
     const dx = end.x - start.x;
     const dy = end.y - start.y;
     const length = dx * dx + dy * dy;
     const t = length ? Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / length)) : 0;
-    return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy);
+    return (point.x - start.x - t * dx) ** 2 + (point.y - start.y - t * dy) ** 2;
+  }
+
+  function segmentDistance(point, start, end) {
+    return Math.sqrt(segmentDistanceSquared(point, start, end));
+  }
+
+  const samePoint = (a, b) => a.x === b.x && a.y === b.y;
+  const pointKey = point => point.x + "," + point.y;
+
+  function wallPoint(point, area) {
+    return {
+      x: Math.round(Math.max(area.left, Math.min(area.right, point.x)) * 100) / 100,
+      y: Math.round(Math.max(area.top, Math.min(area.bottom, point.y)) * 100) / 100,
+    };
+  }
+
+  function simplifyPath(points, tolerance, anchors) {
+    const keep = new Uint8Array(points.length);
+    const spans = [];
+    for (let i = 0; i < anchors.length; i++) {
+      keep[anchors[i]] = 1;
+      if (i) spans.push([anchors[i - 1], anchors[i]]);
+    }
+    const minimum = tolerance * tolerance;
+    while (spans.length) {
+      const [start, end] = spans.pop();
+      let farthest = -1;
+      let largest = minimum;
+      for (let i = start + 1; i < end; i++) {
+        const distance = segmentDistanceSquared(points[i], points[start], points[end]);
+        if (distance > largest) {
+          largest = distance;
+          farthest = i;
+        }
+      }
+      if (farthest >= 0) {
+        keep[farthest] = 1;
+        spans.push([start, farthest], [farthest, end]);
+      }
+    }
+    return points.filter((_, i) => keep[i]);
+  }
+
+  function simplifyLoop(points, tolerance, lastAnchor) {
+    const first = points[0];
+    const ring = samePoint(first, points.at(-1)) ? points.slice(0, -1) : points;
+    if (ring.length < 3) return [];
+
+    let opposite = 1;
+    let distance = 0;
+    for (let i = 1; i < ring.length; i++) {
+      const offset = (ring[i].x - first.x) ** 2 + (ring[i].y - first.y) ** 2;
+      if (offset > distance) {
+        opposite = i;
+        distance = offset;
+      }
+    }
+    const dx = ring[opposite].x - first.x;
+    const dy = ring[opposite].y - first.y;
+    let corner;
+    let width = epsilon * Math.sqrt(distance);
+    let last = 0;
+    for (let i = 1; i < ring.length; i++) {
+      const point = ring[i];
+      const offset = Math.abs(cross(dx, dy, point.x - first.x, point.y - first.y));
+      if (offset > width) {
+        corner = i;
+        width = offset;
+      }
+      if (samePoint(point, lastAnchor)) last = i;
+    }
+    if (corner === undefined) return [];
+    // Keep a non-collinear triangle even for loops smaller than the tolerance.
+    const anchors = [...new Set([0, opposite, corner, last, ring.length])].sort((a, b) => a - b);
+    return simplifyPath([...ring, first], tolerance, anchors).slice(0, -1);
+  }
+
+  function smoothPath(points, strength, tolerance, area) {
+    return points.map((point, i) => {
+      if (i === 0 || i === points.length - 1) return point;
+      const before = points[i - 1];
+      const after = points[i + 1];
+      const ax = point.x - before.x;
+      const ay = point.y - before.y;
+      const bx = after.x - point.x;
+      const by = after.y - point.y;
+      if (ax * bx + ay * by <= 0.5 * Math.hypot(ax, ay) * Math.hypot(bx, by)) return point;
+      const dx = (bx - ax) / 2;
+      const dy = (by - ay) / 2;
+      const amount = Math.min(strength, tolerance / Math.hypot(dx, dy));
+      return wallPoint({ x: point.x + dx * amount, y: point.y + dy * amount }, area);
+    });
+  }
+
+  function curvePath(points, closed, tolerance, area) {
+    const result = [points[0]];
+    const limit = tolerance * tolerance;
+    const at = i => closed ? points[(i + points.length) % points.length]
+      : points[Math.max(0, Math.min(points.length - 1, i))];
+    const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+    function handle(before, point, after, length, direction) {
+      const dx = after.x - before.x;
+      const dy = after.y - before.y;
+      const weight = direction * Math.min(1 / 6, length / (3 * Math.hypot(dx, dy)));
+      return wallPoint({ x: point.x + dx * weight, y: point.y + dy * weight }, area);
+    }
+
+    function flatten(start, a, b, end, depth) {
+      if (depth === 5 || Math.max(segmentDistanceSquared(a, start, end), segmentDistanceSquared(b, start, end)) <= limit) {
+        result.push(end);
+        return;
+      }
+      const left = midpoint(start, a);
+      const middle = midpoint(a, b);
+      const right = midpoint(b, end);
+      const c = midpoint(left, middle);
+      const d = midpoint(middle, right);
+      const join = midpoint(c, d);
+      flatten(start, left, c, join, depth + 1);
+      flatten(join, d, right, end, depth + 1);
+    }
+
+    for (let i = 0; i < points.length - (closed ? 0 : 1); i++) {
+      const a = at(i);
+      const b = at(i + 1);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      // Catmull-Rom handles with a length cap for unevenly spaced anchors.
+      flatten(a, handle(at(i - 1), a, b, length, 1), handle(a, b, at(i + 2), length, -1), b, 0);
+    }
+    return result.map(point => wallPoint(point, area));
+  }
+
+  function pathSegments(points, closed) {
+    const segments = [];
+    const seen = new Set();
+    for (let i = 0; i < points.length - (closed ? 0 : 1); i++) {
+      const start = points[i];
+      const end = points[(i + 1) % points.length];
+      if (samePoint(start, end)) continue;
+      const a = pointKey(start);
+      const b = pointKey(end);
+      const key = a < b ? a + ":" + b : b + ":" + a;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      segments.push({ start, end });
+    }
+    return segments;
+  }
+
+  function organicSegments(points, area, { tolerance, closed, smoothing, curve }) {
+    const vertices = points.filter((point, i) => i === 0 || !samePoint(point, points[i - 1]));
+    const lastAnchor = vertices.at(-1);
+    if (closed && vertices.length > 1 && samePoint(vertices[0], lastAnchor)) vertices.pop();
+    if (vertices.length < (closed ? 3 : 2)) return [];
+    const path = curve ? curvePath(vertices, closed, tolerance / 2, area)
+      : smoothing ? smoothPath(vertices, smoothing, tolerance, area) : vertices;
+    const simplifyTolerance = curve ? tolerance / 2 : tolerance;
+    const simplified = closed ? simplifyLoop(path, simplifyTolerance, lastAnchor)
+      : simplifyPath(path, simplifyTolerance, [0, path.length - 1]);
+    return pathSegments(simplified, closed);
+  }
+
+  function connectedWalls(walls, id) {
+    const byPoint = new Map();
+    const first = walls.find(wall => wall.id === id);
+    if (!first) return new Set();
+    for (const wall of walls) {
+      for (const point of [wall.start, wall.end]) {
+        const key = pointKey(point);
+        if (!byPoint.has(key)) byPoint.set(key, []);
+        byPoint.get(key).push(wall);
+      }
+    }
+    const connected = new Set([id]);
+    const queue = [first];
+    for (const wall of queue) {
+      for (const point of [wall.start, wall.end]) {
+        const key = pointKey(point);
+        for (const neighbor of byPoint.get(key) ?? []) {
+          if (connected.has(neighbor.id)) continue;
+          connected.add(neighbor.id);
+          queue.push(neighbor);
+        }
+        byPoint.delete(key);
+      }
+    }
+    return connected;
   }
 
   function prepareWalls(barriers) {
@@ -348,6 +536,6 @@
 
   window.VttVisibilityGeometry = {
     tile, maxWalls, rectangle, wholeFog, mergeFog, paintFog, isRevealed, segmentDistance, prepareWalls,
-    nearbyWalls, visionRadius, lineOfSight, inSight,
+    nearbyWalls, visionRadius, lineOfSight, inSight, samePoint, wallPoint, pathSegments, organicSegments, connectedWalls,
   };
 })();
