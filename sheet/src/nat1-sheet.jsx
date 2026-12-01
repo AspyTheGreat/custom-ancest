@@ -169,6 +169,9 @@ function autoInit() {
   injectFooter(); // no-op unless tag active; also used on compendium
 }
 
+// site-wide injector: used by a page or by compendium navigation.js
+export function nat1InjectFooter() { try { injectFooter(); } catch (e) {} }
+
 if (typeof window !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoInit);
   else autoInit();

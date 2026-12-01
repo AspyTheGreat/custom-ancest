@@ -837,4 +837,30 @@ NavBar.NodeAccordion = class extends NavBar.Node {
 	}
 };
 
+// ---- Nat1 character-creation sticky footer (site-wide while tag active) ----
+function _nat1SheetBase () {
+	try {
+		var s = Array.prototype.find.call(document.scripts, function (x) { return /navigation\.js/.test(x.src || ""); });
+		var compendium = s ? s.src.replace(/js\/navigation\.js.*$/, "") : new URL(".", document.baseURI).href;
+		return new URL("../sheet/dist/", compendium).href;
+	} catch (e) { return "../sheet/dist/"; }
+}
+function _injectNat1Footer () {
+	try {
+		if (typeof localStorage === "undefined" || localStorage.getItem("nat1.characterCreator.active") !== "true") return;
+		if (window.__nat1FooterInjecting) return;
+		if (document.getElementById("nat1-footer")) return;
+		window.__nat1FooterInjecting = true;
+		var base = _nat1SheetBase();
+		if (!document.getElementById("nat1-sheet-css")) {
+			var l = document.createElement("link");
+			l.id = "nat1-sheet-css"; l.rel = "stylesheet"; l.href = base + "nat1-sheet.css";
+			document.head.appendChild(l);
+		}
+		import(base + "nat1-sheet.es.js").catch(function () {});
+	} catch (e) { /* never break host */ }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", _injectNat1Footer);
+else _injectNat1Footer();
+
 NavBar.init();
