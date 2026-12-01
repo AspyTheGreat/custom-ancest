@@ -375,13 +375,26 @@ function router() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initChroniclesPage() {
+  if (document.querySelector(".records-menu")) return;
+
+  if (document.body.classList.contains("records-battles-page")) {
+    renderRecordsBattlesPage();
+    return;
+  }
+
   if (document.querySelector(".all-time-container")) {
     renderAllTimeStats();
   } else {
     router();
   }
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initChroniclesPage);
+} else {
+  initChroniclesPage();
+}
 window.addEventListener("hashchange", router);
 
 function getHP(char) {
@@ -3067,6 +3080,62 @@ function worldCampaignSlug(battleSlug, worldCampaigns) {
   return byBattleHash ? byBattleHash.slug : battleSlug;
 }
 
+function setRecordsContent(id, html) {
+  const element = document.getElementById(id);
+  if (element) element.innerHTML = html;
+}
+
+async function renderRecordsBattlesPage() {
+  const container = document.getElementById("content");
+  if (!container) return;
+  try {
+    const battles = await loadAllBattles();
+    battles.forEach((b, i) => {
+      b._index = i;
+    });
+    const groupedBattles = {};
+    battles.forEach(b => {
+      const slug = b.campaignSlug || b.campaign?.toLowerCase().trim() || "unknown";
+      if (!groupedBattles[slug]) {
+        groupedBattles[slug] = { name: b.campaign, battles: [] };
+      }
+      groupedBattles[slug].battles.push(b);
+    });
+    const sortedGroups = Object.values(groupedBattles).sort((a, b) => b.battles.length - a.battles.length);
+    sortedGroups.forEach(group => {
+      group.battles.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+    });
+    const battleHTML = sortedGroups.map(group => {
+      const slug = group.battles[0]?.campaignSlug || "";
+      const imagePath = campaignCardImages[slug] || "";
+      const summaryImage = imagePath
+        ? `<img class="records-battle-campaign-bg" src="${imagePath}" alt="" loading="lazy">`
+        : "";
+      const battleCount = group.battles.length;
+      return `
+        <details class="records-battle-campaign">
+          <summary class="records-battle-campaign-summary${imagePath ? "" : " records-battle-campaign-summary--no-image"}">
+            ${summaryImage}
+            <span class="records-battle-campaign-overlay"></span>
+            <span class="records-battle-campaign-title">${group.name}: ${battleCount}</span>
+          </summary>
+          <div class="records-battle-list">
+            ${group.battles.map(b => `
+              <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
+                <span>${b.name}</span>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      `;
+    }).join("");
+    container.innerHTML = battleHTML || "No battles found.";
+  } catch (err) {
+    logError("renderRecordsBattlesPage", err);
+    container.innerHTML = "Failed to load battles.";
+  }
+}
+
 async function renderAllTimeStats() {
 
   const [data, worldCampaigns] = await Promise.all([
@@ -3080,7 +3149,7 @@ campaigns.sort((a, b) =>
   new Date(b.latestDate||0).getTime() - new Date(a.latestDate||0).getTime()
 );
 
-document.getElementById("alltime-campaigns").innerHTML =
+setRecordsContent("alltime-campaigns",
   campaigns.map(c => {
     const worldSlug = worldCampaignSlug(c.slug, worldCampaigns);
     const href = `../worlds/campaign.html?slug=${encodeURIComponent(worldSlug)}`;
@@ -3091,7 +3160,7 @@ document.getElementById("alltime-campaigns").innerHTML =
         <span>Number of battles: ${c.battles}</span>
       </div>
     `;
-  }).join("");
+  }).join(""));
 
 // sort by campaign, then name
 characters.sort((a, b) =>
@@ -3126,16 +3195,16 @@ const charHTML = Object.entries(groupedChars)
     </details>
   `).join("");
 
-document.getElementById("alltime-characters").innerHTML = charHTML;
+setRecordsContent("alltime-characters", charHTML);
   // Window 1
-document.getElementById("alltime-stats").innerHTML = `
+setRecordsContent("alltime-stats", `
   ${renderTopStat("Total Damage", Math.round(stats.totalDamage), stats.topDamage)}
   ${renderTopStat("Total Healing", Math.round(stats.totalHealing), stats.topHealing)}
   ${renderTopStat("Total CC", Math.round(stats.totalCC), stats.topCC)}
   ${renderTopStat("Total Damage Taken", Math.round(stats.totalDamageTaken), stats.topDamageTaken)}
   ${renderTopStat("Total Nat 20s", Math.round(stats.totalNat20), stats.topNat20)}
   ${renderTopStat("Total Nat 1s", Math.round(stats.totalNat1), stats.topNat1)}
-`;
+`);
 
   // Window 2
   const classHTML = Object.entries(classes.classMap)
@@ -3161,11 +3230,11 @@ window.__subclassData = Object.entries(classes.subclassMap);
 window.__classSort = { field: 'levels', dir: 'desc' };
 window.__subclassSort = { field: 'levels', dir: 'desc' };
 
-document.getElementById("alltime-classes").innerHTML =
-  renderClassRows(window.__classData, 'levels', 'desc');
+setRecordsContent("alltime-classes",
+  renderClassRows(window.__classData, 'levels', 'desc'));
 
-document.getElementById("alltime-subclasses").innerHTML =
-  renderClassRows(window.__subclassData, 'levels', 'desc');
+setRecordsContent("alltime-subclasses",
+  renderClassRows(window.__subclassData, 'levels', 'desc'));
   // Window 3
   battles.forEach((b, i) => {
   b._index = i;
@@ -3199,28 +3268,52 @@ sortedGroups.forEach(group => {
   );
 });
 
-const battleHTML = sortedGroups
-  .map(group => `
-      <details class="campaign-section">
-        <summary class="campaign-header">${group.name}</summary>
-
-        ${group.battles.map(b => `
-          <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
-            <span>${b.name}</span>
+if (document.body.classList.contains('records-battles-page')) {
+  const battleHTML = sortedGroups
+    .map(group => {
+      const slug = group.battles[0]?.campaignSlug || "";
+      const imagePath = campaignCardImages[slug] || "";
+      const summaryImage = imagePath
+        ? `<img class="records-battle-campaign-bg" src="${imagePath}" alt="" loading="lazy">`
+        : "";
+      return `
+        <details class="records-battle-campaign">
+          <summary class="records-battle-campaign-summary">
+            ${summaryImage}
+            <span class="records-battle-campaign-overlay"></span>
+            <span class="records-battle-campaign-title">${group.name}</span>
+          </summary>
+          <div class="records-battle-list">
+            ${group.battles.map(b => `
+              <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
+                <span>${b.name}</span>
+              </div>
+            `).join("")}
           </div>
-        `).join("")}
-      </details>
-    `)
+        </details>
+      `;
+    })
     .join("");
+  setRecordsContent("alltime-battles", battleHTML);
+} else {
+  const battleHTML = sortedGroups
+    .map(group => `
+        <details class="campaign-section">
+          <summary class="campaign-header">${group.name}</summary>
 
-document.getElementById("alltime-battles").innerHTML = battleHTML;
+          ${group.battles.map(b => `
+            <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
+              <span>${b.name}</span>
+            </div>
+          `).join("")}
+        </details>
+      `)
+      .join("");
+  setRecordsContent("alltime-battles", battleHTML);
+}
     
 }
-document.addEventListener("DOMContentLoaded", () => {
-  if (document.querySelector(".all-time-container")) {
-    renderAllTimeStats();
-  }
-});
+
 // Records stores subclass rows as "subclass (class)" keys. Split the class
 // out so the bracketed text can be replaced by the matching class icon.
 function splitSubclassKey(key) {
