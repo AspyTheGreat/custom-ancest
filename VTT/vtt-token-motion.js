@@ -53,12 +53,12 @@
       if (draw && !local.has(id)) paint(id, null, false);
     }
 
-    function clearLocal(id, committed = false) {
+    function clearLocal(id, sendCancel = true) {
       const preview = local.get(id);
       if (!preview) return;
       local.delete(id);
       if (preview.timer) window.clearInterval(preview.timer);
-      if (!committed && preview.lastSent) publish(preview, "cancel", preview.lastSent);
+      if (sendCancel && preview.lastSent) publish(preview, "cancel", preview.lastSent);
       paint(id, null, false);
     }
 

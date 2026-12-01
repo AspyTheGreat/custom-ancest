@@ -36,6 +36,7 @@
   const mapControls = document.getElementById("map-controls");
   const fullscreenButton = document.getElementById("map-fullscreen");
   const board = document.getElementById("board");
+  const viewport = document.getElementById("board-viewport");
   const mapPlayback = document.getElementById("map-playback");
   const mediaRetry = document.getElementById("map-media-retry");
   const mapStatus = document.getElementById("map-status");
@@ -92,6 +93,7 @@
   });
   const visibility = window.VttVisibility.create({
     pointerPosition, applyRoomState, sendChange,
+    worldUnits: pixels => pixels / camera.view.scale,
     setEditing(active) {
       if (active) cancelDrag();
       measurements.setBlocked(active);
@@ -104,6 +106,17 @@
       const token = tokens.get(element);
       if (area && token?.center) positionToken(element, token, point);
       visibility.moveToken(id, point, continuous);
+    },
+  });
+  const camera = window.VttCamera.create({
+    viewport, world: board,
+    canNavigate: () => !drag && !measurements.captured && !visibility.captured,
+    canDoubleZoom: () => !measurements.active && !visibility.editing,
+    onResize: cancelViewportStroke,
+    paint(view) {
+      renderGrid(view);
+      visibility.project(view);
+      measurements.project(view);
     },
   });
 
@@ -173,28 +186,27 @@
     element.style.setProperty("--token-base-x", String(x / area.width * 100));
     element.style.top = `${y / area.height * 100}%`;
     positionToken(element, token, movement.position(token.id));
-    const base = `min(${diameter / area.width * 100}%, 3.5rem)`;
+    const width = diameter * (token.size ?? 100) / area.width;
     const edgeLimit = Math.min(x, area.width - x, y, area.height - y) * 200 / area.width;
-    element.style.width = `min(calc(${base} * ${(token.size ?? 100) / 100}), ${edgeLimit}%)`;
+    element.style.width = `min(${width}%, ${edgeLimit}%)`;
     const column = token.column - lines[0].first + 1;
     const row = token.row - lines[1].first + 1;
     element.setAttribute("aria-label", `${token.label}, column ${column}, row ${row}`);
   }
 
-  function renderGrid(measuredWidth) {
-    if (!area) return;
-    const width = measuredWidth ?? board.getBoundingClientRect().width;
+  function renderGrid(view = camera.view) {
+    if (!area || view?.area !== area) return;
     const lines = axes();
-    if (!width || (renderedGrid?.lines === lines && renderedGrid.width === width)) return;
-    const scale = width / area.width;
+    const { fit, magnification } = view;
+    if (renderedGrid?.lines === lines && renderedGrid.fit === fit && renderedGrid.magnification === magnification) return;
     const [columns, rows] = lines;
-    const step = grid.size * scale;
-    board.classList.toggle("is-grid-dense", step < 2);
+    const step = grid.size * fit;
+    board.classList.toggle("is-grid-dense", step * magnification < 2);
     board.style.setProperty("--grid-step", `${step}px`);
-    board.style.setProperty("--grid-line", `${Math.min(1, step / 5)}px`);
-    board.style.setProperty("--grid-x", `${(columns.origin % grid.size) * scale}px`);
-    board.style.setProperty("--grid-y", `${(rows.origin % grid.size) * scale}px`);
-    renderedGrid = { lines, width };
+    board.style.setProperty("--grid-line", `${Math.min(1 / magnification, step / 5)}px`);
+    board.style.setProperty("--grid-x", `${(columns.origin % grid.size) * fit}px`);
+    board.style.setProperty("--grid-y", `${(rows.origin % grid.size) * fit}px`);
+    renderedGrid = { lines, fit, magnification };
   }
 
   function releaseDrag() {
@@ -210,6 +222,13 @@
   function cancelDrag() {
     const active = releaseDrag();
     if (active) movement.clearLocal(active.id);
+  }
+
+  function cancelViewportStroke() {
+    const active = releaseDrag();
+    if (active) movement.clearLocal(active.id, false);
+    measurements.cancelStroke();
+    visibility.cancelStroke();
   }
 
   async function decodeImage(file) {
@@ -229,7 +248,7 @@
     const expanded = document.fullscreenElement === mapWorkspace ||
       mapWorkspace.classList.contains("is-expanded-map");
     fullscreenButton.textContent = expanded ? "Exit fullscreen" : "Fullscreen map";
-    cancelDrag();
+    cancelViewportStroke();
   }
 
   function setExpandedMap(expanded) {
@@ -303,6 +322,7 @@
     mapRequest++;
     maps = [];
     area = null;
+    camera.setBoard(null);
     gridAxes = null;
     mapLibrary.setActive(undefined);
     mapMedia.clear();
@@ -329,8 +349,6 @@
   }
 
   function showMap() {
-    board.style.setProperty("--map-width", `${area.width}px`);
-    board.style.setProperty("--map-ratio", String(area.width / area.height));
     mapControls.hidden = false;
     emptyBoard.hidden = true;
     board.hidden = false;
@@ -338,7 +356,7 @@
     gridSettings.disabled = !canEditBoard();
     labelInput.disabled = !canEditBoard();
     addButton.disabled = !canEditBoard();
-    renderGrid();
+    camera.setBoard(area);
   }
 
   async function useSavedMap(entry) {
@@ -662,7 +680,7 @@
     if (!token.moving) return;
     window.clearTimeout(token.moving.timeout);
     token.moving = null;
-    movement.clearLocal(token.id, committed);
+    movement.clearLocal(token.id, !committed);
   }
 
   function finishMove(element, pending) {
@@ -732,24 +750,21 @@
   });
 
   function pointerPosition(event) {
-    const bounds = board.getBoundingClientRect();
-    return {
-      x: (event.clientX - bounds.left) * area.width / bounds.width,
-      y: (event.clientY - bounds.top) * area.height / bounds.height,
-    };
+    return camera.screenToWorld(event) ?? { x: NaN, y: NaN };
   }
 
   function measurementPoint(point, snap) {
-    const x = clamp(point.x, 0, area.width);
-    const y = clamp(point.y, 0, area.height);
-    if (snap === "free") return { x, y };
+    const x = clamp(point.x - area.left, 0, area.width);
+    const y = clamp(point.y - area.top, 0, area.height);
+    if (snap === "free") return { x: x + area.left, y: y + area.top };
     const [columns, rows] = axes();
     const [left, right] = cellBounds(cellAt(x, columns), columns);
     const [top, bottom] = cellBounds(cellAt(y, rows), rows);
-    if (snap === "center") return { x: (left + right) / 2, y: (top + bottom) / 2 };
+    if (snap === "center") return { x: (left + right) / 2 + area.left, y: (top + bottom) / 2 + area.top };
     const edgeX = x - left <= right - x ? left : right;
     const edgeY = y - top <= bottom - y ? top : bottom;
-    return Math.abs(x - edgeX) <= Math.abs(y - edgeY) ? { x: edgeX, y } : { x, y: edgeY };
+    return Math.abs(x - edgeX) <= Math.abs(y - edgeY)
+      ? { x: edgeX + area.left, y: y + area.top } : { x: x + area.left, y: edgeY + area.top };
   }
 
   tokenLayer.addEventListener("pointerdown", (event) => {
@@ -768,8 +783,8 @@
       pointerId: event.pointerId,
       startX: event.clientX, clientX: event.clientX,
       startY: event.clientY, clientY: event.clientY,
-      offsetX: center.x - area.left - pointer.x,
-      offsetY: center.y - area.top - pointer.y,
+      offsetX: center.x - pointer.x,
+      offsetY: center.y - pointer.y,
     };
     movement.begin(token.id);
     element.classList.add("is-dragging");
@@ -778,8 +793,8 @@
   function dragPosition(active, event = active) {
     const { x, y } = pointerPosition(event);
     return {
-      x: area.left + clamp(x + active.offsetX, 0, area.width),
-      y: area.top + clamp(y + active.offsetY, 0, area.height),
+      x: clamp(x + active.offsetX, area.left, area.right),
+      y: clamp(y + active.offsetY, area.top, area.bottom),
     };
   }
 
@@ -905,6 +920,7 @@
           clearBoard(room.isOwner ? "Open Maps to upload a base map." : "Waiting for the DM to choose a map.");
           if (room.isOwner) mapLibrary.refresh();
         }
+        camera.setBoard(null);
         movement.setBoard(null, version);
         visibility.update({ ...visibilityScene, area: null });
         return;
@@ -925,7 +941,7 @@
     }
     if (geometryChanged) attachments.update(room, maps, version);
     if (geometryChanged || scaleChanged) {
-      measurements.setGrid({ version, width: area.width, height: area.height, cellSize: grid.size, feetPerCell });
+      measurements.setGrid({ ...area, version, cellSize: grid.size, feetPerCell });
     }
 
     const lines = axes();
@@ -1015,6 +1031,7 @@
     roomRequest++;
     cancelDrag();
     movement.close();
+    camera.close();
     room?.close();
     room = null;
     roomState = null;
@@ -1078,6 +1095,7 @@
         return;
       }
       room = opened;
+      camera.open(roomId, room.userId);
       boardTools.hidden = !room.isOwner;
       if (roomInvite && roomUrl.hash) {
         roomUrl.hash = "";
@@ -1124,10 +1142,7 @@
   });
 
   new ResizeObserver(([{ contentRect }]) => {
-    renderGrid(contentRect.width);
-    scheduleDrag();
-    measurements.resize(contentRect.width, contentRect.height);
-    visibility.resize(contentRect.width, contentRect.height);
-  }).observe(board);
+    camera.resize(contentRect.width, contentRect.height);
+  }).observe(viewport);
   startRoom();
 })();

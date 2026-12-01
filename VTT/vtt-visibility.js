@@ -2,6 +2,7 @@
   "use strict";
 
   const geometry = window.VttVisibilityGeometry;
+  const camera = window.VttCamera;
   const get = id => document.getElementById(id);
   const defaults = {
     revision: 0, settings: { fogEnabled: false, dynamicLightingEnabled: false, sharedVision: false },
@@ -9,13 +10,12 @@
   };
   const defaultVision = { enabled: false, rangeFt: 60 };
   const syncInterrupted = "Visibility sync interrupted. The room will retry automatically.";
-  const maxCanvasSide = 4096;
   const maxCanvasPixels = 2097152;
   const lightingFrameBudget = 8;
   const complexLightingInterval = 1000 / 30;
   const movementFrameInterval = 1000 / 60;
 
-  function create({ pointerPosition, setEditing, applyRoomState, sendChange }) {
+  function create({ pointerPosition, worldUnits, setEditing, applyRoomState, sendChange }) {
     const board = get("board");
     const mask = get("visibility-mask");
     const editorCanvas = get("visibility-editor");
@@ -52,16 +52,13 @@
     let roster;
     let loading;
     let saving;
-    let width;
-    let height;
+    let projection;
     let frame;
     let maskDirty = false;
     let motionOnly = false;
     let nextMotionPaint = 0;
     let editorDirty = false;
-    let paintedView = {};
-    let paintedFog = [];
-    let paintedSight = [];
+    let paintedMask;
     let fogPath;
     let combinedSight;
     let visionPath;
@@ -72,6 +69,7 @@
       canvas: editorCanvas,
       state: () => ({ scene, config, ready: ready(), owner: room?.isOwner, pending: Boolean(saving) }),
       pointAt: pointerPosition,
+      worldUnits,
       invalidate: () => invalidate(false, true),
       commit: change,
       onMode: mode => {
@@ -103,30 +101,6 @@
       }
       return { fog: fogEnabled, lighting: dynamicLightingEnabled,
         scope: sharedVision ? "shared" : "player", player: room.userId, alpha: 1 };
-    }
-
-    function canvasContext(canvas) {
-      const { area } = scene;
-      if (!width || !height) {
-        const rect = board.getBoundingClientRect();
-        width = rect.width;
-        height = rect.height;
-      }
-      if (!width || !height) return null;
-      const scale = Math.min(window.devicePixelRatio || 1, 2, maxCanvasSide / Math.max(width, height),
-        Math.sqrt(maxCanvasPixels / width / height));
-      const w = Math.max(1, Math.floor(width * scale));
-      const h = Math.max(1, Math.floor(height * scale));
-      if (canvas.width !== w) canvas.width = w;
-      if (canvas.height !== h) canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const sx = w / area.width;
-      const sy = h / area.height;
-      ctx.setTransform(sx, 0, 0, sy, -area.left * sx, -area.top * sy);
-      return ctx;
     }
 
     function release(canvas) {
@@ -198,15 +172,13 @@
 
     function updateTokenVisibility(token) {
       const position = visualPositions.get(token.id) ?? token;
-      const hidden = !room?.isOwner && ((paintedView.fog && !geometry.isRevealed(paintedFog, position)) ||
-        (paintedView.lighting && !paintedSight.some(shape => geometry.inSight(shape, position))));
+      const hidden = !room?.isOwner && ((paintedMask?.rules.fog && !geometry.isRevealed(paintedMask.fog, position)) ||
+        (paintedMask?.rules.lighting && !paintedMask.sight.some(shape => geometry.inSight(shape, position))));
       token.element.classList.toggle("is-visibility-hidden", hidden);
     }
 
-    function updateTokens(view = {}, sight = []) {
-      paintedView = view;
-      paintedFog = config.fog;
-      paintedSight = sight;
+    function updateTokens(snapshot) {
+      paintedMask = snapshot;
       for (const token of scene?.tokens ?? []) updateTokenVisibility(token);
     }
 
@@ -225,6 +197,36 @@
       }
     }
 
+    function drawMask(snapshot) {
+      const { rules, reveal, light } = snapshot;
+      if (!rules.fog && !rules.lighting) {
+        gate(false);
+        release(mask);
+        return true;
+      }
+      const ctx = camera.canvasContext(mask, projection, maxCanvasPixels);
+      if (!ctx) {
+        gate(!room.isOwner);
+        return false;
+      }
+      const { left, top, right, bottom } = projection.visible;
+      ctx.save();
+      ctx.fillStyle = rules.alpha === 1 ? "#000" : "rgba(0, 0, 0, 0.46)";
+      ctx.fillRect(left, top, right - left, bottom - top);
+      if (reveal) ctx.clip(reveal);
+      if (light) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+        ctx.fill(light);
+      } else {
+        ctx.clearRect(left, top, right - left, bottom - top);
+      }
+      ctx.restore();
+      gate(false);
+      mask.hidden = false;
+      return true;
+    }
+
     function renderMask() {
       if (!room || !scene?.area) {
         updateTokens();
@@ -232,41 +234,38 @@
         release(mask);
         return;
       }
-      if (!ready() && !room.isOwner) {
-        gate(true);
-        return;
-      }
-      const view = restriction();
-      if (!view.fog && !view.lighting) {
-        combinedSight = visionPath = undefined;
-        updateTokens();
-        gate(false);
-        release(mask);
-        return;
-      }
-
-      const ctx = canvasContext(mask);
-      if (!ctx) {
+      if (projection?.area !== scene.area || (!ready() && !room.isOwner)) {
         gate(!room.isOwner);
         return;
       }
-      const { left, top, width, height } = scene.area;
-      const sight = view.lighting ? collectSight(view) : [];
-      ctx.save();
-      ctx.fillStyle = view.alpha === 1 ? "#000" : "rgba(0, 0, 0, 0.46)";
-      ctx.fillRect(left, top, width, height);
-      if (view.fog) ctx.clip(revealPath());
-      if (view.lighting) {
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.fillStyle = "#000";
-        ctx.fill(unionPath(sight));
+      const rules = restriction();
+      if (!rules.lighting) combinedSight = visionPath = undefined;
+      const sight = rules.lighting ? collectSight(rules) : [];
+      const snapshot = {
+        rules, sight, fog: config.fog,
+        geometryVersion: scene.geometryVersion, revision: config.revision, area: scene.area,
+        reveal: rules.fog ? revealPath() : undefined,
+        light: rules.lighting ? unionPath(sight) : undefined,
+      };
+      if (drawMask(snapshot)) updateTokens(snapshot);
+    }
+
+    function project(next) {
+      projection = next;
+      if (!room || !scene?.area) return;
+      // Paint the last valid world-space mask in the same frame as the world transform.
+      if ((ready() || room.isOwner) && next?.area === scene.area && paintedMask?.area === scene.area &&
+        paintedMask.geometryVersion === scene.geometryVersion && paintedMask.revision === scene.visibilityRevision) {
+        drawMask(paintedMask);
       } else {
-        ctx.clearRect(left, top, width, height);
+        const rules = restriction();
+        if (!room.isOwner && (!ready() || rules.fog || rules.lighting)) gate(true);
+        invalidate(true);
       }
-      ctx.restore();
-      updateTokens(view, sight);
-      gate(false);
-      mask.hidden = false;
+      if (editor.mode) {
+        editorDirty = false;
+        renderEditor();
+      }
     }
 
     function renderEditor() {
@@ -274,11 +273,15 @@
         release(editorCanvas);
         return;
       }
-      const ctx = canvasContext(editorCanvas);
+      if (projection?.area !== scene.area) return;
+      const ctx = camera.canvasContext(editorCanvas, projection, maxCanvasPixels);
       if (!ctx) return;
-      const rect = board.getBoundingClientRect();
       ctx.save();
-      editor.render(ctx, Math.max(scene.area.width / rect.width, scene.area.height / rect.height));
+      const { left, top, right, bottom } = projection.visible;
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.clip();
+      editor.render(ctx, 1 / projection.scale);
       ctx.restore();
     }
 
@@ -488,8 +491,10 @@
       const geometryChanged = before?.geometryVersion !== next.geometryVersion || before?.area !== next.area;
       const revisionChanged = before?.visibilityRevision !== next.visibilityRevision;
       const gridChanged = before?.grid.feetPerCell !== next.grid.feetPerCell;
-      if (before?.area !== next.area) width = height = undefined;
-      if (!room?.isOwner && next.area && !ready()) gate(true);
+      if (room && !room.isOwner && next.area) {
+        const rules = restriction();
+        if (!ready() || (geometryChanged && (rules.fog || rules.lighting))) gate(true);
+      }
       if (revisionChanged || geometryChanged) syncControls();
       syncToken();
       if (!before || !sameTokens(before.tokens, next.tokens)) {
@@ -508,7 +513,7 @@
       room = undefined;
       scene = undefined;
       config = defaults;
-      width = height = undefined;
+      projection = undefined;
       fogPath = preparedWalls = combinedSight = visionPath = undefined;
       wallKey = "";
       roster = rosterRead = rosterError = loading = saving = undefined;
@@ -516,8 +521,7 @@
       tokenSaving = tokenBaseline = selectedToken = undefined;
       visionCache.clear();
       visualPositions.clear();
-      paintedView = {};
-      paintedFog = paintedSight = [];
+      paintedMask = undefined;
       nextMotionPaint = 0;
       preview.value = "dm";
       setOptions(previewPlayer, "Choose a player", "");
@@ -582,15 +586,11 @@
 
     return {
       open(activeRoom) { room = activeRoom; },
-      close, update, refresh, selectToken, rosterChanged, moveToken,
-      resize(nextWidth, nextHeight) {
-        if (width === nextWidth && height === nextHeight) return;
-        width = nextWidth;
-        height = nextHeight;
-        if (scene?.area) invalidate(true, Boolean(editor.mode));
-      },
+      close, update, refresh, selectToken, rosterChanged, moveToken, project,
+      cancelStroke: editor.cancelStroke,
       exitEditing() { if (editor.mode) editor.close(); },
       get editing() { return Boolean(editor.mode); },
+      get captured() { return editor.captured; },
       defaultVision,
     };
   }

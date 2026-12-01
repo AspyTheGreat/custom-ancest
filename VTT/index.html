@@ -18,6 +18,7 @@
   <script src="vtt-attachments.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
+  <script src="vtt-camera.js" defer></script>
   <script src="vtt-measurements.js" defer></script>
   <script src="vtt-visibility-geometry.js" defer></script>
   <script src="vtt-visibility-editor.js" defer></script>
@@ -357,6 +358,14 @@
             <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
             <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
             <button class="tile" id="map-media-retry" type="button" hidden>Retry media</button>
+            <div class="vtt-camera-controls" role="group" aria-label="Battlefield camera">
+              <button class="tile" id="board-zoom-out" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+              <input id="board-zoom" type="range" min="0" max="500" step="5" value="0" aria-label="Battlefield zoom" aria-valuetext="0%" disabled>
+              <output id="board-zoom-value" for="board-zoom">0%</output>
+              <button class="tile" id="board-zoom-in" type="button" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+              <button class="tile" id="board-fit" type="button" title="Fit the combined battlefield" disabled>Fit board</button>
+              <button class="tile" id="board-pan" type="button" aria-pressed="false" title="Drag the view instead of using the active board tool" disabled>Pan</button>
+            </div>
             <button class="tile" id="measure-toggle" type="button" aria-pressed="false" aria-controls="measure-options" disabled>Measure</button>
             <span class="vtt-scale-note" id="grid-scale-note">5 ft/cell</span>
             <div class="vtt-measure-options" id="measure-options" hidden>
@@ -383,16 +392,16 @@
           <p class="vtt-map-status" id="map-status" role="status"></p>
           <p class="vtt-map-status" id="map-media-status" role="status"></p>
           <p class="vtt-map-status" id="visibility-load-status" role="status"></p>
-          <div class="vtt-map-viewport">
+          <div class="vtt-map-viewport" id="board-viewport" role="group" aria-label="Battlefield viewport" aria-describedby="board-help" tabindex="0">
             <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
-            <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
+            <div class="vtt-board" id="board" hidden>
               <div class="vtt-map-layers" id="map-layers" aria-hidden="true"></div>
               <div class="vtt-grid" aria-hidden="true"></div>
               <div class="vtt-tokens" id="tokens"></div>
-              <canvas class="vtt-measure-overlay" id="measure-overlay" aria-hidden="true" hidden></canvas>
-              <canvas class="vtt-visibility-mask" id="visibility-mask" width="1" height="1" aria-hidden="true" hidden></canvas>
-              <canvas class="vtt-visibility-editor" id="visibility-editor" width="1" height="1" aria-hidden="true" hidden></canvas>
             </div>
+            <canvas class="vtt-measure-overlay" id="measure-overlay" width="1" height="1" aria-hidden="true" hidden></canvas>
+            <canvas class="vtt-visibility-mask" id="visibility-mask" width="1" height="1" aria-hidden="true" hidden></canvas>
+            <canvas class="vtt-visibility-editor" id="visibility-editor" width="1" height="1" aria-hidden="true" hidden></canvas>
           </div>
           <p class="vtt-status" id="status" role="status"></p>
           <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>

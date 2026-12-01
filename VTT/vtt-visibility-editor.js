@@ -6,7 +6,7 @@
   const get = id => document.getElementById(id);
   const different = (a, b) => a.x !== b.x || a.y !== b.y;
 
-  function create({ canvas, state, pointAt, invalidate, commit, onMode, report }) {
+  function create({ canvas, state, pointAt, worldUnits, invalidate, commit, onMode, report }) {
     const menu = get("visibility-menu");
     const modeInput = get("visibility-mode");
     const fogTools = get("fog-tools");
@@ -102,11 +102,9 @@
       invalidate();
     }
 
-    function globalPoint(event) {
+    function globalPoint(cursor) {
       const { scene: { area, grid } } = state();
-      const point = pointAt(event);
-      let x = point.x + area.left;
-      let y = point.y + area.top;
+      let { x, y } = cursor;
       if (mode === "barriers" && snap.checked) {
         x = grid.x + Math.round((x - grid.x) / grid.size) * grid.size;
         y = grid.y + Math.round((y - grid.y) / grid.size) * grid.size;
@@ -124,14 +122,10 @@
       return brushInput.valueAsNumber;
     }
 
-    function selectWall(event, point) {
-      const { area } = state().scene;
+    function selectWall(event, point, cursor) {
       const walls = state().config.barriers;
       const wall = walls.find(item => item.id === selected);
-      const rect = canvas.getBoundingClientRect();
-      const threshold = 12 * Math.max(area.width / rect.width, area.height / rect.height);
-      const raw = pointAt(event);
-      const cursor = { x: raw.x + area.left, y: raw.y + area.top };
+      const threshold = worldUnits(12);
       if (wall) {
         const start = Math.hypot(cursor.x - wall.start.x, cursor.y - wall.start.y);
         const end = Math.hypot(cursor.x - wall.end.x, cursor.y - wall.end.y);
@@ -159,13 +153,15 @@
     function start(event) {
       const { pending, ready } = state();
       if (!mode || pending || !ready || event.button !== 0 || event.isPrimary === false) return;
+      const cursor = pointAt(event);
+      if (!window.VttCamera.contains(state().scene.area, cursor)) return;
       event.preventDefault();
       if (draft?.pointer !== undefined) return;
       const tool = currentTool();
-      const point = globalPoint(event);
+      const point = globalPoint(cursor);
       try {
         if (tool === "select") {
-          selectWall(event, point);
+          selectWall(event, point, cursor);
         } else if (tool === "polygon" || tool === "polyline") {
           draft ??= { version: snapshot(), tool, points: [] };
           const previous = draft.points[draft.points.length - 1];
@@ -188,7 +184,7 @@
 
     function move(event) {
       if (!draft || (draft.pointer !== undefined && event.pointerId !== draft.pointer)) return;
-      const point = globalPoint(event);
+      const point = globalPoint(pointAt(event));
       draft.cursor = point;
       if (draft.tool === "brush") {
         const previous = draft.points[draft.points.length - 1];
@@ -249,7 +245,7 @@
 
     function end(event) {
       if (!draft || draft.pointer !== event.pointerId) return;
-      draft.cursor = globalPoint(event);
+      draft.cursor = globalPoint(pointAt(event));
       commitDraft();
     }
 
@@ -377,7 +373,16 @@
       if (window.confirm("Clear all barriers in this room?")) apply("barriers", []);
     });
 
-    return { sync, render, close: () => setMode(""), get mode() { return mode; } };
+    return {
+      sync, render, close: () => setMode(""),
+      cancelStroke() {
+        if (draft?.pointer === undefined) return;
+        cancel();
+        sync();
+      },
+      get mode() { return mode; },
+      get captured() { return draft?.pointer !== undefined; },
+    };
   }
 
   window.VttVisibilityEditor = { create };
