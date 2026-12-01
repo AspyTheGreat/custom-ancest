@@ -1,4 +1,4 @@
-Ôªø"use strict";
+"use strict";
 
 // ENTRY RENDERING =====================================================================================================
 /*
@@ -4463,7 +4463,7 @@ Renderer.utils = class {
 				const ptTypes = v
 					.map(featCategoryMeta => {
 						if (typeof featCategoryMeta === "string") return Parser.featCategoryToFull(featCategoryMeta);
-						return `${featCategoryMeta.count}√ó ${Parser.featCategoryToFull(featCategoryMeta.category)}`;
+						return `${featCategoryMeta.count}◊ ${Parser.featCategoryToFull(featCategoryMeta.category)}`;
 					})
 					.join("/");
 				return `Any ${ptTypes}`;
@@ -4756,7 +4756,7 @@ Renderer.utils = class {
 			"arcane": "Arcane Focus",
 			"druid": "Druidic Focus",
 			"holy": "Holy Symbol",
-			"artisansTool": "Artisan‚Äôs Tools",
+			"artisansTool": "Artisanís Tools",
 		};
 		static _getEntry_spellcastingFocus ({v, isListMode, keyOptions, styleHint}) {
 			if (isListMode) {
@@ -4945,7 +4945,7 @@ Renderer.utils = class {
 						fauxEntry.toRoll = rollText;
 
 						if (!fauxEntry.displayText && (rollText || "").includes(";")) fauxEntry.displayText = rollText.replace(/;/g, "/");
-						if ((!fauxEntry.displayText && (rollText || "").includes("#$")) || (fauxEntry.displayText && fauxEntry.displayText.includes("#$"))) fauxEntry.displayText = (fauxEntry.displayText || rollText).replace(/#\$prompt_number[^$]*\$#/g, "(ùëõ)");
+						if ((!fauxEntry.displayText && (rollText || "").includes("#$")) || (fauxEntry.displayText && fauxEntry.displayText.includes("#$"))) fauxEntry.displayText = (fauxEntry.displayText || rollText).replace(/#\$prompt_number[^$]*\$#/g, "(??)");
 						fauxEntry.displayText = fauxEntry.displayText || fauxEntry.toRoll;
 
 						if (tag === "@damage") {
@@ -5281,7 +5281,6 @@ Renderer.utils = class {
 			case "@vehupgrade": out.page = UrlUtil.PG_VEHICLES; break;
 			case "@action": out.page = UrlUtil.PG_ACTIONS; break;
 			case "@language": out.page = UrlUtil.PG_LANGUAGES; break;
-			case "@charoption": out.page = UrlUtil.PG_CHAR_CREATION_OPTIONS; break;
 			case "@recipe": out.page = UrlUtil.PG_RECIPES; break;
 			case "@crochet": out.page = UrlUtil.PG_HOMECRAFTS; break;
 			case "@deck": out.page = UrlUtil.PG_DECKS; break;
@@ -9154,8 +9153,8 @@ Renderer.race = class {
 			? `+<span data-race-heightmod="true">${race.heightAndWeight.heightMod}</span>`
 			: `+${race.heightAndWeight.heightMod}`;
 		const cellWeightMod = !isStatic
-			? `√ó <span data-race-weightmod="true">${race.heightAndWeight.weightMod || "1"}</span> lb.`
-			: `√ó ${race.heightAndWeight.weightMod || "1"} lb.`;
+			? `◊ <span data-race-weightmod="true">${race.heightAndWeight.weightMod || "1"}</span> lb.`
+			: `◊ ${race.heightAndWeight.weightMod || "1"} lb.`;
 
 		const row = [
 			Renderer.race.getRenderedHeight(race.heightAndWeight.baseHeight),
@@ -12622,7 +12621,7 @@ Renderer.item = class {
 					item.barDimensions.h ? `${Parser.getInchesToFull(item.barDimensions.h, {isShort: true})} thick` : "",
 				]
 					.filter(Boolean)
-					.join(" √ó "),
+					.join(" ◊ "),
 			);
 		}
 
@@ -15296,7 +15295,7 @@ Renderer.recipe = class {
 	static getRecipeRenderableEntriesMeta (ent) {
 		return {
 			entryMakes: ent.makes
-				? `{@b {@style Makes|small-caps}} ${ent._scaleFactor ? `${ent._scaleFactor}√ó ` : ""}${ent.makes}`
+				? `{@b {@style Makes|small-caps}} ${ent._scaleFactor ? `${ent._scaleFactor}◊ ` : ""}${ent.makes}`
 				: null,
 			entryServes: ent.serves
 				? `{@b {@style Serves|small-caps}} ${ent.serves.min ?? ent.serves.exact}${ent.serves.min != null ? " to " : ""}${ent.serves.max ?? ""}${ent.serves.note ? ` ${ent.serves.note}` : ""}`
@@ -15471,7 +15470,7 @@ Renderer.recipe = class {
 			if (cpyR.serves.exact) cpyR.serves.exact *= scaleFactor;
 		}
 
-		cpyR._displayName = `${cpyR.name} (√ó${scaleFactor})`;
+		cpyR._displayName = `${cpyR.name} (◊${scaleFactor})`;
 		cpyR._scaleFactor = scaleFactor;
 
 		return cpyR;

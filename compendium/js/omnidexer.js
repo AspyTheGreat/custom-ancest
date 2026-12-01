@@ -1270,18 +1270,7 @@ class IndexableFileLanguages extends IndexableFile {
 		}));
 	}
 }
-
-class IndexableFileCharCreationOptions extends IndexableFile {
-	constructor () {
-		super({
-			category: Parser.CAT_ID_CHAR_CREATION_OPTIONS,
-			file: "charcreationoptions.json",
-			listProp: "charoption",
-			baseUrl: "charcreationoptions.html",
-			isHover: true,
-		});
-	}
-}
+`n}
 
 class IndexableFileRecipes extends IndexableFile {
 	constructor () {
@@ -1440,7 +1429,6 @@ Omnidexer.TO_INDEX = [
 
 	new IndexableFileActions(),
 	new IndexableFileLanguages(),
-	new IndexableFileCharCreationOptions(),
 	new IndexableFileRecipes(),
 	new IndexableFileCrochetPatterns(),
 	new IndexableFileSkills(),
