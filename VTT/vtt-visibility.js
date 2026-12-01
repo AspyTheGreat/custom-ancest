@@ -8,6 +8,7 @@
     fog: [], barriers: [], can_undo_fog: false, can_undo_barriers: false,
   };
   const defaultVision = { enabled: false, rangeFt: 60 };
+  const syncInterrupted = "Visibility sync interrupted. The room will retry automatically.";
   const maxCanvasSide = 4096;
   const maxCanvasPixels = 2097152;
 
@@ -260,9 +261,14 @@
     }
 
     function syncControls() {
-      settings.disabled = !room?.isOwner || !ready() || Boolean(saving);
+      const current = ready();
+      if (current) {
+        if (status.textContent === syncInterrupted) status.textContent = "";
+        loadStatus.textContent = "";
+      }
+      settings.disabled = !room?.isOwner || !current || Boolean(saving);
       for (const [key, toggle] of Object.entries(toggles)) toggle.checked = config.settings[key];
-      preview.disabled = !ready() || !scene?.area;
+      preview.disabled = !current || !scene?.area;
       previewField.hidden = preview.value !== "player";
       editor.sync();
     }
@@ -284,16 +290,24 @@
     }
 
     function refresh() {
-      if (!room || !scene || config.revision >= scene.visibilityRevision || loading) return;
+      if (!room || !scene || ready() || loading) return;
       const activeRoom = room;
       const revision = scene.visibilityRevision;
-      loading = activeRoom.visibility.read(revision).then(state => {
-        if (room === activeRoom) acceptVisibility(state);
-      }).catch(() => {
+      const visibility = config.revision < revision ? activeRoom.visibility.read(revision) : Promise.resolve(config);
+      loading = visibility.then(async state => {
         if (room !== activeRoom) return;
-        const message = "Visibility sync interrupted. The room will retry automatically.";
-        if (activeRoom.isOwner) status.textContent = message;
-        else loadStatus.textContent = message;
+        acceptVisibility(state);
+        // The visibility read can overtake a delayed or missed board event.
+        if (config.revision > scene.visibilityRevision) {
+          const next = await activeRoom.read();
+          if (room !== activeRoom) return;
+          applyRoomState(next);
+          if (config.revision > scene.visibilityRevision) throw new Error("Waiting for the current board.");
+        }
+      }).catch(() => {
+        if (room !== activeRoom || ready()) return;
+        if (activeRoom.isOwner) status.textContent = syncInterrupted;
+        else loadStatus.textContent = syncInterrupted;
       }).finally(() => {
         if (room !== activeRoom) return;
         loading = undefined;

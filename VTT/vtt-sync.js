@@ -297,6 +297,8 @@
     const initial = await readRoom("*");
     if (!initial) throw new Error("This shared room is no longer available.");
     const isOwner = initial.owner_id === user.id;
+    const boardFields = ["geometry_version", "map", "attachments", "grid", "tokens", "visibility_revision", "chat_cleared_through"]
+      .filter(field => Object.hasOwn(initial, field));
     let latestRevision = Number(initial.revision);
 
     function observeState(state) {
@@ -575,7 +577,9 @@
             table: "vtt_rooms",
             filter: `id=eq.${id}`,
           }, ({ new: state }) => {
-            if (!closed && Number(state.revision) > latestRevision) onState(observeState(state));
+            if (closed || !(Number(state?.revision) > latestRevision)) return;
+            if (boardFields.every(field => Object.hasOwn(state, field))) onState(observeState(state));
+            else refresh();
           });
         if (isOwner) {
           for (const event of ["INSERT", "UPDATE"]) {
