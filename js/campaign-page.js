@@ -89,6 +89,27 @@
     }
   }
 
+  function wireBastionTile(campaign) {
+    // "The Bastion" button: shown only for the hierich-old-horizons campaign.
+    if (!campaign || campaign.slug !== "hierich-old-horizons") return;
+
+    const panel = document.getElementById("side-panel");
+    if (!panel || document.getElementById("bastion-tile")) return;
+
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.id = "bastion-tile";
+    tile.className = "side-tile side-tile--light";
+    tile.textContent = "The Bastion";
+    tile.addEventListener("click", () => {
+      location.href = "the-bastion.html";
+    });
+
+    const battleTile = document.getElementById("battle-tile");
+    if (battleTile) panel.insertBefore(tile, battleTile);
+    else panel.appendChild(tile);
+  }
+
   async function init() {
     const slug = new URLSearchParams(location.search).get("slug");
 
@@ -144,6 +165,7 @@
     };
 
     wireSections();
+    wireBastionTile(campaign);
 
     const initial = sectionFromHash();
     if (location.hash !== "#" + initial) {
