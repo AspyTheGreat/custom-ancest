@@ -3,6 +3,7 @@
 
   const canvas = document.getElementById("measure-overlay");
   if (!canvas) return;
+  const camera = window.VttCamera;
 
   const shapeLabels = { line: "Distance", circle: "Radius", square: "Side", cone: "Length" };
   const distanceFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -10,7 +11,6 @@
   const sendInterval = 125;
   const keepAlive = 4_000;
   const maxPeers = 64;
-  const maxCanvasSide = 4096;
   const maxCanvasPixels = 4_194_304;
   const senderPattern = /^[0-9a-f]{32}$/;
 
@@ -25,31 +25,29 @@
     return `${shapeLabels[drawing.shape]} ${distanceFormat.format(feet)} ft`;
   }
 
-  function paintDrawing(ctx, drawing, grid, width, height, color) {
+  function paintDrawing(ctx, drawing, grid, view, clip, color) {
     const { shape, start, end } = drawing;
-    const scaleX = width / grid.width;
-    const scaleY = height / grid.height;
-    const x = start.x * scaleX;
-    const y = start.y * scaleY;
-    let endX = end.x * scaleX;
-    let endY = end.y * scaleY;
+    const { scale } = view;
+    const { x, y } = camera.worldToViewport(view, start);
+    const projectedEnd = camera.worldToViewport(view, end);
+    let { x: endX, y: endY } = projectedEnd;
     const length = lengthOf(drawing);
 
     ctx.fillStyle = color;
     if (length) {
       ctx.beginPath();
       if (shape === "circle") {
-        ctx.ellipse(x, y, length * scaleX, length * scaleY, 0, 0, 2 * Math.PI);
+        ctx.ellipse(x, y, length * scale, length * scale, 0, 0, 2 * Math.PI);
       } else if (shape === "square") {
-        endX = x + (end.x < start.x ? -1 : 1) * length * scaleX;
-        endY = y + (end.y < start.y ? -1 : 1) * length * scaleY;
+        endX = x + (end.x < start.x ? -1 : 1) * length * scale;
+        endY = y + (end.y < start.y ? -1 : 1) * length * scale;
         ctx.rect(x, y, endX - x, endY - y);
       } else {
         ctx.moveTo(x, y);
         if (shape === "cone") {
           // The end of the cone is as wide as its centerline is long.
-          const sideX = (end.y - start.y) * scaleX / 2;
-          const sideY = (end.x - start.x) * scaleY / 2;
+          const sideX = (end.y - start.y) * scale / 2;
+          const sideY = (end.x - start.x) * scale / 2;
           ctx.lineTo(endX - sideX, endY + sideY);
           ctx.lineTo(endX + sideX, endY - sideY);
           ctx.closePath();
@@ -73,17 +71,24 @@
     ctx.beginPath();
     ctx.arc(x, y, 3, 0, 2 * Math.PI);
     ctx.fill();
-    if (!length) return;
+    const { x: labelAnchorX, y: labelAnchorY } = projectedEnd;
+    if (!length || labelAnchorX < clip.left || labelAnchorX > clip.right ||
+      labelAnchorY < clip.top || labelAnchorY > clip.bottom) return;
 
     const label = labelFor(drawing, grid);
     const boxHeight = 22;
-    const boxWidth = Math.min(ctx.measureText(label).width + 12, width);
-    const labelX = Math.max(0, Math.min(endX + 8, width - boxWidth));
-    const labelY = Math.max(0, Math.min(endY - boxHeight - 6, height - boxHeight));
+    const boxWidth = Math.min(ctx.measureText(label).width + 12, clip.right - clip.left);
+    const labelX = Math.max(clip.left, Math.min(labelAnchorX + 8, clip.right - boxWidth));
+    const labelY = Math.max(clip.top, Math.min(labelAnchorY - boxHeight - 6, clip.bottom - boxHeight));
     ctx.fillStyle = "#171124ed";
     ctx.fillRect(labelX, labelY, boxWidth, boxHeight);
     ctx.fillStyle = color;
     ctx.fillText(label, labelX + 6, labelY + boxHeight / 2, Math.max(1, boxWidth - 12));
+  }
+
+  function offsetDrawing(drawing, x, y) {
+    return { shape: drawing.shape, start: { x: drawing.start.x + x, y: drawing.start.y + y },
+      end: { x: drawing.end.x + x, y: drawing.end.y + y } };
   }
 
   function create({ pointerPosition, snapPoint, cancelTokenDrag }) {
@@ -106,8 +111,7 @@
     let local = null;
     let send = null;
     let sequence = 0;
-    let width = 0;
-    let height = 0;
+    let view;
     let frame = 0;
     let expireTimer = 0;
 
@@ -141,23 +145,26 @@
         if (canvas.height !== 1) canvas.height = 1;
         return;
       }
-      if (!ctx || !width || !height) return;
-
-      const resolution = Math.min(window.devicePixelRatio || 1, 2, maxCanvasSide / Math.max(width, height),
-        Math.sqrt(maxCanvasPixels / (width * height)));
-      const pixelsWide = Math.max(1, Math.floor(width * resolution));
-      const pixelsHigh = Math.max(1, Math.floor(height * resolution));
-      if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
-      if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
-      ctx.setTransform(pixelsWide / width, 0, 0, pixelsHigh / height, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      if (!ctx || !camera.canvasContext(canvas, view, maxCanvasPixels, false)) return;
+      const clip = {
+        left: Math.max(0, view.x), top: Math.max(0, view.y),
+        right: Math.min(view.width, view.x + view.area.width * view.scale),
+        bottom: Math.min(view.height, view.y + view.area.height * view.scale),
+      };
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
+      ctx.clip();
       ctx.font = "600 13px Arial, sans-serif";
       ctx.textBaseline = "middle";
-      for (const { drawing, color } of visible) paintDrawing(ctx, drawing, grid, width, height, color);
+      for (const { drawing, color } of visible) paintDrawing(ctx, drawing, grid, view, clip, color);
+      ctx.restore();
     }
 
     function broadcast(drawing) {
-      return send?.({ sender, sequence: ++sequence, geometryVersion: grid.version, drawing }) ?? false;
+      // Keep the room's existing board-relative message format for older clients.
+      const payload = drawing ? offsetDrawing(drawing, -grid.left, -grid.top) : null;
+      return send?.({ sender, sequence: ++sequence, geometryVersion: grid.version, drawing: payload }) ?? false;
     }
 
     function receive(payload) {
@@ -175,7 +182,8 @@
       }
       if (!previous && peers.size >= maxPeers) peers.delete(peers.keys().next().value);
       const hue = parseInt(id.slice(0, 8), 16) % 360;
-      peers.set(id, { drawing, sequence: incoming, expiresAt: performance.now() + lifetime, color: `hsl(${hue} 85% 75%)` });
+      const worldDrawing = drawing ? offsetDrawing(drawing, grid.left, grid.top) : null;
+      peers.set(id, { drawing: worldDrawing, sequence: incoming, expiresAt: performance.now() + lifetime, color: `hsl(${hue} 85% 75%)` });
       requestPaint();
     }
 
@@ -187,11 +195,11 @@
       if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
     }
 
-    function clearOwn() {
+    function clearOwn(notify = true) {
       releaseDrag();
       if (!local) return;
       local = null;
-      broadcast(null);
+      if (notify) broadcast(null);
       requestPaint();
     }
 
@@ -225,13 +233,15 @@
     }
 
     toggle.addEventListener("click", () => { if (!toggle.disabled) setActive(!active); });
-    clear.addEventListener("click", clearOwn);
+    clear.addEventListener("click", () => clearOwn());
     canvas.addEventListener("pointerdown", event => {
       if (!active || drag || !event.isPrimary || event.button !== 0) return;
+      const point = pointerPosition(event);
+      if (!camera.contains(grid, point)) return;
       event.preventDefault();
       clearOwn();
       const snap = snapSelect.value;
-      const start = snapPoint(pointerPosition(event), snap);
+      const start = snapPoint(point, snap);
       local = {
         drawing: { shape: shapeSelect.value, start, end: start },
         expiresAt: Infinity,
@@ -284,16 +294,20 @@
       },
       setGrid,
       get active() { return active; },
+      get captured() { return Boolean(drag); },
+      cancelStroke() { if (drag) clearOwn(false); },
       setBlocked(next) {
         if (blocked === next) return;
         blocked = next;
         if (blocked) setActive(false);
         toggle.disabled = !ctx || !grid || blocked;
       },
-      resize(nextWidth, nextHeight) {
-        width = nextWidth;
-        height = nextHeight;
-        if (active || local || peers.size) requestPaint();
+      project(next) {
+        view = next;
+        if (active || local || peers.size) {
+          if (frame) cancelAnimationFrame(frame);
+          paint();
+        }
       },
     };
   }

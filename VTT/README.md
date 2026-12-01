@@ -72,6 +72,16 @@ Use **Pin chat** to dock chat beside the board on wide screens. The pin preferen
 
 Token labels appear below their artwork. Select a token, open **Edit token**, and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
 
+### Zoom and pan
+
+The camera fits the combined battlefield at **0%** and reaches six times the fitted size at **500%**. The slider and zoom buttons zoom around the center of the viewport. Double left-click zooms in, double right-click zooms out, and Ctrl + wheel zooms in either direction around the pointer. Focus the battlefield to use **+**, **−**, or **0** to fit.
+
+Right-drag, middle-drag, or hold Space and drag to pan. **Pan** also enables left-button or touch dragging. Select it again to return to the active gameplay tool. You can pan between polygon vertices. Finish a captured stroke or token drag before changing the view. If a resize interrupts a captured gesture, its local draft is cancelled and any peer preview expires normally.
+
+Zoom and focus are saved in this browser per room and account. Fullscreen and layout changes preserve the current focus where the board bounds allow it. **Fit board** returns to the complete battlefield.
+
+Only the visible viewport is rendered into the lighting and editing canvases. Zoom and pan reproject cached line-of-sight polygons, fog, and ruler geometry. Previously loaded video placements keep their media URLs and pause when clipped out of view. Camera controls use local state and browser storage.
+
 ### Token movement
 
 Drag a token to move it freely across the battlefield. It snaps to a grid cell as soon as you release it. Arrow keys move a focused token immediately, and repeated keys can queue the latest destination while a move is being saved. Press Escape during a drag to return to the saved position.
@@ -103,7 +113,7 @@ In an existing Supabase project, run the full updated [supabase.sql](supabase.sq
 - Under **Edit on board → Barriers**, drag a line or rectangle, or click the vertices of connected lines or a polygon and finish the shape. Turn off **Snap to grid** for free placement. Choose **Select / move endpoint**, click an existing wall, and drag either handle to adjust it. Delete, clear, and undo operate on committed edits. Walls block vision in both directions.
 - Use **DM preview** to inspect shared vision, a particular player's vision, or the selected token's vision. These previews can show token vision while you prepare a room with lighting off. **Full board** restores the DM view. Fog editing uses translucent darkness so the map stays visible. Escape cancels an unfinished shape, and **Exit editing** returns to regular board interaction.
 
-Fog and walls use the global battlefield coordinates and stay fixed as the viewport scrolls or zooms, or as map attachments expand the board. Moving or scaling a map under them leaves them in place. Use the wall endpoint handles and fog tools to adjust them after relocating a map.
+Fog and walls use the global battlefield coordinates and stay fixed as the camera pans or zooms, or as map attachments expand the board. Moving or scaling a map under them leaves them in place. Use the wall endpoint handles and fog tools to adjust them after relocating a map.
 
 #### Line of sight and limits
 

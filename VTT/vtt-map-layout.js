@@ -97,6 +97,7 @@
     const layers = new Map();
     const assets = new Map();
     const videoLayers = new WeakMap();
+    // The implicit root accounts for the board viewport's clip and ordinary page scrolling.
     const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) {
         const layer = videoLayers.get(target);
@@ -104,16 +105,20 @@
         layer.visible = isIntersecting;
         updatePlayback(layer);
       }
+      report();
     }) : null;
     let activeRoom;
     let pauseVideos = false;
 
+    function canPause(videos) {
+      return !pauseVideos && (videos.some(layer => !layer.element.paused) || videos.every(layer => !layer.visible));
+    }
+
     function report() {
       const active = [...layers.values()];
       const videos = active.filter(layer => layer.type && !layer.error);
-      const playing = videos.some(layer => !layer.element.paused);
       playback.hidden = !videos.length;
-      const label = `${playing ? "Pause" : "Play"} map ${videos.length === 1 ? "video" : "videos"}`;
+      const label = `${canPause(videos) ? "Pause" : "Play"} map ${videos.length === 1 ? "video" : "videos"}`;
       if (playback.textContent !== label) playback.textContent = label;
       const failure = active.find(layer => layer.error)?.error;
       retry.hidden = !failure;
@@ -134,7 +139,7 @@
 
     playback.addEventListener("click", () => {
       const videos = [...layers.values()].filter(layer => layer.type && !layer.error);
-      pauseVideos = videos.some(layer => !layer.element.paused);
+      pauseVideos = canPause(videos);
       for (const layer of videos) updatePlayback(layer);
       report();
     });

@@ -537,12 +537,34 @@
   overflow: hidden;
 }
 
-.vtt-workspace:is(:fullscreen, .is-expanded-map) .vtt-map-viewport {
-  display: grid;
-  flex: 1;
+.vtt-workspace:is(:fullscreen, .is-expanded-map) .vtt-map-viewport.has-board {
+  flex: 1 1 0;
   min-height: 0;
-  container-type: size;
-  place-items: center;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.vtt-camera-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+
+.vtt-camera-controls input {
+  width: clamp(3.5rem, 14vw, 9rem);
+  max-width: 100%;
+  accent-color: #c4b5fd;
+}
+
+.vtt-camera-controls output {
+  min-width: 3.5ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.vtt-camera-controls [aria-pressed="true"] {
+  border-color: #c4b5fd;
 }
 
 .vtt-map-library {
@@ -656,22 +678,47 @@
   color: #d6c6ff;
 }
 
-.vtt-board {
+.vtt-map-viewport {
   position: relative;
-  width: var(--map-width);
-  max-width: 100%;
-  aspect-ratio: var(--map-ratio);
-  margin-inline: auto;
-  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
 }
 
-.vtt-map-viewport:has(.vtt-token) {
-  padding-block-end: 1.5rem;
+.vtt-map-viewport.has-board {
+  aspect-ratio: var(--board-ratio, 16 / 9);
+  min-height: min(13rem, 55dvh);
+  max-height: min(72dvh, 52rem);
 }
 
-.vtt-workspace:is(:fullscreen, .is-expanded-map) .vtt-board {
-  width: min(100cqw, calc(100cqh * var(--map-ratio)));
+.vtt-map-viewport:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: -2px;
+}
+
+.vtt-map-viewport.can-pan {
+  touch-action: none;
+}
+
+.vtt-map-viewport.can-pan,
+.vtt-map-viewport.can-pan :is(.vtt-token, .vtt-measure-overlay, .vtt-visibility-editor) {
+  cursor: grab;
+}
+
+.vtt-map-viewport.is-panning,
+.vtt-map-viewport.is-panning :is(.vtt-token, .vtt-measure-overlay, .vtt-visibility-editor) {
+  cursor: grabbing;
+}
+
+.vtt-board {
+  position: absolute;
+  inset: 0 auto auto 0;
+  container-type: inline-size;
+  isolation: isolate;
+  transform-origin: 0 0;
+  --camera-unit: 1;
 }
 
 .vtt-board > * {
@@ -1338,13 +1385,15 @@
 }
 
 .vtt-measure-overlay {
+  position: absolute;
+  inset: 0;
   z-index: 3;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
 
-.vtt-board.is-measuring .vtt-measure-overlay {
+.vtt-map-viewport.is-measuring .vtt-measure-overlay {
   cursor: crosshair;
   pointer-events: auto;
   touch-action: none;
@@ -1353,6 +1402,8 @@
 
 .vtt-visibility-mask,
 .vtt-visibility-editor {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
@@ -1387,7 +1438,7 @@
   box-sizing: border-box;
   aspect-ratio: 1;
   padding: 0;
-  border: 1px solid #fff;
+  border: calc(1px * var(--camera-unit)) solid #fff;
   border-radius: 50%;
   background: var(--token-color);
   color: #171124;
@@ -1402,34 +1453,35 @@
 
 .vtt-token[aria-pressed="true"] {
   z-index: 1;
-  outline: 2px solid #fcd34d;
-  outline-offset: -2px;
+  outline: calc(2px * var(--camera-unit)) solid #fcd34d;
+  outline-offset: calc(-2px * var(--camera-unit));
 }
 
 .vtt-token:focus-visible,
 .vtt-token.is-dragging {
   z-index: 2;
-  outline: 2px solid white;
-  outline-offset: -3px;
+  outline: calc(2px * var(--camera-unit)) solid white;
+  outline-offset: calc(-3px * var(--camera-unit));
 }
 
 .vtt-token-label {
   position: absolute;
-  inset-block-start: calc(100% + 0.2rem);
+  inset-block-start: calc(100% + 0.2rem * var(--camera-unit));
   inset-inline-start: 50%;
   inline-size: max-content;
-  max-inline-size: calc(100cqw - 0.4rem);
+  max-inline-size: min(calc(100cqw - 0.4rem * var(--camera-unit)), calc(18rem * var(--camera-unit)));
   box-sizing: border-box;
   overflow: hidden;
   text-overflow: ellipsis;
   /* Shift the caption inward near the sides of the map. */
   transform: translateX(clamp(
-    calc(0.2rem - var(--token-x) * 1cqw),
+    calc(0.2rem * var(--camera-unit) - var(--token-x) * 1cqw),
     -50%,
-    calc((100 - var(--token-x)) * 1cqw - 100% - 0.2rem)
+    calc((100 - var(--token-x)) * 1cqw - 100% - 0.2rem * var(--camera-unit))
   ));
-  padding: 0.2rem 0.35rem;
-  border-radius: 4px;
+  padding: calc(0.2rem * var(--camera-unit)) calc(0.35rem * var(--camera-unit));
+  border-radius: calc(4px * var(--camera-unit));
+  font-size: calc(1em * var(--camera-unit));
   background: #171124d9;
   color: #fff;
   white-space: nowrap;
