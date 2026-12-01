@@ -24,7 +24,8 @@
 
 /* ---- sticky footer while "creating a sheet" tag is active ---- */
 .nat1-footer {
-  position: sticky; bottom: 0; left: 0; right: 0; z-index: 9999;
+  /* sticky footer: always pinned to the bottom of the viewport, never at top */
+  position: fixed; bottom: 0; left: 0; right: 0; width: 100%; z-index: 9999;
   background: #1a1a24; color: #f0f0ff; border-top: 2px solid #7a1f1f;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, .35);
 }
