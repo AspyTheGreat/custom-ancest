@@ -156,7 +156,7 @@ drop policy if exists vtt_read_membership on public.vtt_members;
 create policy vtt_read_membership on public.vtt_members for select to authenticated
   using (user_id = (select auth.uid()));
 
--- Private Broadcast authorizes the topic without saving cursor updates in the board row.
+-- Private Broadcast authorizes measurements and token previews by room membership.
 drop policy if exists vtt_receive_measurements on realtime.messages;
 create policy vtt_receive_measurements on realtime.messages for select to authenticated
   using (extension = 'broadcast' and exists (
@@ -697,6 +697,10 @@ begin
         );
       end if;
     else
+      if p_action = 'move' and p_data ? 'moveRevision' and
+        (p_data -> 'moveRevision') is distinct from coalesce(token -> 'moveRevision', '0'::jsonb) then
+        raise exception 'This token was moved by another room member. Try again.';
+      end if;
       col := public.vtt_integer(p_data, 'column', public.vtt_cell(width_px, grid_size, origin_x, 0),
         public.vtt_cell(width_px, grid_size, origin_x, width_px));
       row_no := public.vtt_integer(p_data, 'row', public.vtt_cell(height_px, grid_size, origin_y, 0),
@@ -704,7 +708,13 @@ begin
       token := (token - 'anchor') || jsonb_build_object('column', col, 'row', row_no);
     end if;
     token_changed := token is distinct from previous_token;
-    if token_changed then room.tokens := jsonb_set(room.tokens, array[id_key], token); end if;
+    if token_changed then
+      if p_action = 'move' then
+        -- Bind previews to the last committed position, including moves back to the same cell.
+        token := token || jsonb_build_object('moveRevision', room.revision + 1);
+      end if;
+      room.tokens := jsonb_set(room.tokens, array[id_key], token);
+    end if;
   end if;
 
   if not layout_changed and room.grid = previous_grid and not token_changed then

@@ -12,7 +12,7 @@
   const liveChatCheckInterval = 30000;
   const discord = window.VttDiscord;
   const authListeners = new Set();
-  const measurementChannelRemovals = new Map();
+  const broadcastChannelRemovals = new Map();
   let connection;
   let signingInGuest;
   let currentUser;
@@ -235,6 +235,8 @@
     let closed = false;
     let visibilityState;
     let visibilityRead;
+    const broadcastListeners = new Map();
+    let sendBroadcast;
 
     function close() {
       if (closed) return;
@@ -242,6 +244,7 @@
       pendingDownloads.clear();
       signedUrls.clear();
       visibilityState = undefined;
+      broadcastListeners.clear();
       for (const stop of subscriptions) stop();
       subscriptions.length = 0;
     }
@@ -338,9 +341,16 @@
       return state;
     }
 
-    function watchMeasurements(onMeasurement, onStatus) {
+    function watchBroadcast(event, receive, status) {
+      broadcastListeners.set(event, { receive, status });
+      sendBroadcast ??= startBroadcast();
+      return payload => sendBroadcast(event, payload);
+    }
+
+    function startBroadcast() {
       const topic = `vtt-measurements:${initial.id}`;
       const unavailable = "Measurement sharing is unavailable. Check Realtime and the latest VTT setup.";
+      const reportMeasurement = message => broadcastListeners.get("measurement")?.status?.(message);
       let channel;
       let subscribed = false;
       let sendAttempt = 0;
@@ -350,48 +360,56 @@
         subscribed = false;
         if (!channel) return;
         const removing = client.removeChannel(channel).catch(() => {}).finally(() => {
-          if (measurementChannelRemovals.get(topic) === removing) measurementChannelRemovals.delete(topic);
+          if (broadcastChannelRemovals.get(topic) === removing) broadcastChannelRemovals.delete(topic);
         });
-        measurementChannelRemovals.set(topic, removing);
+        broadcastChannelRemovals.set(topic, removing);
       });
 
       async function subscribe() {
         try {
           // Realtime reuses channels with the same topic, including across account changes.
-          await measurementChannelRemovals.get(topic);
+          await broadcastChannelRemovals.get(topic);
           if (closed) return;
           await client.realtime.setAuth();
           if (closed) return;
           channel = client.channel(topic, { config: { private: true, broadcast: { ack: true } } });
-          channel.on("broadcast", { event: "measurement" }, ({ payload }) => {
-            if (subscribed && !closed) onMeasurement(payload);
-          }).subscribe(status => {
+          for (const event of ["measurement", "token-movement"]) {
+            channel.on("broadcast", { event }, ({ payload }) => {
+              if (subscribed && !closed) broadcastListeners.get(event)?.receive(payload);
+            });
+          }
+          channel.subscribe(status => {
             if (closed) return;
             subscribed = status === "SUBSCRIBED";
             lastReportedAttempt = sendAttempt;
-            onStatus(subscribed ? "" : unavailable);
+            reportMeasurement(subscribed ? "" : unavailable);
           });
         } catch {
-          if (!closed) onStatus(unavailable);
+          if (!closed) reportMeasurement(unavailable);
         }
       }
 
-      onStatus("Connecting measurement sharing…");
+      reportMeasurement("Connecting measurement sharing…");
       subscribe();
 
-      return payload => {
+      return (event, payload) => {
         if (closed || !subscribed) return false;
         if (!client.realtime.isConnected()) {
-          onStatus(unavailable);
+          if (event === "measurement") reportMeasurement(unavailable);
           return false;
+        }
+        const message = { type: "broadcast", event, payload };
+        if (event !== "measurement") {
+          channel.send(message).catch(() => {});
+          return true;
         }
         const attempt = ++sendAttempt;
         function report(result) {
           if (closed || !subscribed || attempt <= lastReportedAttempt) return;
           lastReportedAttempt = attempt;
-          onStatus(result === "ok" ? "" : "Could not share the measurement. Check the Realtime connection.");
+          reportMeasurement(result === "ok" ? "" : "Could not share the measurement. Check the Realtime connection.");
         }
-        channel.send({ type: "broadcast", event: "measurement", payload }).then(report, () => report("error"));
+        channel.send(message).then(report, () => report("error"));
         return true;
       };
     }
@@ -418,7 +436,8 @@
           return members;
         },
       },
-      watchMeasurements,
+      watchMeasurements: (receive, status) => watchBroadcast("measurement", receive, status),
+      watchTokenMovement: receive => watchBroadcast("token-movement", receive),
       async mapPlacementLimit() {
         const scoped = await session(user.id);
         requireOpenRoom();

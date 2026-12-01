@@ -72,6 +72,16 @@ Use **Pin chat** to dock chat beside the board on wide screens. The pin preferen
 
 Token labels appear below their artwork. Select a token, open **Edit token**, and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
 
+### Token movement
+
+Drag a token to move it freely across the battlefield. It snaps to a grid cell as soon as you release it. Arrow keys move a focused token immediately, and repeated keys can queue the latest destination while a move is being saved. Press Escape during a drag to return to the saved position.
+
+Other players see temporary movement through the existing private room Broadcast channel. The client sends a changed position at most every 50 ms, uses a 1.5-second keep-alive when held still, and sends a final preview on release. Remote clients interpolate over 75 ms and discard abandoned previews after 4 seconds. The payload carries the token, drag, and sender IDs, sequence, board geometry version, last committed token move revision, phase, and global x/y coordinates.
+
+Lighting follows the displayed center and recalculates line of sight against nearby walls. Unchanged vision sources reuse their cached polygons. During expensive draws, the mask can update at about 30 FPS while token transforms still follow animation frames. Manual fog continues clipping the resulting view.
+
+Run the updated [supabase.sql](supabase.sql) in **SQL Editor** before publishing the frontend. The existing movement RPC saves a changed destination in one write and stamps its token with the room revision. That stamp identifies obsolete previews and stale moves. Cancelled and unchanged drags use zero writes, and the private channel uses the existing room membership policies. [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
+
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.
