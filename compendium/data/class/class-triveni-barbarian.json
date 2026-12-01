@@ -1,0 +1,3323 @@
+{
+  "_meta": {},
+  "class": [
+    {
+      "name": "Barbarian",
+      "source": "DRK",
+      "page": 46,
+      "srd": true,
+      "hd": {
+        "number": 1,
+        "faces": 12
+      },
+      "proficiency": [
+        "str",
+        "con"
+      ],
+      "startingProficiencies": {
+        "armor": [
+          "light",
+          "medium",
+          "{@item shield|phb|shields}"
+        ],
+        "weapons": [
+          "simple",
+          "martial"
+        ],
+        "skills": [
+          {
+            "choose": {
+              "from": [
+                "animal handling",
+                "athletics",
+                "intimidation",
+                "nature",
+                "perception",
+                "survival"
+              ],
+              "count": 2
+            }
+          }
+        ]
+      },
+      "startingEquipment": {
+        "additionalFromBackground": true,
+        "dDRKult": [
+          "(a) a {@item greataxe|tct} or (b) any {@filter martial melee weapon|items|source=tct|category=basic|type=martial weapon;melee weapon=u~u~sand}",
+          "(a) two {@item handaxe|tct|handaxes} or (b) any {@filter simple weapon|items|source=tct|category=basic|type=simple weapon}",
+          "An {@item explorer's pack|phb}, and four {@item javelin|phb|javelins}"
+        ],
+        "goldAlternative": "{@dice 2d4 × 10|2d4 × 10|Starting Gold}",
+        "dDRKultData": [
+          {
+            "a": [
+              "greataxe|phb"
+            ],
+            "b": [
+              {
+                "equipmentType": "weaponMartialMelee"
+              }
+            ]
+          },
+          {
+            "a": [
+              {
+                "item": "handaxe|phb",
+                "quantity": 2
+              }
+            ],
+            "b": [
+              {
+                "equipmentType": "weaponSimple"
+              }
+            ]
+          },
+          {
+            "_": [
+              "explorer's pack|phb",
+              {
+                "item": "javelin|phb",
+                "quantity": 4
+              }
+            ]
+          }
+        ]
+      },
+      "multiclassing": {
+        "requirements": {
+          "str": 13
+        },
+        "proficienciesGained": {
+          "armor": [
+            "{@item shield|phb|shields}"
+          ],
+          "weapons": [
+            "simple",
+            "martial"
+          ]
+        }
+      },
+      "classTableGroups": [
+        {
+          "colLabels": [
+            "Rages",
+            "Wrath Die"
+          ],
+          "rows": [
+            [
+              "2",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "2",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "3",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "3",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "3",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "4",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "4",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "4",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "4",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "4",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "4",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "5",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "5",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "5",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "5",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "5",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "6",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "6",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "6",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              }
+            ],
+            [
+              "7",
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              }
+            ]
+          ]
+        }
+      ],
+      "classFeatures": [
+        "Rage|Barbarian|DRK|1",
+        "Unarmored Defense|Barbarian|PHB|1",
+        "Danger Sense|Barbarian|PHB|2",
+        "Reckless Attack|Barbarian|DRK|2",
+        {
+          "classFeature": "Primal Path|Barbarian||3",
+          "gainSubclassFeature": true
+        },
+        "Primal Knowledge|Barbarian|DRK|3|DRK",
+        "Ability Score Improvement|Rogue|DRK|4",
+        "Weapon Mastery|Barbarian|DRK|4|DRK",
+        "Extra Attack|Barbarian|PHB|5",
+        "Fast Movement|Barbarian|PHB|5",
+        {
+          "classFeature": "Path Feature|Barbarian||6",
+          "gainSubclassFeature": true
+        },
+        "Feral Instinct|Barbarian|PHB|7",
+        "Instinctive Pounce|Barbarian|PHB|7|TCE",
+        "Ability Score Improvement|Rogue|DRK|8",
+        "Brutal Critical|Barbarian|DRK|9",
+        {
+          "classFeature": "Path feature|Barbarian||10",
+          "gainSubclassFeature": true
+        },
+        "Relentless Rage|Barbarian|PHB|11",
+        "Ability Score Improvement|Rogue|DRK|12",
+        {
+          "classFeature": "Path feature|Barbarian||14",
+          "gainSubclassFeature": true
+        },
+        "Persistent Rage|Barbarian|XPHB|15",
+        "Ability Score Improvement|Rogue|DRK|16",
+        "Indomitable Might|Barbarian|PHB|18",
+        "Ability Score Improvement|Rogue|DRK|19",
+        "Primal Champion|Barbarian|DRK|20"
+      ],
+      "subclassTitle": "Primal Path",
+      "fluff": [
+        {
+          "name": "Barbarian",
+          "type": "section",
+          "entries": [
+            "A tall human tribesman strides through a blizzard, draped in fur and hefting his axe. He laughs as he charges toward the frost giant who dared poach his people's elk herd.",
+            "A half-orc snarls at the latest challenger to her authority over their savage tribe, ready to break his neck with her bare hands as she did to the last six rivals.",
+            "Frothing at the mouth, a dwarf slams his helmet into the face of his drow foe, then turns to drive his armored elbow into the gut of another.",
+            "These barbarians, different as they might be, are defined by their rage: unbridled, unquenchable, and unthinking fury. More than a mere emotion, their anger is the ferocity of a cornered predator, the unrelenting assault of a storm, the churning turmoil of the sea.",
+            "For some, their rage springs from a communion with fierce animal spirits. Others draw from a roiling reservoir of anger at a world full of pain. For every barbarian, rage is a power that fuels not just a battle frenzy but also uncanny reflexes, resilience, and feats of strength.",
+            {
+              "type": "entries",
+              "name": "Primal Instinct",
+              "entries": [
+                "People of towns and cities take pride in how their civilized ways set them apart from animals, as if denying one's own nature was a mark of superiority. To a barbarian, though, civilization is no virtue, but a sign of weakness. The strong embrace their animal nature—keen instincts, primal physicality, and ferocious rage. Barbarians are uncomfortable when hedged in by walls and crowds. They thrive in the wilds of their homelands: the tundra, jungle, or grasslands where their tribes live and hunt.",
+                "Barbarians come alive in the chaos of combat. They can enter a berserk state where rage takes over, giving them superhuman strength and resilience. A barbarian can draw on this reservoir of fury only a few times without resting, but those few rages are usually sufficient to defeat whatever threats arise."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "A Life of Danger",
+              "entries": [
+                "Not every member of the tribes deemed \"barbarians\" by scions of civilized society has the barbarian class. A true barbarian among these people is as uncommon as a skilled fighter in a town, and he or she plays a similar role as a protector of the people and a leader in times of war. Life in the wild places of the world is fraught with peril: rival tribes, deadly weather, and terrifying monsters. Barbarians charge headlong into that danger so that their people don't have to.",
+                "Their courage in the face of danger makes barbarians perfectly suited for adventuring. Wandering is often a way of life for their native tribes, and the rootless life of the adventurer is little hardship for a barbarian. Some barbarians miss the close-knit family structures of the tribe, but eventually find them replaced by the bonds formed among the members of their adventuring parties."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Creating a Barbarian",
+              "entries": [
+                "When creating a barbarian character, think about where your character comes from and his or her place in the world. Talk with your DM about an appropriate origin for your barbarian. Did you come from a distant land, making you a stranger in the area of the campaign? Or is the campaign set in a rough-and-tumble frontier where barbarians are common?",
+                "What led you to take up the adventuring life? Were you lured to settled lands by the promise of riches? Did you join forces with soldiers of those lands to face a shared threat? Did monsters or an invading horde drive you out of your homeland, making you a rootless refugee? Perhaps you were a prisoner of war, brought in chains to \"civilized\" lands and only now able to win your freedom. Or you might have been cast out from your people because of a crime you committed, a taboo you violated, or a coup that removed you from a position of authority.",
+                {
+                  "type": "entries",
+                  "name": "Quick Build",
+                  "entries": [
+                    "You can make a barbarian quickly by following these suggestions. First, put your highest ability score in Strength, followed by Constitution. Second, choose the {@background outlander} background."
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "PHB",
+          "page": 46
+        },
+        {
+          "type": "section",
+          "entries": [
+            {
+              "type": "quote",
+              "entries": [
+                "I have witnessed the indomitable performance of barbarians on the field of battle, and it makes me wonder what force lies at the heart of their rage."
+              ],
+              "by": "Seret, archwizard"
+            },
+            "The anger felt by a normal person resembles the rage of a barbarian in the same way that a gentle breeze is akin to a furious thunderstorm. The barbarian's driving force comes from a place that transcends mere emotion, making its manifestation all the more terrible. Whether the impetus for the fury comes entirely from within or from forging a link with a spirit animal, a raging barbarian becomes able to perform supernatural feats of strength and endurance. The outburst is temporary, but while it lasts, it takes over body and mind, driving the barbarian on despite peril and injury, until the last enemy falls.",
+            "It can be tempting to play a barbarian character that is a straightforward application of the classic archetype—a brute, and usually a dimwitted one at that, who rushes in where others fear to tread. But not all the barbarians in the world are cut from that cloth, so you can certainly put your own spin on things. Either way, consider adding some flourishes to make your barbarian stand out from all others; see the following sections for some ideas.",
+            {
+              "type": "entries",
+              "name": "Personal Totems",
+              "entries": [
+                "Barbarians tend to travel light, carrying little in the way of personal effects or other unnecessary gear. The few possessions they do carry often include small items that have special significance. A personal totem is significant because it has a mystical origin or is tied to an important moment in the character's life—perhaps a remembrance from the barbarian's past or a harbinger of what lies ahead.",
+                "A personal totem of this sort might be associated with a barbarian's spirit animal, or might actually be the totem object for the animal, but such a connection is not essential. One who has a bear totem spirit, for instance, could still carry an eagle's feather as a personal totem.",
+                "Consider creating one or more personal totems for your character—objects that hold a special link to your character's past or future. Think about how a totem might affect your character's actions.",
+                {
+                  "type": "table",
+                  "caption": "Personal Totems",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Totem"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "A tuft of fur from a solitary wolf that you befriended during a hunt"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Three eagle feathers given to you by a wise shaman, who told you they would play a role in determining your fate"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "A necklace made from the claws of a young cave bear that you slew singlehandedly as a child"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "A small leather pouch holding three stones that represent your ancestors"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "A few small bones from the first beast you killed, tied together with colored wool"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "An egg-sized stone in the shape of your spirit animal that appeared one day in your belt pouch"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Tattoos",
+              "entries": [
+                "The members of many barbarian clans decorate their bodies with tattoos, each of which represents a significant moment in the life of the bearer or the bearer's ancestors, or which symbolizes a feeling or an attitude. As with personal totems, a barbarian's tattoos might or might not be related to an animal spirit.",
+                "Each tattoo a barbarian displays contributes to that individual's identity. If your character wears tattoos, what do they look like, and what do they represent?",
+                {
+                  "type": "table",
+                  "caption": "Tattoos",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Tattoo"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "The wings of an eagle are spread wide across your upper back."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Etched on the backs of your hands are the paws of a cave bear."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "The symbols of your clan are displayed in viny patterns along your arms."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "The antlers of an elk are inked across your back."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "Images of your spirit animal are tattooed along your weapon arm and hand."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "The eyes of a wolf are marked on your back to help you see and ward off evil spirits."
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Superstitions",
+              "entries": [
+                "Barbarians vary widely in how they understand life. Some follow gods and look for guidance from those deities in the cycles of nature and the animals they encounter. These barbarians believe that spirits inhabit the plants and animals of the world, and the barbarians look to them for omens and power.",
+                "Other barbarians trust only in the blood that runs in their veins and the steel they hold in their hands. They have no use for the invisible world, instead relying on their senses to hunt and survive like the wild beasts they emulate.",
+                "Both of these attitudes can give rise to superstitions. These beliefs are often passed down within a family or shared among the members of a clan or a hunting group.",
+                "If your barbarian character has any superstitions, were they ingrained in you by your family, or are they the result of personal experience?",
+                {
+                  "type": "table",
+                  "caption": "Superstition",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Superstition"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "If you disturb the bones of the dead, you inherit all the troubles that plagued them in life."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Never trust a wizard. They're all devils in disguise, especially the friendly ones."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "Dwarves have lost their spirits, and are almost like the undead. That's why they live underground."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "Magical things bring trouble. Never sleep with a magic object within ten feet of you."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "When you walk through a graveyard, be sure to wear silver, or a ghost might jump into your body."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "If an elf looks you in the eyes, she's trying to read your thoughts."
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "XGE",
+          "page": 8
+        }
+      ]
+    }
+  ],
+  "subclass": [
+    {
+      "name": "Battlerager(TCT)",
+      "shortName": "Battlerager",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassFeatures": [
+        "Path of the Battlerager|Barbarian|DRK|Battlerager|tct|3",
+        "Battlerager Charge|Barbarian|DRK|Battlerager|tct|6",
+        "Reckless Abandon|Barbarian|DRK|Battlerager|tct|10",
+        "Storm of Thorn|Barbarian|DRK|Battlerager|tct|14"
+      ]
+    },
+    {
+      "name": "Path of the Berserker",
+      "shortName": "Berserker",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 49,
+      "srd": true,
+      "subclassFeatures": [
+        "Path of the Berserker|Barbarian|DRK|Berserker|DRK|3",
+        "Mindless Rage|Barbarian|DRK|Berserker|DRK|6",
+        "Retaliation|Barbarian|DRK|Berserker|DRK|10",
+        "Intimidating Presence|Barbarian|DRK|Berserker|DRK|14"
+      ]
+    },
+    {
+      "name": "Path of the Wild Heart",
+      "shortName": "Wild Heart",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 50,
+      "additionalSpells": [
+        {
+          "innate": {
+            "3": {
+              "ritual": [
+                "beast sense",
+                "speak with animals"
+              ]
+            },
+            "10": {
+              "ritual": [
+                "commune with nature"
+              ]
+            }
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Path of the Wild Heart|Barbarian|DRK|Wild Heart|DRK|3",
+        "Aspect of the Beast|Barbarian|DRK|Wild Heart|DRK|6",
+        "Nature Speaker|Barbarian|XPHB|Wild Heart|XPHB|10",
+        "Power of the Wilds|Barbarian|DRK|Wild Heart|DRK|14"
+      ]
+    },
+    {
+      "name": "Path of the Battlerager",
+      "shortName": "Battlerager",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 121,
+      "subclassFeatures": [
+        "Path of the Battlerager|Barbarian||Battlerager|SCAG|3",
+        "Reckless Abandon|Barbarian||Battlerager|SCAG|6",
+        "Battlerager Charge|Barbarian||Battlerager|SCAG|10",
+        "Spiked Retribution|Barbarian||Battlerager|SCAG|14"
+      ]
+    },
+    {
+      "name": "Path of the Ancestral Guardian",
+      "shortName": "Ancestral Guardian",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 9,
+      "spellcastingAbility": "wis",
+      "additionalSpells": [
+        {
+          "innate": {
+            "10": [
+              "augury",
+              "clairvoyance"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Path of the Ancestral Guardian|Barbarian||Ancestral Guardian|XGE|3",
+        "Spirit Shield|Barbarian|DRK|Ancestral Guardian|DRK|6",
+        "Consult the Spirits|Barbarian|DRK|Ancestral Guardian|DRK|10",
+        "Vengeful Ancestors|Barbarian||Ancestral Guardian|XGE|14"
+      ]
+    },
+    {
+      "name": "Path of the Storm Herald",
+      "shortName": "Storm Herald",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 10,
+      "subclassFeatures": [
+        "Path of the Storm Herald|Barbarian|DRK|Storm Herald|DRK|3",
+        "Storm Soul|Barbarian|DRK|Storm Herald|DRK|6",
+        "Shielding Storm|Barbarian|DRK|Storm Herald|DRK|10",
+        "Raging Storm|Barbarian|DRK|Storm Herald|DRK|14"
+      ]
+    },
+    {
+      "name": "Path of the Zealot",
+      "shortName": "Zealot",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 11,
+      "subclassFeatures": [
+        "Path of the Zealot|Barbarian||Zealot|XGE|3",
+        "Fanatical Focus|Barbarian|DRK|Zealot|DRK|6",
+        "Zealous Presence|Barbarian|DRK|Zealot|DRK|10",
+        "Rage beyond Death|Barbarian||Zealot|XGE|14"
+      ]
+    },
+    {
+      "name": "Path of the Beast",
+      "shortName": "Beast",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 24,
+      "subclassFeatures": [
+        "Path of the Beast|Barbarian|DRK|Beast|DRK|3",
+        "Bestial Soul|Barbarian|DRK|Beast|DRK|6",
+        "Infectious Fury|Barbarian||Beast|TCE|10",
+        "Call the Hunt|Barbarian|DRK|Beast|DRK|14"
+      ]
+    },
+    {
+      "name": "Path of Wild Magic",
+      "shortName": "Wild Magic",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 25,
+      "subclassFeatures": [
+        "Path of Wild Magic|Barbarian|DRK|Wild Magic|DRK|3",
+        "Bolstering Magic|Barbarian|DRK|Wild Magic|DRK|6",
+        "Overloaded Surge|Barbarian|DRK|Wild Magic|DRK|10",
+        "Unstable Backlash|Barbarian||Wild Magic|TCE|10",
+        "Controlled Surge|Barbarian||Wild Magic|TCE|14"
+      ]
+    },
+    {
+      "name": "Path of the Giant",
+      "shortName": "Giant",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 1,
+      "spellcastingAbility": "wis",
+      "additionalSpells": [
+        {
+          "innate": {
+            "3": [
+              "druidcraft#c"
+            ]
+          }
+        },
+        {
+          "innate": {
+            "3": [
+              "thaumaturgy#c"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Path of the Giant|Barbarian||Giant|BGG|3",
+        "Elemental Cleaver|Barbarian||Giant|BGG|6",
+        "Mighty Impel|Barbarian||Giant|BGG|10",
+        "Demiurgic Colossus|Barbarian||Giant|BGG|14"
+      ]
+    },
+    {
+      "name": "Path of the Four Horsemen",
+      "shortName": "Four Horsemen",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 25,
+      "subclassFeatures": [
+        "Path of the Four Horsemen|Barbarian|DRK|Four Horsemen|DRK|3",
+        "Steed of Testament|Barbarian|DRK|Four Horsemen|DRK|3",
+        "Aspect of the Rider|Barbarian|DRK|Four Horsemen|DRK|3",
+        "Last Judgement|Barbarian|DRK|Four Horsemen|DRK|6",
+        "Chronicle of Convulsion|Barbarian|DRK|Four Horsemen|DRK|10",
+        "Relics of Cataclysm|Barbarian|DRK|Four Horsemen|DRK|14"
+      ]
+    },
+    {
+      "name": "Path of World Tree",
+      "shortName": "World Tree",
+      "source": "DRK",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 25,
+      "subclassFeatures": [
+        "Path of the World Tree|Barbarian|DRK|World Tree|DRK|3",
+        "Vitality of the Tree|Barbarian|DRK|World Tree|DRK|3",
+        "Branches of the Tree|Barbarian|DRK|World Tree|DRK|6",
+        "Battering Roots|Barbarian|DRK|World Tree|DRK|10",
+        "Travel along the Tree|Barbarian|DRK|World Tree|DRK|14"
+      ]
+    },
+    {
+      "name": "Path of the Aberrant Scourge",
+      "shortName": "Aberrant Scourge",
+      "source": "HEC",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 69,
+      "subclassFeatures": [
+        "Path of the Aberrant Scourge|Barbarian|DRK|Aberrant Scourge|HEC|3",
+        "Transmogrification|Barbarian|DRK|Aberrant Scourge|HEC|6",
+        "Metamorphosis|Barbarian|DRK|Aberrant Scourge|HEC|10",
+        "Transcendent Causatum|Barbarian|DRK|Aberrant Scourge|HEC|14"
+      ]
+    },
+    {
+      "name": "Path of the Frostwarden",
+      "shortName": "Frostwarden",
+      "source": "HEC",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 69,
+      "subclassFeatures": [
+        "Path of the Frostwarden|Barbarian|DRK|Frostwarden|HEC|3",
+        "Frigid Mantle|Barbarian|DRK|Frostwarden|HEC|6",
+        "Arctic Retribution|Barbarian|DRK|Frostwarden|HEC|10",
+        "Cryogenic Ire|Barbarian|DRK|Frostwarden|HEC|14"
+      ]
+    },
+    {
+      "name": "Path of the Pulsing Engine",
+      "shortName": "Pulsing Engine",
+      "source": "HEC",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 69,
+      "spellcastingAbility": "con",
+      "casterProgression": "1/2",
+      "cantripProgression": [
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "spellsKnownProgression": [
+        0,
+        0,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        9,
+        10,
+        10
+      ],
+      "subclassTableGroups": [
+        {
+          "subclasses": [
+            {
+              "name": "Pulsing Engine",
+              "source": "HEC"
+            }
+          ],
+          "colLabels": [
+            "Cantrips Known",
+            "Spells Known",
+            "Arcane Heart Charges",
+            "Arcane Heart Level"
+          ],
+          "rows": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              1
+            ],
+            [
+              2,
+              2,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              2,
+              2
+            ],
+            [
+              2,
+              3,
+              2,
+              2
+            ],
+            [
+              2,
+              4,
+              3,
+              2
+            ],
+            [
+              2,
+              4,
+              3,
+              2
+            ],
+            [
+              2,
+              5,
+              3,
+              3
+            ],
+            [
+              3,
+              5,
+              4,
+              3
+            ],
+            [
+              3,
+              6,
+              4,
+              3
+            ],
+            [
+              3,
+              6,
+              4,
+              3
+            ],
+            [
+              3,
+              7,
+              5,
+              4
+            ],
+            [
+              3,
+              7,
+              5,
+              4
+            ],
+            [
+              3,
+              8,
+              5,
+              4
+            ],
+            [
+              3,
+              8,
+              6,
+              4
+            ],
+            [
+              3,
+              9,
+              6,
+              5
+            ],
+            [
+              3,
+              9,
+              6,
+              5
+            ],
+            [
+              3,
+              10,
+              7,
+              5
+            ],
+            [
+              3,
+              10,
+              7,
+              5
+            ]
+          ]
+        }
+      ],
+      "subclassFeatures": [
+        "Path of the Pulsing Engine|Barbarian|DRK|Pulsing Engine|HEC|3",
+        "Seamless Overdrive|Barbarian|DRK|Pulsing Engine|HEC|6",
+        "Auxiliary Power|Barbarian|DRK|Pulsing Engine|HEC|10",
+        "Brutal Clarity|Barbarian|DRK|Pulsing Engine|HEC|14"
+      ]
+    },
+    {
+      "name": "Path of the Juggernaut",
+      "shortName": "Juggernaut",
+      "source": "TalDoreiCampaignSettingReborn",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "page": 165,
+      "edition": "classic",
+      "subclassFeatures": [
+        "Path of the Juggernaut|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|3",
+        "Demolishing Might|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|6",
+        "Resolute Stance|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|6",
+        "Thunderous Blows (10th Level)|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|10",
+        "Hurricane Strike|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|10",
+        "Unstoppable|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|14"
+      ]
+    }
+  ],
+  "classFeature": [
+    {
+      "name": "Weapon Mastery",
+      "source": "DRK",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "level": 4,
+      "entries": [
+        "Starting at 4th level, Your training with weapons allows you to use the mastery property of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long rest, you can practice weapon drills and change one of those weapon choices.",
+        "Consult the {@table Weapons|tct} and {@table Weapon Masteries|tct} tables for information on masteries and their abilities."
+      ]
+    },
+    {
+      "name": "Rage",
+      "source": "DRK",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "level": 1,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "In battle, you fight with primal ferocity. On your turn, you can enter a rage as a bonus action.",
+        "While raging, you gain the following benefits if you aren't wearing heavy armor:",
+        {
+          "type": "list",
+          "items": [
+            "You have advantage on Strength checks and Strength saving throws.",
+            "You have resistance to bludgeoning, piercing, and slashing damage.",
+            "You can take a bonus action to extend your rage for one turn if you failed to attack or take damage to maintain it. This feature cannot extend the rage's duration over 10 minutes.",
+            "When you deal damage with a weapon attack using Strength, or take damage for the first time on a turn. you gain a charge of {@b Wrath}. The amount of wrath you have at any time cannot exceed your constitution modifier. Each charge of wrath is represented by your wrath die, as shown in the class table. You can use wrath in two ways, and you lose all existing stacks of wrath when you lose rage.",
+            "You can expend a wrath die on your turn to gain 5 feet of movement until the end of your turn.",
+            "When you hit a creature with a weapon attack using strength, you can choose to expend all of your wrath charges and deal damage equal to the number rolled."
+          ]
+        },
+        "If you are able to cast spells, you can't cast them or concentrate on them while raging.",
+        "Your rage lasts for up to 10 minutes. It ends early if you are knocked {@condition unconscious} or if your turn ends and you haven't attacked a hostile creature since your last turn or taken damage since then. You can also end your rage on your turn as a bonus action.",
+        "Once you have raged the maximum number of times for your barbarian level, you must finish a long rest before you can rage again. You may rage 2 times at 1st level, 3 at 3rd, 4 at 6th, 5 at 12th, and 6 at 17th."
+      ]
+    },
+    {
+      "name": "Reckless Attack",
+      "source": "DRK",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "level": 2,
+      "entries": [
+        "Starting at 2nd level, you can throw aside all concern for defense to attack with fierce desperation. When you make your first attack on your turn, you can decide to attack recklessly. Doing so gives you advantage on weapon attack rolls using Strength until the start of your next turn, but attack rolls against you have advantage until your next turn."
+      ]
+    },
+    {
+      "name": "Primal Knowledge",
+      "source": "DRK",
+      "page": 24,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "level": 3,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "{@i 3rd-level barbarian}",
+        "When you reach 3rd level and again at 10th level, you gain proficiency in one skill of your choice from the list of skills available to barbarians at 1st level.",
+        "In addition, while your Rage is active, you can channel primal power when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Strength check even if it normally uses a different ability: {@skill Acrobatics}, {@skill Intimidation}, {@skill Perception}, {@skill Stealth} or {@skill Survival}. When you use this ability, your Strength represents primal power coursing through you, honing your agility and senses."
+      ]
+    },
+    {
+      "name": "Brutal Critical",
+      "source": "DRK",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "level": 9,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "Beginning at 9th level, your rage can give you occasional bursts of unfathomable power. When you land a critical hit with a melee weapon attack, you take the maximum possible result on any damage die. Additionally, you can roll one additional weapon damage die when determining the extra damage for the critical hit with a melee attack.",
+        "This increases to two additional dice at 13th level and three additional dice at 17th level."
+      ]
+    },
+    {
+      "name": "Primal Champion",
+      "source": "DRK",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "level": 20,
+      "entries": [
+        "At 20th level, you embody the power of the wilds. Your Strength and Constitution scores increase by 4. Your maximum for those scores is now 26."
+      ]
+    }
+  ],
+  "subclassFeature": [
+    {
+      "name": "Path of the Battlerager",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Battlerager",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "Known as Kuldjargh (literally \"axe idiot\") in Dwarvish, battleragers are dwarf followers of the gods of war and take the Path of the Battlerager. They specialize in wearing bulky, {@item spiked armor|scag} and throwing themselves into combat, striking with their body itself and giving themselves over to the fury of battle.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Battlerager Armour|Barbarian|DRK|Battlerager|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Armour Maintainance|Barbarian|DRK|Battlerager|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Battlerager Armour",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Battlerager",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you choose this path at 3rd level, you gain proficiency with heavy armour and it counts as medium armour while you wear it for barbarian features. You also gain the ability to use spiked armour as a weapon.",
+        "While you are wearing spiked armour and are raging, you can use a bonus action to make one melee weapon attack with your armour spikes at a target within 5 feet of you. If the attack hits, the spikes deal {@damage 1d4} piercing damage, increasing to {@damage 2d4} at level 10 and {@damage 3d4} at level 17. You use your Strength modifier for the attack and damage rolls.",
+        "Additionally, when you use the {@action Attack} action to grapple a creature, the target takes piercing damage equal to your proficiency bonus if your grapple check succeeds. It takes this damage again if the creature is still grappled at the start of your turn."
+      ]
+    },
+    {
+      "name": "Armour Maintainance",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Battlerager",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "You gain proficiency with you choice of {@item smith's tools|phb} or {@item leatherworker's tools|phb}. If you are already proficient in both, you gain proficiency with one other type of artisan's tools of your choice.",
+        "You may convert any armour you come across into a spiked variant of that armour by spending a long rest and 20 gp worth of materials doing so. If using magical armour, attacks using it count as magical for the purpose of overcoming resistances and immunities."
+      ]
+    },
+    {
+      "name": "Reckless Abandon",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Battlerager",
+      "subclassSource": "tct",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "Beginning at 10th level, when you use Reckless Attack while raging, you are able to reduce some damage you take before the start of your next turn. Once per round, when taking damage, you may reduce it by an amount equal to your Constitituion modifier (minimum of 1)."
+      ]
+    },
+    {
+      "name": "Battlerager Charge",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Battlerager",
+      "subclassSource": "tct",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "Beginning at 6th level, you can take the {@action Dash} action as a bonus action while you are raging. As part of the same action, you may make an attack with your spiked armour or attempt to grapple a creature.",
+        "If you moved at least 15 feet before making this attack, you can add your proficiency bonus to the damage. Or if you choose to grapple after making the movement, you deal twice your proficiency bonus as piercing damage to the target."
+      ]
+    },
+    {
+      "name": "Storm of Thorn",
+      "source": "tct",
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Battlerager",
+      "subclassSource": "tct",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "Starting at 14th level, when a creature within 5 feet of you hits you with a melee attack, the attacker takes damage equal to your proficiency bonus if you are raging, aren't {@condition incapacitated}, and are wearing {@item spiked armor|scag}.",
+        "Additionally, when you move within 5 feet of a creature while raging in spiked armour, you may choose to deal piercing damage to it equal to your proficiency bonus. A creature can take this damage only once during a turn."
+      ]
+    },
+    {
+      "name": "Path of the Berserker",
+      "source": "DRK",
+      "page": 49,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Berserker",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "For some barbarians, rage is a means to an end—that end being violence. The Path of the Berserker is a path of untrammeled fury, slick with blood. As you enter the berserker's rage, you thrill in the chaos of battle, heedless of your own health or well-being.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Frenzy|Barbarian|DRK|Berserker|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Frenzy",
+      "source": "DRK",
+      "page": 49,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Berserker",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Berserker feature}",
+        "You go into a frenzy when in battle. If you use reckless attack while your rage is active, you can deal extra damage to the first target you hit on your turn with a Strength-based attack. The extra damage is {@dice 2d6} at level three, and increases by {@dice 1d6} whenever your Wrath die scales."
+      ]
+    },
+    {
+      "name": "Mindless Rage",
+      "source": "DRK",
+      "page": 49,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Berserker",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Berserker feature}",
+        "You have immunity to the {@condition charmed} and {@condition frightened} conditions while your Rage is active. If you are {@condition charmed} or {@condition frightened} when you enter your rage, that condition ends on you."
+      ]
+    },
+    {
+      "name": "Retaliation",
+      "source": "DRK",
+      "page": 49,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Berserker",
+      "subclassSource": "DRK",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Berserker feature}",
+        "When you take damage from a creature that is within 5 feet of you, you can use your reaction to make one melee weapon attack against that creature."
+      ]
+    },
+    {
+      "name": "Intimidating Presence",
+      "source": "DRK",
+      "page": 49,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Berserker",
+      "subclassSource": "DRK",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Berserker feature}",
+        "You can strike terror into others with your menacing presence as you swell with primal power as a bonus action. When you do so, each creature that you can see within 30 feet of you, or 60 feet of you if you are raging must succeed on a Wisdom saving throw (DC equal to 8 + your proficiency bonus + your Strength modifier), provided the creature isn't behind total cover. On a failed save, a creature has the {@condition frightened} condition for 1 minute. At the end of each of the creature's turns, the creature repeats the saving throw, ending the effect on itself on a successful save.",
+        "Once you use this feature, you can't use it again until you finish a long rest. If you've run out of uses of this feature, you can expend a use of your rage, choosing to activate intimidation presence instead of rage."
+      ]
+    },
+    {
+      "name": "Spirit Shield",
+      "source": "DRK",
+      "page": 9,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Ancestral Guardian",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Ancestral Guardian feature}",
+        "The guardian spirits that aid you can provide supernatural protection to those you defend. If you are raging and another creature you can see within 30 feet of you takes damage, you can use your reaction to reduce that damage by {@dice 2d6}. You can expend and roll any number of your wrath charges to further reduce the damage dealt.",
+        "When you reach certain levels in this class, you can reduce the damage by more: by {@dice 3d6} at 10th level and by {@dice 4d6} at 14th level."
+      ]
+    },
+    {
+      "name": "Consult the Spirits",
+      "source": "DRK",
+      "page": 9,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Ancestral Guardian",
+      "subclassSource": "DRK",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Ancestral Guardian feature}",
+        "You gain the ability to consult with your ancestral spirits. You gain the following features.",
+        {
+          "type": "list",
+          "items": [
+            "You gain the ability to cast the {@spell augury} or {@spell clairvoyance} spell, without using a spell slot or material components. Rather than creating a spherical sensor, this use of {@spell clairvoyance} invisibly summons one of your ancestral spirits to the chosen location. Wisdom is your spellcasting ability for these spells. After you cast either spell in this way, you can't use this feature again until you finish a short or long rest.",
+            "Your Ancestral Protectors feature now applies on every attack you make while raging, rather than the first one on your turn."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Path of the Storm Herald",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "{@i 6th-level Ancestral Guardian feature}",
+        "All barbarians harbor a fury within. Their rage grants them superior strength, durability, and speed. Barbarians who follow the Path of the Storm Herald learn to transform that rage into a mantle of primal magic, which swirls around them. When in a fury, a barbarian of this path taps into the forces of nature to create powerful magical effects.",
+        "Storm heralds are typically elite champions who train alongside druids, rangers, and others sworn to protect nature. Other storm heralds hone their craft in lodges in regions wracked by storms, in the frozen reaches at the world's end, or deep in the hottest deserts.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Storm Aura|Barbarian|DRK|Storm Herald|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Storm Aura",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Storm Herald feature}",
+        "You emanate a stormy, magical aura while you rage. The aura extends 10 feet from you in every direction, but not through total cover.",
+        "Your aura has an effect that activates when you enter your rage, and you can activate the effect again on each of your turns as a bonus action. Choose desert, sea, or tundra. Your aura's effect depends on that chosen environment, as detailed below. You can change your environment choice whenever you enter rage.",
+        "If your aura's effects require a saving throw, the DC equals 8 + your proficiency bonus + your Constitution modifier.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Desert|Barbarian|DRK|Storm Herald|DRK|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Sea|Barbarian|DRK|Storm Herald|DRK|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Tundra|Barbarian|DRK|Storm Herald|DRK|3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Desert",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "When this effect is activated, creatures of your choice in your aura each take fire damage equal to 1 roll of your Wrath die. The damage increases when you reach certain levels in this class, increasing to 2 rolls at 6th level  and 3 rolls at 14th level."
+      ]
+    },
+    {
+      "name": "Sea",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "When this effect is activated, you can choose one other creature you can see in your aura. The target must make a Dexterity saving throw. The target takes {@damage 2d6} lightning damage on a failed save and cannot take reactions until the start of your next turn, or half as much damage on a successful one. The damage increases when you reach certain levels in this class, increasing to {@dice 3d6} at 6th level, {@dice 4d6} at 14th level, and {@dice 5d6} at 20th level."
+      ]
+    },
+    {
+      "name": "Tundra",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "When this effect is activated, each creature of your choice in your aura gains  temporary hit points equal to 1 roll of your Wrath die, as icy spirits inure it to suffering. The temporary hit points increase when you reach certain levels in this class, increasing to 2 rolls at 6th level and 3 rolls at 14th level."
+      ]
+    },
+    {
+      "name": "Storm Soul",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Storm Herald feature}",
+        "The storm grants you benefits even when your aura isn't active. The benefits are based on the environment you chose for your Storm Aura.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Desert|Barbarian|DRK|Storm Herald|DRK|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Sea|Barbarian|DRK|Storm Herald|DRK|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Tundra|Barbarian|DRK|Storm Herald|DRK|6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Desert",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain resistance to fire damage, and you don't suffer the effects of extreme heat, as described in the Dungeon Master's Guide. Moreover, as an action, you can touch a flammable object that isn't being worn or carried by anyone else and set it on fire."
+      ]
+    },
+    {
+      "name": "Sea",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain resistance to lightning and Thunder damage, and you can breathe underwater. You also gain a swimming speed of 30 feet."
+      ]
+    },
+    {
+      "name": "Tundra",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain resistance to cold damage, and you don't suffer the effects of extreme cold, as described in the Dungeon Master's Guide. Moreover, as an action, you can touch water and turn a 5-foot cube of it into ice, which melts after 1 minute. This action fails if a creature is in the cube."
+      ]
+    },
+    {
+      "name": "Shielding Storm",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Storm Herald feature}",
+        "You learn to use your mastery of the storm to protect others. Each creature of your choice has the damage resistance you gained from the Storm Soul feature while the creature is in your Storm Aura.",
+        "Additionally, Whenever you gain a wrath charge from taking damage, you can choose to use a reaction and immediately expend the charge, activating the effects of the aura you have selected at the moment."
+      ]
+    },
+    {
+      "name": "Raging Storm",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Storm Herald feature}",
+        "The power of the storm you channel grows mightier, lashing out at your foes. The effect is based on the environment you chose for your Storm Aura.",
+        "Additionally, you can change your aura whenever you activate it with your bonus action, rather than whenever you rage.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Desert|Barbarian|DRK|Storm Herald|DRK|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Sea|Barbarian|DRK|Storm Herald|DRK|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Tundra|Barbarian|DRK|Storm Herald|DRK|14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Desert",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "Immediately after a creature in your aura hits you with an attack, you can force that creature to make a Dexterity saving throw. On a failed save, the creature takes fire damage equal to half your barbarian level."
+      ]
+    },
+    {
+      "name": "Sea",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "When you hit a creature in your aura with an attack, you can force that creature to make a Strength saving throw. On a failed save, the creature is knocked {@condition prone}, as if struck by a wave."
+      ]
+    },
+    {
+      "name": "Tundra",
+      "source": "DRK",
+      "page": 10,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Storm Herald",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "Whenever the effect of your Storm Aura is activated, you can choose one creature you can see in the aura. That creature must succeed on a Strength saving throw, or its speed is reduced to 0 until the start of your next turn, as magical frost covers it."
+      ]
+    },
+    {
+      "name": "Fanatical Focus",
+      "source": "DRK",
+      "page": 11,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Zealot",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Zealot feature}",
+        "The divine power that fuels your rage can protect you. If you fail a saving throw while you're raging, you can expend a wrath charge to reroll it with a bonus to the saving throw equal to the number rolled on the wrath die. If this causes you to succeed the save, you cannot use this feature again during this rage."
+      ]
+    },
+    {
+      "name": "Path of the Beast",
+      "source": "DRK",
+      "page": 24,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Beast",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "Barbarians who walk the Path of the Beast draw their rage from a bestial spark burning within their souls. That beast bursts forth in the throes of rage, physically transforming the barbarian.",
+        "Such a barbarian might be inhabited by a primal spirit or be descended from shape-shifters. You can choose the origin of your feral might or determine it by rolling on the Origin of the Beast table.",
+        {
+          "type": "table",
+          "caption": "Origin of the Beast",
+          "colLabels": [
+            "d4",
+            "Origin"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "One of your parents is a lycanthrope, and you've inherited some of their curse."
+            ],
+            [
+              "2",
+              "You are descended from an archdruid and inherited the ability to partially change shape."
+            ],
+            [
+              "3",
+              "A fey spirit gifted you with the ability to adopt different bestial aspects."
+            ],
+            [
+              "4",
+              "An ancient animal spirit dwells within you, allowing you to walk this path."
+            ]
+          ]
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Form of the Beast|Barbarian|DRK|Beast|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Form of the Beast",
+      "source": "DRK",
+      "page": 24,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Beast",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Path of the Beast feature}",
+        "When you enter your rage, you can transform, revealing the bestial power within you. Until the rage ends, you manifest a natural weapon. It counts as a simple melee weapon for you, and you add your Strength modifier to the attack and damage rolls when you attack with it, as normal. Additionally, if you take the attack action on your turn, you can use your bonus action to make one weapon attack with your chosen natural weapon.",
+        "You choose the weapon's form each time you rage:",
+        {
+          "type": "list",
+          "style": "list-hang-notitle",
+          "items": [
+            {
+              "type": "item",
+              "name": "Bite",
+              "entry": "Your mouth transforms into a bestial muzzle or great mandibles (your choice). It deals {@damage 1d8} piercing damage on a hit. Once on each of your turns when you damage a creature with this bite, you regain a number of hit points equal to your proficiency bonus, provided you have less than half your hit points when you hit."
+            },
+            {
+              "type": "item",
+              "name": "Claws",
+              "entry": "Each of your hands transforms into a claw, which you can use as a weapon if it's empty. It deals {@damage 2d4} slashing damage on a hit, which increases to {@damage 2d6} when you reach 10th level in this class."
+            },
+            {
+              "type": "item",
+              "name": "Tail",
+              "entry": "You grow a lashing, spiny tail, which deals {@damage 1d8} piercing damage on a hit and has the reach property. If a creature you can see within 10 feet of you hits you with an attack roll, you can use your reaction to swipe your tail and roll a {@dice d8}, applying a bonus to your AC equal to the number rolled, potentially causing the attack to miss you."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bestial Soul",
+      "source": "DRK",
+      "page": 24,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Beast",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Path of the Beast feature}",
+        "The feral power within you increases, causing the natural weapons of your Form of the Beast to count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage. In addition, you can now make an additional attack with your natural weapon as part of the attack action, rather than a bonus action.",
+        "You can also alter your form to help you adapt to your surroundings. When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest:",
+        {
+          "type": "list",
+          "items": [
+            "You gain a swimming speed equal to your walking speed, and you can breathe underwater.",
+            "You gain a climbing speed equal to your walking speed, and you can climb difficult surfaces, including upside down on ceilings, without needing to make an ability check.",
+            "When you jump, you can make a Strength ({@skill Athletics}) check and extend your jump by a number of feet equal to the check's total. You can make this special check only once per turn."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Call the Hunt",
+      "source": "DRK",
+      "page": 24,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Beast",
+      "subclassSource": "DRK",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Path of the Beast feature}",
+        "The beast within you grows so powerful that you can spread its ferocity to others and gain resilience from them joining your hunt. When you enter your rage, you can choose a number of other willing creatures you can see equal to your Constitution modifier (minimum of one creature).",
+        "You gain 5 temporary hit points for each creature that accepts this feature. Until the rage ends, the chosen creatures can each use the following benefit once on each of their turns: when the creature hits a target with an attack roll and deals damage to it, the creature can roll a {@dice d10} and gain a bonus to the damage equal to the number rolled.",
+        "You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+      ]
+    },
+    {
+      "name": "Path of Wild Magic",
+      "source": "DRK",
+      "page": 25,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Magic",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "Many places in the multiverse abound with beauty, intense emotion, and rampant magic; the Feywild, the Upper Planes, and other realms of supernatural power radiate with such forces and can profoundly influence people. As folk of deep feeling, barbarians are especially susceptible to these wild influences, with some barbarians being transformed by the magic. These magic-suffused barbarians walk the Path of Wild Magic. Elf, tiefling, aasimar, and genasi barbarians often seek this path, eager to manifest the otherworldly magic of their ancestors.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Magic Awareness|Barbarian||Wild Magic|TCE|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Wild Surge|Barbarian|DRK|Wild Magic|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Wild Surge",
+      "source": "DRK",
+      "page": 25,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Magic",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Path of Wild Magic feature}",
+        "The magical energy roiling inside you sometimes erupts from you. When you enter your rage, roll on the Wild Magic table to determine the magical effect produced.",
+        "If the effect requires a saving throw, the DC equals 8 + your proficiency bonus + your Constitution modifier.",
+        {
+          "type": "table",
+          "caption": "Wild Magic",
+          "colLabels": [
+            "d8",
+            "Magical Effect"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "Shadowy tendrils lash around you. Each creature of your choice that you can see within 30 feet of you must succeed on a Constitution saving throw or take {@damage 1d12} necrotic damage. You also gain {@dice 1d12} temporary hit points."
+            ],
+            [
+              "2",
+              "You teleport up to 30 feet to an unoccupied space you can see. Until your rage ends, you can use this effect again on each of your turns as a bonus action."
+            ],
+            [
+              "3",
+              "An intangible spirit, which looks like a {@creature flumph} or a {@creature pixie} (your choice), appears within 5 feet of one creature of your choice that you can see within 30 feet of you. At the end of the current turn, the spirit explodes, and each creature within 5 feet of it must succeed on a Dexterity saving throw or take {@damage 1d6} force damage. Until your rage ends, you can use this effect again, summoning another spirit, on each of your turns as a bonus action."
+            ],
+            [
+              "4",
+              "Magic infuses one weapon of your choice that you are holding. Until your rage ends, the weapon's damage type changes to force, and it gains the light and thrown properties, with a normal range of 20 feet and a long range of 60 feet. If the weapon leaves your hand, the weapon reappears in your hand at the end of the current turn."
+            ],
+            [
+              "5",
+              "Whenever a creature hits you with an attack roll before your rage ends, that creature takes {@damage 1d6} force damage, as magic lashes out in retribution."
+            ],
+            [
+              "6",
+              "Until your rage ends, you are surrounded by multi colored, protective lights; Roll a Wrath die. You gain a bonus to your AC equal to half the number rolled (rounded down, minimum of 1), and while within 10 feet of you, your allies gain the same bonus."
+            ],
+            [
+              "7",
+              "Flowers and vines temporarily grow around you. Until your rage ends, the ground within 15 feet of you is {@quickref difficult terrain||3} for your enemies."
+            ],
+            [
+              "8",
+              "A bolt of light shoots from your chest. Another creature of your choice that you can see within 30 feet of you must succeed on a Constitution saving throw or take {@damage 1d6} radiant damage and be {@condition blinded} until the start of your next turn. Until your rage ends, you can use this effect again on each of your turns as a bonus action."
+            ]
+          ],
+          "data": {
+            "tableInclude": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bolstering Magic",
+      "source": "DRK",
+      "page": 25,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Magic",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Path of Wild Magic feature}",
+        "You can harness your wild magic to bolster yourself or a companion. As an action, you can touch one creature (which can be yourself) and confer one of the following benefits of your choice to that creature:",
+        {
+          "type": "list",
+          "items": [
+            "For 10 minutes, the creature can roll a {@dice d4} whenever making an attack roll or an ability check and add the number rolled to the {@dice d20} roll.",
+            "Roll a {@dice d3}. The creature regains one expended spell slot, the level of which equals the number rolled or lower (the creature's choice). Once a creature receives this benefit, that creature can't receive it again until after a long rest."
+          ]
+        },
+        "You can take this action a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+      ]
+    },
+    {
+      "name": "Overloaded Surge",
+      "source": "DRK",
+      "page": 25,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Magic",
+      "subclassSource": "DRK",
+      "level": 10,
+      "header": 1,
+      "entries": [
+        "{@i 10th-level Path of Wild Magic feature}",
+        "The magical energy roiling inside you is stronger than ever. The features you gain from your Wild Magic table are improved in the following ways.",
+        {
+          "type": "table",
+          "caption": "Wild Magic",
+          "colLabels": [
+            "d8",
+            "Magical Effect"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "You can use this effect again as a bonus action on subsequent turns."
+            ],
+            [
+              "2",
+              "You teleport a willing creature that you can touch up to 30 feet to an unoccupied space you can see rather than yourself."
+            ],
+            [
+              "3",
+              "The damage is increased to {@dice 2d6}, and the area is increased to 10 feet. It now also deals half damage if they succeed on the saving throw."
+            ],
+            [
+              "4",
+              "The weapon can now benefit from Reckless attack even when thrown, and no longer gains disadvantage from the long range."
+            ],
+            [
+              "5",
+              "The damage is increased to {@dice 2d6}."
+            ],
+            [
+              "6",
+              "You can now expend a Wrath charge as a bonus action to treat the AC bonus as if you rolled the maximum number on your Wrath die until the start of your next turn."
+            ],
+            [
+              "7",
+              "Any creature that moves 10 feet while within this area must make a Dexterity saving throw or fall {@condition prone}."
+            ],
+            [
+              "8",
+              "The damage increases to {@dice 2d6}."
+            ]
+          ],
+          "data": {
+            "tableInclude": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Path of the Wild Heart",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "The Path of the Wild Heart is a spiritual journey, as the barbarian accepts a spirit animal as guide, protector, and inspiration. In battle, your totem spirit fills you with supernatural might, adding magical fuel to your barbarian rage.",
+        "Most barbarian tribes consider a totem animal to be kin to a particular clan. In such cases, it is unusual for an individual to have more than one totem animal spirit, though exceptions exist.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Animal Speaker|Barbarian|XPHB|Wild Heart|XPHB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Rage of the Wilds|Barbarian|DRK|Wild Heart|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Rage of the Wilds",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Wild Heart feature}",
+        "Your rage taps into the primal power of animals. Whenever you activate your rage, you gain one of the following options of your choice.",
+        {
+          "type": "options",
+          "count": 1,
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Bear|Barbarian|DRK|Wild Heart|DRK|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Eagle|Barbarian|DRK|Wild Heart|DRK|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Elk|Barbarian|DRK|Wild Heart|DRK|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Tiger|Barbarian|DRK|Wild Heart|DRK|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Wolf|Barbarian|DRK|Wild Heart|DRK|3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bear",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "When you enter a rage, you can choose two damage types except psychic to gain resistance to for the duration of the rage."
+      ]
+    },
+    {
+      "name": "Eagle",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "While you're raging and aren't wearing heavy armor, you can take both the {@action Dash} and {@action Disengage} action as a bonus action on your turn. The spirit of the eagle makes you into a predator who can weave through the fray with ease."
+      ]
+    },
+    {
+      "name": "Elk",
+      "source": "DRK",
+      "page": 122,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "While you're raging and aren't wearing heavy armor, your walking speed increases by 15 feet, and you can ignore the movement penalty of non-magical difficult terrain. The spirit of the elk makes you extraordinarily swift."
+      ]
+    },
+    {
+      "name": "Tiger",
+      "source": "DRK",
+      "page": 122,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "While raging, you can add 10 feet to your long jump distance and 3 feet to your high jump distance. Whenever you land within 10 feet of a hostile creature after jumping, you gain a Wrath charge. The spirit of the tiger empowers your leaps."
+      ]
+    },
+    {
+      "name": "Wolf",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "While you're raging, your friends have advantage on melee attack rolls against any creature within 10 feet of you that is hostile to you. The spirit of the wolf makes you a leader of hunters."
+      ]
+    },
+    {
+      "name": "Aspect of the Beast",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Wild Heart feature}",
+        "You gain a magical benefit based on a totem animal of your choice.",
+        {
+          "type": "options",
+          "count": 1,
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Elephant|Barbarian|DRK|Wild Heart|DRK|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Owl|Barbarian|DRK|Wild Heart|DRK|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Ibex|Barbarian|DRK|Wild Heart|DRK|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Lion|Barbarian|DRK|Wild Heart|DRK|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Fox|Barbarian|DRK|Wild Heart|DRK|6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elephant",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain the might of an elephant. Your carrying capacity (including maximum load and maximum lift) is doubled, and you have advantage on Strength checks made to push, pull, lift, or break objects."
+      ]
+    },
+    {
+      "name": "Owl",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain the eyesight of an Owl. You gain proficiency in the {@skill Insight} or {@skill Perception} skill. If you already have proficiency in the chosen skill, you gain Expertise in it. Additionally, if your darkvision has a range under 120 feet, its range is now 120 feet."
+      ]
+    },
+    {
+      "name": "Ibex",
+      "source": "DRK",
+      "page": 122,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain a climbing speed equal to your walking speed, and you have advantage on ability checks and saving throws against the {@condition grappled} or {@condition prone} conditions."
+      ]
+    },
+    {
+      "name": "Lion",
+      "source": "DRK",
+      "page": 122,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain proficiency in the {@skill Athletics} or {@skill Acrobatics} skill. If you already have proficiency in the chosen skill, you gain expertise in it instead."
+      ]
+    },
+    {
+      "name": "Fox",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "You gain the hunting sensibilities of a Fox. You gain proficiency in the {@skill Stealth} or {@skill Survival} skill. If you already have proficiency in the chosen skill, you gain expertise in it instead."
+      ]
+    },
+    {
+      "name": "Power of the wilds",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Wild Heart feature}",
+        "You gain a magical benefit based on a totem animal of your choice.",
+        {
+          "type": "options",
+          "count": 1,
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Moose|Barbarian|DRK|Wild Heart|DRK|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Vulture|Barbarian|DRK|Wild Heart|DRK|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Bull|Barbarian|DRK|Wild Heart|DRK|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Jaguar|Barbarian|DRK|Wild Heart|DRK|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Hyena|Barbarian|DRK|Wild Heart|DRK|14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Moose",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "While you're raging, You can cause a large or smaller creature to have the {@condition prone} condition when you hit it with a melee attack."
+      ]
+    },
+    {
+      "name": "Vulture",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "While raging, you have a flying speed equal to your current walking speed provided you aren't wearing any armor."
+      ]
+    },
+    {
+      "name": "Bull",
+      "source": "DRK",
+      "page": 122,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "While raging, you can use a bonus action during your move to pass through the space of a creature which is no more than 1 size larger than you. That creature must succeed on a Strength saving throw (DC 8 + your Strength bonus + your proficiency bonus) or be knocked {@condition prone} and take bludgeoning damage equal to Your Constitution modifier times your Wrath die, or take half damage on a succesful save."
+      ]
+    },
+    {
+      "name": "Jaguar",
+      "source": "DRK",
+      "page": 122,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "While you're raging, if you move or jump at least 20 feet in a straight line toward a creature no more than 1 size larger than you right before making a melee weapon attack against it, you can use a bonus action to make an additional melee weapon attack against it."
+      ]
+    },
+    {
+      "name": "Hyena",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Wild Heart",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "While you're raging, you land a critical hit on a 19 or a 20 against a creature which is below its maximum hitpoints."
+      ]
+    },
+    {
+      "name": "Zealous Presence",
+      "source": "DRK",
+      "page": 11,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Zealot",
+      "subclassSource": "DRK",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "At 10th level, you learn to channel divine power to inspire zealotry in others. As a bonus action, you unleash a battle cry infused with divine energy. Up to ten other creatures of your choice within 60 feet of you that can hear you gain advantage on attack rolls and saving throws until the start of your next turn.",
+        "Once you use this feature, you can't use it again until you finish a long rest unless you expend a use of your rage (no action required) to restore your use of it."
+      ]
+    },
+    {
+      "name": "Path of the Four Horsemen",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "The Path of the Four Horsemen is of embracing and inflicting the apocalypse on those whose actions may invoke it. The barbarian, through a god, tribe, event, or an ideal, builds towards inflicting the horrors of the apocalypse onto those whose irredeemable actions demand it. ",
+        "The barbarian may gradually get rid of aspects of his self that interfere with their chosen ideal, in hopes of turning into the incarnation of their corresponding horseman."
+      ]
+    },
+    {
+      "name": "Steed of Testament",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Four Horsemen feature}",
+        "As an action, you can magically summon the steed that is bound to you. It appears in an unoccupied space of your choice within 30 feet of you.",
+        "The steed is friendly to you and your companions, and it obeys your commands, but can be used as a steed by you and only you. See its game statistics in the accompanying {@creature Spectral Steed|DRK} stat block, which uses your proficiency bonus (PB) in several places. You can determine the cosmetic characteristics of the trait, although it must represent the color of your chosen horseman on its mane.",
+        "In combat, the steed shares your initiative count, and it takes its turn during yours. It can move and use its reaction on its own, but the only action it takes on its turn is the {@action Dodge} action, unless you take a bonus action on your turn to command it to take another action. That action can be one in its stat block or some other action. If you are {@condition incapacitated}, the steed can take any action of its choice, not just {@action Dodge}.",
+        "The steed remains until it is reduced to 0 hit points, until you use this feature to summon the steed again, or until you die. Anything the steed was wearing or carrying is left behind when the steed vanishes.",
+        "Once you summon the steed, you can't do so again until you finish a long rest, unless you expend a use of rage to summon it."
+      ]
+    },
+    {
+      "name": "Aspect of the Rider",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Four Horsemen feature}",
+        "You learn to inflict aspects of the apocalypse on your foes. Choose one of the following aspects of the apocalypse, as a part of it manifests onto yourself. It can be in the form of a tattoo, a trinket, an article of clothing, body paint, or even a scar. The manifestation usually carries the color of the aspect, white (conquest), red (war), black (famine), or pale (death).",
+        "You gain proficiency in the {@skill history} skill, and can double your proficiency bonus on history checks to recall details about historical disasters, wars and pandemics. If you already have proficiency in the history skill, you instead gain proficiency in a skill that you are not proficient in of your choice from the barbarian skill list.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Horseman of Conquest|Barbarian|DRK|Four Horsemen|DRK|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Horseman of War|Barbarian|DRK|Four Horsemen|DRK|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Horseman of Famine|Barbarian|DRK|Four Horsemen|DRK|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Horseman of Death|Barbarian|DRK|Four Horsemen|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Horseman of Death",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        {
+          "type": "quote",
+          "entries": [
+            "{@color When the Lamb broke the fourth seal, I heard the voice of the fourth living creature saying, 'Come'. I looked, and behold, an ashen horse; and he who sat on it had the name Death; and Hades was following with him. Authority was given to them over a fourth of the Earth, to kill with sword and with famine and with pestilence and by the wild beasts of the Earth.|#216e05}"
+          ]
+        },
+        "When a creature you can see within 60 feet of you dies, you can use your reaction to absorb its essence, gaining a number of hitpoints equal to your barbarian level+constitution modifier, as well as maxing out your wrath charges.",
+        "Your steed also gains the temporary hitpoints."
+      ]
+    },
+    {
+      "name": "Horseman of War",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        {
+          "type": "quote",
+          "entries": [
+            "{@color When He broke the second seal, I heard the second living creature saying, 'Come'. And another, a red horse, went out; and to him who sat on it, it was granted to take peace from Earth, and that men would slay one another; and a great sword was given to him.|#991212}"
+          ]
+        },
+        "You can give yourself a bonus to your Initiative rolls equal to your proficiency bonus. Additionally, your wrath die type increases in the following way: d4->d6,  d6->d8, d8->d10.",
+        "Addotionally, you gain a wrath charge whenever your steed deals damage"
+      ]
+    },
+    {
+      "name": "Horseman of Famine",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        {
+          "type": "quote",
+          "entries": [
+            "{@color When He broke the third seal, I heard the third living creature saying, 'Come'. I looked, and behold, a black horse; and he who sat on it had a pair of scales in his hand. And I heard something like a voice in the center of the four living creatures saying, 'A quart of wheat for a denarius, and three quarts of barley for a denarius; but do not damage the oil and the wine'.|#000000}"
+          ]
+        },
+        "When you hit a creature with a weapon attack, you can expend a Wrath charge to inflict Pestilence. The next time the creature makes an attack roll or a saving throw, it must roll a Wrath Die and reduce that amount from the attack or save.",
+        "Any hostile creature within 5 feet of your steed has disadvantage on attacks against creatures other than you."
+      ]
+    },
+    {
+      "name": "Horseman of Conquest",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        {
+          "type": "quote",
+          "entries": [
+            "{@color Then I saw when the Lamb broke one of the seven seals, and I heard one of the four living creatures saying as with a voice of thunder, 'Come!' I looked, and behold, a white horse, and he who sat on it had a bow; and a crown was given to him, and he went out conquering and to conquer.|#f7f5f5}"
+          ]
+        },
+        "When you hit a creature with a weapon attack, you can expend a Wrath charge to release a burst of energy, pushing the creature. The creature must make a Strength saving throw (DC equals 8 + your proficiency bonus + your Strength modifier) or be pushed 10 feet away from you.",
+        "If you are riding your steed, the creature also falls {@condition prone} if it fails the saving throw."
+      ]
+    },
+    {
+      "name": "Last Judgement",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "{@i 6th-level Four Horsemen feature}",
+        "you have embraced the apocalypse, letting it run rampant through you, inflicting it upon your foes. You gain the following benefits while raging:",
+        {
+          "type": "list",
+          "items": [
+            "If you have a higher AC than your steed, it can use your AC instead.",
+            "Your steed ignores non-magical difficult terrain.",
+            "Creatures of your choice within 5 feet of you or your steed have disadvantage on saving throws to avoid being {@condition frightened}.",
+            "If you are affected by {@condition exhaustion}, you can treat it as being 1 level lower than it is."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Relics of Cataclysm",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "{@i 14th-level Four Horsemen feature}",
+        "A part of your horseman fuses within yourself, allowing you to wield their power. You gain a benefit based on the rider you chose at level 3.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Mantle of Death|Barbarian|DRK|Four Horsemen|DRK|14"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Scale of Famine|Barbarian|DRK|Four Horsemen|DRK|14"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Blade of War|Barbarian|DRK|Four Horsemen|DRK|14"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Bow of Conquest|Barbarian|DRK|Four Horsemen|DRK|14"
+        }
+      ]
+    },
+    {
+      "name": "Mantle of Death",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "When you drop to 0 hitpoints, you can choose to give yourself a stack of {@condition exhaustion} to drop to 1 hitpoint instead. You gain resistance to all damage if you are under two or more stacks of exhaustion."
+      ]
+    },
+    {
+      "name": "Scale of Famine",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "If a creature deals damage to you, you can use your reaction to reflect the pain inflicted upon you. The creature must make a constitution saving throw (DC= 8 + your proficiency bonus + constitution modifier), suffering all of the damage it dealt to you as force damage on a failure."
+      ]
+    },
+    {
+      "name": "Blade of War",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "You no longer provide advantage on attacks against you if you use your reckless attack feature. Additionally, your crit range also improves by 1."
+      ]
+    },
+    {
+      "name": "Bow of Conquest",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "As a part of the bonus action you use to enter Rage, you can infuse a weapon that you are holding for the duration of that rage. The infused weapon gains the Thrown property, with a normal range of 15 feet and a long range of 60 feet. Additionally, thrown attacks made within the normal range of the weapon count as melee attacks. If you throw the weapon, you can make it reappear in your hand after the attack. Additionally, once per turn when you hit a creature with an attack, you deal an additional amount of force damage equal to your barbarian level."
+      ]
+    },
+    {
+      "name": "Chronicle of Convulsion",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Four Horsemen",
+      "subclassSource": "DRK",
+      "level": 10,
+      "entries": [
+        "{@i 10th-level Four Horsemen feature}",
+        "You learn the {@spell legend lore} spell, and can cast it once per day without expending a spell slot. While you are casting this spell, the visage of your chosen rider covers your face, as you recite the knowledge from the spell.",
+        "You and any creature of your choice within 30 feet of you have advantage on Constitution saving throws against {@condition exhaustion} due to malnourishment, extreme weather, or disease.",
+        "Your steed now ignores difficult terrain, and can get back up from being {@condition prone} by using only 5 feet of movement."
+      ]
+    },
+    {
+      "name": "Path of the World Tree",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "World Tree",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "Barbarians who follow the Path of the World Tree believe that their Rage links them to the cosmic ash tree Yggdrasil. This \"World Tree\" grows among the Outer Planes, connecting them to each other and to the many worlds of the Material plane, and the greatest plants on the world are said to be distant descendants of mighty Yggdrasil. These barbarians draw on their connection to the world tree as a source of vitality and as a means of travel accross the multiverse."
+      ]
+    },
+    {
+      "name": "Vitality of the Tree",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "World Tree",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level World Tree feature}",
+        "When you activate your Rage, you regain a number of Hit Points equal to your Barbarian level. At the start of each of your turns while your Rage is active, you can choose another creature within 10 feet of yourself to gain Temporary Hit Points.",
+        "To determine the number of Temporary Hit Points, roll {@dice 2d6}. You gain an additional d6 to this roll whenever your Wrath die scales. If any of these Temporary Hit Points remain when your Rage ends, they vanish. "
+      ]
+    },
+    {
+      "name": "Branches of the Tree",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "World Tree",
+      "subclassSource": "DRK",
+      "level": 6,
+      "entries": [
+        "{@i 6th-level World Tree feature}",
+        "While your Rage is active, whenever a creature you can see ends its turn within 20 feet of you, you can use your Reaction to summon spectral branches of the World Tree around it. The target must succeed on a Strength saving throw (DC equal to 8 + your Proficiency Bonus + your Strength modifier) or be teleported to an unoccupied space you can see within 5 feet of yourself or in the nearest unoccupied space you can see. The space the target teleports to must be on a surface or liquid that can support it; otherwise, the target doesn't teleport."
+      ]
+    },
+    {
+      "name": "Battering Roots",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "World Tree",
+      "subclassSource": "DRK",
+      "level": 10,
+      "entries": [
+        "{@i 10th-level World Tree feature}",
+        "Tendrils of the World Tree extend from your melee weapons. While you wield any melee weapon, your reach with that weapon increases by 10 feet, and when you hit with it, you can activate the Push or Topple property even if you're using another mastery property with that weapon."
+      ]
+    },
+    {
+      "name": "Travel along the Tree",
+      "source": "DRK",
+      "page": 50,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "World Tree",
+      "subclassSource": "DRK",
+      "level": 14,
+      "entries": [
+        "{@i 14th-level World Tree feature}",
+        "As an action, you touch a Huge or larger tree or a Teleportation Circle to create a link through the World Tree to a Teleportation Circle somewhere else on the same world or on another plance of existence. When you do so, you can specify a target destination in general terms, such as the city of brass on the Elemental Plane of fire, and you and up to five willing creatures within 30 feet of you appear at the teleportation circle closest to that destination. If a Teleportation Circle is too small to hold all the creatures you transported, they appear in the unoccupied spaces closest to the circle.",
+        "Once you use this feature, you can't use it again until you finish a Long Rest. If you've run out of uses of this feature, you can expend three uses of your Rage, choosing to activate this feature instead of Rage."
+      ]
+    },
+    {
+      "name": "Path of the Aberrant Scourge",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 3,
+      "entries": [
+        "One fine morning, you wake up to realise that you have a worm companion residing in your brain. Whether it obeys your will or you have been completely subdued by it is unclear. However, what is clear is that you have formed an unusual relationship with it - Symbiosis. As you gain levels in this class, your control over your mutation increases and you will be able to pioneer a path that has never been explored before.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Awakening|Barbarian|DRK|Aberrant Scourge|HEC|3"
+        }
+      ]
+    },
+    {
+      "name": "Awakening",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Aberrant Scourge feature}",
+        "You can now communicate telepathically with one creature within 60 ft of you at a time and they can respond back to you telepathically. The creature must not be hostile to you and must understand atleast one language. You also understand and can communicate in Deep Speech.",
+        "You can attempt to grapple a creature when you enter rage and once per turn, when you hit a creature with a melee weapon attack or an unarmed strike. If a creature is moved forcibly while being {@condition grappled} by you, you can also move to keep grappling the creature. The amount of movement used up in such a way cannot exceed your total movement speed and is reduced from the distance you can move on your next turn."
+      ]
+    },
+    {
+      "name": "Transmogrification",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Aberrant Scourge feature}",
+        "When you successfully grapple a creature or start your turn while grappling a creature, you can choose to deal Psychic damage equal to your Strength modifier and gain one charge of wrath.",
+        "When attempting to grapple, you can do so telekinetically as translucent tentacles visible only to you and the target creature, wraps around the target creature. The maximum range for the telekinetic grapple extends to within 10 ft of you or upto the reach of your melee weapon, if it is higher.",
+        "You also get to choose one focus from the two options listed below. You can change your chosen focus on a long rest.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Mind Path|Barbarian|DRK|Aberrant Scourge|HEC|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Body Path|Barbarian|DRK|Aberrant Scourge|HEC|6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mind Path",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 6,
+      "header": 1,
+      "entries": [
+        "You are immune to magic that allows other creatures to read your thoughts or determine whether you are lying. You gain resistance to Psychic damage (the resistance becomes immunity when you reach level 17 in this subclass). While raging, you can use your Strength modifier in place of Intelligence when subjected to Intelligence saving throws."
+      ]
+    },
+    {
+      "name": "Body Path",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 6,
+      "header": 1,
+      "entries": [
+        "When you enter rage, you can choose to grow upto one size larger (upto two sizes larger when you reach level 17 in this subclass) and while you are raging, you have advantage on saving throws against being {@condition incapacitated}, {@condition stunned}, {@condition paralyzed} or {@condition unconscious}."
+      ]
+    },
+    {
+      "name": "Metamorphosis",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Aberrant Scourge feature}",
+        "You have immunity to the {@condition charmed} and {@condition frightened} conditions while you are raging and you dispel any of these conditions on yourself when you start raging. When a {@condition grappled} creature deals damage to you, you can immediately use your reaction to make one melee weapon attack or unarmed strike against it.",
+        "You also get to choose one focus from the two options listed below and you can choose a different focus from the one you chose previously. You can now change your chosen focus on a short rest.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Mind Path|Barbarian|DRK|Aberrant Scourge|HEC|10"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Body Path|Barbarian|DRK|Aberrant Scourge|HEC|10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mind Path",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 10,
+      "header": 1,
+      "entries": [
+        "When you are grappling a creature and you use the Reckless Attack feature, the {@condition grappled} creature must roll an Intelligence saving throw (DC equal to 8 + your proficiency bonus + your Strength modifier) and on a failure, it is {@condition stunned} until the start of your next turn. This effect is dispelled from the {@condition grappled} creature if your rage ends or if it is not {@condition grappled} by you anymore."
+      ]
+    },
+    {
+      "name": "Body Path",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 10,
+      "header": 1,
+      "entries": [
+        "For every 7 damage you take while raging, you can deal Psychic damage equal to one roll of your wrath die to the {@condition grappled} creature."
+      ]
+    },
+    {
+      "name": "Transcendent Causatum",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Aberrant Scourge feature}",
+        "When attempting to grapple a creature telekinetically, a translucent illithid form of you appears instead of tentacles to grapple the target, and it is visible only to you and the target creature. Your illithid form is one size larger than you and grows or shrinks to maintain the size difference if your size changes. Any creature can move freely through or end its turn inside the space occupied by your illithid form and it provides no cover to other creatures.",
+        "When you are grappling a creature, you gain a +2 bonus to your AC and your movement speeds increase by 10ft. While raging you also gain a bonus to your Attack Rolls, Ability Checks and Saving Throws equal to the number of creatures you are grappling.",
+        "You also get to choose one focus from the two options listed below and you can choose a different focus from the one you chose previously. You can now change your chosen focus when you enter rage.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Mind Path|Barbarian|DRK|Aberrant Scourge|HEC|14"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Body Path|Barbarian|DRK|Aberrant Scourge|HEC|14"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mind Path",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 14,
+      "header": 1,
+      "entries": [
+        "A {@condition grappled} creature attempting to use any means to end the {@condition grappled} condition on itself must succeed on an Intelligence saving throw (DC equal to 8 + your proficiency bonus + your Strength modifier) to be able to use those features. It gains a penalty to the save equal to the number of turns it spent being grappled by you in the last minute. When a creature dies while it is {@condition grappled} by you, you regain hitpoints equal to your barbarian level and you gain 4 wrath charges."
+      ]
+    },
+    {
+      "name": "Body Path",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Aberrant Scourge",
+      "subclassSource": "HEC",
+      "level": 14,
+      "header": 1,
+      "entries": [
+        "You can grapple a maximum of three creatures at the same time with your illithid form. When you use a subclass feature to affect a creature that you have {@condition grappled}, you can choose any number of creatures that are also {@condition grappled} by you to be affected simultaneously. When a creature dies while it is {@condition grappled} by you, you regain hitpoints equal to half your barbarian level and you gain 2 wrath charges."
+      ]
+    },
+    {
+      "name": "Path of the Frostwarden",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Frostwarden",
+      "subclassSource": "HEC",
+      "level": 3,
+      "entries": [
+        "There exist a small but tight knit community of people that brave the harsh winters and the frozen lands. Growing in such extreme weather has conditioned their physique extensively and many of these people are also blessed by the Beast of Winter. Thus they become powerful guardians of their land and are adept at protecting their kinsman. As you gain levels in this class, your abilities will shape you to become an exemplary protector that commands the cold.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Rimed Aegis|Barbarian|DRK|Frostwarden|HEC|3"
+        }
+      ]
+    },
+    {
+      "name": "Rimed Aegis",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Frostwarden",
+      "subclassSource": "HEC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Frostwarden feature}",
+        "While raging, whenever a creature hits you for the first time on a turn, it takes Cold damage equal to your Barbarian level.",
+        "When you finish a long rest, you can sacrifice any amount of hitpoints that you have to the {@color Beast of Winter|#33ffff}. Your maximum hitpoints is also reduced by that amount but you obtain the {@b Frozen Bulwark} that has hitpoints equal to the amount of hitpoints you sacrificed, until you finish your next long rest. When you take damage, it is reduced from your {@b Frozen Bulwark} before it is reduced from your hitpoints. However you can only restore hitpoints to your {@b Frozen Bulwark} when you deal wrath damage by an amount equal to the total rolled by your wrath dice.",
+        "As a bonus action, you can emit a blast of chillness around you upto 20ft away. Hostile creatures within range must roll a Constitution saving throw(DC equal to 8 + your proficiency bonus + your Strength modifier) and on a failure they receive the {@b Winter's Mark} until the end of your next turn. Creatures with {@b Winter's Mark} have their movement speed reduced by 10ft and once per turn when they take Cold damage, they take additional Cold damage equal to one roll of your Wrath die. When you use this bonus action when a creature already has {@b Winter's Mark}, it must roll the saving throw again regardless of how far away it is from you."
+      ]
+    },
+    {
+      "name": "Frigid Mantle",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Frostwarden",
+      "subclassSource": "HEC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Frostwarden feature}",
+        "While raging, you gain resistance to Cold damage and your weapon can deal Cold damage instead of its usual damage type.",
+        "While your {@b Frozen Bulwark} has atleast 1 hitpoint, you radiate the {@b Sentinel Aura} upto 10ft from you. Hostile creatures within the aura are taunted and have disadvantage on any attack roll that isn't against you.",
+        "When you Reckless Attack, your critical hit range is increased by 1 for any opportunity attack you make against creatures within your {@b Sentinel Aura}."
+      ]
+    },
+    {
+      "name": "Arctic Retribution",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Frostwarden",
+      "subclassSource": "HEC",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Frostwarden feature}",
+        "You permanently gain Cold resistance and all Cold damage you deal pierces resistance to it.",
+        "While raging, you now deal the Cold damage equal to your Barbarian level whenever a creature deals damage to you for the first time on a turn instead of just when they hit you.",
+        "While raging, whenever a hostile creature starts its turn within 10ft of you while you are not {@condition incapacitated}, you apply {@b Winter's Mark} on it."
+      ]
+    },
+    {
+      "name": "Cryogenic Ire",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Frostwarden",
+      "subclassSource": "HEC",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Frostwarden feature}",
+        "While raging you also gain resistance to Fire damage and immunity to the {@condition prone} condition.",
+        "When you Reckless Attack, your critical hit range is now increased by 1 for any melee attack roll you make against creatures within your {@b Sentinel Aura}, instead of just opportunity attacks.",
+        "Creatures with {@b Winter's Mark} are now affected by {@b Sentinel Aura} regardless of how far away it is from you."
+      ]
+    },
+    {
+      "name": "Path of the Pulsing Engine",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Pulsing Engine",
+      "subclassSource": "HEC",
+      "level": 3,
+      "entries": [
+        "At some point in history, a mad scientist wanted to combine two things that were fundamentally incompatible: Spellcasting and Raging. The multiple trials and decades of research information culminated in one prospective solution. A magical item that can forcefully channel mana into a Barbarian to allow them to cast spells while raging. When it was first attempted, the results ranged from horrendous disconfiguration to death by mana overload. By carefully tuning it's power capacity and refining it's working principle, the Arcane Heart was created: a mechanical pacemaker that also functioned as a magical core, allowing a Barbarian to cast spells by expending their life force while raging.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Spellcasting|Barbarian|DRK|Pulsing Engine|HEC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Mana Frenzy|Barbarian|DRK|Pulsing Engine|HEC|3"
+        }
+      ]
+    },
+    {
+      "name": "Spellcasting",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Pulsing Engine",
+      "subclassSource": "HEC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Pulsing Engine feature}",
+        "When you reach 3rd level, you gain the ability to cast spells through your Arcane Heart. Choose one of Sorcerer, Warlock or Wizard spell list. Your Arcane Heart will be able to learn and store spells from only that class' spell list.",
+        "Casting a spell while you are raging causes you to take {@b 10 Necrotic damage} that cannot be reduced in any way. You can maintain concentration on any spell you cast, only until the start of your next turn while you are raging, at which point you inevitably drop concentration on them.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Cantrips",
+              "entries": [
+                "You learn two cantrips of your choice. You learn another cantrip of your choice at 10th level."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Arcane Heart charges (Spell Slots)",
+              "entries": [
+                "The Pulsing Engine Features table shows how many Arcane Heart charges you have to cast your Pulsing Engine spells. The table also shows the level of those charges, all of which are the same level. You regain all expended Arcane Heart charges when you finish a Long Rest.",
+                "For example, when you're a level 5 Pulsing Engine, you have two level 2 Arcane Heart charges. To cast the level 1 spell Witch Bolt, you must spend one of those charges, and you cast it as a level 2 spell."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Arcane Heart level (Spells Known of 1st-Level and Higher)",
+              "entries": [
+                "The number of spells on your list increases as you gain Barbarian levels, as shown in the Spells Known column of the Barbarian Features table. Whenever that number increases, choose additional spells until the number of spells on your list matches the number in the table. The chosen spells must be of a level no higher than what's shown in the table's Arcane Heart Level column for your level. When you reach level 7, for example, you learn a new spell, which can be of levels 1 or 2.",
+                "Whenever you gain a Barbarian level, you can replace one spell on your list with another spell of an eligible level from your chosen spell list."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Spellcasting Ability",
+              "entries": [
+                "Constitution is your spellcasting ability for your spells, since your spells are stored in your Arcane Heart. You use your Constitution whenever a spell refers to your spellcasting ability. In addition, you use your Constitution modifier when setting the saving throw DC for a spell you cast and when making an attack roll with one.",
+                {
+                  "type": "abilityDc",
+                  "name": "Spell",
+                  "attributes": [
+                    "con"
+                  ]
+                },
+                {
+                  "type": "abilityAttackMod",
+                  "name": "Spell",
+                  "attributes": [
+                    "con"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Focus",
+          "entries": [
+            "You can use your Arcane Heart as a spellcasting focus for your Pulsing Engine spells."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mana Frenzy",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Pulsing Engine",
+      "subclassSource": "HEC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Pulsing Engine feature}",
+        "You gain access to cantrips and level 1 spells. Your Arcane Heart works as a spellcasting focus for your spells, and you add your Constitution modifier to any Arcana skill check you make.",
+        "While raging, Arcana checks you make have advantage and casting a spell by expending a charge of your Arcane Heart grants you 10 Temporary Hitpoints."
+      ]
+    },
+    {
+      "name": "Seamless Overdrive",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Pulsing Engine",
+      "subclassSource": "HEC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Pulsing Engine feature}",
+        "You gain access to level 2 spells. Additionally, when you make a {@dice d20} Roll, you can roll the wrath die you get at your current level and add it as a bonus to the roll. You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.",
+        "When you take the attack action on your turn, you can replace one of the attacks with a casting of one of your cantrips that has a casting time of an action."
+      ]
+    },
+    {
+      "name": "Auxiliary Power",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Pulsing Engine",
+      "subclassSource": "HEC",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Pulsing Engine feature}",
+        "You gain access to level 3 spells. You gain resistance to Force damage and while raging, your weapon can deal Force damage instead of it's usual damage type.",
+        "Once per long rest, you can use your Bonus action to regain hitpoints equal to half your maximum hitpoint, and you also gain the maximum amount of Wrath charges you can hold."
+      ]
+    },
+    {
+      "name": "Brutal Clarity",
+      "source": "HEC",
+      "page": 69,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Pulsing Engine",
+      "subclassSource": "HEC",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Pulsing Engine feature}",
+        "While raging, you have Advantage on saving throws against spells and other magical effects, and any attack rolls for spells have Disadvantage against you.",
+        "You can now maintain concentration on spells you cast by taking {@b 10 Necrotic damage} at the start of each of your turns. This Necrotic damage can't be reduced in any way."
+      ]
+    },
+    {
+      "name": "Path of the Juggernaut",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 165,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "entries": [
+        "Barbarians who follow the Path of the Juggernaut stand so resolutely that none can deter them, and they swing their weapons with such force that all who stand against them are flung aside. In might and in spirit, juggernauts are immovable object and unstoppable force all at once.",
+        "Juggernaut barbarians can be found all over Tal'Dorei, and are common among the goliath warriors of the Rivermaw Herd that wanders the Dividing Plains. Some dwarves and humanoid survivalists of the Cliffkeep Mountains adopt this fighting style as an extension of their rugged determinism. And a number of stalwart juggernauts hail from the jungles of the Rifenmist Peninsula, having cast off the oppressive yoke of the Tz'Arrm, Helm of the Emperor.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Thunderous Blows|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Spirit of the Mountain|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|3"
+        }
+      ]
+    },
+    {
+      "name": "Spirit of the Mountain",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 166,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "At 3rd level, you harness your fury to anchor your feet to the ground, becoming a bulwark of strength. While you are raging, you can't be knocked {@condition prone} or moved along the ground against your will."
+      ]
+    },
+    {
+      "name": "Thunderous Blows",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 165,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Starting when you choose this path at 3rd level, your rage instills you with the strength to shove and smash your way through your foes, making any battlefield your domain. When you hit a creature with a melee attack while you're raging, you can push that creature up to 5 feet away from you in a direction of your choice. A creature that is Huge or larger makes a Strength saving throw with a DC equal to 8 + your proficiency bonus + your Strength modifier. On a success, the creature is not pushed.",
+        {
+          "type": "inset",
+          "name": "Rules Tip: Forced Movement",
+          "page": 166,
+          "entries": [
+            "Usually when one creature moves out of a hostile creature's reach, the hostile creature can use its reaction to make an {@action opportunity attack}. However, forced movement—such as being pushed by a Path of the Juggernaut barbarian's {@subclassFeature Thunderous Blows|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|3} feature—doesn't provoke {@action opportunity attack||opportunity attacks}.",
+            "Likewise, a juggernaut barbarian's {@subclassFeature Hurricane Strike|Barbarian|DRK|Juggernaut|TalDoreiCampaignSettingReborn|10} feature allows an ally to make a melee weapon attack as a reaction only if the foe ends its forced movement within 5 feet of the ally. If a foe is pushed through other spaces within 5 feet of your allies, those allies can't make normal {@action opportunity attack||opportunity attacks} against the foe."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Demolishing Might",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 166,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "Starting at 6th level, your melee weapon attacks deal an extra {@damage 1d8} damage, and deal double damage to objects and structures."
+      ]
+    },
+    {
+      "name": "Resolute Stance",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 166,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "Also at 6th level, you can temporarily refocus your combat ability to make yourself a bulwark of defense. At the start of your turn (no action required), you can assume a defensive stance that lasts until the start of your next turn. While in this stance, you can't be {@condition grappled}, attack rolls against you have disadvantage, and your weapon attacks are made with disadvantage."
+      ]
+    },
+    {
+      "name": "Hurricane Strike",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 166,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "Starting at 10th level, your blows can hurl foes through the air and into the attacks of your allies. Once until the start of your next turn, when you push a creature at least 5 feet, you can then leap into an unoccupied space next to the creature. If you do so, the creature must succeed on a Strength saving throw with a DC equal to 8 + your proficiency bonus + your Strength modifier or be knocked {@condition prone}. This leap costs no movement and does not provoke {@action opportunity attack||opportunity attacks}.",
+        "Additionally, whenever you push a creature into a space within 5 feet of one of your allies, the ally can use its reaction to make a melee weapon attack against that creature."
+      ]
+    },
+    {
+      "name": "Thunderous Blows (10th Level)",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 165,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "Starting at 10th level, you can push a creature up to 10 feet when you hit it with a melee attack while you're raging."
+      ]
+    },
+    {
+      "name": "Unstoppable",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 166,
+      "className": "Barbarian",
+      "classSource": "DRK",
+      "subclassShortName": "Juggernaut",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "At 14th level, your fury in battle makes you unstoppable. While you're raging, your speed cannot be reduced, and you are immune to the {@condition frightened}, {@condition paralyzed}, {@condition prone}, and {@condition stunned} conditions.",
+        "If you are {@condition frightened}, {@condition paralyzed}, or {@condition stunned}, you can still use a bonus action to enter a rage (even if you can't otherwise take actions). You also dispel these conditions on yourself when you start raging."
+      ]
+    }
+  ]
+}

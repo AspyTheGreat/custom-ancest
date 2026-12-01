@@ -1270,7 +1270,6 @@ class IndexableFileLanguages extends IndexableFile {
 		}));
 	}
 }
-`n}
 
 class IndexableFileRecipes extends IndexableFile {
 	constructor () {

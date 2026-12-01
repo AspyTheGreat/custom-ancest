@@ -1,0 +1,1367 @@
+{
+  "_meta": {},
+  "class": [
+    {
+      "name": "Mesmer",
+      "source": "AspysGuidetoInfinitum",
+      "hd": {
+        "number": 2,
+        "faces": 4
+      },
+      "proficiency": [
+        "dex",
+        "cha"
+      ],
+      "startingProficiencies": {
+        "armor": [
+          "light"
+        ],
+        "weapons": [
+          "simple",
+          "{@item rapier|tct|rapiers}",
+          "{@item shortsword|tct|shortswords}"
+        ],
+        "skills": [
+          {
+            "choose": {
+              "from": [
+                "arcana",
+                "deception",
+                "insight",
+                "perception",
+                "persuasion",
+                "stealth"
+              ],
+              "count": 2
+            }
+          }
+        ]
+      },
+      "startingEquipment": {
+        "additionalFromBackground": true,
+        "dDRKult": [
+          "(a) a {@item rapier|tct} or (b) a {@item shortsword|tct}",
+          "(a) an {@item arcane focus|tct} or (b) a {@item component pouch|tct}",
+          "(a) an {@item entertainer's pack|tct} or (b) a {@item scholar's pack|tct}",
+          "Two {@item dagger|tct|daggers}"
+        ],
+        "goldAlternative": "{@dice 4d4 × 10|4d4 × 10|Starting Gold}",
+        "dDRKultData": [
+          {
+            "a": [
+              "rapier|tct"
+            ],
+            "b": [
+              "shortsword|tct"
+            ]
+          },
+          {
+            "a": [
+              "arcane focus|phb"
+            ],
+            "b": [
+              "component pouch|phb"
+            ]
+          },
+          {
+            "a": [
+              "entertainer's pack|phb"
+            ],
+            "b": [
+              "scholar's pack|phb"
+            ]
+          },
+          {
+            "_": [
+              {
+                "item": "dagger|phb",
+                "quantity": 2
+              }
+            ]
+          }
+        ]
+      },
+      "multiclassing": {
+        "requirements": {
+          "int": 13
+        }
+      },
+      "preparedSpells": "<$level$> + <$int_mod$>",
+      "classTableGroups": [
+        {
+          "colLabels": [
+            "Cantrips Known"
+          ],
+          "rows": [
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              6
+            ]
+          ]
+        },
+        {
+          "title": "Spell Slots per Spell Level",
+          "colLabels": [
+            "{@filter 1st|spells|level=1|class=mesmer (AGI)}",
+            "{@filter 2nd|spells|level=2|class=mesmer (AGI)}",
+            "{@filter 3rd|spells|level=3|class=mesmer (AGI)}",
+            "{@filter 4th|spells|level=4|class=mesmer (AGI)}",
+            "{@filter 5th|spells|level=5|class=mesmer (AGI)}",
+            "{@filter 6th|spells|level=6|class=mesmer (AGI)}",
+            "{@filter 7th|spells|level=7|class=mesmer (AGI)}",
+            "{@filter 8th|spells|level=8|class=mesmer (AGI)}",
+            "{@filter 9th|spells|level=9|class=mesmer (AGI)}",
+            "{@filter 10th|spells|level=10|class=mesmer (AGI)}"
+          ],
+          "rows": [
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              2,
+              2,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              2,
+              2,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              2,
+              2,
+              2,
+              1,
+              1
+            ]
+          ]
+        }
+      ],
+      "classFeatures": [
+        "Spellcasting|Mesmer|AspysGuidetoInfinitum|1",
+        "Replicate|Mesmer|AspysGuidetoInfinitum|1",
+        "Shatter|Mesmer|AspysGuidetoInfinitum|2",
+        {
+          "classFeature": "Mesmer Elite Specialization|Mesmer|AspysGuidetoInfinitum|3",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Rogue|DRK|4",
+        "Illusory Onslaught|Mesmer|AspysGuidetoInfinitum|6",
+        {
+          "classFeature": "Elite Specialization|Mesmer|AspysGuidetoInfinitum|6",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Rogue|DRK|8",
+        {
+          "classFeature": "Elite Specialization|Mesmer|AspysGuidetoInfinitum|10",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Rogue|DRK|12",
+        {
+          "classFeature": "Elite Specialization|Mesmer|AspysGuidetoInfinitum|14",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Rogue|DRK|16",
+        "Master of Reality|Mesmer|AspysGuidetoInfinitum|18",
+        "Ability Score Improvement|Rogue|DRK|19",
+        "Master of the Multiverse|Mesmer|AspysGuidetoInfinitum|20",
+        "Ability Score Improvement|Mesmer|AspysGuidetoInfinitum|21",
+        "Paradoxical Existence|Mesmer|AspysGuidetoInfinitum|22"
+      ],
+      "subclassTitle": "Mesmer Elite Specialization",
+      "classSpells": [
+        "encode thoughts|ggr",
+        "mind sliver|tce",
+        "friends|phb",
+        "minor illusion|phb",
+        "vicious mockery|phb",
+        "animal friendship|phb",
+        "bane|phb",
+        "bless|phb",
+        "charm person|phb",
+        "color spray|phb",
+        "command|phb",
+        "compelled duel|phb",
+        "disguise self|phb",
+        "dissonant whispers|phb",
+        "distort value|ai",
+        "frost fingers|AspysGuidetoInfinitum",
+        "heroism|phb",
+        "hex|phb",
+        "illusory script|phb",
+        "silent image|phb",
+        "silvery barbs|scc",
+        "sleep|phb",
+        "tasha's hideous laughter|phb",
+        "animal messenger|phb",
+        "becloud|tct",
+        "blur|phb",
+        "calm emotions|phb",
+        "crown of madness|phb",
+        "enthrall|phb",
+        "fool's speech|AspysGuidetoInfinitum",
+        "gift of gab|ai",
+        "hibernation|AspysGuidetoInfinitum",
+        "hold person|phb",
+        "invisibility|phb",
+        "jim's glowing coin|ai",
+        "magic mouth|phb",
+        "mirror image|phb",
+        "nathair's mischief|ftd",
+        "nystul's magic aura|phb",
+        "phantasmal force|phb",
+        "shadow blade|xge",
+        "silence|phb",
+        "suggestion|phb",
+        "tasha's mind whip|tce",
+        "zone of truth|phb",
+        "antagonize|bmt",
+        "awaken sin|tct",
+        "awaken sin|AspysGuidetoInfinitum",
+        "catnap|xge",
+        "enemies abound|xge",
+        "fast friends|ai",
+        "fear|phb",
+        "hypnotic pattern|phb",
+        "incite greed|ai",
+        "major image|phb",
+        "motivational speech|ai",
+        "one-man band|tct",
+        "phantom steed|phb",
+        "accursed matrimony|tct",
+        "charm monster|xge",
+        "compulsion|phb",
+        "confusion|phb",
+        "dominate beast|phb",
+        "fool me once|tct",
+        "greater invisibility|phb",
+        "hallucinatory terrain|phb",
+        "mystic bolt|tct",
+        "mystic bolt|AspysGuidetoInfinitum",
+        "phantasmal killer|phb",
+        "raulothim's psychic lance|ftd",
+        "scapegoat|AspysGuidetoInfinitum",
+        "unluck|AspysGuidetoInfinitum",
+        "waning valor|tct",
+        "creation|phb",
+        "dominate person|phb",
+        "dream|phb",
+        "geas|phb",
+        "godrage|tct",
+        "godrage|AspysGuidetoInfinitum",
+        "hold monster|phb",
+        "mantle of dread|AspysGuidetoInfinitum",
+        "mind mold|tct",
+        "mislead|phb",
+        "modify memory|phb",
+        "phoenix facade|tct",
+        "seeming|phb",
+        "synaptic static|xge",
+        "mass suggestion|phb",
+        "mental prison|xge",
+        "otto's irresistible dance|phb",
+        "programmed illusion|phb",
+        "mirage arcane|phb",
+        "power word fortify|phb",
+        "power word pain|xge",
+        "project image|phb",
+        "simulacrum|phb",
+        "antipathy/sympathy|phb",
+        "dominate monster|phb",
+        "feeblemind|phb",
+        "illusory dragon|xge",
+        "power word stun|phb",
+        "xenophobic rage|AspysGuidetoInfinitum",
+        "night sky|AspysGuidetoInfinitum",
+        "power word kill|phb",
+        "psychic scream|xge",
+        "weird|phb",
+        "blade ward|phb",
+        "booming blade|tce",
+        "control flames|xge",
+        "create bonfire|xge",
+        "dancing lights|phb",
+        "green-flame blade|tce",
+        "gust|xge",
+        "light|phb",
+        "mage hand|phb",
+        "mending|phb",
+        "prestidigitation|phb",
+        "snowball|tct",
+        "resistance|phb",
+        "produce flame|phb",
+        "sorcerous burst|phb",
+        "starry wisp|phb",
+        "thaumaturgy|phb",
+        "true strike|phb",
+        "absorb elements|xge"
+      ],
+      "casterProgression": "full",
+      "spellcastingAbility": "int",
+      "fluff": [
+        {
+          "type": "section",
+          "name": "The Mesmer",
+          "source": "AspysGuidetoInfinitum",
+          "entries": [
+            "In the heart of a bustling city, a cloaked figure dances through the shadows, their footsteps silent against the cobblestone. With a flick of their wrist, illusions spring to life, weaving a tapestry of deception that leaves onlookers in awe and adversaries in confusion.",
+            "Amidst the chaos of battle, a serene warrior stands untouched, their enemies bewildered as their strikes meet only mirages. With a gentle whisper, the Mesmer bends the perception of friend and foe alike, shaping the battlefield with an artist’s precision and a tactician’s cunning.",
+            "Mesmers are masters of illusion, manipulation, and mental magic, blurring the lines between reality and fantasy. While some spellcasters rely on brute force or elemental power, a Mesmer’s strength lies in subtlety and finesse, influencing the world around them with delicate, yet potent, manipulations of the mind.",
+            {
+              "type": "entries",
+              "name": "The Art of Illusion",
+              "entries": [
+                "To a Mesmer, reality is but a canvas for their artistry. They craft illusions with such detail and depth that even the most discerning eye can be fooled. These illusions can protect allies, ensnare enemies, or simply beguile the senses. The most skilled Mesmers can make their illusions so convincing they can inflict physical harm, blurring the lines between the mental and the material."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Mental Dominion",
+              "entries": [
+                "Mesmers wield control over minds with unparalleled grace, manipulating memories, emotions, and perceptions. They can soothe the weary, inspire the despondent, or sow chaos among their enemies. This mental dominion extends to themselves, allowing Mesmers to maintain clarity in the face of confusion and resist attempts to ensnare their own minds."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Creating a Mesmer",
+              "entries": [
+                "When creating a Mesmer, consider how they discovered their unique talents. Were they born with an innate ability to perceive the fabric of reality differently, or did they learn their skills from a mentor, honing their craft through study and practice? Think about how your character uses their abilities - do they perform in grand theaters, deceive their way through political intrigue, or employ their skills in service of a greater cause?",
+                "Consider also your character’s attitude towards their powers. Do they view their illusions as an art form, a weapon, or a tool for change? How do they feel about the ethical implications of manipulating perception and memory?"
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Quick Build",
+              "entries": [
+                "You can quickly build a Mesmer by following these suggestions. First, Intelligence should be your highest ability score, followed by Charisma or Dexterity. Second, choose the {@spell minor illusion}, {@spell charm person}, and {@spell disguise self} cantrips to start embodying the Mesmer's capabilities in manipulating both mind and senses."
+              ]
+            }
+          ]
+        }
+      ],
+      "cantripProgression": [
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6
+      ]
+    }
+  ],
+  "subclass": [
+    {
+      "name": "Chronomancer",
+      "shortName": "Chronomancer",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "optionalfeatureProgression": [
+        {
+          "name": "Chronomancer Wells",
+          "featureType": [
+            "CW"
+          ],
+          "progression": {
+            "3": 2,
+            "6": 3,
+            "10": 4,
+            "14": 5
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "The Chronomancer|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|3",
+        "Gravitational Flux|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|6",
+        "Maximum Presence|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|10",
+        "Neutron Star|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|14",
+        "Gravitational Resonance|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|14"
+      ]
+    },
+    {
+      "name": "Mirage",
+      "shortName": "Mirage",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassFeatures": [
+        "The Mirage|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|3",
+        "Mirage Cloak|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|6",
+        "Healing Sands|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|10",
+        "Infinite Horizons|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|14",
+        "Sand Siphon|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|14"
+      ]
+    },
+    {
+      "name": "Illusionist",
+      "shortName": "Illusionist",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassFeatures": []
+    }
+  ],
+  "classFeature": [
+    {
+      "name": "Spellcasting",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "page": 3,
+      "level": 1,
+      "entries": [
+        "As a master of illusion and mental manipulation, you can cast mesmer spells. Your magic weaves complex illusions and manipulates the minds of those around you, bending perceptions to your will and controlling the flow of battle through cunning and subtlety.",
+        {
+          "type": "entries",
+          "name": "Cantrips",
+          "page": 3,
+          "entries": [
+            "At 1st level, you know three cantrips of your choice from the {@filter mesmer spell list|spells|class=mesmer (AGI)}. You gain additional mesmer cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Mesmer table."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Preparing and Casting Spells",
+          "page": 3,
+          "entries": [
+            "The Mesmer table shows how many spell slots you have to cast your mesmer spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell's level or higher. You regain all expended spell slots when you finish a long rest.",
+            "You prepare the list of mesmer spells that are available for you to cast, choosing from the {@filter mesmer spell list|spells|class=mesmer (AGI)}. When you do so, choose a number of mesmer spells equal to your Intelligence modifier + your mesmer level (minimum of one spell). The spells must be of a level for which you have spell slots.",
+            "For example, if you are a 3rd-level mesmer, you have four 1st-level and two 2nd-level spell slots. With an Intelligence of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell {@spell illusionary force|AspysGuidetoInfinitum}, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn't remove it from your list of prepared spells.",
+            "You can change your list of prepared spells when you finish a long rest. Preparing a new list of mesmer spells requires time spent in meditation and mental exercises: at least 1 minute per spell level for each spell on your list."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Ability",
+          "page": 3,
+          "entries": [
+            "Intelligence is your spellcasting ability for your mesmer spells, as your magic hinges on your ability to deceive, manipulate, and outsmart. You use your Intelligence whenever a spell refers to your spellcasting ability. In addition, you use your Intelligence modifier when setting the saving throw DC for a mesmer spell you cast and when making an attack roll with one.",
+            {
+              "type": "abilityDc",
+              "name": "Spell",
+              "attributes": [
+                "int"
+              ]
+            },
+            {
+              "type": "abilityAttackMod",
+              "name": "Spell",
+              "attributes": [
+                "int"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Ritual Casting",
+          "page": 3,
+          "entries": [
+            "You can cast any mesmer spell you know as a ritual if that spell has the ritual tag and you have the spell prepared."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Focus",
+          "page": 3,
+          "entries": [
+            "You can use an {@item arcane focus|phb} as a spellcasting focus for your mesmer spells. Mesmers often use objects that reflect their personal flair and the theatrical nature of their magic, such as mirrors, masks, or crystal orbs, as their arcane focuses. To use such an item, you must spend an hour in concentration, imbuing it with your magical essence."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replicate",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 1,
+      "entries": [
+        "Harnessing your mastery over illusion, you have the unique ability to create and manipulate clones of yourself to confuse, distract, and damage your enemies. These replicas are fundamental to your tactics, providing both offensive and defensive capabilities. ",
+        {
+          "type": "entries",
+          "name": "Clone Creation",
+          "page": 4,
+          "entries": [
+            "At 1st level, you gain the Replicate ability, allowing you to create clones. A clone mimics your actions (including movement) and serves as a distraction, it has the same AC as you had at the moment it was created, having 1 hit point and causing direct attacks against it to be made with disadvantage. It uses your modifiers and ability scores to make saving throws.",
+            "Creatures that do not have truesight, blindsight or tremorsense and can see these clones are unable to discern them from you. When they pick you as a target for an effect or an attack and there are one or more clones within range, the target is picked at random. If more than one target can be selected, multiple clones can be subject to the effect. A creature that uses an action to make a successful perception check against your Spell Save DC will be able to discern the clones that exist from you.",
+            "At any point, you can have as many clones active as your proficiency bonus. ",
+            {
+              "type": "entries",
+              "name": "Mirror Image",
+              "entries": [
+                "Whenever you cast a mesmer spell of 1st level or higher, you can create a clone of yourself in an unoccupied space within 30 feet. The clone lasts for 1 minute or until destroyed."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Decoy",
+              "entries": [
+                "As a bonus action on your turn, create a clone in your space that lasts for 1 minute or until destroyed. You can then move up to your speed without provoking opportunity attacks. ",
+                "When a decoy clone is created, you may choose to have it stay where it was made while you move. At the end of your turn, this clone will also start to mimic your movements."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "I'm The Real One!!!",
+          "page": 4,
+          "entries": [
+            "At the end of your turn, you can command one of your clones to make a single attack against a target within its range. Make a melee spell attack against a target within 5ft of a clone. On a hit, it deals psychic damage equal to {@dice 1d4} + your Intelligence modifier."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shatter",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 2,
+      "entries": [
+        "At 2nd level, your mastery over illusions deepens, granting you the power to shatter your clones for devastating effects. Each shatter ability triggers a unique effect that scales with the number of clones you shatter.",
+        {
+          "type": "entries",
+          "name": "Shatter Style",
+          "entries": [
+            "Using a bonus action, you can shatter any number of your active clones within 60 feet. The effects of shattering are enhanced by the number of clones shattered, as defined in each shatter style below.",
+            {
+              "type": "entries",
+              "name": "Mind Wrack",
+              "entries": [
+                "Deal psychic damage to all creatures of your choice within 5ft of each shattered clone. Damage each clone deals increases with the number of clones shattered: {@dice 1d6} for one clone, {@dice 2d6} for two clones, {dice 4d6} for three clones, doubling the dice for each additional clone shattered. Creatures must succed on an Intelligence saving throw against your Spell Save DC to take half damage.",
+                "A creature adjacent to multiple clones will take a seperate instance of damage from each shattered clone."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Cry of Frustration",
+              "entries": [
+                "Shatter your clones to inflict confusion on creatures of your choice near the clones. Each creature that is within 5ft of a shattered clone must make a wisdom saving throw against your Spell Save DC or be {@i confused} till the end of its next turn. Creatures next to multiple clones need to make multiple saving throws but will only be affected by one source of {@i confused}",
+                "A {@i confused} creature is muddled with defening thoughts as the clone's cries ring out. It may use its action to focus and end the confusion. If it uses its action, bonus action, movement or reaction to do anything else while confused, it takes {@dice 1d8} psychic damage. The damage taken increases with the number of clones shattered. {@dice 1d8} for one clone, {@dice 2d8} for two clones, {@dice 3d8} for three clones and so on. "
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Diversion",
+              "entries": [
+                "Shatter your clones to daze and disrupts your enemies. Each creature that is adjacent to a clone must make a dexterity saving throw against your spell save DC or immediately lose thier reactions. Creatures next to multiple clones need to make multiple saving throws. If a creature was concentrating, it also needs to make a contitution saving throw to maintain concentration. The DC for which is enhanced by the number of clones you shatter. DC 10 + Shattered clones. "
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Distortion",
+              "entries": [
+                "Shatter your clones to and grant yourself a moment of invulnerability. You gain a pool of {@dice d6}'s that you can use to reduce damage dealt to you. The pool is as large as the number of clones shattered.",
+                "When you take damage, you can roll dice from this pool and reduce the damage by that amount after any reductions from resistance."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Illusory Onslaught",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 6,
+      "entries": [
+        "At 6th level, your mastery over illusions allows you to weave them into more complex and damaging forms. Your illusions are now capable of executing a simultaneous double attack, overwhelming your foes with a barrage of strikes from multiple angles.",
+        {
+          "type": "entries",
+          "name": "Enhanced Clone Attack",
+          "entries": [
+            "Whenever you use your 'I'm The Real One!!!' ability to command one of your clones to attack, you can now make a second attack with another clone against the same target or a different one within range. Each attack uses your spell attack modifier and deals psychic damage equal to {@dice 1d4} + your Intelligence modifier."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Tactical Reposition",
+          "page": 8,
+          "entries": [
+            "Whenever you create a clone using any of your abilities, you can choose to swap places with any one of your existing clones within 60ft. This swap can be triggered once per turn, allowing you to reposition strategically without provoking opportunity attacks."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Master of Reality",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 18,
+      "entries": [
+        "At 18th level, your command over illusions allows you to manipulate the fabric of reality itself. You become a Master of Mirrors, able to create perfect reflections of reality that can harm, protect, or deceive.",
+        {
+          "type": "entries",
+          "name": "Reality's Reflection",
+          "entries": [
+            "As an action, you can create a mirrored area on the battlefield up to 30 feet in radius within 120 feet of you. This area becomes a reflection of reality for 1 minute. Creatures of your choice within the area are subjected to disorienting visions, granting advantage on attacks against them. Creatures of your choice within the area receive a reflection of themselves that can take a single hit in their stead. The reflection absorbs the effect of the next instance of damage or a harmful effect, dissapearing afterward. ",
+            "This feature recharges on a short rest."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Mirror Walk",
+          "entries": [
+            "You can step into one mirror the same size or larger and emerge from another within 1 mile the same size or larger that you have seen before. Most perfectly reflective surfaces would be eligible for this teleportation at the discretion of the DM.",
+            "For example, a one way glass or a still pond at night might be a perfectly reflective surface, but if when performing the mirror walk the pond has ripples or the one way glass is lit on both sides, the casting is lost and you reappear in an unoccupied space 5ft of where you were. You can step into a mirror this way once per short rest."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Ultimate Shatter",
+          "entries": [
+            "You gain the ability to perform an Ultimate Shatter, instantly ending all of your active illusions and causing a massive explosion of psychic energy. Each enemy within 30 feet of a shattered illusion takes {@dice 10d6} psychic damage, and must make an Intelligence saving throw or be {@condition stunned} until the end of their next turn. This ability can be used once per long rest."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Master of the Multiverse",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 20,
+      "entries": [
+        "At 20th level, your mastery over illusions and the fabric of reality reaches its zenith, allowing you to tap into alternate realities and material worlds within the multiverse. You see the universe as it is. A constant motion of particles that arrange themselves into illusions for the living eye. A profound dance of deception.",
+        {
+          "type": "entries",
+          "name": "Multiversal Echo",
+          "entries": [
+            "The boundaries seperating the worlds are mere curtains to you",
+            "Once per long rest, as an action, you can summon one echo of yourself from an alternate reality. This echo has all your abilities, spells, hitpoints, ratial features but cannot use Multiversal Echo and regain any resources. It acts on your initiative but goes immediately after your turn and follows your mental commands. The echo lasts for 1 minute or until reduced to 0 hit points. This echo does not count against your maximum for active clones, but it can be shattered."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Reality Rewrite",
+          "entries": [
+            "You can rewrite reality to your will. Once per long rest, you can cast {@spell wish} without needing material components. When you use this ability, you must finish a long rest before you can use it again."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mesmer Elite Specialization",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "entries": [
+        "At 3rd level, Mesmers choose a specialization that provides unique abilities and enhancements:",
+        {
+          "type": "list",
+          "items": [
+            "Chronomancer: Masters of time, Chronomancers can manipulate the flow of battle, offering abilities like speeding up ally actions or creating temporal fields that slow enemies.",
+            "Mirage: Specializing in deception, Mirages gain abilities to evade attacks, create more convincing illusions, and even make their clones perform semi-independent actions.",
+            "Illusionist: Focusing on the potency of their illusions, Illusionists enhance the durability and effects of their clones, and gain abilities that make their shattering effects more devastating."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elite Specialization",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 6,
+      "entries": [
+        "At 6th level, you gain a feature granted by your Elite Specialization."
+      ]
+    },
+    {
+      "name": "Elite Specialization",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 10,
+      "entries": [
+        "At 10th level, you gain a feature granted by your Elite Specialization."
+      ]
+    },
+    {
+      "name": "Elite Specialization",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 14,
+      "entries": [
+        "At 14th level, you gain a feature granted by your Elite Specialization."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "AspysGuidetoInfinitum",
+      "srd": true,
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "level": 21,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Paradoxical Existence",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "page": 17,
+      "level": 22,
+      "entries": [
+        "At 22nd level, your grasp on the fabric of reality allows you to blur the lines between presence and absence, existing in multiple realities simultaneously.",
+        {
+          "type": "entries",
+          "name": "Ubiquitous Presence",
+          "page": 17,
+          "entries": [
+            "You can spend 10 minutes to create a duplicate of yourself that lasts for 24 hours. This duplicate can perform any action you can, including spellcasting, but it cannot create another duplicate with 'Paradoxical Existence'. You can have up to two duplicates at any time, and you share a mental link, allowing you to see through their eyes and communicate.",
+            "If a duplicate is killed, you must make a DC 15 Constitution saving throw or suffer one level of exhaustion. Duplicates disappear if they are killed or when the duration ends."
+          ]
+        }
+      ]
+    }
+  ],
+  "subclassFeature": [
+    {
+      "name": "The Mirage",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "A man walks the desert, beaten and tattered, hunger gnawing at his insides, thirst clawing at his throat. His mind can barely hold onto his deepest desire, consumed by the aching void within. As he trudges forward, eyes half-blind from exhaustion, he sees something—an oasis shimmering in the distance, a disruption in the endless dunes. Water, life, salvation! His heart surges with a final spark of hope, propelling him toward the mirage. Without hesitation, he dives into what he believes is cool, refreshing water, only to be swallowed by the scorching sand beneath.\n\nA figure coalesces from the heat, standing over the man’s crumpled form, its face unreadable beneath a veil of shimmering illusions. The oasis dissolves into the blazing sun as the last vestiges of the man's life slip away. The contract is complete, the deception flawless, the death inevitable.",
+        "Mesmers who learn the art of the Mirage tap into the deepest fears and desires of their targets, weaving illusions that play upon the mind’s most desperate longings. They are not just masters of deception—they manipulate false truths so convincingly that even reality bends to their will. A The Mirage is an artist of the mind, crafting deadly illusions that blur the line between what is real and what is imagined, until it no longer matters. To face one is to question your own senses, to doubt every step, until the illusion becomes your reality—and your downfall.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Spectral Convergence|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Reality Flicker|Mesmer|AspysGuidetoInfinitum|Mirage|AspysGuidetoInfinitum|3"
+        }
+      ]
+    },
+    {
+      "name": "Spectral Convergence",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Mirage feature}",
+        "The greatest strength of a Mirage is the element of surprise. A Mirage appears as quickly as it disappears. At 3rd level, you have learned to control your illusions to aid you more actively in combat. Once per turn, when you or one of your clones makes a melee attack, you may invoke all other active clones to join in the attack.",
+        {
+          "type": "list",
+          "items": [
+            "If you are making the attack, each clone within 100 feet of you is immediately teleported into your space, joining you in the attack.",
+            "If one of your clones within 100ft of you is making the attack, you can choose to immediately teleport to its space, along with all other clones within 100 feet of you, and make the attack yourself instead. The clone that triggered the attack is destroyed. The resulting attack uses your modifiers and your currently equipped melee or natural weapon."
+          ]
+        },
+        "The resulting attack deals an additional {@dice 1d6} psychic damage per clone in your space. After the attack, active clones in your space are moved to empty spaces adjacent to you, within melee range of the creature. If no such space is available, the clones move behind you."
+      ]
+    },
+    {
+      "name": "Reality Flicker",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Mirage feature}",
+        "As a reaction, when you are targeted by an attack, you can momentarily shift between alternate realities. The attack roll against you is made with disadvantage. When you flicker between realities, your clones momentarily become unstable. Roll a d100 and the corresponding effect from the table below applies. ",
+        {
+          "name": "Reality is a dangerous game",
+          "type": "entries",
+          "entries": [
+            {
+              "type": "table",
+              "colLabels": [
+                "d100",
+                "Effect"
+              ],
+              "colStyles": [
+                "col-1 text-center",
+                "col-11"
+              ],
+              "rows": [
+                [
+                  "1-15",
+                  "You are stuck in an alternate reality and cannot return until the end of your next turn. The triggering attack roll misses. In your absence in the primary reality, All of your active clones shatter immediately without any effect."
+                ],
+                [
+                  "16-40",
+                  "Your momentary flicker, disconnects you from your clones. All of your active clones shatter immediately without any effect."
+                ],
+                [
+                  "41-70",
+                  "No effect."
+                ],
+                [
+                  "71-80",
+                  "After the triggering attack, You gain a charge of additional movement worth 20ft. You may use this charge by adding it to your movement speed, or use it immediately. This charge lasts till the end of your next turn."
+                ],
+                [
+                  "81-95",
+                  "You momentarily merge with all alternate versions of you. For the 10 minutes, you gain proficiency in all skills and tools. "
+                ],
+                [
+                  "96-100",
+                  "Your flicker returns with an additional turn, which you can take immediately as the next turn in the initiative. "
+                ]
+              ]
+            }
+          ]
+        },
+        "You may use this reaction 4 times. Charges restore by {@dice 1d4} per short rest. "
+      ]
+    },
+    {
+      "name": "Mirage Cloak",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Mirage feature}",
+        "Your mastery over illusions allows you to shroud yourself in a cloak of illusion and sand, providing both defense and offensive opportunities. You can activate mirage cloak as an action. When Mirage Cloak is activated. Pick 3 benefits from the below list. These benefits last on you for 1 minute or until you are {@condition incapacitated}.",
+        {
+          "type": "list",
+          "items": [
+            {
+              "name": "Increased AC",
+              "type": "entries",
+              "entries": [
+                "Your Armor Class increases by 2 as the Mirage Cloak makes your form difficult to track and target."
+              ]
+            },
+            {
+              "name": "Shatter Crystal",
+              "type": "entries",
+              "entries": [
+                "As a bonus action, you can convert any number of your active clones into crystalline formations. These remain in their current positions, and if an enemy enters within 10 feet of a crystal, it explodes. The enemy must make a Dexterity saving throw or take {@dice 2d6} force damage and be pushed 5 feet away. Multiple clones can be merged into the same crystal, if they are within 5ft of each other. For each additional clone, the damage increases by {@dice 2d6}."
+              ]
+            },
+            {
+              "name": "Evasive Shift",
+              "type": "entries",
+              "entries": [
+                "When you are targetted by an attack and use {@b reality flicker}, you may roll the d100 three seperate times and choose among the results."
+              ]
+            },
+            {
+              "name": "Blurred Movement",
+              "type": "entries",
+              "entries": [
+                "Your movement speed increases by 10 feet, and opportunity attacks against you are made with disadvantage."
+              ]
+            },
+            {
+              "name": "Mirror Riposte",
+              "type": "entries",
+              "entries": [
+                "When a creature makes a melee attack against you and misses, you can use your reaction to make a melee or ranged attack against that creature, dealing an additional {@dice 1d6 psychic damage}."
+              ]
+            },
+            {
+              "name": "Hardened Layers",
+              "type": "entries",
+              "entries": [
+                "Once per turn, when you are hit by an attack, you can delay the damage until the start of your next turn."
+              ]
+            },
+            {
+              "name": "Illusionary Sands",
+              "type": "entries",
+              "entries": [
+                "As a bonus action, you create an area of illusory quicksand in a 20-foot radius around you. Enemies that start their turn within the area must make a Dexterity saving throw or have their movement speed reduced by half until the start of their next turn."
+              ]
+            }
+          ]
+        },
+        "You can use Mirage Cloak once per short rest. As a bonus Action, you can choose to end mirage cloak. The sand coallesses into a sandball that you can lob upto 60ft. On impact, the ball explodes in a 20ft radius zone, dealing {@dice 8d6} bludgeoning damage to creatures that fail a dexterity saving throw."
+      ]
+    },
+    {
+      "name": "Healing Sands",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Mirage feature}",
+        "Your connection to the sands passively heal you. You recover 5 hitpoints every hour. Additionally, when you fall to 0 hitpoints, you instead fall to half your hitpoint maximum once per long rest."
+      ]
+    },
+    {
+      "name": "Infinite Horizons",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Chronomancer feature}",
+        "The clones you summon last until they are destroyed or shattered."
+      ]
+    },
+    {
+      "name": "Sand Siphon",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Mirage",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Mirage feature}",
+        "When you break a creature's concentration on a spell, you can choose to regain one spell slot upto the level of the spell being concentated on or summon a clone next to the creature."
+      ]
+    },
+    {
+      "name": "The Chronomancer",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Your mastery of deception and control over illusion magic has unveiled the true nature of the archfey, the powerful beings who govern vast regions of the Feywild, including the laws of physics and temporality within their domains. By tapping into the magic of the Feywild, you enhance your clones and gain the ability to create wells that channel this mystical energy.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Feywild Wells|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Phantasm|Mesmer|AspysGuidetoInfinitum|Chronomancer|AspysGuidetoInfinitum|3"
+        }
+      ]
+    },
+    {
+      "name": "Feywild Wells",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Chronomancer feature}",
+        "Your connection to the Feywild allows you to channel its magical energy into wells of the Feywild. When you create a clone, you can choose to instead to create a well where the clone was about to appear. At 3rd level you gain access to the following two wells with more as you gain levels in this subclass.",
+        "Fey Well of Protection: As an action, you can create a 10-foot-radius well at a point you can see within 30 feet. This well lasts for 1 minute. Allies within the well have advantage on saving throws against spells and other magical effects and gain temporary hit points equal to your Mesmer level at the start of each of their turns. You can use this feature as many times as your proficiency bonus per long rest.",
+        "Fey Well of Illusions: As an action, you can create a 10-foot-radius well at a point you can see within 30 feet. This well lasts for 1 minute. Enemies within the well have disadvantage on saving throws against your spells and mesmer effects. Additionally, illusions you create within the well are semi-tangible, allowing them to interact with the environment and creatures. These illusions can support up to 10 pounds of weight and have disadvantage on checks to see through them. You can use this feature once per short or long rest."
+      ]
+    },
+    {
+      "name": "Phantasm",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Chronomancer feature}",
+        "Instead of creating clones out of illusion magic, you pull past phantasms of yourself out of time. These phantasms behave like your clones but have hitpoints equal to a fifth of your max and cannot be discerned by tremorsense."
+      ]
+    },
+    {
+      "name": "Gravitational Flux",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Chronomancer feature}",
+        "Once per long rest, as an action, you can activate a flux state in an area around you, causing a barrage of rapid gravity disturbances. For the next minute, you control gravity in an area 30ft around you and can produce the following effects as an Action/Bonus action or both:",
+        "- Choose two creatures/objects weighing less than 400lbs within the flux and force them to make a strength saving throw. Each creature on a failure is pulled 15ft towards the other.",
+        "- Choose one creature within the flux and force it to make a constitution saving throw. On a failure, its weight increases by 500%. A creature's speed is set to 0 if its weight becomes higher than 1000lbs. Otherwise, its speed is halved till the end of its next turn.",
+        "- Increase your local gravity to induce gravitational wells. Each creature within the area must make a dexterity saving throw or be moved in a 90 degree arc (you choose between clockwise and anti-clockwise) with respect to you. To resolve circular movement, draw a 90 degree cone with you as the center and the affected creature as one of the sides of the cone. Move the creature to the corresponding space on the other side of the cone.",
+        "- Choose up to three creatures within the flux. Each target must make a strength saving throw or be pushed 20 feet away from you.",
+        "- Choose up to three creatures. Each target gains 60ft flying speed in the flux as you manipulate gravity around them till the end of your next turn.",
+        "- Choose an object weighing up to 1000 lbs times your level. You can move it up to 30 feet in any direction."
+      ]
+    },
+    {
+      "name": "Maximum Presence",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Chronomancer feature}",
+        "Through subtle manipulation of gravity and your echoes throughout the multiverse, you've learned to strengthen your presence. Your hit dice increases by {@dice 2d4}, for a total of {@dice 4d4}."
+      ]
+    },
+    {
+      "name": "Neutron Star",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Chronomancer feature}",
+        "As an action, choose a point within 100ft. Gravity in that point intensifies to an incredible degree, pulling creatures towards it.",
+        {
+          "type": "list",
+          "items": [
+            "{@b Gravitational Pull}: Each creature of your choice within 100 feet of the neutron star must make a Strength saving throw. On a failure, they are pulled toward the nearest unoccupied space adjacent to the neutron star.",
+            "{@b Temporal Dilation}: The intense gravitational forces of the neutron star dilate time. Each creature affected by the gravitational pull gains an additional action that they can use immediately."
+          ]
+        },
+        "You regain the use of this feature after a long rest."
+      ]
+    },
+    {
+      "name": "Gravitational Resonance",
+      "source": "AspysGuidetoInfinitum",
+      "className": "Mesmer",
+      "classSource": "AspysGuidetoInfinitum",
+      "subclassShortName": "Chronomancer",
+      "subclassSource": "AspysGuidetoInfinitum",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "{@i 14th-level Chronomancer feature}",
+        "You learn the {@spell longstrider} spell and can cast it once without using a spell slot per long rest.",
+        "When you cast a spell that affects the movement speed of creatures or moves creatures physically, you can choose one affected creature to have its speed reduced to 0 instead. ",
+        "Spells such as {@spell Dissonant Whispers}, {@spell longstrider}, {@spell slow} would be eligible."
+      ]
+    }
+  ]
+}

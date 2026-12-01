@@ -1,0 +1,3330 @@
+{
+  "_meta": {},
+  "class": [
+    {
+      "name": "Artificer",
+      "source": "DRK",
+      "page": 9,
+      "otherSources": [
+        {
+          "source": "ERLW",
+          "page": 54
+        }
+      ],
+      "hd": {
+        "number": 1,
+        "faces": 8
+      },
+      "proficiency": [
+        "con",
+        "int"
+      ],
+      "spellcastingAbility": "int",
+      "casterProgression": "artificer",
+      "preparedSpells": "<$level$> / 2 + <$int_mod$>",
+      "cantripProgression": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "optionalfeatureProgression": [
+        {
+          "name": "Infusions",
+          "featureType": [
+            "AI"
+          ],
+          "progression": [
+            0,
+            4,
+            4,
+            4,
+            4,
+            6,
+            6,
+            6,
+            6,
+            8,
+            8,
+            8,
+            8,
+            10,
+            10,
+            10,
+            10,
+            12,
+            12,
+            12
+          ]
+        }
+      ],
+      "startingProficiencies": {
+        "armor": [
+          "light",
+          "medium",
+          "{@item shield|phb|shields}"
+        ],
+        "weapons": [
+          "simple",
+          {
+            "proficiency": "firearms",
+            "optional": true
+          }
+        ],
+        "tools": [
+          "{@item thieves' tools|PHB}",
+          "{@item tinker's tools|PHB}",
+          "one type of {@item artisan's tools|PHB} of your choice"
+        ],
+        "toolProficiencies": [
+          {
+            "thieves' tools": true,
+            "tinker's tools": true,
+            "anyArtisansTool": 1
+          }
+        ],
+        "skills": [
+          {
+            "choose": {
+              "from": [
+                "arcana",
+                "history",
+                "investigation",
+                "medicine",
+                "nature",
+                "perception",
+                "sleight of hand"
+              ],
+              "count": 2
+            }
+          }
+        ]
+      },
+      "startingEquipment": {
+        "additionalFromBackground": true,
+        "dDRKult": [
+          "any two {@filter simple weapons|items|source=tct|category=basic|type=simple weapon} of your choice",
+          "a {@item light crossbow|phb} and {@item crossbow bolts (20)|phb|20 bolts}",
+          "(a) {@item studded leather armor|phb} or (b) {@item scale mail|phb}",
+          "{@item thieves' tools|phb} and a {@item dungeoneer's pack|phb}"
+        ],
+        "goldAlternative": "{@dice 5d4 × 10|5d4 × 10|Starting Gold}",
+        "dDRKultData": [
+          {
+            "_": [
+              {
+                "equipmentType": "weaponSimple",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "_": [
+              "light crossbow|phb",
+              "crossbow bolts (20)|phb"
+            ]
+          },
+          {
+            "a": [
+              "studded leather armor|phb"
+            ],
+            "b": [
+              "scale mail|phb"
+            ]
+          },
+          {
+            "_": [
+              "thieves' tools|phb",
+              "dungeoneer's pack|phb"
+            ]
+          }
+        ]
+      },
+      "multiclassing": {
+        "requirements": {
+          "int": 13
+        },
+        "proficienciesGained": {
+          "armor": [
+            "light",
+            "medium",
+            "{@item shield|phb|shields}"
+          ],
+          "tools": [
+            "{@item thieves' tools|PHB}",
+            "{@item tinker's tools|PHB}"
+          ],
+          "toolProficiencies": [
+            {
+              "thieves' tools": true,
+              "tinker's tools": true
+            }
+          ]
+        }
+      },
+      "classTableGroups": [
+        {
+          "colLabels": [
+            "{@filter Infusions Known|optionalfeatures|feature type=ai|source=TCE}",
+            "Infused Items",
+            "{@filter Cantrips Known|spells|level=0|class=artificer}"
+          ],
+          "rows": [
+            [
+              0,
+              0,
+              2
+            ],
+            [
+              4,
+              2,
+              2
+            ],
+            [
+              4,
+              2,
+              2
+            ],
+            [
+              4,
+              2,
+              2
+            ],
+            [
+              4,
+              2,
+              2
+            ],
+            [
+              6,
+              3,
+              2
+            ],
+            [
+              6,
+              3,
+              2
+            ],
+            [
+              6,
+              4,
+              2
+            ],
+            [
+              6,
+              4,
+              2
+            ],
+            [
+              8,
+              6,
+              3
+            ],
+            [
+              8,
+              6,
+              3
+            ],
+            [
+              8,
+              6,
+              3
+            ],
+            [
+              8,
+              6,
+              3
+            ],
+            [
+              10,
+              8,
+              4
+            ],
+            [
+              10,
+              8,
+              4
+            ],
+            [
+              10,
+              8,
+              4
+            ],
+            [
+              10,
+              8,
+              4
+            ],
+            [
+              12,
+              10,
+              4
+            ],
+            [
+              12,
+              10,
+              4
+            ],
+            [
+              12,
+              10,
+              4
+            ]
+          ]
+        },
+        {
+          "title": "Spell Slots per Spell Level",
+          "colLabels": [
+            "{@filter 1st|spells|level=1|class=Artificer}",
+            "{@filter 2nd|spells|level=2|class=Artificer}",
+            "{@filter 3rd|spells|level=3|class=Artificer}",
+            "{@filter 4th|spells|level=4|class=Artificer}",
+            "{@filter 5th|spells|level=5|class=Artificer}"
+          ],
+          "rowsSpellProgression": [
+            [
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2
+            ]
+          ]
+        }
+      ],
+      "classFeatures": [
+        "Optional Rule: Firearm Proficiency|Artificer|TCE|1",
+        "Magical Tinkering|Artificer|TCE|1",
+        "Spellcasting|Artificer|TCE|1",
+        "Infuse Item|Artificer|DRK|2",
+        {
+          "classFeature": "Artificer Specialist|Artificer|TCE|3",
+          "gainSubclassFeature": true
+        },
+        "The Right Tool for the Job|Artificer|TCE|3",
+        "Ability Score Improvement|Rogue|DRK|4",
+        {
+          "classFeature": "Artificer Specialist Feature|Artificer|TCE|5",
+          "gainSubclassFeature": true
+        },
+        "Tool Expertise|Artificer|TCE|6",
+        "Flash of Genius|Artificer|TCE|7",
+        "Ability Score Improvement|Rogue|DRK|8",
+        {
+          "classFeature": "Artificer Specialist Feature|Artificer|TCE|9",
+          "gainSubclassFeature": true
+        },
+        "Magic Item Adept|Artificer|TCE|10",
+        "Spell-Storing Item|Artificer|TCE|11",
+        "Ability Score Improvement|Rogue|DRK|12",
+        "Magic Item Savant|Artificer|TCE|14",
+        {
+          "classFeature": "Artificer Specialist Feature|Artificer|TCE|15",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Rogue|DRK|16",
+        "Magic Item Master|Artificer|TCE|18",
+        "Ability Score Improvement|Rogue|DRK|19",
+        "Soul of Artifice|Artificer|TCE|20"
+      ],
+      "subclassTitle": "Artificer Specialist",
+      "fluff": [
+        {
+          "name": "Artificer",
+          "type": "section",
+          "entries": [
+            "Masters of invention, artificers use ingenuity and magic to unlock extraordinary capabilities in objects. They see magic as a complex system waiting to be decoded and then harnessed in their spells and inventions. You can find everything you need to play one of these inventors in the next few sections. Artificers use a variety of tools to channel their arcane power. To cast a spell, an artificer might use alchemist's supplies to create a potent elixir, calligrapher's supplies to inscribe a sigil of power, or tinker's tools to craft a temporary charm. The magic of artificers is tied to their tools and their talents, and few other characters can produce the right tool for a job as well as an artificer.",
+            {
+              "type": "entries",
+              "entries": [
+                {
+                  "type": "entries",
+                  "name": "Artificers in Many Worlds",
+                  "entries": [
+                    "Throughout the D&D multiverse, artificers create inventions and magic items of peace and war. Many lives have been brightened or saved because of the work of kind artificers, but countless lives have also been lost because of the mass destruction unleashed by certain artificers' creations.",
+                    "In the Forgotten Realms, the island of Lantan is home to many artificers, and in the world of Dragonlance, tinker gnomes are often members of this class. The strange technologies in the Barrier Peaks of the world of Greyhawk have inspired some folk to walk the path of the artificer, and in Mystara, various nations employ artificers to keep airships and other wondrous devices operational.",
+                    "Artificers in the City of Sigil share discoveries from throughout the multiverse, and from there, the gnome artificer Vi runs a cosmos-spanning business that hires adventurers to fix problems that others deem unfixable. In Vi's home world, Eberron, magic is harnessed as a form of science and deployed throughout society, largely as a result of the wondrous ingenuity of artificers."
+                  ]
+                },
+                {
+                  "type": "entries",
+                  "name": "Creating an Artificer",
+                  "entries": [
+                    "To create an artificer, consult the subsections which give you hit points, proficiencies, and starting equipment. Then look at the Artificer table to see which features you get at each level. The descriptions of those features appear below."
+                  ]
+                },
+                {
+                  "type": "quote",
+                  "entries": [
+                    "Artificers invent cutting-edge problems, then try to solve them-loudly and often with collateral damage."
+                  ],
+                  "by": "Tasha"
+                },
+                {
+                  "type": "entries",
+                  "name": "Multiclassing and the Artificer",
+                  "entries": [
+                    "If your group uses the optional rule on multiclassing in the {@book Player's Handbook|PHB}, here's what you need to know if you choose artificer as one of your classes.",
+                    {
+                      "type": "entries",
+                      "name": "Ability Score Minimum",
+                      "entries": [
+                        "As a multiclass character, you must have at least an Intelligence score of 13 to take a level in this class, or to take a level in another class if you are already an artificer."
+                      ]
+                    },
+                    {
+                      "type": "entries",
+                      "name": "Proficiencies Gained",
+                      "entries": [
+                        "If artificer isn't your initial class, here are the proficiencies you gain when you take your first level as an artificer: light armor, medium armor, shields, {@item thieves' tools|PHB}, {@item tinker's tools|PHB}."
+                      ]
+                    },
+                    {
+                      "type": "entries",
+                      "name": "Spell Slots",
+                      "entries": [
+                        "Add half your levels (rounded up) in the artificer class to the appropriate levels from other classes to determine your available spell slots."
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "TCE"
+        },
+        {
+          "name": "Artificer",
+          "type": "section",
+          "entries": [
+            "Masters of unlocking magic in everyday objects, artificers are supreme inventors. They see magic as a complex system waiting to be decoded and controlled. Artificers use tools to channel arcane power, crafting magical objects. To cast a spell, an artificer could use {@item alchemist's supplies|PHB} to create a potent elixir, {@item calligrapher's supplies|PHB} to inscribe a sigil of power on an ally's armor, or {@item tinker's tools|PHB} to craft a temporary charm. The magic of artificers is tied to their tools and their talents.",
+            {
+              "type": "entries",
+              "name": "Arcane Science",
+              "entries": [
+                "In the world of Eberron, arcane magic has been harnessed as a form of science and deployed throughout society. Artificers reflect this development. Their knowledge of magical devices, and their ability to infuse mundane items with magic, allows Eberron's most miraculous projects to continue.",
+                "During the Last War, artificers were marshaled on a massive scale. Many lives were saved because of the inventions of brave artificers, but countless lives were also lost because of the mass destruction unleashed by their creations."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Seekers of New Lore",
+              "entries": [
+                "Nothing excites an artificer quite like uncovering a new metal or discovering a source of elemental energy. In artificer circles, new inventions and strange discoveries create the most excitement. Artificers who wish to make their mark must innovate, creating something fresh, rather than iterating on familiar designs.",
+                "This drive for novelty pushes artificers to become adventurers. Eberron's main travel routes and populated regions have long since been explored. Thus, artificers seek the frontiers of civilization in hopes of making the next great discovery in arcane research."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Creating an Artificer",
+              "entries": [
+                "When creating an artificer, think about your character's relationship with the artisan who taught them their craft. Does the character have a rival? Talk to your DM about the role played by artificers in the campaign and the sort of organizations you might have ties to.",
+                {
+                  "type": "inset",
+                  "name": "Artificers in Other Worlds",
+                  "entries": [
+                    "Eberron is the world most associated with artificers, yet the class can be found throughout the D&D multiverse. In the Forgotten Realms, for example, the island of Lantan is home to many artificers, and in the world of Dragonlance, tinker gnomes are often members of this class. The strange technologies in the Barrier Peaks of the World of Greyhawk have inspired some folk to walk the path of the artificer, and in Mystara, various nations employ artificers to keep airships and other wondrous devices operational. In the City of Sigil, artificers share discoveries from throughout the cosmos, and one in particular—the gnome inventor Vi—has run a multiverse-spanning business from there since leaving the world of her birth, Eberron. In the world-city Ravnica, the Izzet League trains numerous artificers, the destructiveness of whom is unparalleled in other worlds—except, perhaps, by the tinker gnomes of Krynn."
+                  ]
+                },
+                {
+                  "type": "entries",
+                  "name": "Quick Build",
+                  "entries": [
+                    "You can make an artificer quickly by following these suggestions. First, put your highest ability score in Intelligence, followed by Constitution or Dexterity. Second, choose the {@background guild artisan} background."
+                  ]
+                },
+                {
+                  "type": "entries",
+                  "name": "Optional Rule: Multiclassing",
+                  "entries": [
+                    "If your group uses the optional rule on multiclassing in the {@book Player's Handbook|PHB}, here's what you need to know if you choose artificer as one of your classes.",
+                    {
+                      "type": "entries",
+                      "name": "Ability Score Minimum",
+                      "entries": [
+                        "As a multiclass character, you must have at least an Intelligence score of 13 to take a level in this class, or to take a level in another class if you are already an artificer."
+                      ]
+                    },
+                    {
+                      "type": "entries",
+                      "name": "Proficiencies Gained",
+                      "entries": [
+                        "If artificer isn't your initial class, here are the proficiencies you gain when you take your first level as an artificer: light armor, medium armor, shields, {@item thieves' tools|PHB}, {@item tinker's tools|PHB}."
+                      ]
+                    },
+                    {
+                      "type": "entries",
+                      "name": "Spell Slots",
+                      "entries": [
+                        "Add half your levels (rounded up) in the artificer class to the appropriate levels from other classes to determine your available spell slots."
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "ERLW",
+          "page": 54
+        }
+      ]
+    }
+  ],
+  "subclass": [
+    {
+      "name": "Arcanist",
+      "shortName": "Arcanist",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "chaos bolt",
+              "absorb elements|xge"
+            ],
+            "5": [
+              "aganazzar's scorcher|xge",
+              "kinetic jaunt|scc"
+            ],
+            "9": [
+              "lightning bolt",
+              "counterspell"
+            ],
+            "13": [
+              "storm sphere|xge",
+              "more magic missiles|tct"
+            ],
+            "17": [
+              "spell legs|AspysGuidetoInfinitum",
+              "electromagnetic pulse|AspysGuidetoInfinitum"
+            ]
+          }
+        }
+      ],
+      "subclassTableGroups": [
+        {
+          "subclasses": [
+            {
+              "name": "Arcanist",
+              "source": "tct"
+            }
+          ],
+          "colLabels": [
+            "Charge Capacity"
+          ],
+          "rows": [
+            [
+              "-"
+            ],
+            [
+              "-"
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              6
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              7
+            ],
+            [
+              7
+            ]
+          ]
+        }
+      ],
+      "subclassFeatures": [
+        "Arcanist|Artificer|DRK|Arcanist|tct|3",
+        "Super Efficiency|Artificer|DRK|Arcanist|tct|5",
+        "Transference Engine|Artificer|DRK|Arcanist|tct|9",
+        "Focal Integration|Artificer|DRK|Arcanist|tct|15"
+      ]
+    },
+    {
+      "name": "Saboteur",
+      "shortName": "Saboteur",
+      "source": "tct",
+      "subclassFeatures": [
+        "Saboteur|Artificer|DRK|Saboteur|tct|3",
+        "Extra Attack|Artificer|DRK|Saboteur|tct|5",
+        "Insurgency Training|Artificer|DRK|Saboteur|tct|5",
+        "Explosives Expert|Artificer|DRK|Saboteur|tct|9",
+        "Pyrotechnic Pandemonium|Artificer|DRK|Saboteur|tct|15"
+      ],
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "grease",
+              "expeditious retreat"
+            ],
+            "5": [
+              "mirror image",
+              "maximilian's earthen grasp|xge"
+            ],
+            "9": [
+              "fear",
+              "erupting earth|xge"
+            ],
+            "13": [
+              "hallucinatory terrain",
+              "confusion"
+            ],
+            "17": [
+              "mislead",
+              "far step|xge"
+            ]
+          }
+        }
+      ],
+      "className": "Artificer",
+      "classSource": "DRK"
+    },
+    {
+      "name": "Vivemancer",
+      "shortName": "Vivemancer",
+      "source": "tct",
+      "subclassFeatures": [
+        "Vivemancer|Artificer|DRK|Vivemancer|tct|3",
+        "Biotic Enhancements|Artificer|DRK|Vivemancer|tct|5",
+        "Expert Fleshcrafter|Artificer|DRK|Vivemancer|tct|9",
+        "Artificial Life|Artificer|DRK|Vivemancer|tct|15"
+      ],
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "cure wounds",
+              "false life"
+            ],
+            "5": [
+              "locate animals or plants",
+              "wither and bloom|scc"
+            ],
+            "9": [
+              "lightning bolt",
+              "animate dead"
+            ],
+            "13": [
+              "death ward",
+              "polymorph"
+            ],
+            "17": [
+              "mass cure wounds",
+              "reincarnate"
+            ]
+          }
+        }
+      ],
+      "className": "Artificer",
+      "classSource": "DRK"
+    },
+    {
+      "name": "Adherent",
+      "shortName": "Adherent",
+      "source": "tct",
+      "subclassFeatures": [
+        "Adherent|Artificer|DRK|Adherent|tct|3",
+        "Second Sacrifice|Artificer|DRK|Adherent|tct|5",
+        "Third Sacrifice|Artificer|DRK|Adherent|tct|9",
+        "Final Sacrifice|Artificer|DRK|Adherent|tct|15"
+      ],
+      "subclassTableGroups": [
+        {
+          "subclasses": [
+            {
+              "name": "Adherent",
+              "source": "tct"
+            }
+          ],
+          "colLabels": [
+            "Invocations"
+          ],
+          "rows": [
+            [
+              "-"
+            ],
+            [
+              "-"
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ],
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "cause fear|xge",
+              "false life"
+            ],
+            "5": [
+              "borrowed knowledge|scc",
+              "resist death|tct"
+            ],
+            "9": [
+              "probing arm|AspysGuidetoInfinitum",
+              "stinking cloud"
+            ],
+            "13": [
+              "blight",
+              "shadow of moil|xge"
+            ],
+            "17": [
+              "contact other plane",
+              "mantle of dread|AspysGuidetoInfinitum"
+            ]
+          }
+        }
+      ],
+      "className": "Artificer",
+      "classSource": "DRK"
+    },
+    {
+      "name": "Mechanaut",
+      "shortName": "Mechanaut",
+      "source": "tct",
+      "subclassFeatures": [
+        "Mechanaut|Artificer|DRK|Mechanaut|tct|3",
+        "Combat Subroutines|Artificer|DRK|Mechanaut|tct|5",
+        "Arsenal Rationalization|Artificer|DRK|Mechanaut|tct|9",
+        "War Colossus|Artificer|DRK|Mechanaut|tct|15"
+      ],
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "",
+              ""
+            ],
+            "5": [
+              "",
+              ""
+            ],
+            "9": [
+              "",
+              ""
+            ],
+            "13": [
+              "",
+              ""
+            ],
+            "17": [
+              "",
+              ""
+            ]
+          }
+        }
+      ],
+      "className": "Artificer",
+      "classSource": "DRK"
+    },
+    {
+      "name": "Cannoneer",
+      "shortName": "Cannoneer",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "shield",
+              "thunderwave"
+            ],
+            "5": [
+              "scorching ray",
+              "shatter"
+            ],
+            "9": [
+              "fireball",
+              "wind wall"
+            ],
+            "13": [
+              "ice storm",
+              "wall of fire"
+            ],
+            "17": [
+              "cone of cold",
+              "wall of force"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Cannoneer|Artificer|DRK|Cannoneer|tct|3",
+        "Improved Battery|Artificer|DRK|Cannoneer|tct|5",
+        "Eldritch Salvo|Artificer|DRK|Cannoneer|tct|9",
+        "Fortified Position|Artificer|DRK|Cannoneer|tct|15"
+      ]
+    },
+    {
+      "name": "Armorer",
+      "shortName": "Armorer",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "page": 15,
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "magic missile",
+              "thunderwave"
+            ],
+            "5": [
+              "mirror image",
+              "shatter"
+            ],
+            "9": [
+              "hypnotic pattern",
+              "lightning bolt"
+            ],
+            "13": [
+              "fire shield",
+              "greater invisibility"
+            ],
+            "17": [
+              "passwall",
+              "wall of force"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Armorer|Artificer|TCE|Armorer|TCE|3",
+        "Extra Attack|Artificer|TCE|Armorer|TCE|5",
+        "Armor Modifications|Artificer|TCE|Armorer|TCE|9",
+        "Perfected Armor|Artificer|TCE|Armorer|TCE|15"
+      ]
+    },
+    {
+      "name": "Artillerist",
+      "shortName": "Artillerist",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "page": 17,
+      "otherSources": [
+        {
+          "source": "ERLW",
+          "page": 59
+        }
+      ],
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "shield",
+              "thunderwave"
+            ],
+            "5": [
+              "scorching ray",
+              "shatter"
+            ],
+            "9": [
+              "fireball",
+              "wind wall"
+            ],
+            "13": [
+              "ice storm",
+              "wall of fire"
+            ],
+            "17": [
+              "cone of cold",
+              "wall of force"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Artillerist|Artificer|TCE|Artillerist|TCE|3",
+        "Arcane Firearm|Artificer|TCE|Artillerist|TCE|5",
+        "Explosive Cannon|Artificer|TCE|Artillerist|TCE|9",
+        "Fortified Position|Artificer|TCE|Artillerist|TCE|15"
+      ]
+    },
+    {
+      "name": "Battle Smith",
+      "shortName": "Battle Smith",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "page": 18,
+      "otherSources": [
+        {
+          "source": "ERLW",
+          "page": 60
+        }
+      ],
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "heroism",
+              "shield"
+            ],
+            "5": [
+              "branding smite",
+              "warding bond"
+            ],
+            "9": [
+              "aura of vitality",
+              "conjure barrage"
+            ],
+            "13": [
+              "aura of purity",
+              "fire shield"
+            ],
+            "17": [
+              "banishing smite",
+              "mass cure wounds"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Battle Smith|Artificer|TCE|Battle Smith|TCE|3",
+        "Extra Attack|Artificer|TCE|Battle Smith|TCE|5",
+        "Arcane Jolt|Artificer|TCE|Battle Smith|TCE|9",
+        "Improved Defender|Artificer|TCE|Battle Smith|TCE|15"
+      ]
+    },
+    {
+      "name": "Alchemist",
+      "shortName": "Alchemist",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "healing word",
+              "faerie fire"
+            ],
+            "5": [
+              "flaming sphere",
+              "melf's acid arrow"
+            ],
+            "9": [
+              "gaseous form",
+              "mass healing word"
+            ],
+            "13": [
+              "blight",
+              "death ward"
+            ],
+            "17": [
+              "cloudkill",
+              "raise dead"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Alchemist|Artificer|DRK|Alchemist|DRK|3",
+        "Alchemical Savant|Artificer|DRK|Alchemist|DRK|5",
+        "Restorative Reagents|Artificer|DRK|Alchemist|DRK|9",
+        "Chemical Mastery|Artificer|DRK|Alchemist|DRK|15"
+      ]
+    },
+    {
+      "name": "Cartographer",
+      "shortName": "Cartographer",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "faerie fire|xphb",
+              "guiding bolt|xphb",
+              "healing word|xphb"
+            ],
+            "5": [
+              "locate object|xphb",
+              "mind spike|xphb"
+            ],
+            "9": [
+              "call lightning|xphb",
+              "clairvoyance|xphb"
+            ],
+            "13": [
+              "banishment|xphb",
+              "locate creature|xphb"
+            ],
+            "17": [
+              "scrying|xphb",
+              "teleportation circle|xphb"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Cartographer|Artificer|DRK|Cartographer|DRK|3|DRK",
+        "Guided Precision|Artificer|DRK|Cartographer|DRK|5|DRK",
+        "Ingenious Movement|Artificer|DRK|Cartographer|DRK|9|DRK",
+        "Superior Atlas|Artificer|DRK|Cartographer|DRK|15|DRK"
+      ],
+      "hasFluffImages": true
+    },
+    {
+      "name": "Reanimator",
+      "shortName": "Reanimator",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "additionalSpells": [
+        {
+          "prepared": {
+            "3": [
+              "false life|xphb",
+              "spare the dying|xphb",
+              "witch bolt|xphb"
+            ],
+            "5": [
+              "blindness/deafness|xphb",
+              "enhance ability|xphb"
+            ],
+            "9": [
+              "animate dead|xphb",
+              "lightning bolt|xphb"
+            ],
+            "13": [
+              "blight|xphb",
+              "death ward|xphb"
+            ],
+            "17": [
+              "antilife shell|xphb",
+              "raise dead|xphb"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Reanimator|Artificer|EFA|Reanimator|RHW|3|RHW",
+        "Strange Modifications|Artificer|EFA|Reanimator|RHW|5|RHW",
+        "Improved Reanimation|Artificer|EFA|Reanimator|RHW|9|RHW",
+        "Macabre Modifications|Artificer|EFA|Reanimator|RHW|9|RHW",
+        "Refined Reanimation|Artificer|EFA|Reanimator|RHW|15|RHW"
+      ],
+      "hasFluffImages": true
+    }
+  ],
+  "classFeature": [
+    {
+      "name": "Infuse Item",
+      "source": "DRK",
+      "page": 9,
+      "otherSources": [
+        {
+          "source": "ERLW",
+          "page": 54
+        }
+      ],
+      "className": "Artificer",
+      "classSource": "DRK",
+      "level": 2,
+      "entries": [
+        "{@i 2nd-level artificer feature}",
+        "You've gained the ability to imbue mundane items with certain magical infusions, turning those objects into magic items.",
+        {
+          "type": "refClassFeature",
+          "classFeature": "Infusions Known|Artificer|TCE|2"
+        },
+        {
+          "type": "inset",
+          "name": "Artificer Infusions",
+          "entries": [
+            "Artificers have invented numerous magical infusions, extraordinary processes that rapidly create magic items. To many, artificers seem like wonderworkers, accomplishing in hours what others need weeks to complete.",
+            "The description of each of the following infusions details the type of item that can receive it, along with whether the resulting magic item requires attunement.",
+            "Some infusions specify a minimum artificer level. You can't learn such an infusion until you are at least that level.",
+            "Unless an infusion's description says otherwise, you can't learn an infusion more than once."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Infusing an Item",
+          "entries": [
+            "Whenever you finish a long rest, you can touch a nonmagical object and imbue it with one of your artificer infusions, turning it into a magic item. An infusion works on only certain kinds of objects, as specified in the infusion's description. If the item requires attunement, you can attune yourself to it the instant you infuse the item. If you decide to attune to the item later, you must do so using the normal process for attunement (see \"{@book Attunement|DMG|7|Attunement}\" in chapter 7 of the {@book Dungeon Master's Guide|DMG}).",
+            "Your infusion remains in an item indefinitely, but when you die, the infusion vanishes after a number of days have passed equal to your Intelligence modifier (minimum of 1 day). The infusion also vanishes if you give up your knowledge of the infusion for another one.",
+            "You can remove the attunement requirement of infused items you create. You can do so for a number of items equal to half of the infused items.",
+            "You can infuse more than one nonmagical object at the end of a long rest; the maximum number of objects appears in the Infused Items column of the Artificer table. You must touch each of the objects, and each of your infusions can be in only one object at a time. Moreover, no object can bear more than one of your infusions at a time. If you try to exceed your maximum number of infusions, the oldest infusion immediately ends, and then the new infusion applies.",
+            "If an infusion ends on an item that contains other things, like a {@item bag of holding}, its contents harmlessly appear in and around its space."
+          ]
+        }
+      ]
+    }
+  ],
+  "subclassFeature": [
+    {
+      "name": "Arcanist",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "",
+        "",
+        {
+          "name": "Arcanist",
+          "type": "quote",
+          "entries": [
+            "You'd think a doodad that does magic'd run mages outta jobs. But spell scrolls've never been pricier."
+          ],
+          "by": "Sochenna Gosse, High Scrivener at Solum Solarum"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Tools of the Trade|Artificer|DRK|Arcanist|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arcanist Spells|Artificer|DRK|Arcanist|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arcane Engine|Artificer|DRK|Arcanist|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Arcanist Spells",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You always have certain spells prepared after you reach particular levels in this class, as shown in the Arcanist Spells table. These spells count as Artificer spells for you, but they don't count against the number of Artificer spells you prepare.",
+        {
+          "type": "table",
+          "caption": "Arcanist Spells",
+          "colLabels": [
+            "Level",
+            "Spell"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10 "
+          ],
+          "rows": [
+            [
+              "3rd",
+              "{@spell absorb elements|XGE}, {@spell chaos bolt|xge}"
+            ],
+            [
+              "5th",
+              "{@spell aganazzar's scorcher|XGE}, {@spell kinetic jaunt|SCC}"
+            ],
+            [
+              "9th",
+              "{@spell lightning bolt}, {@spell counterspell}"
+            ],
+            [
+              "13th",
+              "{@spell storm sphere|xge}, {@spell more magic missiles|tct}"
+            ],
+            [
+              "17th",
+              "{@spell spell legs|AspysGuidetoInfinitum}, {@spell electromagnetic pulse|AspysGuidetoInfinitum}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tools of the Trade",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You gain proficiency with {@item jeweler's tools|phb}. If you already have this proficiency, you gain proficiency with one other type of artisan's tools of your choice. "
+      ]
+    },
+    {
+      "name": "Arcane Engine",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You gain the ability to craft a unique spellcasting focus called an {@i Arcane Engine} over the course of a long rest using a gem worth 10gp, a set of {@item jeweler's tools|phb}, an applicable Artificer's spellcasting focus and some of your blood(or any other bodily fragment up to DM discretion). It becomes a focus whose properties are only usable by you, magical only if any of its components are. Upon creation and after every short rest it gains a number of charges equal to its capacity as shown in the Artificer table above. These charges can fuel your Artificer spells, altering them.",
+        "When designing your arcane engine, you can implement two {@i Amplifiers} from the list below that allow you to use these charges. You may implement a third one at the 9th level of this class at which point you may also replace an existing one.",
+        {
+          "type": "list",
+          "items": [
+            {
+              "type": "entries",
+              "name": "Expansion",
+              "entries": [
+                "When you cast a spell that applies an effect over an area, you may spend a charge to inrease any one dimension of the spell by 5 feet"
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Persistance",
+              "entries": [
+                "While you are not {@condition incapacitated} and subjected to an effect that breaks your concentration you may spend a charge to maintain concentration."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Transmutation",
+              "entries": [
+                "When you cast a spell that deals a type of damage from the following list, you can spend a charge to change that damage type to one of the other listed types: acid, cold, fire, lightning, poison, thunder."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Endowment",
+              "entries": [
+                "When you cast a spell with the range of self, you may instead impart it on a willing creature you touch using a charge."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Elevation",
+              "entries": [
+                "When you cast a spell with scaling effects, you may spend two charges to upcast it by one level. You may upcast it further by spending two more charges for each level. As a bonus action, you may boost a spell you are concentrating on that has not been boosted prior."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Expedition",
+              "entries": [
+                "When you cast a spell that has a casting time of 1 action, you can spend a charge to change the casting time to 1 bonus action for this casting (no charge if it is a cantrip)."
+              ]
+            }
+          ]
+        },
+        "At a pinch you, can convert spell slots into charges and vice versa using a bonus action using the same conversion rate. You cannot keep more charges than your charge capacity when gaining spell slots this way. Any excess then will be lost.",
+        {
+          "type": "table",
+          "caption": "Spell Slot Charge Conversion Rate",
+          "colLabels": [
+            "",
+            "Spell Slot Level",
+            "Charges",
+            ""
+          ],
+          "colStyles": [
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center"
+          ],
+          "rows": [
+            [
+              "",
+              "1st",
+              "3",
+              ""
+            ],
+            [
+              "",
+              "2nd",
+              "4",
+              ""
+            ],
+            [
+              "",
+              "3rd",
+              "5",
+              ""
+            ],
+            [
+              "",
+              "4th",
+              "6",
+              ""
+            ],
+            [
+              "",
+              "5th",
+              "7",
+              ""
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Super Efficiency",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        "Your Arcane Engine has its cut refined to the point that it is capable of being {@i Overcharged}. When you gain charges that would take you over your engine's capacity, you can temporarily store them until the end of your turn where they disappear.",
+        {
+          "type": "list",
+          "items": [
+            "You gain a bonus to saving throw DCs of your artificer spells equal to the bonus provided by an {@i Enhanced Arcane Focus} you are attuned to attuned to.",
+            "While overcharged, Once per round on your turn, you can spend a charge to gain an additional action which can be used only to take the {@action Attack} (one weapon attack only), {@action Cast a Spell} (cantrip only), {@action Dash}, {@action Disengage}, {@action Hide}, or {@action Use an Object} action.",
+            "When spending a leveled spell slot of 2nd level or higher in casting a spell and you haven't used a charge as part of the same action, you gain a charge."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transference Engine",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "Long periods of using and tinkering with the arcane engine has improved your understanding of channeling and storing arcane power You recieve the following benefits:-",
+        {
+          "type": "list",
+          "items": [
+            "Once per long rest, as an action, you can transfer a spell slot to or from a willing creature with the {@i Spellcasting} or {@i Pact Magic} feature. You may transfer any slot and you may reduce its level in the process, but the slot received must be one that can be stored by the recipient according to their spell slot table.",
+            "You may also attempt to steal arcane energy from an unwilling target to fuel your own spells. When using your action to {@action cast a spell} using a spell slot, you may use your bonus action to force a creature within 5 feet of you to make a Constitution saving throw. On a failure, you gain 1 charge (2 if it is an enemy with the Spellcasting feature) and they lose their lowest level spell slot if they have any. You may then use these charges to fuel the spell being cast with your action. You may use this ability upto proficiency bonus number of times before a long rest.",
+            "When you receive your {@i Spell-Storing Item} feature as part of this class, you are also able to store 3rd and 4th level {@filter artificer spells|spells|class=artificer|cast time=action|level=1;2;3;4} into it."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Focal Integration",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Arcanist",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "Perpetual use and exposure to the engine has its focus aligned with your magic. You gain the following benefits:",
+        {
+          "type": "list",
+          "items": [
+            "Your arcane engine becomes a part of you. You have quick and ready access to any of the tools used to make it and you can ignore the material component(wihtout a gold cost) of spells you cast.",
+            "You gain a +1 bonus to spell attack rolls and the saving throw DCs of your artificer spells in addition to any provided by your focus.",
+            "When you successfully end a spell with dispel magic or counterspell, you gain three charges."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Adherent",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "Adherent's are artificers who have struck a pact with an eldritch being associated with craft and creation. Often fanatical, they hold the belief that objects of their creation possess superior function than that naturally offered to them. So in a bid for self improvement and as sacrifice to their patron, they slowly shed their mortal form so that it may be replaced with a synthetic one. Some of weak constitution and body see this path as inevitable and the sacrifices made as necessary.",
+        "Their patron blesses their servants for their devotion with his gifts of creation and destruction.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Adherent Spells|Artificer|DRK|Adherent|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Bonus Proficiencies|Artificer|DRK|Adherent|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "First Sacrifice|Artificer|DRK|Adherent|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Adherent Spells",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You always have certain spells prepared after you reach particular levels in this class, as shown in the Adherent Spells table. These spells count as Artificer spells for you, but they don't count against the number of Artificer spells you prepare.",
+        {
+          "type": "table",
+          "caption": "Adherent Spells",
+          "colLabels": [
+            "Level",
+            "Spell"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-2 text-center"
+          ],
+          "rows": [
+            [
+              "3rd",
+              "{@spell cause fear|xge} , {@spell false life}"
+            ],
+            [
+              "5th",
+              "{@spell safeguarded slumber|AspysGuidetoInfinitum}, {@spell first aid|AspysGuidetoInfinitum}"
+            ],
+            [
+              "9th",
+              "{@spell probing arm|AspysGuidetoInfinitum}, {@spell stinking cloud}"
+            ],
+            [
+              "13th",
+              "{@spell blight}, {@spell shadow of moil|xge}"
+            ],
+            [
+              "17th",
+              "{@spell contact other plane}, {@spell Mantle of Dread|AspysGuidetoInfinitum}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bonus Proficiencies",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "When you adopt this specialization at 3rd level, you gain proficiency with {@item smith's tools|phb} and the {@skill Medicine} skill and can make it's checks with Intelligence instead of Wisdom. If you already have either of these proficiencies, you gain proficiency with one other type of artisan's tools of your choice."
+      ]
+    },
+    {
+      "name": "First Sacrifice",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "Through unspeakable methods, you have devised the first shedding of your mortal form. By offering your arm as sacrifice, you now make space for the blessing of cold iron. You no longer have an arm and have replaced it with a mechanical counterpart known as a Manipulator.",
+        "This arm is used for future sacrfices made as you level in this class and as such comes with features to help with that:-",
+        {
+          "type": "list",
+          "items": [
+            "The Manipulator acts as a vessel for your soul if you die while it remains attached. Any spell with the effect of restoring life to you can instead use the arm as a material component without consuming it.",
+            "The Manipulator can act as a conscious hand controlled by you even when you are {@condition unconscious}. It cannot speak, can 'see' out to 10 feet even in darkness, wield and manipulate objects and even cast spells on its own. It ceases to function when you die though it still possesses your soul.",
+            "You may install upto 2 sets of artisan's tools you are proficient with into the Manipulator. While installed.If you somehow lose proficiency of those tools, they cease to function.",
+            "It counts as a spellcasting focus for your artificer spells and can perform the somatic components of a spell even if it is holding something."
+          ]
+        },
+        "As a boon for this sacrifice you learn {@spell spare the dying} and one {@filter warlock cantrip|spells|class=warlock|level=0} of your choice. You learn them as artificer spells and they doesn't count towards your cantrips known. You are also granted the power of {@filter Eldritch Invocations|optionalfeatures|Feature Type=EI}. you gain one now, and you gain more as you further progress as an artificer. Referring to the warlock table, you possess as many invocations as half your artificer level as a warlock (rounded down). You also count as a warlock with half as many levels for the requirements of these invocations."
+      ]
+    },
+    {
+      "name": "Second Sacrifice",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        "Your transformation is not yet complete. Through your Manipulator you may now install another replacement for your body select one from the list below you gain its benefits:",
+        {
+          "type": "list",
+          "items": [
+            "{@b Ambulators}: You are immune to any effect that would slow your walking speed unless it is reduced to 0 altogether. It may be infused with any infusion that enchants a pair of boots. Doing so will not count towards items infused.",
+            "{@b Auditors}: You are immune to being {@condition deafened}. You gain a +5 bonus to your passive perception and gain the benefits of the {@feat Alert} feat.",
+            "{@b Conduits}: You are immune to any effect that negates your reaction. Opportunity attacks against you are made with disadvantage and opportunity attacks you make gain advantage."
+          ]
+        },
+        "Your Manipulator has now been upgraded to allow for greater precision. When making an skill check with Dexterity you may roll a {@dice 1d4} and add it to the result."
+      ]
+    },
+    {
+      "name": "Third Sacrifice",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "Perfection is close. Through your Manipulator you may now install another replacement for your body select one from the list below you gain its benefits:",
+        {
+          "type": "list",
+          "items": [
+            "{@b Oculi}: You gain darkvision out to 60 feet (90 feet if you already possessed darkvision), cannot be {@condition blinded} unless your vision is physially obstructed and {@condition Invisible} objects and creatures are seen by you. You also gain a +1 bonus to ranged attack and damage rolls.",
+            "{@b Truncal Frame}: Your torso has been modified to better wear armour. You can don and doff armour as an action and count as proficient with heavy armour, suffering no penalties to {@skill Stealth} checks or movement speed. Additionally, you gain +1 AC while wearing armour and your can apply another point of Dexterity to your AC when wearing medium armour.",
+            "{@b Buttressed Column}: Your Strength score improves by 2 upto a maximum of 20. You count as a size larger for carrying weight. You gain advantage on Strength checks and Saving Throws. If being forced to move you move only half the distance (rounded up)."
+          ]
+        },
+        "Your visage has become a thing of horror. As a result you gain advantage on {@skill Intimidation} checks against creatures who can clearly see you."
+      ]
+    },
+    {
+      "name": "Final Sacrifice",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Adherent",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "Though blood still runs through some of you, with this final sacrifice, you have reached a pinnacle in your transformation. When affected by a magical effect, you can choose classify as a construct for that effect. Choose your final replacement from below, you gain its benefits:",
+        {
+          "type": "list",
+          "items": [
+            "{@b Sanguiduct System}: Your Constitution score improves by 2 upto a maximum of 20. You become immune to poison and disease. Twice per long rest but once per turn of yours, you may gain a {@action hasted action|tct}.",
+            "{@b Co-Processor}: Your Intelligence score improves by 2 up to a maximum of 20. You become resistant to psychic damage and have advantage on Intelligence, Wisdom and Charisma saving throws."
+          ]
+        },
+        "Additionally 4th level spells or higher count as Warlock spell slots for the purpose of invocation spells that require warlock spell slots."
+      ]
+    },
+    {
+      "name": "Vivemancer",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "In a field of magic and invention, a unique breed of Artificers exists whose passion lies not only in the realm of gears and gadgets but also in the intricate tapestry of living organisms. Finding fascination with the inner workings of organisms, they believe from a certain perspective that living things to are machines that can be tampered with and even perhaps enhanced. Like necromancers toy with the dead and the forces of death, Vivemancers seek to experiment with the living with the end goal of reaching every vivemancer's holy grail; Artifical Life.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Vivemancer Spells|Artificer|DRK|Vivemancer|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Bonus Proficiencies|Artificer|DRK|Vivemancer|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Flesh Homunculus|Artificer|DRK|Vivemancer|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Vivemancer Spells",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You always have certain spells prepared after you reach particular levels in this class, as shown in the Vivemancer Spells table. These spells count as Artificer spells for you, but they don't count against the number of Artificer spells you prepare.",
+        {
+          "type": "table",
+          "caption": "Vivemancer Spells",
+          "colLabels": [
+            "Level",
+            "Spell"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-2 text-center"
+          ],
+          "rows": [
+            [
+              "3rd",
+              "{@spell cure wounds}, {@spell false life}"
+            ],
+            [
+              "5th",
+              "{@spell locate animals or plants}, {@spell wither and bloom|scc}"
+            ],
+            [
+              "9th",
+              "{@spell lightning bolt}, {@spell animate dead}"
+            ],
+            [
+              "13th",
+              "{@spell death ward}, {@spell polymorph}"
+            ],
+            [
+              "17th",
+              "{@spell mass cure wounds}, {@spell reincarnate}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bonus Proficiencies",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "When you adopt this specialization at 3rd level, you gain proficiency with {@item leathermaker's tools|phb} and the {@skill Medicine} skill and can make it's checks with Intelligence instead of Wisdom. If you already have either of these proficiencies, you gain proficiency with one other type of artisan's tools of your choice."
+      ]
+    },
+    {
+      "name": "Flesh Homunculus",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "Your quest to create artificial life begins, but for now you must make do with necromancy. You gain the ability the ability to create a Homunculus; a fused amalgamation of flesh or plant matter given structure with internal mechanisms that acts as servant and guardian to you.",
+        "You can design and create a Homunculus by spending your highest level spell slot, pounds of organic matter equal to 20 times your level as an artificer in pounds and an equal amount of gp in materials. You bring it all together using your Leatherworker's and Tinker's tools over the period of a long rest at which point you may choose the form it takes; A {@creature Homunculus Aggressor|tct}, a {@creature Homunculus Magus|tct} or a {@creature Homunculus Helper|tct}.",
+        "During the course of a long rest you may redesign the homunculus, costing you a tenth of it's creation cost in gold. During its design, assign the following scores to it abilities;(17, 15, 13, 12, 11, 10, 8). Then choose it's form and applicable features.",
+        "In combat, the Homunculus shares your initiative count, but it takes its turn immediately after yours. It can move and use its reaction on its own, but the only action it takes on its turn is the {@action Dodge} action, unless you take a bonus action on your turn to psychically command it to take another action. That action can be one in its stat block or some other action. If you are {@condition incapacitated}, the Homunculus can take any action of its choice, not just {@action Dodge}."
+      ]
+    },
+    {
+      "name": "Biotic Enhancements",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        "Your study has only increased with experimentation and now you reap the rewards. You have discovered a few biological adjustments that can be applied to better serve it beneficiary. Select your homunculus or a humanoid willing to be modified and over the course of a long rest you can grant it one of the benefits from the table below. You know 2 such enhancements and can apply each only once. You learn an additional enhancement at level 9 and at level 18 and can change an enhancement you know for another when you gain a level in this class.",
+        {
+          "type": "list",
+          "items": [
+            "{@b Growth Hormone}: You grant 2 additional HP for each level as Artificer, You can also choose to make the size of the creature one size bigger.",
+            "{@b Carapace}: Your skin hardens, granting you +1 AC. Armour being worn cannot come off against your will.",
+            "{@b Aerial Adaptation (Level 15)}: You gain a flying speed equal to your walking speed that you can use for an hour before needing a long rest.",
+            "{@b Aquatic Adaptation}: You gain a swimming speed equal to you walking speed and you can breath underwater.",
+            "{@b Terrestrial Adaptation}: While barefoot, you gain 10 feet of movement, a climbing speed equal to your walking speed and you move normallly through non-magical difficult.",
+            "{@b Primal Adaptations}: You grow out sharp claws that count as light natural weapons, dealing {@damage 1d8} slashing damage on an unarmed hit or a long tail that deals {@damage 1d6} bludgeoning damage on an unarmed hit. ",
+            "{@b Appendage Breakage}: Your melee attacks gain an additional 5 feet of reach.",
+            "{@b Rabbit Ears, Hawk Eyes}: You gain advantage on {@skill Perception} checks and initiative rolls. You can not be surprised.",
+            "{@b Second Stomach}: You have advantage against effects that would poison or cause disease and gain resistance towards poison damage.",
+            "{@b Regeneration (Level 9)}: When your HP goes below half its maximum, a restorative glands kicks in healing for Hit points equal to your Intelligence Modifier.",
+            "{@b Poison Gland}: Once per turn, a weapon attack you make deal an an additional {@damage 1d6} poison damage. It deals an additional {@damage 1d6} poison damage at level 15.",
+            "{@b Predator Sight}: You gain Darkvision of 60 feet. If applied on a creature with Darkvision, it will extend its range by an additional 30 feet."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Expert Fleshcrafter",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "Your hand at fleshcraft only improves which can be seen in the ever improving Homunculus. You gain the following benefits:-",
+        {
+          "type": "list",
+          "items": [
+            "You can change the size of your homunculus to medium or small during redesign.",
+            "Your Homunculus cannot be {@condition charmed} while you aren't {@condition charmed} yourself.",
+            "Your Homunculus is immune to lightning damage from spells that you cast and instead recieves the damage as healing."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Artificial Life",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Vivemancer",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "You've unlocked the final secrets standing between you and truly artificial life. As a result, your homunculus has become a fully living sentient being. Your homunculus is now treated as a humanoid.",
+        "Your research has culminated into your finest enhancement; A racial trait. When you get this feature, choose a racial trait from any race. It is now available as an enhancement. If applied to your homunculus, it is treated as a creature of that race.",
+        "You've also reached a greater psychic bond with your homunculus. When you use your bonus action to command your Homunculus, both of your can spend your initiatives interchangeably."
+      ]
+    },
+    {
+      "name": "Mechanaut",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "A knight may ride into battle on a steed, a wizard may summon many kinds of creature to serve as mount and there are even tales of those brave enough to seek dragons as their vehicle. The first Mechanauts sought in similar fashion to create mountable constructs capable of protecting their rider and thwarting foes.",
+        "Eventually however, their efforts led to the creation of moving juggernauts that rained destruction and fear upon most on the battlefield.",
+        "Mechanauts are both engineers and pilots to these hulking arcane machines known as 'Mechs'. Through tinkering with blueprints, they are able to modify various aspects of the Mech to suit their needs. A Mech as such is a platform for the Mechanaut and his creations, capable of supporting multiple weapons, field generators, shields and armour which can all be modified.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Tool Proficiency|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Operational Handbook|Artificer|DRK|Mechanaut|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Tool Proficiency",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "When you adopt this specialization at 3rd level, you gain proficiency with two of {@item smith's tools|phb}, {@item woodcarver's tools|phb} {@item carpenters's tools|phb} and {@item mason's tools|phb}. You utilize both in the creation of you your machine. If you already have either of these proficiencies, you gain proficiency with one other type of artisan's tools of your choice."
+      ]
+    },
+    {
+      "name": "Operational Handbook",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The Mech is a complex unwieldy construct that can offer many benefits depending on its creation and modification. The following section instructs pilots of the various components and their uses, the creation and upkeep of the Mech as well as the options for modification at their disposal. After all, a Mech is only as good as it's pilot.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Creation and Modification|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Cockpit|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Chassis|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Undercarriage|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Armour|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Weapons|Artificer|DRK|Mechanaut|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Modules|Artificer|DRK|Mechanaut|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Creation and Modification",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The creation of a Mech is a long and arduous process that takes {@dice 1d4} days to finish. Costing 50 + Artificer level times 20 gp worth of materials to create using the tools made proficient in the Tool Proficiency feature.",
+        "At the end of a long rest, you may modify a single component to any applicable modification from the following lists and fully repair the Mech, restoring all of its hit points. A short rest spent repairing the mech will restore hit points equal to half it's hit point maximum."
+      ]
+    },
+    {
+      "name": "Cockpit",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The Cockpit is where you sit and control your Mech from. It is a cramped space is just big enough for a small or a medium creature wearing light armour to fit but only you know how to fully operate it. While you are adjacent to it, you can mount it by spending half your movement and dismount by spending the same.",
+        "By dDRKult, the mech remains 'Unpowered' and to use most of the Mech's features you must 'Empower' it by spending an action while sitting in the cockpit. 'Empowering' it grants the Mech an action, allows it to move and activates certain features of the Mech.",
+        "For most features and spells treat the mech as yourself.",
+        "The following is a list of the Cockpit designs available to a Mechanut.:-",
+        {
+          "type": "table",
+          "caption": "Cockpit Designs",
+          "colLabels": [
+            "Name",
+            "Infusion",
+            "Level"
+          ],
+          "colStyles": [
+            "col-3 ",
+            "col-1 ",
+            "col-8 "
+          ],
+          "rows": [
+            [
+              "{@optfeature Open Air Cockpit|tct}",
+              "-",
+              "-"
+            ],
+            [
+              "{@optfeature Howdah|tct}",
+              "-",
+              "5"
+            ],
+            [
+              "{@optfeature Sealed Cockpit|tct}",
+              "Yes",
+              "9"
+            ],
+            [
+              "{@optfeature Shielded Cockpit|tct}",
+              "Yes",
+              "15"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Undercarriage",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The Undercarriage is the primary mode of transport for your Mech. When Empowered, the Mech is allowed to move with a speed dictated by its Undercarriage. Later at 5th level, you may move the mech as a bonus action as well.",
+        "On the occasion that the mech becomes prone, Its recovery is dependant on its undercarriage as well.",
+        {
+          "type": "table",
+          "caption": "Undercarriage Designs",
+          "colLabels": [
+            "Name",
+            "Infusion",
+            "Level",
+            "Speed"
+          ],
+          "colStyles": [
+            "col-3 ",
+            "col-1 ",
+            "col-1 ",
+            "col-8"
+          ],
+          "rows": [
+            [
+              "{@optfeature Bipods|tct}",
+              "-",
+              "0",
+              "30 feet"
+            ],
+            [
+              "{@optfeature Arthropods|tct}",
+              "Yes",
+              "5",
+              "25 feet"
+            ],
+            [
+              "{@optfeature Wheels|tct}",
+              "-",
+              "9",
+              "60 feet"
+            ],
+            [
+              "{@optfeature Treads|tct}",
+              "Yes",
+              "9",
+              "45 feet"
+            ],
+            [
+              "{@optfeature Gravlev Engine|tct}",
+              "Yes",
+              "15",
+              "30 feet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chassis",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The Chassis represents the structure of the Mech and is responsible for its stablity and overall integrity. The mech has a number of hit points equal to 5 times your artificer level. An attack targeted at you instead targets the mech and you benefit from half cover for other effects.",
+        "When the Mech is reduced to 0 hitpoints it is rendered inoperable but not destroyed. Any additional damage from the effect that rendered it inoperable and further damaging effects are added to a different pool. If the damage in the pool exceeds the mech's hitpoints, it is destroyed.",
+        "The Mech has a storage unit and can normally carry 500 lbs. of material",
+        "The following is a list of the Chassis designs available to a Mechanaut:-",
+        {
+          "type": "table",
+          "caption": "Chassis Designs",
+          "colLabels": [
+            "Name",
+            "Infusion",
+            "Level"
+          ],
+          "colStyles": [
+            "col-3 ",
+            "col-1 ",
+            "col-8 "
+          ],
+          "rows": [
+            [
+              "{@optfeature Stock Chassis|tct}",
+              "-",
+              "-"
+            ],
+            [
+              "{@optfeature Reinforced Chassis|tct}",
+              "Yes",
+              "5"
+            ],
+            [
+              "{@optfeature Stasis Field Generator|tct}",
+              "Yes",
+              "9"
+            ],
+            [
+              "{@optfeature Celerity Field Generator|tct}",
+              "Yes",
+              "9"
+            ],
+            [
+              "{@optfeature Ward Generator|tct}",
+              "Yes",
+              "15"
+            ],
+            [
+              "{@optfeature Feather-Weight Chassis|tct}",
+              "Yes",
+              "15"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Armour",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The Armour has a base AC of 12 + your Dexterity Modifier, And may be fitted with additional armour by utilizing a set of Medium or Heavy armour and spending half the gold cost of the base armour, gaining its AC bonus instead and any other benefits (You need to be attuned to any armour that needs attunement). You may also infuse the armour with any infusion that requires a set of armour and grant the Mech it's benefits.",
+        "The Mech, regardless of armour, is immune to Pyshcic, Poison, or Necrotic Damage but counts as an object for the purpose of vulnerabilities."
+      ]
+    },
+    {
+      "name": "Weapons",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "The mech posseses two slots for weapons, Upon creation or modification you may fit upto two of the following weapons or you may fit a slot with a weapon you possess. Ammunition must be present in its storage if a weapon requires it but it ignores any 'Loading' property. When 'Empowered', you may use the Mech's action to make an attack with one of them Using your Intelligence Modifier, instead of Strength or Dexterity modifier, for the attack and damage rolls.",
+        "Weapon designs installed on the Mech can be infused with infusions with the Weapon requirement. The following is a list of the weapon designs available to a Mechanut.:-",
+        {
+          "type": "table",
+          "caption": "Weapon Designs",
+          "colLabels": [
+            "Name",
+            "Damage",
+            "Range"
+          ],
+          "colStyles": [
+            "col-1 ",
+            "col-1",
+            "col-8"
+          ],
+          "rows": [
+            [
+              "{@optfeature Sabre|tct}",
+              "{@damage 1d12} Slashing",
+              "Melee"
+            ],
+            [
+              "{@optfeature Scutum|tct}",
+              "{@damage 1d6} Bludgeoning",
+              "Melee"
+            ],
+            [
+              "{@optfeature Pincers|tct}",
+              "{@damage 1d8} Piercing",
+              "Melee(Reach)"
+            ],
+            [
+              "{@optfeature Bolts|tct}",
+              "{@damage 1d8} Force",
+              "90/270"
+            ],
+            [
+              "{@optfeature DK Beam|tct}",
+              "{@damage 1d12} Necrotic",
+              "150/600"
+            ],
+            [
+              "{@optfeature Rolling Guns|tct}",
+              "{@damage 2d4} Piercing",
+              "60/180"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Modules",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "Modules are additional enhancements that can be applied to the Mech. Unlike other parts, you can install multiple modules to the mech (Upto two now and three at level 15). You may even install Wondrous magic items to the magic as modules.",
+        {
+          "type": "table",
+          "caption": "Modules",
+          "colLabels": [
+            "Name",
+            "Infusion",
+            "Level"
+          ],
+          "colStyles": [
+            "col-3 ",
+            "col-1 ",
+            "col-8 "
+          ],
+          "rows": [
+            [
+              "{@optfeature Vital Ward|tct}",
+              "Yes",
+              "9"
+            ],
+            [
+              "{@optfeature Targeting Systems|tct}",
+              "Yes",
+              "15"
+            ],
+            [
+              "{@optfeature Evasive Subroutines|tct}",
+              "Yes",
+              "9"
+            ],
+            [
+              "{@optfeature Ramming Speed|tct}",
+              "Yes",
+              "5"
+            ],
+            [
+              "{@optfeature Spell Chargers|tct}",
+              "Yes",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Combat Subroutines",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 5,
+      "entries": [
+        "While piloting your Mech it may now make 2 attacks as part of it's attack action. Each attack may be made with the same weapon or with different ones.",
+        "You have also learnt to better maneuvre your mech. As a bonus action, you may use the Mech's {@action Dash} action."
+      ]
+    },
+    {
+      "name": "Arsenal Rationalization",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 9,
+      "entries": [
+        "The Mech gains a third weapon slot that you may use to install another weapon.",
+        "Additionally, The weapons for your mech get an upgrade:-",
+        {
+          "type": "table",
+          "caption": "Weapon Designs",
+          "colLabels": [
+            "Name",
+            "Damage",
+            "Range"
+          ],
+          "colStyles": [
+            "col-3 ",
+            "col-1",
+            "col-8"
+          ],
+          "rows": [
+            [
+              "{@optfeature Energy Sabre|tct}",
+              "{@damage 1d12} Slashing/Fire/Lightning",
+              "Melee"
+            ],
+            [
+              "{@optfeature Barrier|tct}",
+              "{@damage 1d8} Bludgeoning",
+              "Melee"
+            ],
+            [
+              "{@optfeature Appendage|tct}",
+              "{@damage 1d10} Piercing/Lightning",
+              "Melee(Reach)"
+            ],
+            [
+              "{@optfeature Javelins|tct}",
+              "{@damage 1d10} Force",
+              "90/270"
+            ],
+            [
+              "{@optfeature Atomizer|tct}",
+              "{@damage 1d12} Necrotic/Radiant",
+              "150/600"
+            ],
+            [
+              "{@optfeature Running Guns|tct}",
+              "{@damage 2d4} Piercing",
+              "60/180"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "War Colossus",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Mechanaut",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 15,
+      "entries": [
+        "Through marvelous engineering and relentless upgrades you have designed a walking behemoth; The War Colossus.",
+        "As a bonus action you can transform the Mech into it's Colossus form. It's size category increases by one and it benefits from several features while in this form. You can use a bonus action to collapse the Mech, reducing it back to its original form.",
+        {
+          "type": "list",
+          "items": [
+            "While in the Mech, you may make Strength saves and checks with Intelligence.",
+            "When you move through a creatures space that is smaller than you, you may deal {@damage 1d6} bludgeoning damage to it. A creature may recieve this damage only once per turn.",
+            "Each creature hostile to you of size large and below that is within 60 feet of a Colossus form Mech must succeed on a Wisdom saving throw against your Spell Save DC or become frightened for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a creature's saving throw is successful or the effect ends for it, the creature is immune to this effect for the next 24 hours."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Saboteur",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "When the Livian 12th Engineer corps trained their first Saboteurs, they expected them to infiltrate enemy lines in disguise and wreak havoc in their most crucial moments. Not only did they succeed in that front, their purpose has expanded in many directions since then. Finding use even in the front lines where they would wield a mechanism acting as a third arm to operate their complex devices.",
+        "Though proving to be highly effective, they would come back to bite the Livian empire. With the onset of the peace of the 11th Era, branches of the military would slowly dissolve into mercenary corps. The many princes, dukes  and merchant lords would come to find the saboteurs’ expertise invaluable in setting their competition back a few years.",
+        {
+          "name": "Saboteur",
+          "type": "quote",
+          "entries": [
+            "The war is not yet over. All that has changed are the front lines."
+          ],
+          "by": "Thraccis 3rd Valembrose, Diplocrat Interna"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Saboteur Spells|Artificer|DRK|Saboteur|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Tool Proficiency|Artificer|DRK|Saboteur|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Third Arm|Artificer|DRK|Saboteur|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Saboteur Spells",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You always have certain spells prepared after you reach particular levels in this class, as shown in the Saboteur Spells table. These spells count as Artificer spells for you, but they don't count against the number of Artificer spells you prepare.",
+        {
+          "type": "table",
+          "caption": "Saboteur Spells",
+          "colLabels": [
+            "Level",
+            "Spell"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-2 text-center"
+          ],
+          "rows": [
+            [
+              "3rd",
+              "{@spell grease}, {@spell expeditious retreat}"
+            ],
+            [
+              "5th",
+              "{@spell mirror image}, {@spell maximilian's earthen grasp|xge}"
+            ],
+            [
+              "9th",
+              "{@spell fear}, {@spell erupting earth|xge}"
+            ],
+            [
+              "13th",
+              "{@spell hallucinatory terrain}, {@spell confusion}"
+            ],
+            [
+              "17th",
+              "{@spell mislead}, {@spell far step|xge}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tool Proficiency",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "When you adopt this specialization at 3rd level, you gain proficiency with {@item mason’s tools|phb} and {@item alchemist’s tools|phb}. If you already have either of these proficiencies, you gain proficiency with one other type of artisan's tools of your choice."
+      ]
+    },
+    {
+      "name": "Third Arm",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "At 3rd level, you learn to magically transform your {@item mason’s tools|phb} into a contraption that functions as a third arm. It functions like an arm that can wield weapons, shields, focii and other such things. Over a short rest, you can spend a spell slot to produce your third arm from your Mason’s Tools. While wielding it, it can be utilized as a set of Mason’s Tools and may perform the following.",
+        "While it is being used, your reach for actions using it increases by 5 feet. If the arm is not wielding anything you can use a bonus action to perform the following with it:-",
+        {
+          "type": "entries",
+          "name": "Slip Away",
+          "entries": [
+            "The arm aids provides a distraction, allowing you to disengage"
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Protect",
+          "entries": [
+            "The arm readies into a defensive stance. Your AC increases as though wielding a shield and you recieve Temporary Hit Points equal to {@dice 1d8} + your Intelligence modifier. These benefits remain until the arm is used for something else."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Repair",
+          "entries": [
+            "(2/Day). The hands innate magic restores {@dice 2d8} + PB hit points to one construct or object within 5 feet of it."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Dodge",
+          "entries": [
+            "The arm anticipates any attack made against it. You gain the benefits of a Dodge action."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Help",
+          "entries": [
+            "You or another creature within the arm's reach gains the benefit of a help action. When done this way, it does not grant advantage on skill checks."
+          ]
+        },
+        "If a bonus action wasn’t used to activate it and isn’t wielding anything, it will automatically perform the dodge action, Any attack directed at it instead goes to you.",
+        "You may determine the arms appearance when you create it. It consists of a base that is worn on your body and the appendage which may range in appearance as an arm with many joints, to a tentacle resembling a spine, to a floating claw."
+      ]
+    },
+    {
+      "name": "Apprentice Arsonist",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "At 3rd level, Your knowledge in volatile alchemy has granted you the ability to create Bombs. Using your Alchemist’s Tools you may create a number of them equal to your proficiency bonus during a short or long rest. Creating more than that will result in the oldest bomb turning inert and disintegrating. Bombs that are not on your person begin to decay and will too turn inert and disintegrate after a days time has passed.",
+        "While you possess these bombs, you may use an action to throw them upto 20 feet away after which they will explode on impact, affecting creatures in a spherical area.",
+        "When you create the bombs you can determine its type from the the following",
+        {
+          "type": "entries",
+          "name": "Fireworks",
+          "entries": [
+            "Subjects Creatures in a 15 foot radius to a Dexterity Saving Throw. Deals {@damage 3d10} Fire Damage on a failure."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Sunburst",
+          "entries": [
+            "Subjects creatures in a 10 foot radius to a Constitution Saving Throw. Deals {@damage 3d8} Radiant Damage and {@condition blinded|phb|blinds} them on a failure."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Impellors",
+          "entries": [
+            "Subjects creatures in a 20 foot radius to a Strength Saving Throw. Deals {@damage 3d8} Thunder Damage and throws them back 10 foot on a failure."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Box of Nox",
+          "entries": [
+            "Subjects creatures in a 10 feet radius to a Constitution Saving Throw. Deals {@damage 4d4} Poison Damage and they become {@condition poisoned}."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Canned Fog",
+          "entries": [
+            "Produces the {@spell Fog Cloud} Spell Effect at the point of impact."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Wurmbite",
+          "entries": [
+            "Subjects creatures in a 20 feet radius to a Dexterity Saving Throw. Deals {@damage 4d6} Acid Damage and another {@damage 2d6} on the start of its turn on a failure and half as much on a success."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extra Attack",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        "Starting at 5th level, you can attack twice, rather than once, whenever you take the Attack action on your turn. You may replace of one of the attacks, with the throw of a bomb."
+      ]
+    },
+    {
+      "name": "Insurgency Training",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        {
+          "type": "list",
+          "items": [
+            "The reach of your arm increases by a further 5 feet and you can cast spells from your Third Arm and while it is not wielding anything, you gain a climbing speed equal to your walking speed.",
+            "When a bomb damages an object that isn’t being worn or carried, depending on the material of the object and the bomb used, it deals critical damage. For dirt and/or stone; an Impeller, For Metal; a Wurmbite and For wood; a Fireworks."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Explosives Expert",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "Starting at 9th level, you can increase the potency of your explosives.",
+        {
+          "type": "list",
+          "items": [
+            "You can throw you bombs upto 60 feet away.",
+            "Your Bombs deal an additional dice of damage of its damage type if it can deal damage.",
+            "You gain the ability to plant bombs and explode them remotely. When you use a bomb to interact with an object, you may affix the bomb to it given that it is not being worn or carried. You may then set a timer for when it explodes (Remember that a bomb may become inert after a days time from creation has passed). Or you may activate one of your choice with a bonus action. A bomb that is damaged by another bomb will automatically explode."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pyrotechnic Pandemonium",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Saboteur",
+      "source": "tct",
+      "subclassSource": "tct",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "Starting at 15th level, Once you breach the enemy’s lines, you turn into the very spirit of chaos.",
+        {
+          "type": "list",
+          "items": [
+            "On your first round of combat, you can utilize your arms functions using a free action",
+            "Once per short/long rest, You can use a bonus action to throw 3 grenades with your third arm. Creatures affected must also make a Wisdom saving throw. On a failed save, a creature becomes frightened of you for 1 minute. The frightened creature can repeat this saving throw at the end of each of its turns, ending the effect on itself on a success."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cannoneer",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 3,
+      "entries": [
+        "A Cannoneer specializes in combining magic and artifice to effortlessly create weapons of war. Known to be the product of artisanal, industrial or arcane civilizations, they were highly sought after for the chaos they wrought upon armies. To this day soldiers still suffer of their use on the battlefield.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Tool Proficiency|Artificer|DRK|Cannoneer|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Cannoneer Spells|Artificer|DRK|Cannoneer|tct|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Eldritch Cannon|Artificer|DRK|Cannoneer|tct|3"
+        }
+      ]
+    },
+    {
+      "name": "Cannoneer Spells",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Starting at 3rd level, you always have certain spells prepared after you reach particular levels in this class, as shown in the Cannoneer Spells table. These spells count as artificer spells for you, but they don't count against the number of artificer spells you prepare.",
+        {
+          "type": "table",
+          "caption": "Cannoneer Spells",
+          "colLabels": [
+            "Artificer Level",
+            "Spell"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "3rd",
+              "{@spell shield}, {@spell thunderwave}"
+            ],
+            [
+              "5th",
+              "{@spell scorching ray}, {@spell shatter}"
+            ],
+            [
+              "9th",
+              "{@spell fireball}, {@spell wind wall}"
+            ],
+            [
+              "13th",
+              "{@spell ice storm}, {@spell wall of fire}"
+            ],
+            [
+              "17th",
+              "{@spell cone of cold}, {@spell wall of force}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Eldritch Cannon",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "At 3rd level, you learn how to create a magical cannon. Using {@item woodcarver's tools|phb} or {@item smith's tools|phb}, you can take an action to magically create a Small or Tiny eldritch cannon in an unoccupied space on a horizontal surface within 5 feet of you. A Small eldritch cannon occupies its space, and a Tiny one can be held in one hand.",
+        "Once you create a cannon, you can't do so again until you finish a long rest or until you expend a spell slot of 1st level or higher. You can have only one cannon at a time and can't create one while your cannon is present.",
+        "The cannon is a magical object. Regardless of size, the cannon has an AC of 18 and a number of hit points equal to five times your artificer level. It is immune to poison damage and psychic damage, and all conditions. If it is forced to make an ability check or a saving throw, treat all its ability scores as 10 (+0). If the {@spell mending} spell is cast on it, it regains {@dice 2d6} hit points. It disappears if it is reduced to 0 hit points or after 1 hour. You can dismiss it early as an action.",
+        "When you create the cannon, you determine its appearance and whether it has legs. You also decide which type it is, choosing from the options on the Eldritch Cannons table. On each of your turns, you can take a bonus action to cause the cannon to activate if you are within 60 feet of it. As part of the same bonus action, you can direct the cannon to walk or climb up to 15 feet to an unoccupied space, provided it has legs. You may also make it fire by taking the Attack action, replacing the weapon attack in the process.",
+        "While you are holding a Tiny cannon, you may use it as an arcane focus for your artificer spells.  When you cast an artificer spell through the firearm, roll a {@damage d8}, and you gain a bonus to one of the spell's damage rolls equal to the number rolled.",
+        {
+          "type": "table",
+          "caption": "Eldritch Cannons",
+          "colLabels": [
+            "Cannon",
+            "Activation"
+          ],
+          "colStyles": [
+            "col-2",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "{@object Eldritch Cannon, Flamethrower|TCE|Flamethrower}",
+              "The cannon exhales fire in an adjacent 15-foot cone that you designate. Each creature in that area must make a Dexterity saving throw against your spell save DC, taking {@damage 2d8} fire damage on a failed save or half as much damage on a successful one. The fire ignites any flammable objects in the area that aren't being worn or carried."
+            ],
+            [
+              "{@object Eldritch Cannon, Force Ballista|TCE|Force Ballista}",
+              "Make a ranged spell attack, originating from the cannon, at one creature or object within 120 feet of it. On a hit, the target takes force damage equal to {@damage 1d8} + your Intelligence Modifier , and if the target is a creature, it is pushed up to 5 feet away from the cannon."
+            ],
+            [
+              "{@object Eldritch Cannon, Shock Mortar|tct|Shock Mortar}",
+              "The cannon launches a shell at a point you designate within 30 feet. It explodes causing each creature within 10 feet of the point to make a Dexterity saving throw against your spell save DC, taking {@damage 2d8} Thunder damage on a failed save or half as much damage on a success."
+            ],
+            [
+              "{@object Eldritch Cannon, Beacon Lenser|tct|Beacon Lenser}",
+              "The cannon projects a beacon 20 feet long, creatures in its path must make a Constitution saving throw against your spell save DC, taking {@damage 2d8} radiant damage on a failure or half as much on a success"
+            ],
+            [
+              "{@object Eldritch Cannon, Protector|TCE|Protector}",
+              "The cannon casts a translucent field of abjuring magic which has a pool of hitpoints equal to 5 times your artificer level. When a creature or object stands within 10 feet of the protector and receives damage, you can choose to reduce the pools HP by an amount you choose instead, with the target taking any remaining damage. When activated, the pool replenishes by {@damage 2d8} + your Intelligence modifier (minimum of +1)."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tool Proficiency",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you adopt this specialization at 3rd level, you gain proficiency with {@item woodcarver's tools|phb} or {@item smiths's tools|phb}. If you already have both these proficiencies, you gain proficiency with one other type of {@item artisan's tools|phb} of your choice."
+      ]
+    },
+    {
+      "name": "Improved Battery",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        "At 5th level, whenever you take the Attack action on your turn, you may additionally fire from your Eldritch Cannon as part of the attack."
+      ]
+    },
+    {
+      "name": "Eldritch Salvo",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "Starting at 9th level, every eldritch cannon you create is more destructive, dealing an additional {@damage 1d8} damage and gaining the ability to launch a devastating attack. As an action, you may command your cannon to launch a salvo. The cannon may move and climb upto 30 feet as part of this command and launch the effect listed in the table below depending on the cannon.",
+        {
+          "type": "table",
+          "caption": "Eldritch Cannons",
+          "colLabels": [
+            "Cannon",
+            "Eldritch Salvo"
+          ],
+          "colStyles": [
+            "col-2",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "{@b Dragon's Breath}",
+              "The cannon exhales fire in an adjacent 45-foot cone that you designate. Each creature in that area must make a Dexterity saving throw against your spell save DC, taking {@damage 6d8} fire damage on a failed save or half as much damage on a successful one. The fire creeps around  ignites any flammable objects in the area that aren't being worn or carried."
+            ],
+            [
+              "{@b Bolt Barrage}",
+              "The cannon launches a barrage of 3 attacks. Make a ranged spell attack against upto 3 different creatures or objects within 120 feet of the cannon. On a hit, the target takes force damage equal to {@damage 6d8} force damage, and if the targets are creatures, they are pushed up to 15 feet away from the cannon."
+            ],
+            [
+              "{@b Shell Shock}",
+              "The cannon launches a massive shell at a point you designate within 90 feet. It explodes causing each creature within 30 feet of the point to make a Dexterity saving throw against your spell save DC, taking {@damage 6d8} Thunder damage on a failed save or half as much damage on a success."
+            ],
+            [
+              "{@b Flare Up}",
+              "The cannon energizes a beam 60 feet long, creatures in its path must make a Constitution saving throw against your spell save DC, taking {@damage 6d8} radiant damage on a failure or half as much on a success"
+            ],
+            [
+              "{@b Overcharged Field}",
+              "The cannon rapidly regenerates its shield for {@damage 6d8} hit points and till the beginning of your next turn, extends it reach upto 30 feet. and for each 2 hitpoints absorbed, the pool only reduces by 1. (Variant. 1st instance of damage above 10 points is halved),"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fortified Position",
+      "source": "tct",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cannoneer",
+      "subclassSource": "tct",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "Starting at 15th level, you're a master at forming well-defended emplacements using Eldritch Cannon:",
+        {
+          "type": "list",
+          "items": [
+            "You and your allies have half cover while within 10 feet of a cannon you create with Eldritch Cannon, as a result of a shimmering field of magical protection that the cannon emits.",
+            "You can now have two cannons at the same time. You can create two with the same action (but not the same spell slot), and you can activate both of them with the same bonus action. You determine whether the cannons are identical to each other or different. You can't create a third cannon while you have two."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alchemist",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "An Alchemist is an expert at combining reagents to produce mystical effects. Alchemists use their creations to give life and to leech it away. Alchemy is the oldest of artificer traditions, and its versatility has long been valued during times of war and peace.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Tool Proficiency|Artificer|DRK|Alchemist|DRK|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Alchemist Spells|Artificer|DRK|Alchemist|DRK|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Experimental Potion|Artificer|DRK|Alchemist|DRK|3"
+        }
+      ]
+    },
+    {
+      "name": "Alchemist Spells",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Alchemist feature}",
+        "You always have certain spells prepared after you reach particular levels in this class, as shown in the Alchemist Spells table. These spells count as artificer spells for you, but they don't count against the number of artificer spells you prepare.",
+        {
+          "type": "table",
+          "caption": "Alchemist Spells",
+          "colLabels": [
+            "Artificer Level",
+            "Spell"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "3rd",
+              "{@spell healing word}, {@spell faerie fire}"
+            ],
+            [
+              "5th",
+              "{@spell flaming sphere}, {@spell melf's acid arrow}"
+            ],
+            [
+              "9th",
+              "{@spell gaseous form}, {@spell mass healing word | DRK}"
+            ],
+            [
+              "13th",
+              "{@spell blight}, {@spell death ward}"
+            ],
+            [
+              "17th",
+              "{@spell cloudkill}, {@spell raise dead}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Experimental Potion",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Alchemist feature}",
+        "Creating a potion requires you to have {@item alchemist's supplies|PHB} on your person, and any potion you create with this feature lasts until it is drunk or until the end of your next long rest. As a bonus action, a creature can drink the elixir or administer it to a willing creature within 5 feet of it.",
+        "You can create additional Potions by expending a spell slot. When you do so, you use your action to create the elixir in an empty flask you touch, and you choose the potion's effect from the corresponding potion table.",
+        "If you drink a potion or elixir that you created, its effectiveness is improved, as shown in the brackets.",
+        "You can create two Experimental potions of your choice at the end of a long rest.",
+        {
+          "type": "table",
+          "caption": "Experimental Potions",
+          "colLabels": [
+            "d6",
+            "Effect"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "{@b Restoration}. The drinker regains a number of hit points equal to {@dice 2d8} + your Intelligence modifier (add your artificer level to the healing)."
+            ],
+            [
+              "2",
+              "{@b Swiftness}. The drinker's walking speed increases by 10 feet for 1 hour (your speed is increased by 20 feet)."
+            ],
+            [
+              "3",
+              "{@b Robust}. The drinker gains a +1 bonus to their armor class and saving throws for 10 minutes (the bonus is increased to +2)."
+            ],
+            [
+              "4",
+              "{@b Boldness}. The drinker can roll a {@dice d4} and add the number rolled to every attack roll and saving throw they make for the next minute (The bonus is increased to  {@dice d8})."
+            ],
+            [
+              "5",
+              "{@b Flight}. The drinker gains a flying speed of 15 feet for 10 minutes (You gain a flying speed of 30 ft)."
+            ],
+            [
+              "6",
+              "{@b Transformation}. The drinker's size increases by one category for 10 minutes (Your size increases by two categories)."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tool Proficiency",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Alchemist feature}",
+        "You gain proficiency with {@item alchemist's supplies|PHB}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|PHB} of your choice.",
+        "When you brew a potion using the crafting rules in the {@book Dungeon Master's Guide|XDMG|6|Crafting Magic Items} or through {@variantrule The Herbalist|AspysGuidetoInfinitum|The Herbalist} profession, the amount of time required to craft it is halved."
+      ]
+    },
+    {
+      "name": "Alchemical Savant",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 5,
+      "header": 1,
+      "entries": [
+        "At 5th level, you develop masterful command of magical chemicals, enhancing the healing and damage you create through them.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Refined Formulae|Artificer|DRK|Alchemist|DRK|5"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Potent Spellcasting|Artificer|DRK|Alchemist|DRK|5"
+        }
+      ]
+    },
+    {
+      "name": "Refined Formulae",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 5,
+      "header": 1,
+      "entries": [
+        "{@i 5th-level Alchemist feature}",
+        "Whenever you cast a spell using your {@item alchemist's supplies|PHB} as the spellcasting focus, you gain a bonus to one roll of the spell. That roll must restore hit points or be a damage roll that deals acid, fire, necrotic, or poison damage, and the bonus equals your Intelligence modifier (minimum of +1).",
+        "Additionally, you can expend an additional spell slot level when creating an experimental potion to create a refined potion. You always create refined potions when you finish a long rest.",
+        {
+          "type": "table",
+          "caption": "Refined potions",
+          "colLabels": [
+            "d6",
+            "Effect"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "{@b Restoration}. The drinker gains a number of temporary hit points equal to your Intelligence modifier at the start of each of their turns for the next minute in addition to the initial healing (Any wasted temporary hitpoints are turned into healing)."
+            ],
+            [
+              "2",
+              "{@b Swiftness}. the drinker can make a single weapon attack whenever they take the {@action Dash} action (You can dash as a bonus action)."
+            ],
+            [
+              "3",
+              "{@b Robust}. The drinker gains advantage on constitution saving throws made in order to maintain concentration. (You gain advantage on all constitution saving throws)."
+            ],
+            [
+              "4",
+              "{@b Boldness}. The duration of the potion is increased to 10 minutes (The duration of the potion is increased to 1 hour)."
+            ],
+            [
+              "5",
+              "{@b Flight}. The drinker gains a flying speed of 30 feet (You gain a flying speed of 60 feet)."
+            ],
+            [
+              "6",
+              "{@b Transformation}. The drinker's non-spell attacks deal an additional {@damage 1d4} damage for every size catagory they have increased by (You count as one size larger when attempting to grapple a creature)."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Potent Spellcasting",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 5,
+      "header": 1,
+      "entries": [
+        "Whenever you cast a spell using your {@item Alchemist's Supplies|XPHB} as the {@variantrule Spellcasting Focus|XPHB}, you gain a bonus to one roll of the spell. That roll must restore {@variantrule Hit Points|XPHB} or be a damage roll that deals Acid, Fire, or Poison damage. The bonus equals your Intelligence modifier (minimum bonus of +1)."
+      ]
+    },
+    {
+      "name": "Restorative Reagents",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 9,
+      "header": 1,
+      "entries": [
+        "{@i 9th-level Alchemist feature}",
+        "You can incorporate restorative reagents into some of your works:",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Soothing Balm|Artificer|DRK|Alchemist|DRK|9"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Experimental Elixir|Artificer|DRK|Alchemist|DRK|9"
+        }
+      ]
+    },
+    {
+      "name": "Soothing Balm",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "You can cast {@spell lesser restoration} without expending a spell slot and without preparing the spell, provided you use {@item alchemist's supplies|PHB} as the spellcasting focus. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a long rest."
+      ]
+    },
+    {
+      "name": "Experimental Elixir",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "You have learnt to produce longer lasting but less potent potions, which last until the end of a long rest.",
+        "Once a creature drinks an elixir, they cannot benefit from another elixir until they finish a long rest.",
+        "You can create two Experimental elixirs of your choice at the end of a long rest.",
+        {
+          "type": "table",
+          "caption": "Experimental Elixirs",
+          "colLabels": [
+            "d6",
+            "Effect"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "{@b Bloodlust}. The drinker deals additional damage equal to one roll of their weapon damage die when damaging a creature that is {@condition bloodied}."
+            ],
+            [
+              "2",
+              "{@b Arcane Potency}. When the drinker casts a spell with a spell slot, they can upcast the level of the spell by 1. They can do so a number of times equal to your intelligence modifier (minimum of 1), and the spell cannot be upcasted to a level above 5."
+            ],
+            [
+              "3",
+              "{@b Focus}. The drinker has advantage on saving throws made against being {@condition charmed} or {@condition frightened}."
+            ],
+            [
+              "4",
+              "{@b Cleansing}. The drinker gains the ability to shrug off the gravest of wounds. If you are affected by any of the conditions affected by the {@spell lesser restoration} and {@spell greater restoration}, as well as the {@condition stunned} or {@condition incapacitated} conditions, you can choose to end one of those conditions on you at the start of your turn. Once you cleanse any of those conditions, you cannot do so again until you take a short rest."
+            ],
+            [
+              "5",
+              "{@b Drake}. The drinker can use their bonus action on any subsequent turn to exhale a 30-foot cone or a 60 foot line of damaging breath. Choose acid, cold, fire, lightning, thunder or poison damage (your choice). Each creature in its area must make a dexterity saving throw against your spell save DC, taking {@dice 4d8} damage on a failed save, or half as much on a succesful one. Once the breath is used, you cannot use it again unless it is recharged. The breath recharges when you Roll a 6 on a {@dice d6} at the start of your turn."
+            ],
+            [
+              "6",
+              "{@b Vigilant}. The drinker can't be {@quickref Surprise|PHB|3|0|surprised} while they are conscious, and they gain advantage on Wisdom ({@skill Perception}) checks. Additionally, they gain a bonus to their initiative equal to your intelligence modifier (minimum of 1)."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chemical Mastery",
+      "source": "DRK",
+      "page": 14,
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Alchemist",
+      "subclassSource": "DRK",
+      "level": 15,
+      "header": 1,
+      "entries": [
+        "{@i 15th-level Alchemist feature}",
+        "You gain the following benefits.",
+        {
+          "type": "entries",
+          "name": "Alchemical Eruption",
+          "entries": [
+            "When you cast an Artificer spell that deals Acid, Fire, or Poison damage to a target, you can also deal {@damage 2d8} Force damage to that target. You can use this benefit only once on each of your turns."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Chemical Resistance",
+          "entries": [
+            "You gain {@variantrule Resistance|XPHB} to Acid damage and Poison damage. You also gain {@variantrule Immunity|XPHB} to the {@condition Poisoned|XPHB} condition."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Conjured Cauldron",
+          "entries": [
+            "You can cast {@spell Tasha's Bubbling Cauldron|XPHB} and as an action and {@spell heal} without expending a spell slot, without preparing the spell, and without Material components, provided you use {@item Alchemist's Supplies|XPHB} as the {@variantrule Spellcasting Focus|XPHB}. Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cartographer",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cartographer",
+      "subclassSource": "DRK",
+      "level": 3,
+      "entries": [
+        "{@i Chart Advantageous Courses through Turmoil}",
+        "Cartographers are the premier navigators and reconnaissance agents. Using their creations, Cartographers can highlight threats, safeguard allies, and carve portals to distant locations.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Tools of the Trade|Artificer|EFA|Cartographer|EFA|3|EFA"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Cartographer Spells|Artificer|EFA|Cartographer|EFA|3|EFA"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Adventurer's Atlas|Artificer|EFA|Cartographer|EFA|3|EFA"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Mapping Magic|Artificer|EFA|Cartographer|EFA|3|EFA"
+        }
+      ]
+    },
+    {
+      "name": "Guided Precision",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cartographer",
+      "subclassSource": "DRK",
+      "level": 5,
+      "header": 2,
+      "entries": [
+        "Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your {@spell Faerie Fire|XPHB} with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack.",
+        "In addition, taking damage can't cause you to lose {@status Concentration|XPHB} on {@spell Faerie Fire|XPHB}."
+      ]
+    },
+    {
+      "name": "Ingenious Movement",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cartographer",
+      "subclassSource": "DRK",
+      "level": 9,
+      "header": 2,
+      "entries": [
+        "When you use your {@classFeature Flash of Genius|Artificer|DRK|7|DRK}, you or a willing creature of your choice that you can see within 30 feet of yourself can teleport up to 30 feet to an unoccupied space you can see as part of that same {@variantrule Reaction|XPHB}."
+      ]
+    },
+    {
+      "name": "Superior Atlas",
+      "source": "DRK",
+      "className": "Artificer",
+      "classSource": "DRK",
+      "subclassShortName": "Cartographer",
+      "subclassSource": "DRK",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "Your Adventurer's Atlas improves, gaining the following benefits.",
+        {
+          "type": "entries",
+          "name": "Safe Haven",
+          "entries": [
+            "When a map holder would be reduced to 0 {@variantrule Hit Points|XPHB} but not killed outright, that creature can destroy its map. The creature's {@variantrule Hit Points|XPHB} instead change to a number equal to twice your Artificer level, and the creature is teleported to an unoccupied space within 5 feet of you or another map holder of its choice."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Unerring Path",
+          "entries": [
+            "If you are one of the map holders for your Adventurer's Atlas, you can cast {@spell Find the Path|XPHB} without expending a spell slot, without preparing the spell, and without needing spell components. Once you use this benefit, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
+          ]
+        }
+      ]
+    }
+  ]
+}
