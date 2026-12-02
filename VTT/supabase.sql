@@ -18,6 +18,7 @@ alter table public.vtt_rooms
   add column if not exists attachments jsonb not null default '[]' check (jsonb_typeof(attachments) = 'array'),
   add column if not exists visibility_revision bigint not null default 0,
   add column if not exists collision_revision bigint not null default 0,
+  add column if not exists character_revision bigint not null default 0,
   add column if not exists chat_cleared_through bigint not null default 0;
 alter table public.vtt_rooms
   alter column created_at set default now(),
@@ -44,6 +45,15 @@ create table if not exists public.vtt_members (
   primary key (room_id, user_id)
 );
 create index if not exists vtt_members_user_room_idx on public.vtt_members (user_id, room_id);
+
+create table if not exists public.vtt_room_sheets (
+  room_id uuid not null references public.vtt_rooms(id) on delete cascade,
+  id text not null check (id ~ '^[a-z0-9][a-z0-9-]{0,47}/[a-z0-9][a-z0-9-]{0,47}$'),
+  assigned_users uuid[] not null default '{}',
+  primary key (room_id, id)
+);
+alter table public.vtt_room_sheets enable row level security;
+revoke all on public.vtt_room_sheets from public, anon, authenticated;
 
 -- Realtime deletes carry the primary key without a row-visibility check. Use an opaque row ID.
 create table if not exists public.vtt_player_names (
@@ -656,6 +666,119 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_read_room_sheets(p_room uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  board public.vtt_rooms%rowtype;
+  sheets jsonb;
+begin
+  select r.* into board from public.vtt_rooms r where r.id = p_room and exists (
+    select 1 from public.vtt_members m where m.room_id = r.id and m.user_id = caller
+  );
+  if not found then raise exception 'Join the room before opening character sheets.'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', s.id) || case when board.owner_id = caller
+    then jsonb_build_object('assignedUserIds', s.assigned_users) else '{}'::jsonb end order by s.id), '[]') into sheets
+  from public.vtt_room_sheets s where s.room_id = p_room and (board.owner_id = caller or caller = any(s.assigned_users));
+  return jsonb_build_object('revision', board.character_revision, 'sheets', sheets);
+end;
+$$;
+
+-- Called by the board RPC after it authenticates the owner and locks the room.
+create or replace function public.vtt_apply_room_sheet(board public.vtt_rooms, action text, data jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  sheet_id text := data ->> 'sheetId';
+  token_id text := data ->> 'id';
+  token jsonb;
+  next_tokens jsonb := board.tokens;
+  requested_user jsonb;
+  assigned uuid[] := '{}';
+  token_player uuid;
+  sheets_changed boolean := false;
+begin
+  if octet_length(data::text) > 16000 then raise exception 'Invalid character sheet update.'; end if;
+  if data -> 'characterRevision' is distinct from to_jsonb(board.character_revision) then
+    raise exception 'Room character sheets changed. Try again with the current list.';
+  end if;
+  if (action <> 'sheet_link' or data -> 'sheetId' is distinct from 'null'::jsonb) and (
+    jsonb_typeof(data -> 'sheetId') is distinct from 'string' or sheet_id !~ '^[a-z0-9][a-z0-9-]{0,47}/[a-z0-9][a-z0-9-]{0,47}$'
+  ) then raise exception 'Invalid character sheet reference.'; end if;
+
+  if action = 'sheet_import' then
+    if exists (select 1 from public.vtt_room_sheets where room_id = board.id and id = sheet_id) then return to_jsonb(board); end if;
+    if (select count(*) from public.vtt_room_sheets where room_id = board.id) >= 64 then
+      raise exception 'A room can import up to 64 character sheets.';
+    end if;
+    insert into public.vtt_room_sheets (room_id, id) values (board.id, sheet_id);
+    sheets_changed := true;
+  elsif action = 'sheet_remove' then
+    delete from public.vtt_room_sheets where room_id = board.id and id = sheet_id;
+    sheets_changed := found;
+    if sheets_changed then
+      select coalesce(jsonb_object_agg(key, case when value ->> 'characterSheetId' = sheet_id
+        then value - 'characterSheetId' else value end), '{}') into next_tokens from jsonb_each(board.tokens);
+    end if;
+  else
+    if sheet_id is not null and not exists (select 1 from public.vtt_room_sheets where room_id = board.id and id = sheet_id) then
+      raise exception 'Import that character sheet into this room first.';
+    end if;
+    if action = 'sheet_assign' then
+      if jsonb_typeof(data -> 'assignedUserIds') is distinct from 'array' then raise exception 'Choose room members for this sheet.'; end if;
+      if jsonb_array_length(data -> 'assignedUserIds') > 200 then raise exception 'Choose up to 200 room members per sheet.'; end if;
+      for requested_user in select value from jsonb_array_elements(data -> 'assignedUserIds') loop
+        if jsonb_typeof(requested_user) is distinct from 'string' or
+          requested_user #>> '{}' !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
+          raise exception 'Choose valid room members for this sheet.';
+        end if;
+        assigned := array_append(assigned, (requested_user #>> '{}')::uuid);
+      end loop;
+      if exists (select 1 from unnest(assigned) as users(user_id) where not exists (
+        select 1 from public.vtt_members m where m.room_id = board.id and m.user_id = users.user_id
+      )) then raise exception 'A selected player is no longer in this room.'; end if;
+      select coalesce(array_agg(distinct user_id order by user_id), '{}') into assigned from unnest(assigned) as users(user_id);
+      update public.vtt_room_sheets set assigned_users = assigned
+        where room_id = board.id and id = sheet_id and assigned_users is distinct from assigned;
+      sheets_changed := found;
+    elsif action = 'sheet_link' then
+      token := board.tokens -> token_id;
+      if token is null then raise exception 'Token not found.'; end if;
+      if data -> 'previousSheetId' is distinct from coalesce(token -> 'characterSheetId', 'null'::jsonb) then
+        raise exception 'This token’s linked sheet changed. Try again.';
+      end if;
+      if data ? 'assignToTokenPlayer' and jsonb_typeof(data -> 'assignToTokenPlayer') is distinct from 'boolean' then
+        raise exception 'Invalid character sheet assignment option.';
+      end if;
+      if data -> 'assignToTokenPlayer' = 'true'::jsonb then
+        if data -> 'expectedAssignedUserId' is distinct from token -> 'assignedUserId' then
+          raise exception 'The token’s assigned player changed. Check the current assignment and try again.';
+        end if;
+        token_player := (token ->> 'assignedUserId')::uuid;
+        if sheet_id is null or token_player is null or not exists (
+          select 1 from public.vtt_members where room_id = board.id and user_id = token_player
+        ) then raise exception 'Choose a sheet and assign the token to a room member first.'; end if;
+        update public.vtt_room_sheets set assigned_users = array(
+          select user_id from unnest(assigned_users || token_player) as users(user_id) order by user_id
+        ) where room_id = board.id and id = sheet_id and token_player <> all(assigned_users) and cardinality(assigned_users) < 200;
+        sheets_changed := found;
+        if not sheets_changed and not exists (select 1 from public.vtt_room_sheets
+          where room_id = board.id and id = sheet_id and token_player = any(assigned_users)) then
+          raise exception 'Choose up to 200 room members per sheet.';
+        end if;
+      end if;
+      next_tokens := jsonb_set(board.tokens, array[token_id], case when sheet_id is null then token - 'characterSheetId'
+        else token || jsonb_build_object('characterSheetId', sheet_id) end);
+    end if;
+  end if;
+
+  if sheets_changed or next_tokens is distinct from board.tokens then
+    update public.vtt_rooms set revision = revision + 1, character_revision = character_revision + sheets_changed::integer,
+      tokens = next_tokens, last_activity_at = clock_timestamp() where id = board.id returning * into board;
+  end if;
+  return to_jsonb(board);
+end;
+$$;
+
 create or replace function public.vtt_change(p_room uuid, p_action text, p_data jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -717,11 +840,14 @@ begin
   if p_action is distinct from 'move' and room.owner_id <> caller then
     raise exception 'Only the DM can edit the board.';
   end if;
+  if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'Invalid board update.'; end if;
+  if p_action in ('sheet_import', 'sheet_remove', 'sheet_assign', 'sheet_link') then
+    return public.vtt_apply_room_sheet(room, p_action, p_data);
+  end if;
   if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'token_vision', 'grid', 'grid_style', 'off_map',
     'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map') then
     raise exception 'Unknown board action.';
   end if;
-  if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'Invalid board update.'; end if;
   if p_action in ('attach_map', 'move_attachment', 'detach_map') and (
     jsonb_typeof(p_data -> 'id') is distinct from 'string'
     or id_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
@@ -1592,14 +1718,18 @@ create or replace function public.vtt_clear_member_assignments()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   room_tokens jsonb;
+  sheets_changed boolean;
 begin
   select tokens into room_tokens from public.vtt_rooms where id = old.room_id for update;
-  if exists (select 1 from jsonb_each(room_tokens) t where t.value ->> 'assignedUserId' = old.user_id::text) then
-    update public.vtt_rooms set revision = revision + 1, tokens = (
-      select jsonb_object_agg(t.key, case when t.value ->> 'assignedUserId' = old.user_id::text
-        then t.value - 'assignedUserId' else t.value end)
-      from jsonb_each(room_tokens) t
-    ) where id = old.room_id;
+  if not found then return old; end if;
+  update public.vtt_room_sheets set assigned_users = array_remove(assigned_users, old.user_id)
+    where room_id = old.room_id and old.user_id = any(assigned_users);
+  sheets_changed := found;
+  if sheets_changed or exists (select 1 from jsonb_each(room_tokens) t where t.value ->> 'assignedUserId' = old.user_id::text) then
+    update public.vtt_rooms set revision = revision + 1, character_revision = character_revision + sheets_changed::integer,
+      tokens = (select coalesce(jsonb_object_agg(t.key, case when t.value ->> 'assignedUserId' = old.user_id::text
+        then t.value - 'assignedUserId' else t.value end), '{}') from jsonb_each(room_tokens) t)
+    where id = old.room_id;
   end if;
   return old;
 end;
@@ -2007,6 +2137,9 @@ grant execute on function public.vtt_change_visibility(uuid, text, jsonb, bigint
   public.vtt_member_roster(uuid) to authenticated;
 revoke all on function public.vtt_clear_exploration(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.vtt_clear_exploration(uuid, uuid) to authenticated;
+revoke all on function public.vtt_apply_room_sheet(public.vtt_rooms, text, jsonb),
+  public.vtt_read_room_sheets(uuid) from public, anon, authenticated;
+grant execute on function public.vtt_read_room_sheets(uuid) to authenticated;
 
 revoke all on function public.vtt_clean_player_name(text), public.vtt_discord_name(jsonb),
   public.vtt_player_identity(uuid), public.vtt_can_read_player_name(uuid),

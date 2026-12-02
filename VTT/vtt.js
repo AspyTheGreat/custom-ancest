@@ -105,6 +105,7 @@
   let fullscreenPending = false;
   const inertMapSiblings = [];
   const defaultFeetPerCell = feetInput.valueAsNumber;
+  const characters = window.VttCharacters.create(sendChange);
   const measurements = window.VttMeasurements.create({
     pointerPosition,
     snapPoint: measurementPoint,
@@ -149,7 +150,7 @@
   const camera = window.VttCamera.create({
     viewport, world: board,
     canNavigate: () => !drag && !measurements.captured && !visibility.captured,
-    canDoubleZoom: () => !measurements.active && !visibility.editing,
+    canDoubleZoom: event => !measurements.active && !visibility.editing && !tokenAtPointer(event),
     onResize: cancelViewportStroke,
     paint(view) {
       renderGrid(view);
@@ -585,7 +586,8 @@
     gridSettings.disabled = true;
     labelInput.disabled = true;
     addButton.disabled = true;
-    mapControls.hidden = true;
+    mapControls.classList.add("is-mapless");
+    mapControls.hidden = !room;
     board.hidden = true;
     boardHelp.hidden = true;
     emptyBoard.textContent = message;
@@ -595,6 +597,7 @@
   }
 
   function showMap() {
+    mapControls.classList.remove("is-mapless");
     mapControls.hidden = false;
     emptyBoard.hidden = true;
     board.hidden = false;
@@ -817,6 +820,7 @@
     removeImageButton.disabled = !(token.image || token.imagePath);
     setTokenSizeInput(token);
     if (canEditBoard()) visibility.selectToken(token.id);
+    characters.selectToken(token.id);
     scheduleOffMapDisplay();
   }
 
@@ -825,6 +829,7 @@
     selectedToken = null;
     scheduleOffMapDisplay();
     visibility.selectToken(null);
+    characters.selectToken(null);
     imageLabel.textContent = "Select a token";
     tokenSizeInput.value = 100;
     tokenMenu.hidden = true;
@@ -1070,6 +1075,20 @@
     }
   }
 
+  function tokenAtPointer(event) {
+    if (board.inert) return;
+    if (tokens.has(event.target) && !event.target.inert) return event.target;
+    return document.elementsFromPoint(event.clientX, event.clientY).find(element => tokens.has(element) && !element.inert);
+  }
+
+  viewport.addEventListener("dblclick", event => {
+    if (event.button !== 0 || drag || camera.panning || measurements.active || visibility.editing) return;
+    const element = tokenAtPointer(event);
+    if (!element || !canMoveToken(element) || !characters.openToken(tokens.get(element).id)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
   viewport.addEventListener("pointerdown", (event) => {
     const element = event.target;
     const token = tokens.get(element);
@@ -1264,6 +1283,7 @@
       for (const token of tokens.values()) clearPendingMove(token);
     }
     roomState = next;
+    characters.update(next);
     updateCollisionConfig();
     if (offMapChanged) {
       offMapEnabled.checked = next.grid.offMapEnabled === true;
@@ -1443,6 +1463,7 @@
     inviteLink.value = "";
     measurements.close();
     visibility.close();
+    characters.close();
     clearBoard(message);
     mapLibrary.close();
     window.VttChat.close();
@@ -1494,6 +1515,7 @@
         return;
       }
       room = opened;
+      mapControls.hidden = false;
       camera.open(roomId, room.userId);
       boardTools.hidden = !room.isOwner;
       if (roomInvite && roomUrl.hash) {
@@ -1509,13 +1531,20 @@
       boardHelp.textContent = room.isOwner ? dmBoardHelp : "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       visibility.open(room);
+      characters.open(room, roomId);
       applyRoomState(room.initial);
       measurements.open(room.watchMeasurements);
       movement.open(room.watchTokenMovement);
       roomStatus.textContent = `${role} · Connecting`;
       room.watch(applyRoomState, (connectionStatus) => {
         roomStatus.textContent = `${role} · ${connectionStatus}`;
-      }, roomUnavailable, visibility.refresh, visibility.rosterChanged);
+      }, roomUnavailable, () => {
+        visibility.refresh();
+        characters.refresh();
+      }, () => {
+        visibility.rosterChanged();
+        characters.rosterChanged();
+      });
       window.VttChat.open(room.chat);
       if (room.isOwner) {
         management.setCurrentRoom(roomId, async () => {

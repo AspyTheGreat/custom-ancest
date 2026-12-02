@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Character Sheet | Nat 1 Archive</title>
+  <link rel="stylesheet" href="renderer.css">
+  <script src="../catalog.js" defer></script>
+  <script src="renderer.js" defer></script>
+</head>
+<body>
+  <main class="sheet-page">
+    <nav id="sheet-nav" aria-label="Character sheets"><a href="../index.html">All character sheets</a></nav>
+    <p id="sheet-status" role="status">Loading character sheet…</p>
+    <article id="sheet" hidden>
+      <header class="sheet-header">
+        <span class="sheet-portrait" id="sheet-portrait" aria-hidden="true"></span>
+        <div>
+          <p class="sheet-campaign" id="sheet-campaign"></p>
+          <h1 id="sheet-name"></h1>
+          <p id="sheet-identity"></p>
+        </div>
+      </header>
+      <section aria-labelledby="sheet-combat-title">
+        <h2 id="sheet-combat-title">Combat</h2>
+        <dl class="sheet-stats" id="sheet-combat"></dl>
+      </section>
+      <section aria-labelledby="sheet-abilities-title">
+        <h2 id="sheet-abilities-title">Ability scores</h2>
+        <dl class="sheet-stats" id="sheet-abilities"></dl>
+      </section>
+      <div class="sheet-details" id="sheet-details"></div>
+    </article>
+  </main>
+</body>
+</html>
