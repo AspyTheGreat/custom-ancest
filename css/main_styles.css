@@ -116,7 +116,7 @@ h1 {
 
 .nat-one{
 	font-family: "Jacquard 24", system-ui;
-	font-size: 240px;"
+	font-size: 240px;
 }
 
 
@@ -131,7 +131,10 @@ h1 {
 .tile-container {
   margin-top: 40px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
+  padding-inline: 16px;
 }
 
 .tile {
@@ -1193,5 +1196,4 @@ CHARACTER SHEET DISPLAY SIDE
 
 .battle-tile:hover {
   border-color: #b8a9e8;
-}
 }
