@@ -34,7 +34,7 @@
           throw new Error("Invalid character in the character catalog.");
         }
         const entry = { id, name: character.name, campaign: campaign.id, campaignName: campaign.name,
-          character: character.id, path: character.path };
+          character: character.id, path: character.path, public: character.public === true };
         characters.push(entry);
         sheets.set(id, entry);
       }
@@ -51,16 +51,25 @@
     return catalogRequest;
   }
 
-  function rendererUrl(entry, embedded = false) {
+  function rendererUrl(entry, embedded = false, live = false) {
     const url = new URL("renderer/index.html", root);
     url.searchParams.set("campaign", entry.campaign);
     url.searchParams.set("character", entry.character);
     if (embedded) url.searchParams.set("embedded", "1");
+    if (live) url.searchParams.set("live", "1");
     return url;
   }
 
   async function character(entry) {
-    const data = await json(new URL(entry.path, root));
+    if (!entry.public) throw new Error("This character is unavailable in the public catalog.");
+    const url = new URL("/.netlify/functions/characterSync", root);
+    url.searchParams.set("reference", entry.id);
+    const response = await fetch(url, { mode: "same-origin", redirect: "error", cache: "no-store" });
+    // A loopback static server can preview the local JSON when no Netlify function is running.
+    const localPreview = response.status === 404 && ["localhost", "127.0.0.1", "[::1]"].includes(root.hostname) &&
+      !response.headers.get("Content-Type")?.startsWith("application/json");
+    if (!response.ok && !localPreview) throw new Error(`Could not load the latest character sheet (HTTP ${response.status}).`);
+    const data = localPreview ? await json(new URL(entry.path, root)) : (await response.json())?.character;
     if (data?.schemaVersion !== 1 || data.id !== entry.character || typeof data.name !== "string" || !data.name.trim()) {
       throw new Error("The character document does not match this catalog entry.");
     }

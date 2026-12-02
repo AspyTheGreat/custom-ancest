@@ -26,7 +26,8 @@
     const linkSave = get("sheet-link-save");
     const linkOpen = get("sheet-link-open");
     const linkStatus = get("sheet-link-status");
-    const windows = window.VttSheetWindows.create(get("character-windows"), updateWindowStates);
+    const windows = window.VttSheetWindows.create(get("character-windows"), updateWindowStates, (entry, send) =>
+      window.VttLiveCharacters.create(room, entry, id => current() && refs.has(id), send));
     const dockButtons = new Map();
     let room;
     let board;
@@ -253,8 +254,11 @@
       notice = "";
       render();
       output.textContent = "Saving…";
+      const revision = accessRevision;
       try {
-        await sendChange(action, { ...data, characterRevision: accessRevision });
+        if (action === "sheet_import") await activeRoom.syncCharacter("seed", data.sheetId);
+        if (room !== activeRoom) return;
+        await sendChange(action, { ...data, characterRevision: revision });
         if (room !== activeRoom) return;
         await refresh();
         if (room !== activeRoom) return;

@@ -124,7 +124,7 @@ Apply the updated [supabase.sql](supabase.sql) before publishing the frontend. T
 
 Use **Characters** to import catalog references, grant room members access, or open assigned sheets. DMs can link an imported sheet from **Edit token**. Double-clicking a visible linked token opens its sheet if you have access. Windows live in the map workspace, including fullscreen, and their layout is saved in your browser.
 
-The updated [supabase.sql](supabase.sql) adds private room references and a revision marker. Players receive only their assigned references, and the DM can see all room references. The board continues to synchronize token links on its existing room channel. The static demonstration JSON is public. See the [character sheet integration contract](../character-sheets/README.md) for the manifest, renderer URL, and message format.
+The updated [supabase.sql](supabase.sql) adds the shared live JSON table, revision-checked saves, and filtered Realtime access. Assigned players and DMs edit in Supabase. The protected `characterSync` Netlify Function seeds working copies and handles explicit GitHub checks, imports, and exports. Manual repository changes require a configured manager who owns the room. See the [character sheet integration guide](../character-sheets/README.md) for the Netlify environment, access rules, and renderer protocol.
 
 ### Measurements
 

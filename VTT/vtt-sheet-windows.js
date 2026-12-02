@@ -5,7 +5,7 @@
   const margin = 8;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-  function create(host, onChange) {
+  function create(host, onChange, connect) {
     const windows = new Map();
     let preferences = new Map();
     let storageKey;
@@ -41,6 +41,7 @@
     function close(id, forget = false) {
       const item = windows.get(id);
       if (item) {
+        item.live.close();
         item.panel.remove();
         windows.delete(id);
         item.state.open = false;
@@ -101,6 +102,9 @@
       const frame = document.createElement("iframe");
       const status = document.createElement("p");
       const item = { entry, state, panel, frame, status };
+      item.live = connect(entry, (type, data) => frame.contentWindow?.postMessage({
+        namespace: sheets.namespace, version: sheets.version, type, characterId: entry.id, data,
+      }, location.origin));
       panel.className = "vtt-sheet-window";
       panel.dataset.sheetId = entry.id;
       panel.setAttribute("aria-label", entry.name);
@@ -121,6 +125,7 @@
         save();
       });
       const dismiss = button("Close", "Close character sheet", () => {
+        if (item.live.dirty() && !window.confirm("Close this sheet with unsaved edits?")) return;
         close(entry.id);
         save();
         onChange(entry.id);
@@ -130,7 +135,7 @@
       status.setAttribute("role", "status");
       frame.title = `${entry.name} character sheet`;
       frame.loading = "lazy";
-      frame.src = sheets.rendererUrl(entry, true).href;
+      frame.src = sheets.rendererUrl(entry, true, true).href;
       const resize = button("↘", "Resize with a pointer or the arrow keys", () => {});
       resize.setAttribute("aria-label", "Resize character sheet");
       resize.classList.add("vtt-sheet-resize");
@@ -139,7 +144,7 @@
       panel.hidden = state.minimized;
       panel.append(bar, status, frame, resize);
       panel.addEventListener("pointerdown", () => front(item));
-      panel.addEventListener("focusin", () => front(item));
+      panel.addEventListener("focusin", () => { front(item); item.live.focus(); });
       windows.set(entry.id, item);
       host.append(panel);
       front(item);
@@ -161,6 +166,7 @@
       }
       item.state.minimized = item.panel.hidden = false;
       front(item);
+      item.live.focus();
       item.handle.focus({ preventScroll: true });
       save();
       onChange();
@@ -183,29 +189,42 @@
     function setAllowed(entries) {
       for (const id of preferences.keys()) if (!entries.has(id)) close(id, true);
       for (const [id, state] of preferences) if (state.open && !windows.has(id)) mount(entries.get(id), state);
-      for (const item of windows.values()) item.panel.hidden = item.state.minimized;
+      for (const item of windows.values()) {
+        item.panel.hidden = item.state.minimized;
+        item.live.resume();
+      }
       save();
     }
 
     window.addEventListener("message", event => {
       const message = event.data;
-      if (event.origin !== location.origin || message?.namespace !== sheets.namespace || message.version !== sheets.version ||
-        typeof message.characterId !== "string" || !["ready", "load-error"].includes(message.type) ||
-        Object.keys(message).length !== 4) return;
+      if (event.origin !== location.origin || !message || typeof message !== "object" || Array.isArray(message) ||
+        message.namespace !== sheets.namespace || message.version !== sheets.version || typeof message.characterId !== "string") return;
       const item = windows.get(message.characterId);
       if (!item || event.source !== item.frame.contentWindow) return;
-      item.status.hidden = message.type === "ready";
-      if (!item.status.hidden) item.status.textContent = "Character sheet unavailable.";
+      if (["ready", "load-error", "character-retry", "character-discard"].includes(message.type) && Object.keys(message).length === 4) {
+        if (message.type === "ready") { item.status.hidden = true; item.live.ready(); }
+        if (message.type === "load-error") { item.status.hidden = false; item.status.textContent = "Character sheet unavailable."; }
+        if (message.type === "character-retry") item.live.retry();
+        if (message.type === "character-discard") item.live.discard();
+      } else if (Object.keys(message).length === 5 && Object.hasOwn(message, "data")) {
+        if (message.type === "character-update") item.live.edit(message.data);
+        if (message.type === "character-sync" && ["check", "import", "export"].includes(message.data)) item.live.synchronize(message.data);
+      }
     });
     window.addEventListener("blur", () => requestAnimationFrame(() => {
-      for (const item of windows.values()) if (document.activeElement === item.frame && !item.panel.hidden) front(item);
+      for (const item of windows.values()) if (document.activeElement === item.frame && !item.panel.hidden) {
+        front(item);
+        item.live.focus();
+      }
     }));
     new ResizeObserver(() => { for (const item of windows.values()) place(item); }).observe(host);
 
     return { openRoom, open, setAllowed,
-      suspend() { for (const item of windows.values()) item.panel.hidden = true; },
+      suspend() { for (const item of windows.values()) { item.panel.hidden = true; item.live.suspend(); } },
       closeRoom() {
         save();
+        for (const item of windows.values()) item.live.close();
         windows.clear();
         host.replaceChildren();
         preferences = new Map();

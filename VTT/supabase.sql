@@ -59,6 +59,176 @@ create table if not exists public.vtt_room_sheets (
 alter table public.vtt_room_sheets enable row level security;
 revoke all on public.vtt_room_sheets from public, anon, authenticated;
 
+create table if not exists public.character_sheets (
+  id uuid primary key default gen_random_uuid(),
+  reference text not null unique check (reference ~ '^[a-z0-9][a-z0-9-]{0,47}/[a-z0-9][a-z0-9-]{0,47}$'),
+  campaign_name text not null,
+  character_name text not null,
+  file_path text not null unique,
+  created_by uuid references auth.users(id) on delete set null,
+  raw_json jsonb not null check (jsonb_typeof(raw_json) = 'object' and octet_length(raw_json::text) <= 131072),
+  github_sha text not null,
+  synced_hash text not null,
+  revision bigint not null default 0,
+  sync_revision bigint not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  last_synced_at timestamptz not null default now()
+);
+alter table public.character_sheets enable row level security;
+revoke all on public.character_sheets from public, anon, authenticated;
+grant select on public.character_sheets to authenticated;
+
+create or replace function public.vtt_character_access(ref text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.vtt_room_sheets s join public.vtt_rooms r on r.id = s.room_id
+    join public.vtt_members m on m.room_id = r.id and m.user_id = (select auth.uid())
+    where s.id = ref and (r.owner_id = m.user_id or m.user_id = any(s.assigned_users))
+  );
+$$;
+revoke all on function public.vtt_character_access(text) from public, anon, authenticated;
+grant execute on function public.vtt_character_access(text) to authenticated;
+drop policy if exists vtt_character_read on public.character_sheets;
+create policy vtt_character_read on public.character_sheets for select to authenticated
+  using (public.vtt_character_access(reference));
+
+create or replace function public.vtt_character_room_access(p_room uuid, p_actor uuid, p_reference text, p_seed boolean)
+returns boolean language plpgsql stable set search_path = '' as $$
+declare owner boolean;
+begin
+  select r.owner_id = p_actor into owner from public.vtt_rooms r join public.vtt_members m on m.room_id = r.id
+    where r.id = p_room and m.user_id = p_actor;
+  if not found or not (p_seed and owner) and not exists (
+    select 1 from public.vtt_room_sheets s where s.room_id = p_room and s.id = p_reference
+      and (owner or p_actor = any(s.assigned_users))
+  ) then raise exception 'Character sheet access denied.' using errcode = '42501'; end if;
+  return owner;
+end;
+$$;
+
+-- A new room cannot grant itself access to an existing global working copy.
+create or replace function public.vtt_character_seed_access(p_room uuid, p_actor uuid, sheet public.character_sheets)
+returns boolean language sql stable set search_path = '' as $$
+  select coalesce(p_actor = sheet.created_by, false) or exists (
+    select 1 from public.vtt_room_sheets s join public.vtt_rooms r on r.id = s.room_id
+    join public.vtt_members m on m.room_id = r.id and m.user_id = p_actor
+    where s.id = sheet.reference and (r.owner_id = p_actor or (s.room_id = p_room and p_actor = any(s.assigned_users)))
+  );
+$$;
+
+create or replace function public.vtt_validate_character(p_reference text, p_document jsonb)
+returns void language plpgsql immutable set search_path = '' as $$
+begin
+  if jsonb_typeof(p_document) is distinct from 'object' or octet_length(p_document::text) > 131072
+    or p_document -> 'schemaVersion' is distinct from '1'::jsonb
+    or p_document -> 'id' is distinct from to_jsonb(split_part(p_reference, '/', 2))
+    or jsonb_typeof(p_document -> 'name') is distinct from 'string'
+    or char_length(btrim(p_document ->> 'name')) not between 1 and 160 then
+    raise exception 'Invalid or oversized character document.';
+  end if;
+  if exists (
+    with recursive nested(value, depth) as (
+      select p_document, 0
+      union all
+      select child.value, nested.depth + 1 from nested cross join lateral (
+        select item.value from jsonb_each(case when jsonb_typeof(nested.value) = 'object' then nested.value else '{}' end) item
+        union all
+        select item.value from jsonb_array_elements(case when jsonb_typeof(nested.value) = 'array' then nested.value else '[]' end) item
+      ) child where nested.depth < 49
+    ) select 1 from nested where depth = 49
+  ) then raise exception 'Character fields are nested too deeply.'; end if;
+end;
+$$;
+
+create or replace function public.vtt_read_live_character(p_room uuid, p_reference text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.vtt_character_room_access(p_room, auth.uid(), p_reference, false);
+  return (select to_jsonb(s) from public.character_sheets s where s.reference = p_reference);
+end;
+$$;
+
+create or replace function public.vtt_save_live_character(p_room uuid, p_reference text, p_revision bigint, p_document jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare sheet public.character_sheets%rowtype;
+begin
+  perform 1 from public.vtt_rooms where id = p_room for key share;
+  perform public.vtt_character_room_access(p_room, auth.uid(), p_reference, false);
+  perform public.vtt_validate_character(p_reference, p_document);
+  select * into sheet from public.character_sheets where reference = p_reference for update;
+  if not found then raise exception 'Initialize the working character sheet first.'; end if;
+  if p_revision is distinct from sheet.revision then return jsonb_build_object('conflict', true, 'record', to_jsonb(sheet)); end if;
+  if p_document is distinct from sheet.raw_json then
+    update public.character_sheets set raw_json = p_document, character_name = p_document ->> 'name',
+      revision = revision + 1, updated_at = clock_timestamp()
+      where id = sheet.id returning * into sheet;
+  end if;
+  return jsonb_build_object('conflict', false, 'record', to_jsonb(sheet));
+end;
+$$;
+
+-- Only the Netlify function can supply repository provenance or an authenticated actor ID.
+create or replace function public.vtt_git_character(p_room uuid, p_actor uuid, p_reference text, p_action text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  owner boolean;
+  sheet public.character_sheets%rowtype;
+  data jsonb := p_data -> 'document';
+  sha text := p_data ->> 'sha';
+  hash text := p_data ->> 'hash';
+begin
+  if p_action not in ('read', 'read-seed', 'seed', 'import', 'record-export') then raise exception 'Invalid repository operation.'; end if;
+  if p_action in ('seed', 'import', 'record-export') then perform 1 from public.vtt_rooms where id = p_room for key share; end if;
+  owner := public.vtt_character_room_access(p_room, p_actor, p_reference, p_action in ('seed', 'read-seed'));
+  if p_action in ('read', 'read-seed') then
+    select * into sheet from public.character_sheets where reference = p_reference;
+    if found and p_action = 'read-seed' and not public.vtt_character_seed_access(p_room, p_actor, sheet) then
+      raise exception 'Character sheet access denied.' using errcode = '42501';
+    end if;
+    return jsonb_build_object('owner', owner, 'record', case when sheet.id is not null then to_jsonb(sheet) end);
+  end if;
+  if p_action <> 'seed' and not owner then raise exception 'Only a room DM can synchronize repository JSON.' using errcode = '42501'; end if;
+  if sha is null or sha !~ '^[0-9a-f]{40,64}$' or hash is null or hash !~ '^[0-9a-f]{64}$' then raise exception 'Invalid repository version.'; end if;
+
+  if p_action = 'seed' then
+    perform public.vtt_validate_character(p_reference, data);
+    insert into public.character_sheets (reference, campaign_name, character_name, file_path, raw_json, github_sha, synced_hash, created_by)
+      values (p_reference, p_data ->> 'campaign', data ->> 'name', p_data ->> 'path', data, sha, hash,
+        (select r.owner_id from public.vtt_rooms r where r.id = p_room))
+      on conflict (reference) do nothing;
+    select * into sheet from public.character_sheets where reference = p_reference;
+    if not public.vtt_character_seed_access(p_room, p_actor, sheet) then
+      raise exception 'Character sheet access denied.' using errcode = '42501';
+    end if;
+  else
+    select * into sheet from public.character_sheets where reference = p_reference for update;
+    if not found then raise exception 'Initialize the working character sheet first.'; end if;
+    if p_data -> 'syncRevision' is distinct from to_jsonb(sheet.sync_revision)
+      or (p_action = 'import' and p_data -> 'revision' is distinct from to_jsonb(sheet.revision)) then
+      return jsonb_build_object('conflict', true, 'record', to_jsonb(sheet));
+    end if;
+    if p_action = 'import' then perform public.vtt_validate_character(p_reference, data);
+    else data := sheet.raw_json;
+    end if;
+    if data is distinct from sheet.raw_json or sha <> sheet.github_sha or hash <> sheet.synced_hash then
+      update public.character_sheets set raw_json = data, character_name = data ->> 'name', github_sha = sha, synced_hash = hash,
+        revision = revision + (data is distinct from sheet.raw_json)::integer, sync_revision = sync_revision + 1,
+        updated_at = case when data is distinct from sheet.raw_json then clock_timestamp() else updated_at end,
+        last_synced_at = clock_timestamp() where id = sheet.id returning * into sheet;
+    end if;
+  end if;
+  return jsonb_build_object('conflict', false, 'record', to_jsonb(sheet));
+end;
+$$;
+
+revoke all on function public.vtt_character_room_access(uuid, uuid, text, boolean), public.vtt_validate_character(text, jsonb),
+  public.vtt_character_seed_access(uuid, uuid, public.character_sheets),
+  public.vtt_read_live_character(uuid, text), public.vtt_save_live_character(uuid, text, bigint, jsonb),
+  public.vtt_git_character(uuid, uuid, text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.vtt_read_live_character(uuid, text), public.vtt_save_live_character(uuid, text, bigint, jsonb) to authenticated;
+grant execute on function public.vtt_git_character(uuid, uuid, text, text, jsonb) to service_role;
+
 -- Realtime deletes carry the primary key without a row-visibility check. Use an opaque row ID.
 create table if not exists public.vtt_player_names (
   id uuid primary key default gen_random_uuid(),
@@ -700,6 +870,7 @@ declare
   assigned uuid[] := '{}';
   token_player uuid;
   sheets_changed boolean := false;
+  live_sheet public.character_sheets%rowtype;
 begin
   if octet_length(data::text) > 16000 then raise exception 'Invalid character sheet update.'; end if;
   if data -> 'characterRevision' is distinct from to_jsonb(board.character_revision) then
@@ -711,6 +882,11 @@ begin
 
   if action = 'sheet_import' then
     if exists (select 1 from public.vtt_room_sheets where room_id = board.id and id = sheet_id) then return to_jsonb(board); end if;
+    select * into live_sheet from public.character_sheets where reference = sheet_id;
+    if not found then raise exception 'Initialize the working character sheet first.'; end if;
+    if not public.vtt_character_seed_access(board.id, board.owner_id, live_sheet) then
+      raise exception 'The DM does not have permission to share this working character with a new room.';
+    end if;
     if (select count(*) from public.vtt_room_sheets where room_id = board.id) >= 64 then
       raise exception 'A room can import up to 64 character sheets.';
     end if;
@@ -2186,6 +2362,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'vtt_player_names'
   ) then
     alter publication supabase_realtime add table public.vtt_player_names;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'character_sheets'
+  ) then
+    alter publication supabase_realtime add table public.character_sheets;
   end if;
 end;
 $$;

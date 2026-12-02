@@ -406,7 +406,9 @@
     }
     offMapList.hidden = !visible.size;
     extendedToggle.hidden = !roomState.grid.offMapEnabled && !visible.size && !view.extended;
-    focusTokenButton.hidden = !selectedToken || !visible.has(tokens.get(selectedToken)?.id);
+    // Keep the toolbar layout steady between the two clicks of an off-map sheet open.
+    focusTokenButton.hidden = !visible.size;
+    focusTokenButton.disabled = !selectedToken || !visible.has(tokens.get(selectedToken)?.id);
   }
 
   function focusSelectedToken() {
