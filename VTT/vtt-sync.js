@@ -227,6 +227,7 @@
     const pendingDownloads = new Map();
     const signedUrls = new Map();
     const subscriptions = [];
+    const sheetSubscriptions = new Set();
     const channelSuffix = `${id}-${++roomSequence}`;
     let closed = false;
     let visibilityState;
@@ -241,6 +242,7 @@
       signedUrls.clear();
       visibilityState = undefined;
       broadcastListeners.clear();
+      for (const stop of sheetSubscriptions) stop();
       for (const stop of subscriptions) stop();
       subscriptions.length = 0;
     }
@@ -421,6 +423,40 @@
         const result = await roomRpc("vtt_read_room_sheets");
         requireOpenRoom();
         return result;
+      },
+      readCharacter: reference => roomRpc("vtt_read_live_character", { p_reference: reference }),
+      saveCharacter: (reference, revision, document) => roomRpc("vtt_save_live_character", {
+        p_reference: reference, p_revision: revision, p_document: document,
+      }),
+      watchCharacter(sheetId, receive, reconnect) {
+        requireOpenRoom();
+        let active = true;
+        const channel = client.channel(`vtt-character-${channelSuffix}-${crypto.randomUUID()}`)
+          .on("postgres_changes", { event: "UPDATE", schema: "public", table: "character_sheets", filter: `id=eq.${sheetId}` },
+            ({ new: record }) => { if (active && !closed) receive(record); })
+          .subscribe(status => { if (active && !closed && status === "SUBSCRIBED") reconnect(); });
+        const stop = () => {
+          if (!active) return;
+          active = false;
+          sheetSubscriptions.delete(stop);
+          client.removeChannel(channel);
+        };
+        sheetSubscriptions.add(stop);
+        return stop;
+      },
+      async syncCharacter(action, reference, confirmation) {
+        const scoped = await session(user.id);
+        requireOpenRoom();
+        const res = await fetch("/.netlify/functions/characterSync", {
+          method: "POST", credentials: "same-origin", redirect: "error",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${scoped.accessToken}` },
+          body: JSON.stringify({ action, reference, roomId: id, confirmation }),
+        });
+        requireOpenRoom();
+        const data = await res.json().catch(() => null);
+        if (res.status === 409 && data?.repositoryHash) return data;
+        if (!res.ok || !data) throw new Error(data?.message ?? "GitHub synchronization is unavailable on this site.");
+        return data;
       },
       visibility: {
         read: readVisibility,

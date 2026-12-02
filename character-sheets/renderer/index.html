@@ -6,11 +6,26 @@
   <title>Character Sheet | Nat 1 Archive</title>
   <link rel="stylesheet" href="renderer.css">
   <script src="../catalog.js" defer></script>
+  <script src="../document.js" defer></script>
   <script src="renderer.js" defer></script>
 </head>
 <body>
   <main class="sheet-page">
     <nav id="sheet-nav" aria-label="Character sheets"><a href="../index.html">All character sheets</a></nav>
+    <div class="sheet-live" id="sheet-live" hidden>
+      <div class="sheet-toolbar">
+        <span id="sheet-save-state" role="status">Loading live sheet…</span>
+        <button id="sheet-save-retry" type="button" hidden>Retry save</button>
+        <button id="sheet-save-discard" type="button" hidden>Use database version</button>
+      </div>
+      <div class="sheet-toolbar">
+        <span id="sheet-git-state" role="status">GitHub status unavailable</span>
+        <button id="sheet-git-check" type="button" disabled>Check</button>
+        <button id="sheet-git-export" type="button" hidden>Update JSON</button>
+        <button id="sheet-git-import" type="button" hidden>Sync from JSON</button>
+      </div>
+      <small id="sheet-git-detail"></small>
+    </div>
     <p id="sheet-status" role="status">Loading character sheet…</p>
     <article id="sheet" hidden>
       <header class="sheet-header">
