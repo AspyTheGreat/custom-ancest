@@ -7,31 +7,35 @@
   const previewLifetime = 4000;
   const maxRetired = 512;
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  const geometry = window.VttMovementCollision;
   const samePoint = (a, b) => a?.x === b?.x && a?.y === b?.y;
   const round = value => Math.round(value * 100) / 100;
 
-  function create({ getToken, paint }) {
+  function create({ getToken, radius, paint }) {
     const sender = crypto.randomUUID();
     const local = new Map();
     const remote = new Map();
     const retired = new Set();
     let area;
     let version;
+    let collision;
     let send;
     let frame = 0;
     let expiryTimer = 0;
 
     function publish(drag, phase, position) {
-      if (!send) return false;
+      if (!send || drag.override) return false;
       const { x, y } = position;
       return send({
         tokenId: drag.id, dragId: drag.dragId, sender, sequence: ++drag.sequence,
         geometryVersion: drag.version, moveRevision: drag.moveRevision, phase, x, y,
+        ...(drag.collisionRevision ? { collisionRevision: drag.collisionRevision } : {}),
+        ...(phase !== "cancel" && drag.path ? { path: drag.path.slice() } : {}),
       });
     }
 
     function share(drag) {
-      const point = { x: round(drag.point.x), y: round(drag.point.y) };
+      const point = drag.path ? drag.point : { x: round(drag.point.x), y: round(drag.point.y) };
       const now = performance.now();
       if (samePoint(point, drag.lastSent) && now - drag.sentAt < keepAlive) return;
       if (publish(drag, "move", point)) {
@@ -62,33 +66,34 @@
       paint(id, null, false);
     }
 
-    function begin(id) {
+    function begin(id, point, override) {
       const token = getToken(id);
-      const point = remote.get(id)?.point ?? token.center;
       removeRemote(id, false);
       local.set(id, {
-        id, point, dragId: crypto.randomUUID(), version,
+        id, point, override, dragId: crypto.randomUUID(), version, collisionRevision: collision.revision,
         moveRevision: token.moveRevision, sequence: 0, timer: 0,
       });
       paint(id, point, true);
     }
 
-    function drag(id, point) {
+    function drag(id, point, path) {
       const preview = local.get(id);
       if (!preview || samePoint(point, preview.point)) return;
       preview.point = point;
+      preview.path = path;
       paint(id, point, true);
-      if (!preview.timer) preview.timer = window.setInterval(() => share(preview), broadcastInterval);
+      if (!preview.override && !preview.timer) preview.timer = window.setInterval(() => share(preview), broadcastInterval);
     }
 
-    function drop(id, point) {
+    function drop(id, point, path) {
       const preview = local.get(id);
       if (!preview) return;
       if (preview.timer) window.clearInterval(preview.timer);
       preview.timer = 0;
       preview.point = point;
+      preview.path = path;
       paint(id, point, false);
-      const position = { x: round(point.x), y: round(point.y) };
+      const position = path ? point : { x: round(point.x), y: round(point.y) };
       if (publish(preview, "drop", position)) preview.lastSent = position;
     }
 
@@ -130,8 +135,11 @@
     }
 
     function receive(payload) {
-      if (!area || !payload || typeof payload !== "object" || Object.keys(payload).length !== 9) return;
-      const { tokenId, dragId, sender: source, sequence, geometryVersion, moveRevision, phase, x, y } = payload;
+      if (!area || !collision || !payload || typeof payload !== "object") return;
+      const { tokenId, dragId, sender: source, sequence, geometryVersion, moveRevision, phase, x, y,
+        collisionRevision = 0, path } = payload;
+      const fields = 9 + Number(Object.hasOwn(payload, "collisionRevision")) + Number(Object.hasOwn(payload, "path"));
+      if (Object.keys(payload).length !== fields || collisionRevision !== collision.revision) return;
       if (source === sender || typeof source !== "string" || !uuid.test(source) ||
         typeof dragId !== "string" || !uuid.test(dragId) || typeof tokenId !== "string" || !uuid.test(tokenId) ||
         geometryVersion !== version || !Number.isSafeInteger(sequence) || sequence < 1 ||
@@ -160,17 +168,27 @@
       if (preview && preview.key !== key) {
         // Pick one interaction deterministically when two members drag the same token.
         if (preview.key < key) return;
-        retire(preview.key);
       }
 
-      const point = preview?.point ?? token.center;
+      let point = preview && (preview.key === key || !collision.enabled) ? preview.point : token.center;
       const target = samePoint(preview?.target, payload) ? preview.target : { x, y };
       const retarget = preview?.target !== target || preview?.key !== key;
+      let snapped = false;
+      if (retarget && collision.enabled) {
+        const tokenRadius = radius(token);
+        if (!geometry.canTravel(point, target, collision.walls, tokenRadius)) {
+          // A throttled preview can skip a corner. Only snap if the supplied route is reachable.
+          if (!geometry.validPath(path, token.center, target, collision.walls, tokenRadius, area)) return;
+          point = target;
+          snapped = true;
+        }
+      }
+      if (preview && preview.key !== key) retire(preview.key);
       const record = { key, sequence, phase, point, target, expires: now + previewLifetime,
         from: retarget ? point : preview.from, start: retarget ? now : preview.start };
       remote.set(tokenId, record);
       if (!samePoint(point, target) && !frame) frame = requestAnimationFrame(animate);
-      if (phase === "drop" && samePoint(point, target)) paint(tokenId, point, false);
+      if (snapped || (phase === "drop" && samePoint(point, target))) paint(tokenId, point, phase === "move");
       scheduleExpiry();
     }
 
@@ -187,12 +205,17 @@
       open(watch) { send = watch(receive); },
       close() {
         reset();
-        area = version = send = undefined;
+        area = version = send = collision = undefined;
       },
       setBoard(next, geometryVersion) {
         if (version !== geometryVersion || next !== area) reset();
         area = next;
         version = geometryVersion;
+      },
+      setCollision(next) {
+        if (next === collision) return;
+        reset();
+        collision = next;
       },
       position(id) { return local.get(id)?.point ?? remote.get(id)?.point; },
       begin, drag, drop, show, clearLocal,

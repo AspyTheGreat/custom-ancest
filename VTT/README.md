@@ -86,6 +86,20 @@ Lighting follows the displayed center and recalculates line of sight against nea
 
 Run the updated [supabase.sql](supabase.sql) in **SQL Editor** before publishing the frontend. The existing movement RPC saves a changed destination in one write and stamps its token with the room revision. That stamp identifies obsolete previews and stale moves. Cancelled and unchanged drags use zero writes, and the private channel uses the existing room membership policies. [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
 
+#### Solid wall movement collision
+
+The DM can enable **Solid wall movement collision** under **Visibility**. The setting defaults to off, including in existing rooms. Enabled solid barriers block movement from both sides regardless of their vision direction. Concealment and disabled barriers allow movement.
+
+The collision radius is `grid cell size × 0.78 × token size percentage ÷ 200` in global battlefield pixels. It uses a full logical cell. Anchor positions, clipped edge-cell centers, and the existing battlefield bounds still determine where the token center can go. Camera zoom, map placement scale, and portrait artwork do not affect the radius.
+
+Dragging sweeps the token's circle along its movement segment, including against wall endpoints. It stops at the first wall and can slide along up to four contacts per update. On release, snapping tries the preferred cell, nearby reachable cells, and then earlier cells along the drag. If none works, the token returns to its saved position. Arrow keys reject blocked steps before sending a move. A token already overlapping a wall can move outward to reduce the overlap.
+
+**Override wall collision** in the map toolbar lets the DM reposition a token through walls without changing the room setting or any vision barrier. The button shows when the override is active. Other members see overridden moves when they commit. The override resets when the room or collision configuration changes.
+
+The browser and movement RPC validate temporary paths of up to 128 points. A long drag that reaches the limit can resume if the next segment simplifies the route. Remote previews interpolate along clear segments and jump to a validated preview when a broadcast skips a corner. Collision revision changes invalidate active moves when the setting changes or the blocking geometry changes while enabled. The room still broadcasts on the existing channel, and only the snapped destination is saved.
+
+Run `node --test VTT/tests/movement-collision.test.cjs` from the repository root to check the collision geometry.
+
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.
