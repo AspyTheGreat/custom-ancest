@@ -8,6 +8,7 @@
   const maxRetired = 512;
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
   const geometry = window.VttMovementCollision;
+  const battlefield = window.VttBattlefieldGrid;
   const samePoint = (a, b) => a?.x === b?.x && a?.y === b?.y;
   const round = value => Math.round(value * 100) / 100;
 
@@ -144,10 +145,11 @@
         typeof dragId !== "string" || !uuid.test(dragId) || typeof tokenId !== "string" || !uuid.test(tokenId) ||
         geometryVersion !== version || !Number.isSafeInteger(sequence) || sequence < 1 ||
         !Number.isSafeInteger(moveRevision) || moveRevision < 0 ||
-        !Number.isFinite(x) || !Number.isFinite(y) || x < area.left || x > area.right || y < area.top || y > area.bottom ||
+        !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > battlefield.coordinateLimit || Math.abs(y) > battlefield.coordinateLimit ||
         (phase !== "move" && phase !== "drop" && phase !== "cancel")) return;
       const token = getToken(tokenId);
       if (!token || token.moveRevision !== moveRevision || local.has(tokenId)) return;
+      if (!battlefield.canTravel(token.center, { x, y }, area)) return;
 
       const key = source + ":" + dragId;
       if (retired.has(key)) return;
@@ -172,13 +174,15 @@
 
       let point = preview && (preview.key === key || !collision.enabled) ? preview.point : token.center;
       const target = samePoint(preview?.target, payload) ? preview.target : { x, y };
+      if (preview?.key === key && !battlefield.canTravel(preview.target, target, area)) return;
       const retarget = preview?.target !== target || preview?.key !== key;
       let snapped = false;
       if (retarget && collision.enabled) {
         const tokenRadius = radius(token);
         if (!geometry.canTravel(point, target, collision.walls, tokenRadius)) {
           // A throttled preview can skip a corner. Only snap if the supplied route is reachable.
-          if (!geometry.validPath(path, token.center, target, collision.walls, tokenRadius, area)) return;
+          if (!geometry.validPath(path, token.center, target, collision.walls, tokenRadius, battlefield.include(area, token.center)) ||
+            path.slice(1).some((point, i) => !battlefield.canTravel(path[i], point, area))) return;
           point = target;
           snapped = true;
         }

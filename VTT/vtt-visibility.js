@@ -20,7 +20,8 @@
   const complexLightingInterval = 1000 / 30;
   const movementFrameInterval = 1000 / 60;
 
-  function create({ pointerPosition, worldUnits, setEditing, applyRoomState, sendChange, onCollisionConfig, onConcealed = () => {} }) {
+  function create({ pointerPosition, worldUnits, setEditing, applyRoomState, sendChange, onCollisionConfig,
+    onTokenVisibility, onConcealed = () => {} }) {
     const board = get("board");
     const mask = get("visibility-mask");
     const editorCanvas = get("visibility-editor");
@@ -113,7 +114,10 @@
     function gate(active) {
       mask.classList.toggle("is-awaiting-visibility", active);
       board.classList.toggle("is-visibility-loading", active);
-      board.inert = active;
+      if (board.inert !== active) {
+        board.inert = active;
+        onTokenVisibility(board, active);
+      }
       if (active) mask.hidden = false;
     }
 
@@ -146,11 +150,14 @@
 
     function tokenSight(token, position = visualPositions.get(token.id) ?? token) {
       const { grid, area, geometryVersion } = scene;
-      const key = [position.x, position.y, token.vision.rangeFt, grid.size, grid.feetPerCell, geometryVersion].join(":");
+      const extended = scene.extendedSight;
+      const key = [position.x, position.y, token.vision.rangeFt, grid.size, grid.feetPerCell, geometryVersion, extended].join(":");
       const cached = visionCache.get(token.id);
       preparedWalls ??= geometry.prepareWalls(config.barriers);
       if (cached?.key === key && cached.walls === preparedWalls) return cached;
-      const radius = geometry.visionRadius(position, token.vision.rangeFt, grid, area);
+      const limit = window.VttBattlefieldGrid.coordinateLimit;
+      const radius = geometry.visionRadius(position, token.vision.rangeFt, grid,
+        extended ? { left: -limit, top: -limit, right: limit, bottom: limit } : area);
       const nearby = geometry.nearbyWalls(position, radius, preparedWalls.walls);
       const terrain = nearby.filter(({ wall }) => wall.type === "solid");
       const creatureKey = nearby.map(({ wall }) => wall.key).join("|");
@@ -251,7 +258,9 @@
     function updateTokenVisibility(token, rules, snapshot, confirmed = false) {
       const position = visualPositions.get(token.id) ?? token;
       let hidden = false;
-      if (rules?.creatures) {
+      const assignedOffMap = !room?.isOwner && token.assignedUserId === room?.userId &&
+        !camera.contains(scene.area, position);
+      if (rules?.creatures && !assignedOffMap) {
         if (rules.fog && !geometry.isRevealed(config.fog, position)) {
           hidden = true;
         } else if (rules.lighting) {
@@ -268,6 +277,7 @@
         element.classList.toggle("is-visibility-hidden", hidden);
         if (hidden) element.setAttribute("aria-hidden", "true");
         else element.removeAttribute("aria-hidden");
+        onTokenVisibility(element, hidden);
       }
       if (confirmed && hidden) onConcealed(element);
     }
@@ -347,6 +357,11 @@
         return false;
       }
       const { left, top, right, bottom } = projection.visible;
+      if (right <= left || bottom <= top) {
+        gate(false);
+        mask.hidden = false;
+        return true;
+      }
       const rect = [left, top, right - left, bottom - top];
       ctx.save();
       if (reveal) {

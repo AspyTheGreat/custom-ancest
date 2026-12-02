@@ -30,15 +30,18 @@
     };
   }
 
-  function projection(area, width, height, zoom, focus) {
+  function projection(area, width, height, zoom, focus, extendedBounds) {
     if (!area || !(width > 0) || !(height > 0)) return null;
-    const fit = Math.min(width / area.width, height / area.height);
+    const navigation = extendedBounds ?? area;
+    const fit = Math.min(width / area.width, height / area.height) * (extendedBounds ? 0.85 : 1);
     const magnification = 1 + zoom / 100;
     const scale = fit * magnification;
     const center = focus ?? { x: area.left + area.width / 2, y: area.top + area.height / 2 };
-    const x = centered(width, area.width * scale, width / 2 - (center.x - area.left) * scale);
-    const y = centered(height, area.height * scale, height / 2 - (center.y - area.top) * scale);
-    const view = { area, width, height, fit, magnification, scale, x, y, zoom };
+    const x = centered(width, navigation.width * scale, width / 2 - (center.x - navigation.left) * scale) +
+      (area.left - navigation.left) * scale;
+    const y = centered(height, navigation.height * scale, height / 2 - (center.y - navigation.top) * scale) +
+      (area.top - navigation.top) * scale;
+    const view = { area, width, height, fit, magnification, scale, x, y, zoom, navigation, extended: Boolean(extendedBounds) };
     const start = viewportToWorld(view, { x: 0, y: 0 });
     const end = viewportToWorld(view, { x: width, y: height });
     view.visible = {
@@ -85,7 +88,11 @@
     const zoomOut = get("board-zoom-out");
     const fitBoard = get("board-fit");
     const panButton = get("board-pan");
+    const showExtended = get("off-map-grid-toggle");
     let area;
+    let navigation;
+    let extended = false;
+    let inspected;
     let width = 0;
     let height = 0;
     let zoom = 0;
@@ -106,7 +113,7 @@
       storageTimer = undefined;
       if (!view || !storageKey) return;
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ zoom, x: focus.x, y: focus.y }));
+        localStorage.setItem(storageKey, JSON.stringify({ zoom, x: focus.x, y: focus.y, extended, inspected }));
       } catch {
         // The camera still works on this page when storage is disabled.
       }
@@ -123,6 +130,7 @@
       zoomOut.disabled = !view || zoom === 0;
       zoomIn.disabled = !view || zoom === maxZoom;
       panButton.setAttribute("aria-pressed", String(panMode));
+      showExtended.setAttribute("aria-pressed", String(extended));
       viewport.classList.toggle("can-pan", panMode || space);
     }
 
@@ -144,7 +152,19 @@
     }
 
     function update(remember = true) {
-      view = projection(area, width, height, zoom, focus);
+      let extendedBounds = extended ? navigation : undefined;
+      if (extendedBounds && inspected && !contains(navigation, inspected)) {
+        const { include, coordinateLimit } = window.VttBattlefieldGrid;
+        extendedBounds = include(extendedBounds, {
+          x: clamp(inspected.x - area.width / 4, -coordinateLimit, coordinateLimit),
+          y: clamp(inspected.y - area.height / 4, -coordinateLimit, coordinateLimit),
+        });
+        extendedBounds = include(extendedBounds, {
+          x: clamp(inspected.x + area.width / 4, -coordinateLimit, coordinateLimit),
+          y: clamp(inspected.y + area.height / 4, -coordinateLimit, coordinateLimit),
+        });
+      }
+      view = projection(area, width, height, zoom, focus, extendedBounds);
       if (view) focus = viewportToWorld(view, { x: width / 2, y: height / 2 });
       if (!frame) frame = requestAnimationFrame(render);
       if (remember && view) {
@@ -202,7 +222,17 @@
       if (!view || pan || !canNavigate()) return;
       zoom = 0;
       focus = undefined;
+      extended = false;
+      inspected = undefined;
       update();
+    }
+
+    function focusAt(point) {
+      if (!view || pan || !canNavigate()) return false;
+      extended = true;
+      inspected = focus = point;
+      update();
+      return true;
     }
 
     function finishPan() {
@@ -268,6 +298,14 @@
     zoomIn.addEventListener("click", () => setZoom(zoom + zoomButtonStep));
     zoomOut.addEventListener("click", () => setZoom(zoom - zoomButtonStep));
     fitBoard.addEventListener("click", fit);
+    showExtended.addEventListener("click", () => {
+      if (!view || pan || !canNavigate()) return;
+      if (extended) fit();
+      else {
+        extended = true;
+        update();
+      }
+    });
     panButton.addEventListener("click", () => {
       panMode = !panMode;
       syncControls();
@@ -283,7 +321,7 @@
     viewport.addEventListener("dblclick", event => {
       if (!view || event.button !== 0 || panMode || space || !canDoubleZoom() ||
         event.target.closest?.(interactive) || performance.now() - lastPan < doubleClickTime ||
-        !contains(area, screenToWorld(event))) return;
+        !contains(view.navigation, screenToWorld(event))) return;
       event.preventDefault();
       setZoom(zoom + zoomButtonStep, viewportPoint(event));
     });
@@ -323,11 +361,12 @@
     });
     window.addEventListener("pagehide", save);
 
-    function setBoard(next) {
-      if (area === next && next) return;
+    function setBoard(next, nextNavigation = next) {
+      if (area === next && navigation === nextNavigation && next) return;
       finishPan();
       lastRight = undefined;
       area = next;
+      navigation = nextNavigation;
       viewport.classList.toggle("has-board", Boolean(area));
       if (area) {
         viewport.style.setProperty("--board-ratio", String(area.width / area.height));
@@ -337,6 +376,8 @@
       } else {
         zoom = 0;
         focus = undefined;
+        extended = false;
+        inspected = undefined;
         panMode = space = false;
         window.clearTimeout(storageTimer);
       }
@@ -348,6 +389,8 @@
         storageKey = "nat1-vtt-camera:" + roomId + ":" + userId;
         zoom = 0;
         focus = undefined;
+        extended = false;
+        inspected = undefined;
         try {
           const saved = JSON.parse(localStorage.getItem(storageKey));
           if (saved && Number.isInteger(saved.zoom) && saved.zoom >= 0 && saved.zoom <= maxZoom &&
@@ -355,6 +398,9 @@
             Math.abs(saved.x) <= 128000 && Math.abs(saved.y) <= 128000) {
             zoom = saved.zoom;
             focus = { x: saved.x, y: saved.y };
+            extended = saved.extended === true;
+            if (extended && saved.inspected && Number.isFinite(saved.inspected.x) && Number.isFinite(saved.inspected.y) &&
+              Math.abs(saved.inspected.x) <= 128000 && Math.abs(saved.inspected.y) <= 128000) inspected = saved.inspected;
           }
         } catch {
           // Ignore unavailable or malformed preferences.
@@ -365,7 +411,7 @@
         storageKey = undefined;
         setBoard(null);
       },
-      setBoard, resize, fit, setZoom, screenToWorld, worldToScreen,
+      setBoard, resize, fit, focusAt, setZoom, screenToWorld, worldToScreen,
       get view() { return applied; },
     };
   }

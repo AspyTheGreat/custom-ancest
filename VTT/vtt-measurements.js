@@ -22,7 +22,8 @@
 
   function labelFor(drawing, grid) {
     const feet = lengthOf(drawing) / grid.cellSize * grid.feetPerCell;
-    return `${shapeLabels[drawing.shape]} ${distanceFormat.format(feet)} ft`;
+    const offMap = !camera.contains(grid, drawing.start) || !camera.contains(grid, drawing.end);
+    return `${shapeLabels[drawing.shape]} ${distanceFormat.format(feet)} ft${offMap ? " (off map)" : ""}`;
   }
 
   function paintDrawing(ctx, drawing, grid, view, clip, color) {
@@ -72,8 +73,9 @@
     ctx.arc(x, y, 3, 0, 2 * Math.PI);
     ctx.fill();
     const { x: labelAnchorX, y: labelAnchorY } = projectedEnd;
-    if (!length || labelAnchorX < clip.left || labelAnchorX > clip.right ||
-      labelAnchorY < clip.top || labelAnchorY > clip.bottom) return;
+    const offMap = !camera.contains(grid, start) || !camera.contains(grid, end);
+    if (!length || (!offMap && (labelAnchorX < clip.left || labelAnchorX > clip.right ||
+      labelAnchorY < clip.top || labelAnchorY > clip.bottom))) return;
 
     const label = labelFor(drawing, grid);
     const boxHeight = 22;
@@ -91,7 +93,7 @@
       end: { x: drawing.end.x + x, y: drawing.end.y + y } };
   }
 
-  function create({ pointerPosition, snapPoint, cancelTokenDrag }) {
+  function create({ pointerPosition, snapPoint, tokenPoint, cancelTokenDrag }) {
     const board = canvas.parentElement;
     const ctx = canvas.getContext("2d");
     const toggle = document.getElementById("measure-toggle");
@@ -146,11 +148,12 @@
         return;
       }
       if (!ctx || !camera.canvasContext(canvas, view, maxCanvasPixels, false)) return;
-      const clip = {
-        left: Math.max(0, view.x), top: Math.max(0, view.y),
-        right: Math.min(view.width, view.x + view.area.width * view.scale),
-        bottom: Math.min(view.height, view.y + view.area.height * view.scale),
-      };
+      const region = view.navigation;
+      const start = camera.worldToViewport(view, { x: region.left, y: region.top });
+      const end = camera.worldToViewport(view, { x: region.right, y: region.bottom });
+      const clip = { left: Math.max(0, start.x), top: Math.max(0, start.y),
+        right: Math.min(view.width, end.x), bottom: Math.min(view.height, end.y) };
+      if (clip.right <= clip.left || clip.bottom <= clip.top) return;
       ctx.save();
       ctx.beginPath();
       ctx.rect(clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
@@ -175,8 +178,9 @@
       const previous = peers.get(id);
       if (previous && incoming <= previous.sequence) return;
       if (drawing !== null) {
+        const limit = window.VttBattlefieldGrid.coordinateLimit;
         const fits = point => Number.isFinite(point?.x) && Number.isFinite(point?.y) &&
-          point.x >= 0 && point.x <= grid.width && point.y >= 0 && point.y <= grid.height;
+          Math.abs(point.x + grid.left) <= limit && Math.abs(point.y + grid.top) <= limit;
         if (!drawing || typeof drawing.shape !== "string" || !Object.hasOwn(shapeLabels, drawing.shape) ||
             !fits(drawing.start) || !fits(drawing.end) || !lengthOf(drawing)) return;
       }
@@ -215,7 +219,7 @@
     }
 
     function updateEnd(event) {
-      const end = snapPoint(pointerPosition(event), drag.snap);
+      const end = tokenPoint(event) ?? snapPoint(pointerPosition(event), drag.snap);
       if (end.x === local.drawing.end.x && end.y === local.drawing.end.y) return;
       local.drawing = { ...local.drawing, end };
       requestPaint();
@@ -236,12 +240,13 @@
     clear.addEventListener("click", () => clearOwn());
     canvas.addEventListener("pointerdown", event => {
       if (!active || drag || !event.isPrimary || event.button !== 0) return;
-      const point = pointerPosition(event);
-      if (!camera.contains(grid, point)) return;
+      const token = tokenPoint(event);
+      const point = token ?? pointerPosition(event);
+      if (!token && !camera.contains(view?.navigation, point)) return;
       event.preventDefault();
       clearOwn();
       const snap = snapSelect.value;
-      const start = snapPoint(point, snap);
+      const start = token ?? snapPoint(point, snap);
       local = {
         drawing: { shape: shapeSelect.value, start, end: start },
         expiresAt: Infinity,
