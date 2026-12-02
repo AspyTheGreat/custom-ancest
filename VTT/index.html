@@ -14,6 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/forgore">
   <link rel="stylesheet" href="../css/main_styles.css">
   <link rel="stylesheet" href="vtt.css">
+  <link rel="stylesheet" href="vtt-characters.css">
   <script src="supabase-config.js" defer></script>
   <script src="vtt-discord.js" defer></script>
   <script src="vtt-sync.js" defer></script>
@@ -34,6 +35,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-visibility.js" defer></script>
   <script src="vtt-movement-collision.js" defer></script>
   <script src="vtt-token-motion.js" defer></script>
+  <script src="../character-sheets/catalog.js" defer></script>
+  <script src="vtt-sheet-windows.js" defer></script>
+  <script src="vtt-characters.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="vtt-auth.js" defer></script>
 </head>
@@ -229,6 +233,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
               <button class="tile" id="token-vision-save" type="submit">Save vision</button>
               <button class="tile" id="clear-token-exploration" type="button" disabled>Clear exploration memory</button>
               <p class="vtt-visibility-status" id="token-vision-status" role="status"></p>
+            </form>
+            <form class="vtt-sheet-link" id="sheet-link-form" hidden>
+              <label>Linked character sheet <select id="sheet-link-choice"></select></label>
+              <label id="sheet-link-assign-field" hidden><input id="sheet-link-assign" type="checkbox"> Also assign sheet to the token’s assigned player</label>
+              <div class="vtt-character-actions">
+                <button class="tile" id="sheet-link-save" type="submit">Save link</button>
+                <button class="tile" id="sheet-link-open" type="button">Open character sheet</button>
+              </div>
+              <p id="sheet-link-status" role="status"></p>
             </form>
           </div>
         </details>
@@ -452,7 +465,31 @@ SPDX-License-Identifier: AGPL-3.0-or-later
           <ul id="map-library-list" aria-label="Saved maps"></ul>
         </details>
         <div class="vtt-workspace" id="map-workspace">
-          <div class="vtt-map-controls" id="map-controls" hidden>
+          <div class="vtt-map-controls is-mapless" id="map-controls" hidden>
+            <details class="vtt-characters" id="characters-dock" hidden>
+              <summary class="tile">Characters</summary>
+              <div class="vtt-characters-panel">
+                <ul class="vtt-character-list" id="room-sheets" aria-label="Available character sheets"></ul>
+                <p id="characters-status" role="status"></p>
+                <section id="character-management" hidden>
+                  <form id="character-import">
+                    <h2>Import from library</h2>
+                    <label>Campaign <select id="character-campaign"></select></label>
+                    <label>Character <select id="character-choice"></select></label>
+                    <button class="tile" id="character-import-button" type="submit">Import sheet</button>
+                  </form>
+                  <form id="character-assignment" hidden>
+                    <h2>Room access</h2>
+                    <label>Imported sheet <select id="character-room-choice"></select></label>
+                    <fieldset id="character-assignees"><legend>Room members</legend><div id="character-roster"></div></fieldset>
+                    <div class="vtt-character-actions">
+                      <button class="tile" id="character-assignment-save" type="submit">Save assignments</button>
+                      <button class="tile" id="character-remove" type="button">Remove from room</button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            </details>
             <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
             <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
             <button class="tile" id="map-media-retry" type="button" hidden>Retry media</button>
@@ -514,6 +551,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
           </details>
           <p class="vtt-status" id="status" role="status"></p>
           <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
+          <div class="vtt-sheet-windows" id="character-windows"></div>
         </div>
         <details class="vtt-chat" id="room-chat" hidden>
           <summary>Room chat</summary>

@@ -319,7 +319,7 @@
     viewport.addEventListener("contextmenu", event => { if (area && !event.target.closest?.(editable)) event.preventDefault(); });
     viewport.addEventListener("auxclick", event => { if (area && event.button === 1) event.preventDefault(); });
     viewport.addEventListener("dblclick", event => {
-      if (!view || event.button !== 0 || panMode || space || !canDoubleZoom() ||
+      if (!view || event.button !== 0 || panMode || space || !canDoubleZoom(event) ||
         event.target.closest?.(interactive) || performance.now() - lastPan < doubleClickTime ||
         !contains(view.navigation, screenToWorld(event))) return;
       event.preventDefault();
@@ -412,6 +412,7 @@
         setBoard(null);
       },
       setBoard, resize, fit, focusAt, setZoom, screenToWorld, worldToScreen,
+      get panning() { return Boolean(pan || panMode || space); },
       get view() { return applied; },
     };
   }

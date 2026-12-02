@@ -304,7 +304,8 @@
     const initial = await readRoom("*");
     if (!initial) throw new Error("This shared room is no longer available.");
     const isOwner = initial.owner_id === user.id;
-    const boardFields = ["geometry_version", "map", "attachments", "grid", "tokens", "visibility_revision", "collision_revision", "chat_cleared_through"]
+    const boardFields = ["geometry_version", "map", "attachments", "grid", "tokens", "visibility_revision", "collision_revision",
+      "character_revision", "chat_cleared_through"]
       .filter(field => Object.hasOwn(initial, field));
     let latestRevision = Number(initial.revision);
 
@@ -420,6 +421,11 @@
       close,
       isOwner,
       userId: user.id,
+      async readSheets() {
+        const result = await roomRpc("vtt_read_room_sheets");
+        requireOpenRoom();
+        return result;
+      },
       visibility: {
         read: readVisibility,
         async change(action, data, { geometryVersion, visibilityRevision }) {

@@ -120,6 +120,12 @@ Off-map vision uses the token's actual location. Terrain exploration remains cli
 
 Apply the updated [supabase.sql](supabase.sql) before publishing the frontend. The room stores the movement setting in its grid configuration and reuses the existing geometry and move revisions, movement RPC, and Realtime channels.
 
+### Experimental character sheets
+
+Use **Characters** to import catalog references, grant room members access, or open assigned sheets. DMs can link an imported sheet from **Edit token**. Double-clicking a visible linked token opens its sheet if you have access. Windows live in the map workspace, including fullscreen, and their layout is saved in your browser.
+
+The updated [supabase.sql](supabase.sql) adds private room references and a revision marker. Players receive only their assigned references, and the DM can see all room references. The board continues to synchronize token links on its existing room channel. The static demonstration JSON is public. See the [character sheet integration contract](../character-sheets/README.md) for the manifest, renderer URL, and message format.
+
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.
