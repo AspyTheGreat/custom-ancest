@@ -3,77 +3,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>All Time Stats</title>
+  <title>Records</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <link href="https://fonts.cdnfonts.com/css/forgore" rel="stylesheet">
   <link rel="stylesheet" href="../css/chronicles_styles.css">
 </head>
 
-<body class="chronicles-stats-page">
+<body class="chronicles-stats-page records-page records-menu-page">
 <div id="content" style="display:none;"></div>
   <div class="page">
 
+    <div class="world-header">
+      <div class="back back-top-left"
+           onclick="window.location.href='chronicles_home.html'">
+        ← Back
+      </div>
+    </div>
 
-<div class="world-header">
-  <div class="back back-top-left"
-       onclick="window.location.href='Chronicles_stats.html'">
-    ← Back
-  </div>
-</div>
+    <h2>RECORDS</h2>
 
-<h2>ALL TIME STATS</h2>
-
-<!-- ✅ IMPORTANT: class matches JS -->
-<div class="all-time-container">
-
-
-<div class="stat-window wide">
-  <h3>Campaigns</h3>
-  <div class="stat-list scrollable" id="alltime-campaigns"></div>
-</div>
-
-<div class="stat-window wide">
-    <h3>Battles</h3>
-    <div class="stat-list scrollable" id="alltime-battles"></div>
-  </div>
-  <!-- Stats -->
-<div class="stat-window wide">
-    <h3>Stats</h3>
-    <div class="stat-list scrollable" id="alltime-stats"></div>
-  </div>
-
-  <!-- Stats -->
-
-  
-  <!-- Stats -->
-<div class="stat-window wide">
-  <h3>Characters</h3>
-  <div class="stat-list scrollable" id="alltime-characters"></div>
-</div>
-
-  <!-- Stats -->
-<div class="stat-window wide">
-    <h3>Classes</h3>
-    <div class="stat-header-row"><span class="sortable-header" onclick="sortClasses('class')">Class</span><span class="sortable-header" onclick="sortClasses('count')">Count</span><span class="sortable-header" onclick="sortClasses('levels')">Levels</span></div>
-    <div class="stat-list scrollable" id="alltime-classes"></div>
-  </div>
-
-  <!-- ✅ ADD THIS -->
-  <!-- Stats -->
-<div class="stat-window wide">
-    <h3>Subclasses</h3>
-    <div class="stat-header-row"><span class="sortable-header" onclick="sortSubclasses('subclass')">Subclass</span><span class="sortable-header" onclick="sortSubclasses('count')">Count</span><span class="sortable-header" onclick="sortSubclasses('levels')">Levels</span></div>
-    <div class="stat-list scrollable" id="alltime-subclasses"></div>
-  </div>
-
-  
-
-</div>
-```
+    <!-- Node positions use --x / --y percentages of the page. -->
+    <nav class="records-menu" aria-label="Records categories">
+      <a class="records-node" style="--x: 49.95%; --y: 57%;" href="Records_campaigns.html" aria-label="Campaigns">
+        <span class="records-node-label">Campaigns</span>
+      </a>
+      <a class="records-node" style="--x: 20.5%; --y: 62%;" href="Records_battles.html" aria-label="Battles">
+        <span class="records-node-label">Battles</span>
+      </a>
+      <a class="records-node" style="--x: 28%; --y: 82%;" href="Records_stats.html" aria-label="Stats">
+        <span class="records-node-label">Stats</span>
+      </a>
+      <a class="records-node" style="--x: 83%; --y: 58.1%;" href="Records_characters.html" aria-label="Characters">
+        <span class="records-node-label">Characters</span>
+      </a>
+      <a class="records-node" style="--x: 71.3%; --y: 48.5%;" href="Records_classes.html" aria-label="Classes and Subclasses">
+        <span class="records-node-label">Classes &amp; Subclasses</span>
+      </a>
+    </nav>
 
   </div>
 
+  <script src="../js/class-icons.js"></script>
   <script src="../js/chronicles_scripts.js"></script>
 
 </body>
