@@ -12,6 +12,15 @@ class NavBar {
 	static _CAT_UTILITIES = "Utilities";
 	static _CAT_SETTINGS = "Settings";
 	static _CAT_CACHE = "Preload Data";
+	static _PAGE_THEME_STORAGE_KEY = "nat1-compendium-page-theme";
+	static _PAGE_THEMES = [
+		{name: "Dark navy", color: "#1B232E"},
+		{name: "Dark Poison", color: "#182724"},
+		{name: "Oxblood", color: "#281517"},
+		{name: "Obsidian", color: "#191A1B"},
+		{name: "Dark Slate", color: "#1A2527"},
+		{name: "Nat1 After Dark", color: "#301235"},
+	];
 
 	static _CACHE_SIZE_MB = 1024 ** 2;
 	static _CACHE_SIZE_GB = 1024 ** 3;
@@ -104,6 +113,76 @@ class NavBar {
 		this._addElement_li({keyPath: [NavBar._CAT_REFERENCES], page: "items.html", aText: "Items"});
 		this._addElement_li({keyPath: [NavBar._CAT_REFERENCES], page: "languages.html", aText: "Languages"});
 		this._addElement_li({keyPath: [NavBar._CAT_REFERENCES], page: "spells.html", aText: "Spells"});
+
+		this._addThemePicker();
+		this._alignPageTitle();
+		window.addEventListener("resize", () => requestAnimationFrame(NavBar._alignPageTitle));
+	}
+
+	static _addThemePicker () {
+		const item = document.createElement("li");
+		item.className = "navbar-theme-picker";
+		item.setAttribute("role", "presentation");
+
+		const label = document.createElement("label");
+		label.htmlFor = "compendium-theme-picker";
+		label.textContent = "Theme";
+
+		const select = document.createElement("select");
+		select.id = "compendium-theme-picker";
+		for (const theme of this._PAGE_THEMES) {
+			const option = document.createElement("option");
+			option.value = theme.color;
+			option.textContent = theme.name;
+			select.appendChild(option);
+		}
+
+		let savedColor = null;
+		try {
+			savedColor = window.localStorage.getItem(this._PAGE_THEME_STORAGE_KEY);
+		} catch (error) {
+			console.error("Could not read the saved compendium theme.", error);
+		}
+
+		const selectedTheme = this._PAGE_THEMES.find(theme => theme.color === savedColor) || this._PAGE_THEMES[0];
+		if (savedColor && selectedTheme.color !== savedColor) {
+			console.warn("Ignoring an unrecognized saved compendium theme.", savedColor);
+		}
+
+		document.documentElement.classList.add("compendium-content-page");
+		document.documentElement.style.setProperty("--compendium-page-bg", selectedTheme.color);
+		select.value = selectedTheme.color;
+		select.addEventListener("change", () => {
+			const theme = this._PAGE_THEMES.find(option => option.color === select.value);
+			if (!theme) {
+				console.error("Ignoring an unrecognized compendium theme selection.", select.value);
+				return;
+			}
+
+			document.documentElement.style.setProperty("--compendium-page-bg", theme.color);
+			try {
+				window.localStorage.setItem(this._PAGE_THEME_STORAGE_KEY, theme.color);
+			} catch (error) {
+				console.error("Could not save the compendium theme preference.", error);
+			}
+		});
+
+		item.append(label, select);
+		this._navbar.appendChild(item);
+	}
+
+	static _alignPageTitle () {
+		const pageTitle = document.querySelector("#navbar .page__nav-title");
+		const content = document.getElementById("classtable")
+			|| document.getElementById("listcontainer")
+			|| document.getElementById("manager");
+		if (!pageTitle || !content) return;
+
+		pageTitle.style.marginLeft = "0";
+		if (window.innerWidth < 992) return;
+
+		const offset = Math.max(0, content.getBoundingClientRect().left - pageTitle.getBoundingClientRect().left);
+		pageTitle.style.marginLeft = `${offset}px`;
 	}
 
 	/**

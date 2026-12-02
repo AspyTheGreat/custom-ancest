@@ -58,6 +58,18 @@ body::before {
   z-index: -1 !important;
 }
 
+html.compendium-content-page {
+  background: var(--compendium-page-bg, #1B232E) !important;
+}
+
+body:not(.compendium-home) {
+  background: var(--compendium-page-bg, #1B232E) !important;
+}
+
+body:not(.compendium-home)::before {
+  display: none !important;
+}
+
 /* ---- typography ---- */
 h1, h2, h3, h4,
 .page__title, .page__subtitle,
@@ -107,7 +119,7 @@ a:hover { color: var(--nat1-accent) !important; }
 
 #navbar.page__nav-inner {
   display: grid;
-  grid-template-columns: repeat(7, max-content);
+  grid-template-columns: repeat(6, max-content) minmax(max-content, 1fr);
   grid-template-rows: minmax(40px, auto) minmax(40px, auto);
   align-items: center;
   width: 100%;
@@ -155,6 +167,36 @@ a:hover { color: var(--nat1-accent) !important; }
   line-height: 1;
 }
 
+#navbar > li.navbar-theme-picker {
+  grid-column: 7;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nat1-text);
+}
+
+#navbar .navbar-theme-picker label {
+  margin: 0;
+  color: var(--nat1-text);
+}
+
+#navbar .navbar-theme-picker select {
+  max-width: 180px;
+  padding: 6px 10px;
+  border: 1px solid var(--nat1-border) !important;
+  border-radius: 4px;
+  background: var(--nat1-panel-solid) !important;
+  color: var(--nat1-text) !important;
+}
+
+#navbar .navbar-theme-picker option {
+  background: var(--nat1-panel-solid);
+  color: var(--nat1-text);
+}
+
 #navbar .page__nav-hidden-mobile { display: block !important; }
 #navigation .page__btn-toggle-nav { display: none !important; }
 
@@ -173,6 +215,12 @@ a:hover { color: var(--nat1-accent) !important; }
     grid-column: 1 / -1;
     grid-row: auto;
     justify-self: start;
+  }
+
+  #navbar > li.navbar-theme-picker {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: end;
   }
 }
 
@@ -315,7 +363,7 @@ body.compendium-home::before { opacity: 0 !important; }
 .compendium-credits .credit--arc { color: #7AEC9B !important; font-weight: 900; }
 .compendium-credits .credit--archimedes { color: #7AEC9B !important; font-weight: 900;}
 .compendium-credits .credit--tct { color: #c700d1 !important; font-weight: 900; }
-.compendium-credits .credit--solarwingz { color: #FFBE85 !important; font-weight: 900; }
+.compendium-credits .credit--solarwingz { color: #990000 !important; font-weight: 900; }
 .compendium-credits .credit--aspy { color: #1CC41C !important; font-weight: 900; }
 .compendium-credits .credit--agi { color: #1CC41C !important; font-weight: 900; }
 .compendium-credits .credit--dua { color: #D1381C !important; font-weight: 900; }
