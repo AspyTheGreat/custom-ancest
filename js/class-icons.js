@@ -192,7 +192,9 @@
           const label = entry.level > 0
             ? `${className} · Level ${entry.level}`
             : className;
-          const iconFile = encodeURIComponent(`${entry.file} compressed.webp`);
+          const iconFile = options.highRes
+            ? encodeURIComponent(`${entry.name}.png`)
+            : encodeURIComponent(`${entry.file} compressed.webp`);
           const styles = [
             `--class-icon-bg:${entry.color}`,
             options.size ? `width:${options.size}px` : "",
