@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/chronicles_styles.css">
 </head>
 
-<body class="chronicles-stats-page records-page records-detail-page">
+<body class="chronicles-stats-page records-page records-detail-page records-stats-page records-classes-page">
 <div id="content" style="display:none;"></div>
   <div class="page">
 
@@ -23,17 +23,7 @@
     <h2>CLASSES &amp; SUBCLASSES</h2>
 
     <div class="all-time-container">
-      <div class="stat-window wide">
-        <h3>Classes</h3>
-        <div class="stat-header-row"><span class="sortable-header" onclick="sortClasses('class')">Class</span><span class="sortable-header" onclick="sortClasses('count')">Count</span><span class="sortable-header" onclick="sortClasses('levels')">Levels</span></div>
-        <div class="stat-list scrollable" id="alltime-classes"></div>
-      </div>
-
-      <div class="stat-window wide">
-        <h3>Subclasses</h3>
-        <div class="stat-header-row"><span class="sortable-header" onclick="sortSubclasses('subclass')">Subclass</span><span class="sortable-header" onclick="sortSubclasses('count')">Count</span><span class="sortable-header" onclick="sortSubclasses('levels')">Levels</span></div>
-        <div class="stat-list scrollable" id="alltime-subclasses"></div>
-      </div>
+      <div class="records-stats-list" id="alltime-classes">Loading classes...</div>
     </div>
 
   </div>

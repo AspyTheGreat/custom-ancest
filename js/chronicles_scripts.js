@@ -3184,8 +3184,8 @@ function setRecordsContent(id, html) {
   if (element) element.innerHTML = html;
 }
 
-function initRecordsStatToggles() {
-  const container = document.getElementById("alltime-stats");
+function initRecordsStatToggles(containerId = "alltime-stats") {
+  const container = document.getElementById(containerId);
   if (!container || container.dataset.toggleReady === "true") return;
   container.dataset.toggleReady = "true";
 
@@ -3334,23 +3334,34 @@ characters.forEach(char => {
 
 const charHTML = Object.entries(groupedChars)
   .map(([campaign, chars]) => `
-    <details class="campaign-section">
-      <summary class="campaign-header">${campaign}</summary>
-
-      ${chars.map(char => `
-        <div class="stat-item stat-character clickable" onclick="window.location.href='Chronicles_character_stats.html#campaign/${char.campaignSlug}/${char.slug}'">
-          ${
-            char.image
-              ? `<img class="stat-portrait" src="${normalizeImageSrc(char.image)}" loading="lazy">`
-              : ""
-          }
-          <span>${char.name}</span>
-        </div>
-      `).join("")}
-    </details>
+    <div class="records-stat-group">
+      <button type="button" class="records-stat-summary" aria-expanded="false">
+        <span class="records-stat-heading">
+          <span class="records-stat-title">${campaign}</span>
+        </span>
+        <span class="records-stat-total">${chars.length} ${chars.length === 1 ? "character" : "characters"}</span>
+      </button>
+      <div class="records-stat-list" hidden>
+        ${chars.map(char => {
+          const worldSlug = worldCampaignSlug(char.campaignSlug, worldCampaigns);
+          const href = `../worlds/campaign.html?slug=${encodeURIComponent(worldSlug)}`;
+          return `
+          <a class="records-stat-entry" href="${href}">
+            ${
+              char.image
+                ? `<img class="stat-portrait" src="${normalizeImageSrc(char.image)}" alt="" loading="lazy">`
+                : ""
+            }
+            <span class="records-stat-name">${char.name}</span>
+          </a>
+        `;
+        }).join("")}
+      </div>
+    </div>
   `).join("");
 
 setRecordsContent("alltime-characters", charHTML);
+initRecordsStatToggles("alltime-characters");
   // Window 1
 setRecordsContent("alltime-stats", RECORDS_STAT_DEFINITIONS
   .map(definition =>
@@ -3384,7 +3395,8 @@ window.__classSort = { field: 'levels', dir: 'desc' };
 window.__subclassSort = { field: 'levels', dir: 'desc' };
 
 setRecordsContent("alltime-classes",
-  renderClassRows(window.__classData, 'levels', 'desc'));
+  renderClassGroupsHTML(classes.classMap, classes.subclassMap));
+initRecordsStatToggles("alltime-classes");
 
 setRecordsContent("alltime-subclasses",
   renderClassRows(window.__subclassData, 'levels', 'desc'));
@@ -3484,6 +3496,68 @@ function classIconHTML(className, size = 22) {
   if (!className || !window.ClassIcons) return "";
 
   return window.ClassIcons.html(className, { size });
+}
+
+function renderClassGroupsHTML(classMap, subclassMap) {
+  const subclassesByClass = {};
+
+  Object.entries(subclassMap || {}).forEach(([key, val]) => {
+    const parsed = splitSubclassKey(key);
+    const parentKey = (parsed.className || "").trim().toLowerCase();
+    if (!parentKey) return;
+    if (!subclassesByClass[parentKey]) {
+      subclassesByClass[parentKey] = [];
+    }
+    subclassesByClass[parentKey].push({
+      name: parsed.name,
+      count: val.count || 0,
+      levels: val.levels || 0
+    });
+  });
+
+  const sortedClasses = Object.entries(classMap || {}).sort(
+    (a, b) => (b[1].levels || 0) - (a[1].levels || 0) || (b[1].count || 0) - (a[1].count || 0)
+  );
+
+  return sortedClasses.map(([classKey, classVal]) => {
+    const normalizedKey = classKey.trim().toLowerCase();
+    const icon = classIconHTML(classKey, 28);
+    const subclasses = (subclassesByClass[normalizedKey] || []).sort(
+      (a, b) => b.levels - a.levels || b.count - a.count || a.name.localeCompare(b.name)
+    );
+
+    const dropdownBody = subclasses.length
+      ? `
+        <div class="stat-header-row">
+          <span>Subclass</span>
+          <span>Count</span>
+          <span>Levels</span>
+        </div>
+        ${subclasses.map(sub => `
+          <div class="stat-item-3col">
+            <span>${sub.name}</span>
+            <span>${sub.count}</span>
+            <span>${sub.levels}</span>
+          </div>
+        `).join("")}
+      `
+      : `<div class="records-stat-empty">No subclasses recorded</div>`;
+
+    return `
+      <div class="records-stat-group">
+        <button type="button" class="records-stat-summary" aria-expanded="false">
+          <span class="records-stat-heading">
+            ${icon}
+            <span class="records-stat-title">${capitalizeWords(classKey)}</span>
+          </span>
+          <span class="records-stat-total">Count: ${classVal.count} • Levels: ${classVal.levels}</span>
+        </button>
+        <div class="records-stat-list" hidden>
+          ${dropdownBody}
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
 function renderClassRows(entries, field, dir) {

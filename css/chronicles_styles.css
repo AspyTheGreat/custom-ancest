@@ -558,7 +558,7 @@ body.records-campaigns-page .records-campaign-card {
 
 body.records-battles-page .records-battle-campaign-summary--no-image,
 body.records-campaigns-page .records-campaign-card--no-image {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(18, 18, 30, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.28);
 }
 
@@ -612,10 +612,10 @@ body.records-campaigns-page .records-battle-campaign-overlay {
   gap: 8px;
   padding: 12px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .records-battle-list .stat-item {
@@ -665,8 +665,10 @@ body.records-stats-page .all-time-container {
   font: inherit;
   color: inherit;
   text-align: left;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(18, 18, 30, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: min-height 0.35s ease, transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
@@ -690,7 +692,7 @@ body.records-stats-page .all-time-container {
 .records-stat-summary:hover {
   transform: translateY(-2px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  background: rgba(30, 30, 45, 0.7);
+  background: rgba(25, 25, 40, 0.78);
 }
 
 .records-stat-heading {
@@ -720,16 +722,25 @@ body.records-stats-page .all-time-container {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
+.records-classes-page .records-stat-total {
+  font-size: 1.35rem;
+  margin-right: 12px;
+}
+
+.records-classes-page .records-stat-list {
+  font-size: 1.5rem;
+}
+
 .records-stat-list {
   margin-top: 10px;
   display: grid;
   gap: 8px;
   padding: 12px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .records-stat-list[hidden] {
