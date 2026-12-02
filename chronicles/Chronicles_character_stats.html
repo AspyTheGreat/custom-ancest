@@ -8,7 +8,7 @@
   <link href="https://fonts.cdnfonts.com/css/forgore" rel="stylesheet">
   <link rel="stylesheet" href="../css/chronicles_styles.css">
 </head>
-<body class="chronicles-stats-page">
+<body class="chronicles-stats-page character-stats-page">
   <div class="page">
     <div class="world-header">
       <div class="back back-top-left" onclick="window.location.href='chronicles_home.html'">← Back</div>
@@ -23,34 +23,27 @@
   <script src="../js/class-icons.js"></script>
   <script src="../js/chronicles_scripts.js"></script>
   <script>
-  document.addEventListener("DOMContentLoaded", () => {
+  async function renderCharacterStatsRoute() {
     const hash = window.location.hash.slice(1);
-    if (hash.startsWith("campaign/")) {
-      const parts = hash.split("/");
-      renderCampaignBreakdown(parts[1]);
-      if (parts[2]) {
-        setTimeout(() => {
-          const el = document.getElementById("char-" + parts[2]);
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 500);
-      }
-    } else {
+
+    if (!hash.startsWith("campaign/")) {
       loadStatsCampaigns();
+      return;
     }
-  });
-  window.addEventListener("hashchange", () => {
-    const hash = window.location.hash.slice(1);
-    if (hash.startsWith("campaign/")) {
-      const parts = hash.split("/");
-      renderCampaignBreakdown(parts[1]);
-      if (parts[2]) {
-        setTimeout(() => {
-          const el = document.getElementById("char-" + parts[2]);
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 500);
-      }
+
+    const parts = hash.split("/");
+    await renderCampaignBreakdown(parts[1]);
+
+    if (parts[2]) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById("char-" + parts[2]);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
     }
-  });
+  }
+
+  document.addEventListener("DOMContentLoaded", renderCharacterStatsRoute);
+  window.addEventListener("hashchange", renderCharacterStatsRoute);
 </script>
 </body>
 </html>

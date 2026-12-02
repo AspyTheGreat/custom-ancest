@@ -173,11 +173,14 @@
 
   /**
    * Build the icon row for a class string. Returns "" when no
-   * supported class is found.
+   * supported class is found. `options.highlightClasses` marks the
+   * named classes with the `is-level-up` CSS class.
    */
   function html(levelClass, options = {}) {
     const entries = parse(levelClass);
     if (!entries.length) return "";
+
+    const highlighted = new Set(options.highlightClasses || []);
 
     return (
       '<span class="class-icon-row">' +
@@ -198,8 +201,11 @@
             .filter(Boolean)
             .join(";");
 
+          const iconClasses = ["class-icon"];
+          if (highlighted.has(entry.name)) iconClasses.push("is-level-up");
+
           return (
-            `<img class="class-icon"` +
+            `<img class="${iconClasses.join(" ")}"` +
             ` src="${ICON_BASE}${iconFile}"` +
             ` alt="${entry.name}"` +
             ` data-tip="${escapeAttr(label)}"` +

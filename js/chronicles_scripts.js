@@ -5,6 +5,7 @@ const campaignBattleCache = {};
 const campaignPortraitCache = {};
 const characterStatsCache = {};
 const DEBUG = true;
+let worldCampaignManifestCache = null;
 
 const campaignCardImages = {
   "the-break-of-dawn": "../assets/campaign-cards/break of dawn.webp",
@@ -361,6 +362,10 @@ try {
   }
 }
 function router() {
+  // Character stats routing is handled by Chronicles_character_stats.html so
+  // the character row can be rendered and scrolled to before the page settles.
+  if (document.body.classList.contains("character-stats-page")) return;
+
   const hash = window.location.hash.slice(1) || "campaigns";
   const parts = hash.split("/");
 
@@ -380,6 +385,11 @@ function initChroniclesPage() {
 
   if (document.body.classList.contains("records-battles-page")) {
     renderRecordsBattlesPage();
+    return;
+  }
+
+  if (document.body.classList.contains("records-campaigns-page")) {
+    renderRecordsCampaignsPage();
     return;
   }
 
@@ -2327,6 +2337,21 @@ async function getCampaignCharacterPortraits(campaignSlug) {
   return portraitMap;
 }
 
+function getLeveledClasses(currentEntry, previousEntry) {
+  if (!previousEntry || !window.ClassIcons) return [];
+
+  const previousLevels = new Map(
+    window.ClassIcons
+      .parse(previousEntry)
+      .map(entry => [entry.name, entry.level])
+  );
+
+  return window.ClassIcons
+    .parse(currentEntry)
+    .filter(entry => entry.level > (previousLevels.get(entry.name) || 0))
+    .map(entry => entry.name);
+}
+
 function buildLevelTimeline(levelHistory = []) {
 
   return levelHistory
@@ -2355,14 +2380,15 @@ function renderLevelTimeline(history) {
     );
   };
 
-  // sort highest total level first
-  const sortedHistory =
-    history
-      .slice()
-      .sort((a, b) =>
-        getTotalLevel(b) -
-        getTotalLevel(a)
-      );
+  // Compare each entry with the previous one while the history is still in
+  // chronological order, so icons can show which class gained the level.
+  const timeline = history
+    .map((level, index) => ({
+      level,
+      leveledClasses: getLeveledClasses(level, history[index - 1]),
+      totalLevel: getTotalLevel(level)
+    }))
+    .sort((a, b) => b.totalLevel - a.totalLevel);
 
   return `
     <div class="level-header">
@@ -2373,21 +2399,24 @@ function renderLevelTimeline(history) {
 
     <div class="level-timeline">
 
-     ${sortedHistory.map(level => {
-
-  const totalLevel =
-    getTotalLevel(level);
+     ${timeline.map(entry => {
 
   return `
 
     <div class="level-node">
 
       <div class="level-entry-header">
-        Level-${totalLevel}
+        Level-${entry.totalLevel}
       </div>
 
       <div class="level-label">
-        ${level}
+        ${
+          (window.ClassIcons &&
+            window.ClassIcons.html(entry.level, {
+              highlightClasses: entry.leveledClasses
+            })) ||
+          entry.level
+        }
       </div>
 
     </div>
@@ -2484,6 +2513,11 @@ characters.sort((a, b) => (b.level || 0) - (a.level || 0) || b.battles - a.battl
   for (const char of characters) {
 
   const stats = char.stats || {};
+  const levelHistory = char.levelHistory || [];
+  const leveledClasses =
+    levelHistory.length > 1
+      ? getLeveledClasses(char.levelClass, levelHistory[levelHistory.length - 2])
+      : [];
 
   const attacksMade = stats.attacks?.total || 0;
   const attacksHit = stats.attacks?.hit || 0;
@@ -2566,7 +2600,13 @@ const fortitude = savesTotal
         <div class="character-subtitle-row">
 
           <div class="character-subtitle">
-            ${char.levelClass}
+            ${
+              (window.ClassIcons &&
+                window.ClassIcons.html(char.levelClass, {
+                  highlightClasses: leveledClasses
+                })) ||
+              char.levelClass
+            }
           </div>
 
         ${
@@ -2935,20 +2975,66 @@ function parseLevelClass(levelClassStr) {
     })
     .filter(Boolean);
 }
-function renderTopStat(label, total, top) {
-  return `
-    <div class="stat-item">
-      <span>${label}</span>
-      <span>${total}</span>
-    </div>
+const RECORDS_STAT_DEFINITIONS = [
+  { key: "damage", totalKey: "totalDamage", label: "Total Damage" },
+  { key: "healing", totalKey: "totalHealing", label: "Total Healing" },
+  { key: "cc", totalKey: "totalCC", label: "Total CC" },
+  { key: "damageTaken", totalKey: "totalDamageTaken", label: "Total Damage Taken" },
+  { key: "nat20", totalKey: "totalNat20", label: "Total Nat 20s" },
+  { key: "nat1", totalKey: "totalNat1", label: "Total Nat 1s" }
+];
 
-    <div class="stat-sub stat-top">
-      ${
-        top.image
-          ? `<img class="stat-portrait" src="${normalizeImageSrc(top.image)}" loading="lazy">`
-          : ""
-      }
-      <span>${top.name} (${top.value})</span>
+function formatRecordsStatValue(value) {
+  return Math.round(value || 0).toLocaleString();
+}
+
+function renderRecordsStatGroup(definition, total, characters) {
+  const rankedCharacters = [...characters]
+    .filter(char => char.stats && Number.isFinite(char.stats[definition.key]))
+    .sort((a, b) => {
+      const difference = b.stats[definition.key] - a.stats[definition.key];
+      return difference || (a.name || "").localeCompare(b.name || "");
+    });
+
+  const renderEntry = (char, rank) => {
+    const href = `Chronicles_character_stats.html#campaign/${encodeURIComponent(char.campaignSlug || "")}/${encodeURIComponent(char.slug || "")}`;
+
+    return `
+      <a class="records-stat-entry" href="${href}">
+        <span class="records-stat-rank">${rank}</span>
+        ${
+          char.image
+            ? `<img class="records-stat-portrait" src="${normalizeImageSrc(char.image)}" alt="${char.name}" loading="lazy">`
+            : ""
+        }
+        <span class="records-stat-character">
+          <span class="records-stat-name">${char.name}</span>
+        </span>
+        <span class="records-stat-value">${formatRecordsStatValue(char.stats[definition.key])}</span>
+      </a>
+    `;
+  };
+
+  const leaderEntry = rankedCharacters.length
+    ? renderEntry(rankedCharacters[0], 1)
+    : `<div class="records-stat-empty">No character stats found.</div>`;
+
+  const remainingRows = rankedCharacters.length > 1
+    ? rankedCharacters.slice(1).map((char, index) => renderEntry(char, index + 2)).join("")
+    : `<div class="records-stat-empty">No other characters ranked.</div>`;
+
+  const listId = `records-stat-list-${definition.key}`;
+
+  return `
+    <div class="records-stat-group">
+      <button type="button" class="records-stat-summary" aria-expanded="false" aria-controls="${listId}">
+        <span class="records-stat-heading">
+          <span class="records-stat-title">${definition.label}</span>
+        </span>
+        <span class="records-stat-total">${formatRecordsStatValue(total)}</span>
+      </button>
+      <div class="records-stat-leader">${leaderEntry}</div>
+      <div class="records-stat-list" id="${listId}" hidden>${remainingRows}</div>
     </div>
   `;
 }
@@ -2993,15 +3079,30 @@ async function loadAllTimeData() {
       const name = char.name || "Unknown";
       const img = char.portrait || null;
 
-      characters.push({ name, campaign: campaignName, campaignSlug: campaigns[i].slug, slug: char.slug, image: img });
-      if (char.name && char.portrait) portraitMap[char.name] = char.portrait;
-
       const dmg = char.totalDamage || 0;
       const heal = char.totalHealing || 0;
       const cc = char.totalCC || 0;
       const dmgTaken = char.totalDamageTaken || 0;
       const nat20 = char.totalNat20 || 0;
       const nat1 = char.totalNat1 || 0;
+
+      characters.push({
+        name,
+        campaign: campaignName,
+        campaignSlug: campaigns[i].slug,
+        slug: char.slug,
+        image: img,
+        stats: {
+          damage: dmg,
+          healing: heal,
+          cc,
+          damageTaken: dmgTaken,
+          nat20,
+          nat1
+        }
+      });
+      if (char.name && char.portrait) portraitMap[char.name] = char.portrait;
+
       totalDamage += dmg; totalHealing += heal; totalCC += cc;
       totalDamageTaken += dmgTaken; totalNat20 += nat20; totalNat1 += nat1;
       if (dmg > topDamage.value) topDamage = { name, value: dmg, image: img };
@@ -3046,8 +3147,6 @@ async function loadAllTimeData() {
 // Records campaign rows link into the worlds section. Battle folders and
 // campaign slugs are not always identical, so resolve the slug through the
 // worlds campaign manifest instead of assuming they match.
-let worldCampaignManifestCache = null;
-
 async function loadWorldCampaignManifest() {
   if (worldCampaignManifestCache) return worldCampaignManifestCache;
 
@@ -3083,6 +3182,26 @@ function worldCampaignSlug(battleSlug, worldCampaigns) {
 function setRecordsContent(id, html) {
   const element = document.getElementById(id);
   if (element) element.innerHTML = html;
+}
+
+function initRecordsStatToggles() {
+  const container = document.getElementById("alltime-stats");
+  if (!container || container.dataset.toggleReady === "true") return;
+  container.dataset.toggleReady = "true";
+
+  container.addEventListener("click", event => {
+    const toggle = event.target.closest(".records-stat-summary");
+    if (!toggle || !container.contains(toggle)) return;
+
+    const group = toggle.closest(".records-stat-group");
+    const list = group ? group.querySelector(".records-stat-list") : null;
+    if (!list) return;
+
+    const expanded = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", String(!expanded));
+    group.classList.toggle("is-open", !expanded);
+    list.hidden = expanded;
+  });
 }
 
 async function renderRecordsBattlesPage() {
@@ -3133,6 +3252,42 @@ async function renderRecordsBattlesPage() {
   } catch (err) {
     logError("renderRecordsBattlesPage", err);
     container.innerHTML = "Failed to load battles.";
+  }
+}
+
+async function renderRecordsCampaignsPage() {
+  const container = document.getElementById("content");
+  if (!container) return;
+
+  try {
+    const campaigns = await loadWorldCampaignManifest();
+    const sortedCampaigns = [...campaigns].sort((a, b) =>
+      (a.title || a.slug || "").localeCompare(b.title || b.slug || "")
+    );
+
+    const cardsHTML = sortedCampaigns.map(campaign => {
+      const slug = campaign.slug || "";
+      const title = campaign.title || slug || "Unknown campaign";
+      const href = `../worlds/campaign.html?slug=${encodeURIComponent(slug)}`;
+      const imageSrc = normalizeImageSrc(campaign.heroImage);
+      const image = imageSrc
+        ? `<img class="records-battle-campaign-bg" src="${imageSrc}" alt="" loading="lazy">`
+        : "";
+      const noImageClass = imageSrc ? "" : " records-campaign-card--no-image";
+
+      return `
+        <a class="records-battle-campaign-summary records-campaign-card${noImageClass}" href="${href}">
+          ${image}
+          <span class="records-battle-campaign-overlay"></span>
+          <span class="records-battle-campaign-title">${title}</span>
+        </a>
+      `;
+    }).join("");
+
+    container.innerHTML = cardsHTML || "No campaigns found.";
+  } catch (err) {
+    logError("renderRecordsCampaignsPage", err);
+    container.innerHTML = "Failed to load campaigns.";
   }
 }
 
@@ -3197,14 +3352,12 @@ const charHTML = Object.entries(groupedChars)
 
 setRecordsContent("alltime-characters", charHTML);
   // Window 1
-setRecordsContent("alltime-stats", `
-  ${renderTopStat("Total Damage", Math.round(stats.totalDamage), stats.topDamage)}
-  ${renderTopStat("Total Healing", Math.round(stats.totalHealing), stats.topHealing)}
-  ${renderTopStat("Total CC", Math.round(stats.totalCC), stats.topCC)}
-  ${renderTopStat("Total Damage Taken", Math.round(stats.totalDamageTaken), stats.topDamageTaken)}
-  ${renderTopStat("Total Nat 20s", Math.round(stats.totalNat20), stats.topNat20)}
-  ${renderTopStat("Total Nat 1s", Math.round(stats.totalNat1), stats.topNat1)}
-`);
+setRecordsContent("alltime-stats", RECORDS_STAT_DEFINITIONS
+  .map(definition =>
+    renderRecordsStatGroup(definition, stats[definition.totalKey], characters)
+  )
+  .join(""));
+initRecordsStatToggles();
 
   // Window 2
   const classHTML = Object.entries(classes.classMap)
