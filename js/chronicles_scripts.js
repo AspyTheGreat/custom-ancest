@@ -5,6 +5,7 @@ const campaignBattleCache = {};
 const campaignPortraitCache = {};
 const characterStatsCache = {};
 const DEBUG = true;
+let worldCampaignManifestCache = null;
 
 const campaignCardImages = {
   "the-break-of-dawn": "../assets/campaign-cards/break of dawn.webp",
@@ -361,6 +362,10 @@ try {
   }
 }
 function router() {
+  // Character stats routing is handled by Chronicles_character_stats.html so
+  // the character row can be rendered and scrolled to before the page settles.
+  if (document.body.classList.contains("character-stats-page")) return;
+
   const hash = window.location.hash.slice(1) || "campaigns";
   const parts = hash.split("/");
 
@@ -375,13 +380,31 @@ function router() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initChroniclesPage() {
+  if (document.querySelector(".records-menu")) return;
+
+  if (document.body.classList.contains("records-battles-page")) {
+    renderRecordsBattlesPage();
+    return;
+  }
+
+  if (document.body.classList.contains("records-campaigns-page")) {
+    renderRecordsCampaignsPage();
+    return;
+  }
+
   if (document.querySelector(".all-time-container")) {
     renderAllTimeStats();
   } else {
     router();
   }
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initChroniclesPage);
+} else {
+  initChroniclesPage();
+}
 window.addEventListener("hashchange", router);
 
 function getHP(char) {
@@ -642,6 +665,161 @@ if (!portrait) {
 
       resolve(fallback);
     };
+
+    img.src = normalizeImageSrc(portrait);
+  });
+}
+
+// Find a saturated colour in the portrait that stands apart from the
+// dominant tone, so card borders can pick up an accent from the portrait.
+function colorHueAndSaturation(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+
+  let hue = 0;
+  let saturation = 0;
+
+  if (delta) {
+    saturation = delta / (1 - Math.abs(2 * lightness - 1));
+
+    if (max === r) hue = ((g - b) / delta + (g < b ? 6 : 0)) / 6;
+    else if (max === g) hue = ((b - r) / delta + 2) / 6;
+    else hue = ((r - g) / delta + 4) / 6;
+  }
+
+  return { hue, saturation };
+}
+
+function pickAccentColor(buckets, primary) {
+  const match = primary.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+
+  if (!match || !buckets.length) return primary;
+
+  const base = colorHueAndSaturation(
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3])
+  );
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const bucket of buckets) {
+    // Tiny specks are noise, not a deliberate accent.
+    if (bucket.count < 3) continue;
+
+    const r = Math.round(bucket.r / bucket.count);
+    const g = Math.round(bucket.g / bucket.count);
+    const b = Math.round(bucket.b / bucket.count);
+    const info = colorHueAndSaturation(r, g, b);
+
+    if (info.saturation < 0.18) continue;
+
+    const rawDistance = Math.abs(info.hue - base.hue);
+    const hueDistance = Math.min(rawDistance, 1 - rawDistance);
+
+    // A neutral average has no useful hue, so judge on saturation alone.
+    const distinctness = base.saturation < 0.15 ? 0.5 : hueDistance;
+    const score = info.saturation * (0.35 + distinctness);
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = `rgb(${r}, ${g}, ${b})`;
+    }
+  }
+
+  return best || primary;
+}
+
+async function getCharacterPortraitColors(character, fallbackIndex = 0) {
+  const cacheKey = `${character.name}__gradient`;
+
+  if (characterColorCache[cacheKey]) return characterColorCache[cacheKey];
+
+  const fallback = getCharacterColor(fallbackIndex);
+  const portrait = character.image || character.portrait;
+
+  const fallbackResult = () => {
+    const result = { primary: fallback, accent: fallback };
+
+    characterColorCache[cacheKey] = result;
+    characterColorCache[character.name] = fallback;
+
+    return result;
+  };
+
+  if (!portrait) return fallbackResult();
+
+  return new Promise(resolve => {
+    const img = new Image();
+
+    img.crossOrigin = "Anonymous";
+
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = 50;
+        canvas.height = 50;
+        ctx.drawImage(img, 0, 0, 50, 50);
+
+        const data = ctx.getImageData(0, 0, 50, 50).data;
+        const buckets = new Map();
+
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let count = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 128) continue;
+
+          const pr = data[i];
+          const pg = data[i + 1];
+          const pb = data[i + 2];
+
+          r += pr;
+          g += pg;
+          b += pb;
+          count++;
+
+          const key = `${pr >> 5},${pg >> 5},${pb >> 5}`;
+          let bucket = buckets.get(key);
+
+          if (!bucket) {
+            bucket = { r: 0, g: 0, b: 0, count: 0 };
+            buckets.set(key, bucket);
+          }
+
+          bucket.r += pr;
+          bucket.g += pg;
+          bucket.b += pb;
+          bucket.count++;
+        }
+
+        if (!count) throw new Error("No opaque portrait pixels");
+
+        const primary = `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
+        const accent = pickAccentColor(Array.from(buckets.values()), primary);
+        const result = { primary, accent };
+
+        characterColorCache[cacheKey] = result;
+        characterColorCache[character.name] = primary;
+
+        resolve(result);
+      } catch (error) {
+        resolve(fallbackResult());
+      }
+    };
+
+    img.onerror = () => resolve(fallbackResult());
 
     img.src = normalizeImageSrc(portrait);
   });
@@ -1399,7 +1577,7 @@ async function renderPartyBreakdown(characters) {
      console.log("CHAR:", char);
     const stats = char.stats || {};
     const defense = stats.defense || {};
-const color = await getCharacterColorFromPortrait(
+const { primary: color, accent } = await getCharacterPortraitColors(
   char,
   characters.indexOf(char)
 );
@@ -1414,6 +1592,7 @@ const color = await getCharacterColorFromPortrait(
   const dark1 = darkenColor(color, 0.45);
   const dark2 = darkenColor(color, 0.15);
   row.style.background = `linear-gradient(135deg, ${dark1}, ${dark2})`;
+  row.style.borderColor = accent;
 
     const rounds = char.roundCount || 1;
 
@@ -1482,42 +1661,41 @@ if (hpPercent === 0) {
 
   <div class="party-header">
 
-    ${
-      (char.image || char.portrait)
-        ? `
-          <img
-            class="character-portrait"
-            src="${normalizeImageSrc(char.image || char.portrait)}"
-            alt="${char.name}"
-            loading="lazy"
-          >
-        `
-        : ""
-    }
+    <div class="character-portrait-block">
 
-    <div>
-  <h4>
-    ${char.name}
+      ${
+        (char.image || char.portrait)
+          ? `
+            <img
+              class="character-portrait"
+              src="${normalizeImageSrc(char.image || char.portrait)}"
+              alt="${char.name}"
+              loading="lazy"
+            >
+          `
+          : ""
+      }
 
-    ${
-      char.initiative !== undefined
-        ? `
-          <span
-  class="initiative-badge"
-  style="
-  background:${color};
-  box-shadow:0 0 12px ${color};
-"
->
-            INITIATIVE ${char.initiative}
-          </span>
-        `
-        : ""
-    }
-  </h4>
+      ${
+        char.initiative !== undefined
+          ? `
+            <div class="initiative-chip" title="Initiative">
+              <span
+                class="initiative-i"
+                style="background:${color}; box-shadow:0 0 8px ${color};"
+              >I</span>
+              ${char.initiative}
+            </div>
+          `
+          : ""
+      }
 
-  <span>${char.levelClass}</span>
-</div>
+    </div>
+
+    <div class="party-name-block">
+      <h4>${char.name}</h4>
+      ${window.ClassIcons ? window.ClassIcons.html(char.levelClass) : ""}
+    </div>
 
   </div>
 
@@ -2044,7 +2222,7 @@ createPie("chart-healing", "Healing", names, healing, colors);
 createPie("chart-cc", "CC", names, cc, colors);
 createPie("chart-targeted", "Targeted", names, targeted, colors);
 }
-//Character and all time stats//
+//Character and records stats//
 
 async function loadCampaignStats(campaignSlug) {
 
@@ -2159,6 +2337,21 @@ async function getCampaignCharacterPortraits(campaignSlug) {
   return portraitMap;
 }
 
+function getLeveledClasses(currentEntry, previousEntry) {
+  if (!previousEntry || !window.ClassIcons) return [];
+
+  const previousLevels = new Map(
+    window.ClassIcons
+      .parse(previousEntry)
+      .map(entry => [entry.name, entry.level])
+  );
+
+  return window.ClassIcons
+    .parse(currentEntry)
+    .filter(entry => entry.level > (previousLevels.get(entry.name) || 0))
+    .map(entry => entry.name);
+}
+
 function buildLevelTimeline(levelHistory = []) {
 
   return levelHistory
@@ -2187,14 +2380,15 @@ function renderLevelTimeline(history) {
     );
   };
 
-  // sort highest total level first
-  const sortedHistory =
-    history
-      .slice()
-      .sort((a, b) =>
-        getTotalLevel(b) -
-        getTotalLevel(a)
-      );
+  // Compare each entry with the previous one while the history is still in
+  // chronological order, so icons can show which class gained the level.
+  const timeline = history
+    .map((level, index) => ({
+      level,
+      leveledClasses: getLeveledClasses(level, history[index - 1]),
+      totalLevel: getTotalLevel(level)
+    }))
+    .sort((a, b) => b.totalLevel - a.totalLevel);
 
   return `
     <div class="level-header">
@@ -2205,21 +2399,24 @@ function renderLevelTimeline(history) {
 
     <div class="level-timeline">
 
-     ${sortedHistory.map(level => {
-
-  const totalLevel =
-    getTotalLevel(level);
+     ${timeline.map(entry => {
 
   return `
 
     <div class="level-node">
 
       <div class="level-entry-header">
-        Level-${totalLevel}
+        Level-${entry.totalLevel}
       </div>
 
       <div class="level-label">
-        ${level}
+        ${
+          (window.ClassIcons &&
+            window.ClassIcons.html(entry.level, {
+              highlightClasses: entry.leveledClasses
+            })) ||
+          entry.level
+        }
       </div>
 
     </div>
@@ -2316,6 +2513,11 @@ characters.sort((a, b) => (b.level || 0) - (a.level || 0) || b.battles - a.battl
   for (const char of characters) {
 
   const stats = char.stats || {};
+  const levelHistory = char.levelHistory || [];
+  const leveledClasses =
+    levelHistory.length > 1
+      ? getLeveledClasses(char.levelClass, levelHistory[levelHistory.length - 2])
+      : [];
 
   const attacksMade = stats.attacks?.total || 0;
   const attacksHit = stats.attacks?.hit || 0;
@@ -2360,7 +2562,7 @@ const fortitude = savesTotal
   row.className = "party-row";
   if (char.slug) row.id = `char-${char.slug}`;
 
-  const color = await getCharacterColorFromPortrait(
+  const { primary: color, accent } = await getCharacterPortraitColors(
   char,
   characters.indexOf(char)
 );
@@ -2368,6 +2570,7 @@ const fortitude = savesTotal
   const dark1 = darkenColor(color, 0.45);
   const dark2 = darkenColor(color, 0.15);
   row.style.background = `linear-gradient(135deg, ${dark1}, ${dark2})`;
+  row.style.borderColor = accent;
 
   row.innerHTML = `
     <div class="party-left" style="background:transparent;">
@@ -2397,7 +2600,13 @@ const fortitude = savesTotal
         <div class="character-subtitle-row">
 
           <div class="character-subtitle">
-            ${char.levelClass}
+            ${
+              (window.ClassIcons &&
+                window.ClassIcons.html(char.levelClass, {
+                  highlightClasses: leveledClasses
+                })) ||
+              char.levelClass
+            }
           </div>
 
         ${
@@ -2523,7 +2732,7 @@ const fortitude = savesTotal
 }
 
 
-//All-time stats//
+//Records//
 async function getAllCharacterPortraits() {
 
   const battlesIndexRes =
@@ -2766,20 +2975,66 @@ function parseLevelClass(levelClassStr) {
     })
     .filter(Boolean);
 }
-function renderTopStat(label, total, top) {
-  return `
-    <div class="stat-item">
-      <span>${label}</span>
-      <span>${total}</span>
-    </div>
+const RECORDS_STAT_DEFINITIONS = [
+  { key: "damage", totalKey: "totalDamage", label: "Total Damage" },
+  { key: "healing", totalKey: "totalHealing", label: "Total Healing" },
+  { key: "cc", totalKey: "totalCC", label: "Total CC" },
+  { key: "damageTaken", totalKey: "totalDamageTaken", label: "Total Damage Taken" },
+  { key: "nat20", totalKey: "totalNat20", label: "Total Nat 20s" },
+  { key: "nat1", totalKey: "totalNat1", label: "Total Nat 1s" }
+];
 
-    <div class="stat-sub stat-top">
-      ${
-        top.image
-          ? `<img class="stat-portrait" src="${normalizeImageSrc(top.image)}" loading="lazy">`
-          : ""
-      }
-      <span>${top.name} (${top.value})</span>
+function formatRecordsStatValue(value) {
+  return Math.round(value || 0).toLocaleString();
+}
+
+function renderRecordsStatGroup(definition, total, characters) {
+  const rankedCharacters = [...characters]
+    .filter(char => char.stats && Number.isFinite(char.stats[definition.key]))
+    .sort((a, b) => {
+      const difference = b.stats[definition.key] - a.stats[definition.key];
+      return difference || (a.name || "").localeCompare(b.name || "");
+    });
+
+  const renderEntry = (char, rank) => {
+    const href = `Chronicles_character_stats.html#campaign/${encodeURIComponent(char.campaignSlug || "")}/${encodeURIComponent(char.slug || "")}`;
+
+    return `
+      <a class="records-stat-entry" href="${href}">
+        <span class="records-stat-rank">${rank}</span>
+        ${
+          char.image
+            ? `<img class="records-stat-portrait" src="${normalizeImageSrc(char.image)}" alt="${char.name}" loading="lazy">`
+            : ""
+        }
+        <span class="records-stat-character">
+          <span class="records-stat-name">${char.name}</span>
+        </span>
+        <span class="records-stat-value">${formatRecordsStatValue(char.stats[definition.key])}</span>
+      </a>
+    `;
+  };
+
+  const leaderEntry = rankedCharacters.length
+    ? renderEntry(rankedCharacters[0], 1)
+    : `<div class="records-stat-empty">No character stats found.</div>`;
+
+  const remainingRows = rankedCharacters.length > 1
+    ? rankedCharacters.slice(1).map((char, index) => renderEntry(char, index + 2)).join("")
+    : `<div class="records-stat-empty">No other characters ranked.</div>`;
+
+  const listId = `records-stat-list-${definition.key}`;
+
+  return `
+    <div class="records-stat-group">
+      <button type="button" class="records-stat-summary" aria-expanded="false" aria-controls="${listId}">
+        <span class="records-stat-heading">
+          <span class="records-stat-title">${definition.label}</span>
+        </span>
+        <span class="records-stat-total">${formatRecordsStatValue(total)}</span>
+      </button>
+      <div class="records-stat-leader">${leaderEntry}</div>
+      <div class="records-stat-list" id="${listId}" hidden>${remainingRows}</div>
     </div>
   `;
 }
@@ -2824,15 +3079,30 @@ async function loadAllTimeData() {
       const name = char.name || "Unknown";
       const img = char.portrait || null;
 
-      characters.push({ name, campaign: campaignName, campaignSlug: campaigns[i].slug, slug: char.slug, image: img });
-      if (char.name && char.portrait) portraitMap[char.name] = char.portrait;
-
       const dmg = char.totalDamage || 0;
       const heal = char.totalHealing || 0;
       const cc = char.totalCC || 0;
       const dmgTaken = char.totalDamageTaken || 0;
       const nat20 = char.totalNat20 || 0;
       const nat1 = char.totalNat1 || 0;
+
+      characters.push({
+        name,
+        campaign: campaignName,
+        campaignSlug: campaigns[i].slug,
+        slug: char.slug,
+        image: img,
+        stats: {
+          damage: dmg,
+          healing: heal,
+          cc,
+          damageTaken: dmgTaken,
+          nat20,
+          nat1
+        }
+      });
+      if (char.name && char.portrait) portraitMap[char.name] = char.portrait;
+
       totalDamage += dmg; totalHealing += heal; totalCC += cc;
       totalDamageTaken += dmgTaken; totalNat20 += nat20; totalNat1 += nat1;
       if (dmg > topDamage.value) topDamage = { name, value: dmg, image: img };
@@ -2874,9 +3144,159 @@ async function loadAllTimeData() {
   return { campaigns, characters, stats: { totalDamage, totalHealing, totalCC, topDamage, topHealing, topCC, totalDamageTaken, totalNat20, totalNat1, topDamageTaken, topNat20, topNat1 }, classes: { classMap, subclassMap }, battles };
 }
 
+// Records campaign rows link into the worlds section. Battle folders and
+// campaign slugs are not always identical, so resolve the slug through the
+// worlds campaign manifest instead of assuming they match.
+async function loadWorldCampaignManifest() {
+  if (worldCampaignManifestCache) return worldCampaignManifestCache;
+
+  try {
+    const response = await fetch("../worlds/campaigns.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const manifest = await response.json();
+    worldCampaignManifestCache = Array.isArray(manifest) ? manifest : manifest.campaigns || [];
+  } catch (err) {
+    logError("loadWorldCampaignManifest", err);
+    worldCampaignManifestCache = [];
+  }
+
+  return worldCampaignManifestCache;
+}
+
+function normalizeCampaignPath(value) {
+  return String(value || "").replace(/^battles?\//i, "").split("/")[0].toLowerCase();
+}
+
+function worldCampaignSlug(battleSlug, worldCampaigns) {
+  const target = normalizeCampaignPath(battleSlug);
+  const exact = worldCampaigns.find(c => c.slug === battleSlug);
+  if (exact) return exact.slug;
+
+  const byBattleHash = worldCampaigns.find(
+    c => normalizeCampaignPath(c.battleHash) === target
+  );
+
+  return byBattleHash ? byBattleHash.slug : battleSlug;
+}
+
+function setRecordsContent(id, html) {
+  const element = document.getElementById(id);
+  if (element) element.innerHTML = html;
+}
+
+function initRecordsStatToggles(containerId = "alltime-stats") {
+  const container = document.getElementById(containerId);
+  if (!container || container.dataset.toggleReady === "true") return;
+  container.dataset.toggleReady = "true";
+
+  container.addEventListener("click", event => {
+    const toggle = event.target.closest(".records-stat-summary");
+    if (!toggle || !container.contains(toggle)) return;
+
+    const group = toggle.closest(".records-stat-group");
+    const list = group ? group.querySelector(".records-stat-list") : null;
+    if (!list) return;
+
+    const expanded = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", String(!expanded));
+    group.classList.toggle("is-open", !expanded);
+    list.hidden = expanded;
+  });
+}
+
+async function renderRecordsBattlesPage() {
+  const container = document.getElementById("content");
+  if (!container) return;
+  try {
+    const battles = await loadAllBattles();
+    battles.forEach((b, i) => {
+      b._index = i;
+    });
+    const groupedBattles = {};
+    battles.forEach(b => {
+      const slug = b.campaignSlug || b.campaign?.toLowerCase().trim() || "unknown";
+      if (!groupedBattles[slug]) {
+        groupedBattles[slug] = { name: b.campaign, battles: [] };
+      }
+      groupedBattles[slug].battles.push(b);
+    });
+    const sortedGroups = Object.values(groupedBattles).sort((a, b) => b.battles.length - a.battles.length);
+    sortedGroups.forEach(group => {
+      group.battles.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+    });
+    const battleHTML = sortedGroups.map(group => {
+      const slug = group.battles[0]?.campaignSlug || "";
+      const imagePath = campaignCardImages[slug] || "";
+      const summaryImage = imagePath
+        ? `<img class="records-battle-campaign-bg" src="${imagePath}" alt="" loading="lazy">`
+        : "";
+      const battleCount = group.battles.length;
+      return `
+        <details class="records-battle-campaign">
+          <summary class="records-battle-campaign-summary${imagePath ? "" : " records-battle-campaign-summary--no-image"}">
+            ${summaryImage}
+            <span class="records-battle-campaign-overlay"></span>
+            <span class="records-battle-campaign-title">${group.name}: ${battleCount}</span>
+          </summary>
+          <div class="records-battle-list">
+            ${group.battles.map(b => `
+              <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
+                <span>${b.name}</span>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      `;
+    }).join("");
+    container.innerHTML = battleHTML || "No battles found.";
+  } catch (err) {
+    logError("renderRecordsBattlesPage", err);
+    container.innerHTML = "Failed to load battles.";
+  }
+}
+
+async function renderRecordsCampaignsPage() {
+  const container = document.getElementById("content");
+  if (!container) return;
+
+  try {
+    const campaigns = await loadWorldCampaignManifest();
+    const sortedCampaigns = [...campaigns].sort((a, b) =>
+      (a.title || a.slug || "").localeCompare(b.title || b.slug || "")
+    );
+
+    const cardsHTML = sortedCampaigns.map(campaign => {
+      const slug = campaign.slug || "";
+      const title = campaign.title || slug || "Unknown campaign";
+      const href = `../worlds/campaign.html?slug=${encodeURIComponent(slug)}`;
+      const imageSrc = normalizeImageSrc(campaign.heroImage);
+      const image = imageSrc
+        ? `<img class="records-battle-campaign-bg" src="${imageSrc}" alt="" loading="lazy">`
+        : "";
+      const noImageClass = imageSrc ? "" : " records-campaign-card--no-image";
+
+      return `
+        <a class="records-battle-campaign-summary records-campaign-card${noImageClass}" href="${href}">
+          ${image}
+          <span class="records-battle-campaign-overlay"></span>
+          <span class="records-battle-campaign-title">${title}</span>
+        </a>
+      `;
+    }).join("");
+
+    container.innerHTML = cardsHTML || "No campaigns found.";
+  } catch (err) {
+    logError("renderRecordsCampaignsPage", err);
+    container.innerHTML = "Failed to load campaigns.";
+  }
+}
+
 async function renderAllTimeStats() {
 
-  const data = await loadAllTimeData();
+  const [data, worldCampaigns] = await Promise.all([
+    loadAllTimeData(),
+    loadWorldCampaignManifest()
+  ]);
 
   const { campaigns, characters, stats, classes, battles } = data;
 
@@ -2884,13 +3304,18 @@ campaigns.sort((a, b) =>
   new Date(b.latestDate||0).getTime() - new Date(a.latestDate||0).getTime()
 );
 
-document.getElementById("alltime-campaigns").innerHTML =
-  campaigns.map(c => `
-    <div class="stat-item">
-      <span>${c.name}</span>
-      <span>Number of battles: ${c.battles}</span>
-    </div>
-  `).join("");
+setRecordsContent("alltime-campaigns",
+  campaigns.map(c => {
+    const worldSlug = worldCampaignSlug(c.slug, worldCampaigns);
+    const href = `../worlds/campaign.html?slug=${encodeURIComponent(worldSlug)}`;
+
+    return `
+      <div class="stat-item clickable" onclick="window.location.href='${href}'">
+        <span>${c.name}</span>
+        <span>Number of battles: ${c.battles}</span>
+      </div>
+    `;
+  }).join(""));
 
 // sort by campaign, then name
 characters.sort((a, b) =>
@@ -2909,32 +3334,41 @@ characters.forEach(char => {
 
 const charHTML = Object.entries(groupedChars)
   .map(([campaign, chars]) => `
-    <details class="campaign-section">
-      <summary class="campaign-header">${campaign}</summary>
-
-      ${chars.map(char => `
-        <div class="stat-item stat-character clickable" onclick="window.location.href='Chronicles_character_stats.html#campaign/${char.campaignSlug}/${char.slug}'">
-          ${
-            char.image
-              ? `<img class="stat-portrait" src="${normalizeImageSrc(char.image)}" loading="lazy">`
-              : ""
-          }
-          <span>${char.name}</span>
-        </div>
-      `).join("")}
-    </details>
+    <div class="records-stat-group">
+      <button type="button" class="records-stat-summary" aria-expanded="false">
+        <span class="records-stat-heading">
+          <span class="records-stat-title">${campaign}</span>
+        </span>
+        <span class="records-stat-total">${chars.length} ${chars.length === 1 ? "character" : "characters"}</span>
+      </button>
+      <div class="records-stat-list" hidden>
+        ${chars.map(char => {
+          const worldSlug = worldCampaignSlug(char.campaignSlug, worldCampaigns);
+          const href = `../worlds/campaign.html?slug=${encodeURIComponent(worldSlug)}`;
+          return `
+          <a class="records-stat-entry" href="${href}">
+            ${
+              char.image
+                ? `<img class="stat-portrait" src="${normalizeImageSrc(char.image)}" alt="" loading="lazy">`
+                : ""
+            }
+            <span class="records-stat-name">${char.name}</span>
+          </a>
+        `;
+        }).join("")}
+      </div>
+    </div>
   `).join("");
 
-document.getElementById("alltime-characters").innerHTML = charHTML;
+setRecordsContent("alltime-characters", charHTML);
+initRecordsStatToggles("alltime-characters");
   // Window 1
-document.getElementById("alltime-stats").innerHTML = `
-  ${renderTopStat("Damage", Math.round(stats.totalDamage), stats.topDamage)}
-  ${renderTopStat("Healing", Math.round(stats.totalHealing), stats.topHealing)}
-  ${renderTopStat("CC", Math.round(stats.totalCC), stats.topCC)}
-  ${renderTopStat("Damage Taken", Math.round(stats.totalDamageTaken), stats.topDamageTaken)}
-  ${renderTopStat("Nat 20s", Math.round(stats.totalNat20), stats.topNat20)}
-  ${renderTopStat("Nat 1s", Math.round(stats.totalNat1), stats.topNat1)}
-`;
+setRecordsContent("alltime-stats", RECORDS_STAT_DEFINITIONS
+  .map(definition =>
+    renderRecordsStatGroup(definition, stats[definition.totalKey], characters)
+  )
+  .join(""));
+initRecordsStatToggles();
 
   // Window 2
   const classHTML = Object.entries(classes.classMap)
@@ -2960,11 +3394,12 @@ window.__subclassData = Object.entries(classes.subclassMap);
 window.__classSort = { field: 'levels', dir: 'desc' };
 window.__subclassSort = { field: 'levels', dir: 'desc' };
 
-document.getElementById("alltime-classes").innerHTML =
-  renderClassRows(window.__classData, 'levels', 'desc');
+setRecordsContent("alltime-classes",
+  renderClassGroupsHTML(classes.classMap, classes.subclassMap));
+initRecordsStatToggles("alltime-classes");
 
-document.getElementById("alltime-subclasses").innerHTML =
-  renderClassRows(window.__subclassData, 'levels', 'desc');
+setRecordsContent("alltime-subclasses",
+  renderClassRows(window.__subclassData, 'levels', 'desc'));
   // Window 3
   battles.forEach((b, i) => {
   b._index = i;
@@ -2998,28 +3433,133 @@ sortedGroups.forEach(group => {
   );
 });
 
-const battleHTML = sortedGroups
-  .map(group => `
-      <details class="campaign-section">
-        <summary class="campaign-header">${group.name}</summary>
-
-        ${group.battles.map(b => `
-          <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
-            <span>${b.name}</span>
+if (document.body.classList.contains('records-battles-page')) {
+  const battleHTML = sortedGroups
+    .map(group => {
+      const slug = group.battles[0]?.campaignSlug || "";
+      const imagePath = campaignCardImages[slug] || "";
+      const summaryImage = imagePath
+        ? `<img class="records-battle-campaign-bg" src="${imagePath}" alt="" loading="lazy">`
+        : "";
+      return `
+        <details class="records-battle-campaign">
+          <summary class="records-battle-campaign-summary">
+            ${summaryImage}
+            <span class="records-battle-campaign-overlay"></span>
+            <span class="records-battle-campaign-title">${group.name}</span>
+          </summary>
+          <div class="records-battle-list">
+            ${group.battles.map(b => `
+              <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
+                <span>${b.name}</span>
+              </div>
+            `).join("")}
           </div>
-        `).join("")}
-      </details>
-    `)
+        </details>
+      `;
+    })
     .join("");
+  setRecordsContent("alltime-battles", battleHTML);
+} else {
+  const battleHTML = sortedGroups
+    .map(group => `
+        <details class="campaign-section">
+          <summary class="campaign-header">${group.name}</summary>
 
-document.getElementById("alltime-battles").innerHTML = battleHTML;
+          ${group.battles.map(b => `
+            <div class="stat-item clickable" onclick="window.location.href='Chronicles_previous_battles.html#battle/${b.campaignSlug}/${b.battleSlug}'">
+              <span>${b.name}</span>
+            </div>
+          `).join("")}
+        </details>
+      `)
+      .join("");
+  setRecordsContent("alltime-battles", battleHTML);
+}
     
 }
-document.addEventListener("DOMContentLoaded", () => {
-  if (document.querySelector(".all-time-container")) {
-    renderAllTimeStats();
-  }
-});
+
+// Records stores subclass rows as "subclass (class)" keys. Split the class
+// out so the bracketed text can be replaced by the matching class icon.
+function splitSubclassKey(key) {
+  const match = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(key);
+
+  if (!match) return { name: capitalizeWords(key), className: "" };
+
+  return {
+    name: capitalizeWords(match[1]),
+    className: match[2]
+  };
+}
+
+function classIconHTML(className, size = 22) {
+  if (!className || !window.ClassIcons) return "";
+
+  return window.ClassIcons.html(className, { size });
+}
+
+function renderClassGroupsHTML(classMap, subclassMap) {
+  const subclassesByClass = {};
+
+  Object.entries(subclassMap || {}).forEach(([key, val]) => {
+    const parsed = splitSubclassKey(key);
+    const parentKey = (parsed.className || "").trim().toLowerCase();
+    if (!parentKey) return;
+    if (!subclassesByClass[parentKey]) {
+      subclassesByClass[parentKey] = [];
+    }
+    subclassesByClass[parentKey].push({
+      name: parsed.name,
+      count: val.count || 0,
+      levels: val.levels || 0
+    });
+  });
+
+  const sortedClasses = Object.entries(classMap || {}).sort(
+    (a, b) => (b[1].levels || 0) - (a[1].levels || 0) || (b[1].count || 0) - (a[1].count || 0)
+  );
+
+  return sortedClasses.map(([classKey, classVal]) => {
+    const normalizedKey = classKey.trim().toLowerCase();
+    const icon = classIconHTML(classKey, 28);
+    const subclasses = (subclassesByClass[normalizedKey] || []).sort(
+      (a, b) => b.levels - a.levels || b.count - a.count || a.name.localeCompare(b.name)
+    );
+
+    const dropdownBody = subclasses.length
+      ? `
+        <div class="stat-header-row">
+          <span>Subclass</span>
+          <span>Count</span>
+          <span>Levels</span>
+        </div>
+        ${subclasses.map(sub => `
+          <div class="stat-item-3col">
+            <span>${sub.name}</span>
+            <span>${sub.count}</span>
+            <span>${sub.levels}</span>
+          </div>
+        `).join("")}
+      `
+      : `<div class="records-stat-empty">No subclasses recorded</div>`;
+
+    return `
+      <div class="records-stat-group">
+        <button type="button" class="records-stat-summary" aria-expanded="false">
+          <span class="records-stat-heading">
+            ${icon}
+            <span class="records-stat-title">${capitalizeWords(classKey)}</span>
+          </span>
+          <span class="records-stat-total">Count: ${classVal.count} • Levels: ${classVal.levels}</span>
+        </button>
+        <div class="records-stat-list" hidden>
+          ${dropdownBody}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 function renderClassRows(entries, field, dir) {
   const sorted = [...entries].sort((a, b) => {
     if (field === 'class' || field === 'subclass') {
@@ -3027,13 +3567,35 @@ function renderClassRows(entries, field, dir) {
     }
     return dir === 'desc' ? b[1][field] - a[1][field] : a[1][field] - b[1][field];
   });
-  return sorted.map(([k, v]) => `
+
+  return sorted.map(([k, v]) => {
+    const subclass = splitSubclassKey(k);
+
+    if (subclass.className) {
+      const icon = classIconHTML(subclass.className);
+
+      // Unknown classes keep the old bracketed label instead of losing the class name.
+      const label = icon
+        ? subclass.name
+        : `${subclass.name} (${capitalizeWords(subclass.className)})`;
+
+      return `
     <div class="stat-item-3col">
-      <span>${capitalizeWords(k)}</span>
+      <span class="stat-class-cell">${label}${icon}</span>
       <span>${v.count}</span>
       <span>${v.levels}</span>
     </div>
-  `).join('');
+  `;
+    }
+
+    return `
+    <div class="stat-item-3col">
+      <span>${subclass.name}</span>
+      <span class="stat-class-cell is-count">${v.count}${classIconHTML(k)}</span>
+      <span>${v.levels}</span>
+    </div>
+  `;
+  }).join('');
 }
 function sortClasses(field) {
   const s = window.__classSort;
