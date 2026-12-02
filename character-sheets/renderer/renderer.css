@@ -85,6 +85,10 @@ a { color: var(--sheet-accent); }
 .sheet-toolbar { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .sheet-toolbar span { overflow-wrap: anywhere; }
 .sheet-toolbar button { font: inherit; padding: 0.25rem 0.4rem; cursor: pointer; }
+.sheet-initiative { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.sheet-initiative :is(button, select) { font: inherit; max-inline-size: 100%; }
+.sheet-initiative small { flex-basis: 100%; color: var(--sheet-muted); }
+.sheet-initiative small:empty { display: none; }
 .sheet-live small { color: var(--sheet-muted); }
 .sheet-live small:empty { display: none; }
 .sheet-page input[type="number"], .sheet-page textarea {

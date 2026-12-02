@@ -38,6 +38,10 @@
     sendButton.disabled = !ready || sending;
   }
 
+  function initiativeFormula({ faces, modifier, total }) {
+    return `1d20 (${faces[0]}) ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)} = ${total}`;
+  }
+
   function renderMessage(message) {
     const item = document.createElement("li");
     item.dataset.id = String(message.id);
@@ -56,9 +60,14 @@
     const { count, sides, faces, total } = message.roll;
     const result = document.createElement("span");
     result.className = "vtt-chat-roll";
-    result.textContent = `Rolled ${count}d${sides} → ${total}`;
     const breakdown = document.createElement("small");
-    breakdown.textContent = faces.join(", ");
+    if (message.roll.kind === "initiative") {
+      result.textContent = message.body;
+      breakdown.textContent = initiativeFormula(message.roll);
+    } else {
+      result.textContent = `Rolled ${count}d${sides} → ${total}`;
+      breakdown.textContent = faces.join(", ");
+    }
     item.append(result, breakdown);
     return item;
   }
@@ -181,5 +190,5 @@
     }
   });
 
-  window.VttChat = { open, clearThrough, close };
+  window.VttChat = { open, clearThrough, close, initiativeFormula };
 })();

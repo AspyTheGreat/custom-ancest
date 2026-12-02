@@ -21,7 +21,7 @@
   const movementFrameInterval = 1000 / 60;
 
   function create({ pointerPosition, worldUnits, setEditing, applyRoomState, sendChange, onCollisionConfig,
-    onTokenVisibility, onConcealed = () => {} }) {
+    onTokenVisibility, onConcealed = () => {}, onViewChange = () => {} }) {
     const board = get("board");
     const mask = get("visibility-mask");
     const editorCanvas = get("visibility-editor");
@@ -811,6 +811,7 @@
       syncControls();
       if (preview.value === "player") loadRoster();
       invalidate(true);
+      onViewChange();
     });
     previewPlayer.addEventListener("change", () => {
       if (scene?.area && preview.value === "player") gate(true);
@@ -859,6 +860,7 @@
       cancelStroke: editor.cancelStroke,
       exitEditing() { if (editor.mode) editor.close(); },
       get editing() { return Boolean(editor.mode); },
+      get unrestricted() { return room?.isOwner && preview.value === "dm"; },
       get captured() { return editor.captured; },
       defaultVision,
     };

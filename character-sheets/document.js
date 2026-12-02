@@ -41,6 +41,14 @@
     return value;
   }
 
+  function initiativeModifier(data) {
+    const explicit = field(data, ["combat", "initiativeModifier"]);
+    if (Number.isInteger(explicit) && Math.abs(explicit) <= 1000) return explicit;
+    const dexterity = field(data, ["abilities", "dexterity"]);
+    const derived = Number.isFinite(dexterity) ? Math.floor((dexterity - 10) / 2) : 0;
+    return Math.abs(derived) <= 1000 ? derived : 0;
+  }
+
   function apply(data, edit) {
     if (!validPath(edit.path) || !scalar(edit.value) || !scalar(field(data, edit.path))) return false;
     const parent = field(data, edit.path.slice(0, -1));
@@ -60,7 +68,7 @@
     return identities;
   }
 
-  const api = { reference, maxBytes, canonical, validDocument, validPath, scalar, field, apply, arrayItems };
+  const api = { reference, maxBytes, canonical, validDocument, validPath, scalar, field, initiativeModifier, apply, arrayItems };
   if (typeof module === "object" && module.exports) module.exports = api;
   else window.Nat1CharacterDocument = api;
 })();

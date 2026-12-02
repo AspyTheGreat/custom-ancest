@@ -34,6 +34,7 @@
   <script src="vtt-live-characters.js" defer></script>
   <script src="vtt-sheet-windows.js" defer></script>
   <script src="vtt-characters.js" defer></script>
+  <script src="vtt-turn-tracker.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="vtt-auth.js" defer></script>
 </head>
@@ -221,6 +222,7 @@
                 <input id="token-size" type="number" min="25" max="300" step="1" value="100">
               </label>
               <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
+              <button class="tile" id="delete-token" type="button">Delete token</button>
             </fieldset>
             <form class="vtt-token-vision" id="token-vision" hidden>
               <label><input id="token-vision-enabled" type="checkbox"> Enable vision</label>
@@ -462,6 +464,35 @@
         </details>
         <div class="vtt-workspace" id="map-workspace">
           <div class="vtt-map-controls is-mapless" id="map-controls" hidden>
+            <details class="vtt-characters vtt-turn-tracker" id="turn-tracker" hidden>
+              <summary class="tile">Turn tracker</summary>
+              <div class="vtt-characters-panel vtt-turn-panel">
+                <p class="vtt-turn-round"><strong id="turn-round">Round 1</strong> <span id="turn-current"></span></p>
+                <ul class="vtt-turn-list" id="turn-entries" aria-label="Initiative order"></ul>
+                <p id="turn-empty">No tracked turns.</p>
+                <section id="turn-management" aria-label="Manage initiative" hidden>
+                  <form id="turn-entry-form">
+                    <label>Token <select id="turn-token" required></select></label>
+                    <label>Initiative or modifier <input id="turn-value" type="number" min="-1020" max="1020" step="1" value="0" required></label>
+                    <div class="vtt-character-actions">
+                      <button class="tile" type="submit" value="set">Set initiative</button>
+                      <button class="tile" type="submit" value="roll_manual">Roll d20</button>
+                    </div>
+                  </form>
+                  <div class="vtt-character-actions vtt-turn-actions">
+                    <button class="tile" type="button" data-turn-op="start">Start combat</button>
+                    <button class="tile" type="button" data-turn-op="end" hidden>End combat</button>
+                    <button class="tile" type="button" data-turn-op="previous">Previous turn</button>
+                    <button class="tile" type="button" data-turn-op="next">Next turn</button>
+                    <button class="tile" type="button" data-turn-op="sort">Sort initiative</button>
+                    <button class="tile" type="button" data-turn-op="reset">Reset round</button>
+                    <button class="tile" type="button" data-turn-op="clear">Clear tracker</button>
+                  </div>
+                  <label class="vtt-turn-visibility"><input id="turn-hide-npcs" type="checkbox" checked> Hide unseen NPCs from turn tracker</label>
+                </section>
+                <p id="turn-status" role="status"></p>
+              </div>
+            </details>
             <details class="vtt-characters" id="characters-dock" hidden>
               <summary class="tile">Characters</summary>
               <div class="vtt-characters-panel">

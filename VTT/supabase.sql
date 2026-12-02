@@ -19,6 +19,8 @@ alter table public.vtt_rooms
   add column if not exists visibility_revision bigint not null default 0,
   add column if not exists collision_revision bigint not null default 0,
   add column if not exists character_revision bigint not null default 0,
+  add column if not exists initiative jsonb not null
+    default '{"revision":0,"active":false,"round":1,"currentTokenId":null,"hideUnseenNpcs":true,"entries":[]}',
   add column if not exists chat_cleared_through bigint not null default 0;
 alter table public.vtt_rooms
   alter column created_at set default now(),
@@ -955,6 +957,217 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_roll_dice(p_count integer, p_sides integer)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  face integer;
+  faces integer[] := '{}';
+  total integer := 0;
+begin
+  for die in 1..p_count loop
+    face := 1 + floor(random() * p_sides)::integer;
+    faces := array_append(faces, face);
+    total := total + face;
+  end loop;
+  return jsonb_build_object('count', p_count, 'sides', p_sides, 'faces', faces, 'total', total);
+end;
+$$;
+
+-- Prune participants while keeping the current token or the next surviving token in the old order.
+create or replace function public.vtt_prune_initiative(tracker jsonb, tokens jsonb)
+returns jsonb language sql immutable set search_path = '' as $$
+  with entries as (
+    select entry, ord, entry ->> 'tokenId' as id
+    from jsonb_array_elements(tracker -> 'entries') with ordinality as item(entry, ord)
+  ), current_entry as (
+    select ord from entries where id = tracker ->> 'currentTokenId'
+  ), remaining as (
+    select * from entries where tokens ? id
+  ), result as (
+    select coalesce(jsonb_agg(entry order by ord), '[]') as entries,
+      (select id from remaining order by ord < coalesce((select ord from current_entry), 0), ord limit 1) as successor
+    from remaining
+  )
+  select case when result.entries = tracker -> 'entries' then tracker
+    else tracker || jsonb_build_object('entries', result.entries,
+      'active', (tracker ->> 'active')::boolean and result.successor is not null,
+      'currentTokenId', case when (tracker ->> 'active')::boolean then result.successor end) end
+  from result;
+$$;
+
+create or replace function public.vtt_prune_token_initiative()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.tokens ?& array(
+    select entry ->> 'tokenId' from jsonb_array_elements(new.initiative -> 'entries') as item(entry)
+  ) then return new; end if;
+  new.initiative := public.vtt_prune_initiative(new.initiative, new.tokens);
+  new.initiative := jsonb_set(new.initiative, '{revision}', to_jsonb((old.initiative ->> 'revision')::bigint + 1));
+  return new;
+end;
+$$;
+
+drop trigger if exists vtt_prune_token_initiative on public.vtt_rooms;
+create trigger vtt_prune_token_initiative before update of tokens on public.vtt_rooms
+  for each row when (old.tokens is distinct from new.tokens and old.initiative -> 'entries' <> '[]'::jsonb)
+  execute function public.vtt_prune_token_initiative();
+
+create or replace function public.vtt_initiative_modifier(document jsonb)
+returns integer language plpgsql immutable set search_path = '' as $$
+declare
+  explicit_value jsonb := document #> '{combat,initiativeModifier}';
+  dexterity jsonb := document #> '{abilities,dexterity}';
+  modifier numeric;
+begin
+  if jsonb_typeof(explicit_value) = 'number' then
+    modifier := explicit_value::text::numeric;
+    if modifier = trunc(modifier) and modifier between -1000 and 1000 then return modifier::integer; end if;
+  end if;
+  if jsonb_typeof(dexterity) = 'number' then
+    modifier := floor((dexterity::text::numeric - 10) / 2);
+    if modifier between -1000 and 1000 then return modifier::integer; end if;
+  end if;
+  return 0;
+end;
+$$;
+
+-- vtt_change has already checked membership and locked this room.
+create or replace function public.vtt_apply_initiative(board public.vtt_rooms, data jsonb, actor uuid)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  tracker jsonb := board.initiative;
+  entries jsonb := tracker -> 'entries';
+  active boolean := (tracker ->> 'active')::boolean;
+  round_no bigint := (tracker ->> 'round')::bigint;
+  current_id text := tracker ->> 'currentTokenId';
+  op text := data ->> 'op';
+  id text := data ->> 'tokenId';
+  token jsonb := board.tokens -> id;
+  reference_id text := data ->> 'reference';
+  sheet jsonb;
+  target integer;
+  next_index integer;
+  entry_count integer := jsonb_array_length(entries);
+  score integer;
+  modifier integer;
+  rolled jsonb;
+  token_name text;
+  announce boolean;
+  changed_at timestamptz := clock_timestamp();
+  prune_due boolean := board.chat_pruned_at is null or board.chat_pruned_at <= changed_at - interval '10 minutes';
+begin
+  if jsonb_typeof(data) is distinct from 'object' or op is null or not op = any(array[
+    'set', 'roll_manual', 'roll_sheet', 'remove', 'up', 'down', 'sort', 'start', 'end', 'next', 'previous', 'reset', 'clear', 'visibility'
+  ]) then raise exception 'Invalid initiative action.'; end if;
+  if board.owner_id <> actor and (op <> 'roll_sheet' or token ->> 'assignedUserId' is distinct from actor::text) then
+    raise exception 'Only the DM can manage the tracker. Players can roll for their assigned tokens.' using errcode = '42501';
+  end if;
+  if data -> 'revision' is distinct from tracker -> 'revision' then
+    raise exception 'The turn tracker changed. Review it and try again.' using errcode = 'PT409';
+  end if;
+  if op in ('set', 'roll_manual', 'roll_sheet', 'remove', 'up', 'down') and token is null then
+    raise exception 'Choose a token in this room.';
+  end if;
+  if op in ('set', 'roll_manual', 'roll_sheet', 'up', 'down') then
+    select ord - 1 into target from jsonb_array_elements(entries) with ordinality as item(entry, ord)
+    where entry ->> 'tokenId' = id;
+  end if;
+
+  if op in ('set', 'roll_manual', 'roll_sheet') then
+    if op = 'set' then
+      score := public.vtt_integer(data, 'value', -1020, 1020);
+    else
+      if op = 'roll_sheet' then
+        if reference_id is null or token ->> 'characterSheetId' is distinct from reference_id then
+          raise exception 'The token is no longer linked to this character sheet.';
+        end if;
+        perform public.vtt_character_room_access(board.id, actor, reference_id, false);
+        select raw_json into sheet from public.character_sheets where reference = reference_id;
+        if not found then raise exception 'Initialize the working character sheet first.'; end if;
+        modifier := public.vtt_initiative_modifier(sheet);
+      else
+        modifier := public.vtt_integer(data, 'value', -1000, 1000);
+      end if;
+      rolled := public.vtt_roll_dice(1, 20);
+      score := (rolled ->> 'total')::integer + modifier;
+      rolled := rolled || jsonb_build_object('kind', 'initiative', 'total', score, 'modifier', modifier);
+      token_name := coalesce(nullif(token ->> 'label', ''), 'Token');
+      -- Clients can have different sight. Only announce unassigned rolls when the DM exposes their entries.
+      announce := token ->> 'assignedUserId' is not null or not (tracker ->> 'hideUnseenNpcs')::boolean;
+    end if;
+    if target is null then
+      entries := entries || jsonb_build_array(jsonb_build_object('tokenId', id, 'initiative', score));
+    else
+      entries := jsonb_set(entries, array[target::text, 'initiative'], to_jsonb(score));
+    end if;
+  elsif op = 'remove' then
+    tracker := public.vtt_prune_initiative(tracker, board.tokens - id);
+    entries := tracker -> 'entries';
+    active := (tracker ->> 'active')::boolean;
+    current_id := tracker ->> 'currentTokenId';
+  elsif op in ('up', 'down') then
+    next_index := target + case op when 'up' then -1 else 1 end;
+    if next_index between 0 and entry_count - 1 then
+      entries := jsonb_set(jsonb_set(entries, array[next_index::text], entries -> target),
+        array[target::text], entries -> next_index);
+    end if;
+  elsif op = 'start' then
+    if entry_count = 0 then raise exception 'Add a token before starting combat.'; end if;
+    if not active then
+      active := true;
+      round_no := 1;
+      current_id := entries -> 0 ->> 'tokenId';
+    end if;
+  elsif op in ('next', 'previous') and active then
+    select ord - 1 into target from jsonb_array_elements(entries) with ordinality as item(entry, ord)
+    where entry ->> 'tokenId' = current_id;
+    if op = 'next' then
+      next_index := (target + 1) % entry_count;
+      if next_index = 0 then round_no := round_no + 1; end if;
+    elsif target > 0 then
+      next_index := target - 1;
+    elsif round_no > 1 then
+      next_index := entry_count - 1;
+      round_no := round_no - 1;
+    else
+      next_index := target;
+    end if;
+    current_id := entries -> next_index ->> 'tokenId';
+  elsif op in ('end', 'clear') then
+    active := false;
+    current_id := null;
+    if op = 'clear' then entries := '[]'; round_no := 1; end if;
+  elsif op = 'reset' then
+    round_no := 1;
+  elsif op = 'visibility' then
+    if jsonb_typeof(data -> 'hideUnseenNpcs') is distinct from 'boolean' then
+      raise exception 'Choose whether to hide unseen NPCs.';
+    end if;
+    tracker := jsonb_set(tracker, '{hideUnseenNpcs}', data -> 'hideUnseenNpcs');
+  end if;
+
+  if op = 'sort' or (op in ('set', 'roll_manual', 'roll_sheet') and
+    (board.initiative -> 'entries' -> target ->> 'initiative')::integer is distinct from score) then
+    select coalesce(jsonb_agg(entry order by (entry ->> 'initiative')::integer desc, ord), '[]') into entries
+    from jsonb_array_elements(entries) with ordinality as item(entry, ord);
+  end if;
+  tracker := tracker || jsonb_build_object('entries', entries, 'active', active, 'round', round_no, 'currentTokenId', current_id);
+  if tracker = board.initiative and rolled is null then return to_jsonb(board); end if;
+  tracker := jsonb_set(tracker, '{revision}', to_jsonb((tracker ->> 'revision')::bigint + 1));
+  if announce then
+    insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
+    values (board.id, gen_random_uuid(), left(public.vtt_player_identity(actor) ->> 'name', 24),
+      token_name || ' rolls initiative', rolled, changed_at);
+    if prune_due then perform public.vtt_prune_chat(board.id); end if;
+  end if;
+  update public.vtt_rooms as rooms set revision = rooms.revision + 1, initiative = tracker, last_activity_at = changed_at,
+    chat_pruned_at = case when announce and prune_due then changed_at else rooms.chat_pruned_at end
+  where rooms.id = board.id returning * into board;
+  return to_jsonb(board) || case when rolled is null then '{}'::jsonb
+    else jsonb_build_object('initiativeRoll', rolled || jsonb_build_object('label', token_name)) end;
+end;
+$$;
+
 create or replace function public.vtt_change(p_room uuid, p_action text, p_data jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -1013,12 +1226,19 @@ begin
   end if;
   select * into strict room from public.vtt_rooms where id = p_room for update;
 
+  if p_action = 'initiative' then return public.vtt_apply_initiative(room, p_data, caller); end if;
   if p_action is distinct from 'move' and room.owner_id <> caller then
     raise exception 'Only the DM can edit the board.';
   end if;
   if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'Invalid board update.'; end if;
   if p_action in ('sheet_import', 'sheet_remove', 'sheet_assign', 'sheet_link') then
     return public.vtt_apply_room_sheet(room, p_action, p_data);
+  end if;
+  if p_action = 'remove_token' then
+    if id_key is null or not (room.tokens ? id_key) then raise exception 'Token not found.'; end if;
+    update public.vtt_rooms set tokens = tokens - id_key, revision = revision + 1, last_activity_at = clock_timestamp()
+    where id = p_room returning * into room;
+    return to_jsonb(room);
   end if;
   if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'token_vision', 'grid', 'grid_style', 'off_map',
     'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map') then
@@ -1949,9 +2169,6 @@ declare
   dice text[];
   dice_count integer;
   sides integer;
-  face integer;
-  faces integer[] := '{}';
-  total integer := 0;
   result jsonb;
 begin
   if caller is null or not exists (
@@ -1983,12 +2200,7 @@ begin
     if dice_count not between 1 and 100 or sides not between 2 and 1000 then
       raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.';
     end if;
-    for die in 1..dice_count loop
-      face := 1 + floor(random() * sides)::integer;
-      faces := array_append(faces, face);
-      total := total + face;
-    end loop;
-    result := jsonb_build_object('count', dice_count, 'sides', sides, 'faces', faces, 'total', total);
+    result := public.vtt_roll_dice(dice_count, sides);
   end if;
 
   name := left(public.vtt_player_identity(caller) ->> 'name', 24);
@@ -2314,6 +2526,8 @@ grant execute on function public.vtt_change_visibility(uuid, text, jsonb, bigint
 revoke all on function public.vtt_clear_exploration(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.vtt_clear_exploration(uuid, uuid) to authenticated;
 revoke all on function public.vtt_apply_room_sheet(public.vtt_rooms, text, jsonb),
+  public.vtt_apply_initiative(public.vtt_rooms, jsonb, uuid), public.vtt_roll_dice(integer, integer),
+  public.vtt_prune_initiative(jsonb, jsonb), public.vtt_prune_token_initiative(), public.vtt_initiative_modifier(jsonb),
   public.vtt_read_room_sheets(uuid) from public, anon, authenticated;
 grant execute on function public.vtt_read_room_sheets(uuid) to authenticated;
 

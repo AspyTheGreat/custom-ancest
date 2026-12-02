@@ -31,6 +31,7 @@
   const imageLabel = document.getElementById("token-image-label");
   const tokenImageInput = document.getElementById("token-image-file");
   const removeImageButton = document.getElementById("remove-token-image");
+  const deleteTokenButton = document.getElementById("delete-token");
   const tokenSizeInput = document.getElementById("token-size");
   const mapWorkspace = document.getElementById("map-workspace");
   const mapControls = document.getElementById("map-controls");
@@ -105,7 +106,14 @@
   let fullscreenPending = false;
   const inertMapSiblings = [];
   const defaultFeetPerCell = feetInput.valueAsNumber;
-  const characters = window.VttCharacters.create(sendChange);
+  const turnTracker = window.VttTurnTracker.create({
+    sendChange, inspectToken: inspectTrackedToken, focusToken: focusTrackedToken,
+    openToken: id => inspectTrackedToken(id).visible && characters.openToken(id),
+    unrestricted: () => visibility.unrestricted,
+  });
+  const characters = window.VttCharacters.create(sendChange, {
+    rollInitiative: (tokenId, reference) => turnTracker.rollSheet(tokenId, reference),
+  });
   const measurements = window.VttMeasurements.create({
     pointerPosition,
     snapPoint: measurementPoint,
@@ -115,6 +123,7 @@
   const visibility = window.VttVisibility.create({
     pointerPosition, applyRoomState, sendChange,
     onCollisionConfig: updateCollisionConfig,
+    onViewChange: turnTracker.visibilityChanged,
     onTokenVisibility(element, hidden) {
       if (element === board) offMapIndicators.inert = hidden;
       if (hidden) {
@@ -122,6 +131,7 @@
         else tokens.get(element)?.offMapListButton?.remove();
       }
       scheduleOffMapDisplay();
+      turnTracker.visibilityChanged();
     },
     worldUnits: pixels => pixels / camera.view.scale,
     onConcealed(element) {
@@ -412,6 +422,20 @@
     const token = tokens.get(element);
     if (!token?.offMap || element.inert || board.inert) return;
     if (camera.focusAt(movement.position(token.id) ?? token.center)) element.focus({ preventScroll: true });
+  }
+
+  function inspectTrackedToken(id) {
+    const element = sharedTokens.get(id);
+    const visible = Boolean(area && element && !element.inert && !board.inert);
+    return { visible, portrait: tokens.get(element)?.image?.src };
+  }
+
+  function focusTrackedToken(id) {
+    if (!inspectTrackedToken(id).visible) return;
+    const element = sharedTokens.get(id);
+    const token = tokens.get(element);
+    selectToken(element);
+    camera.focusAt(movement.position(id) ?? token.center);
   }
 
   focusTokenButton.addEventListener("click", focusSelectedToken);
@@ -919,6 +943,7 @@
       element.prepend(candidate);
     }
     if (selectedToken === element) removeImageButton.disabled = !(token.image || token.imagePath);
+    turnTracker.visibilityChanged();
   }
 
   removeImageButton.addEventListener("click", async () => {
@@ -932,6 +957,21 @@
       status.textContent = `Image removed from ${token.label}.`;
     } catch (error) {
       showError(error);
+    }
+  });
+
+  deleteTokenButton.addEventListener("click", async () => {
+    const activeRoom = room;
+    const token = tokens.get(selectedToken);
+    if (!canEditBoard() || !token || !window.confirm(`Delete ${token.label} from this room?`)) return;
+    deleteTokenButton.disabled = true;
+    try {
+      await sendChange("remove_token", { id: token.id });
+      if (room === activeRoom) status.textContent = `Deleted ${token.label}.`;
+    } catch (error) {
+      if (room === activeRoom) showError(error);
+    } finally {
+      deleteTokenButton.disabled = false;
     }
   });
 
@@ -1286,6 +1326,7 @@
     }
     roomState = next;
     characters.update(next);
+    turnTracker.update(room, next);
     updateCollisionConfig();
     if (offMapChanged) {
       offMapEnabled.checked = next.grid.offMapEnabled === true;
@@ -1466,6 +1507,7 @@
     measurements.close();
     visibility.close();
     characters.close();
+    turnTracker.close();
     clearBoard(message);
     mapLibrary.close();
     window.VttChat.close();
