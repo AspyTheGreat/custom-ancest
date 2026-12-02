@@ -13,9 +13,9 @@ const base = { schemaVersion: 1, id: "aldric", name: "Aldric", combat: { hitPoin
 const digest = data => createHash("sha256").update(fields.canonical(data)).digest("hex");
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
 
-function fixture(t, { secretKey = "", legacyKey = "test-db-key" } = {}) {
+function fixture(t, { secretKey = "", legacyKey = "test-db-key", branch = "existing" } = {}) {
   const keys = { SUPABASE_URL: "https://db.test", SUPABASE_SECRET_KEY: secretKey, SUPABASE_SERVICE_ROLE_KEY: legacyKey,
-    GITHUB_OWNER: "archive", GITHUB_REPO: "world", GITHUB_TOKEN: "test-github-key", GITHUB_BRANCH: "existing",
+    GITHUB_OWNER: "archive", GITHUB_REPO: "world", GITHUB_TOKEN: "test-github-key", GITHUB_BRANCH: branch,
     VTT_CHARACTER_SYNC_MANAGERS: JSON.stringify({ [dm]: ["iron-harbor/*"] }) };
   const saved = Object.fromEntries(Object.keys(keys).map(key => [key, process.env[key]]));
   Object.assign(process.env, keys);
@@ -62,7 +62,7 @@ function fixture(t, { secretKey = "", legacyKey = "test-db-key" } = {}) {
     if (options.method === "PUT") {
       state.puts++;
       const data = JSON.parse(options.body);
-      assert.equal(data.branch, "existing");
+      assert.equal(data.branch, branch);
       assert.equal(data.sha, state.sha);
       assert.equal(data.message, "Update character sheet: Aldric [skip netlify]");
       if (state.rejectPut) return json({}, 409);
@@ -73,7 +73,7 @@ function fixture(t, { secretKey = "", legacyKey = "test-db-key" } = {}) {
     }
     state.reads++;
     assert.equal(options.cache, "no-store");
-    assert.equal(url.searchParams.get("ref"), "existing");
+    assert.equal(url.searchParams.get("ref"), branch);
     const content = JSON.stringify(state.doc, null, 2);
     state.duringRead?.();
     return json({ type: "file", path, sha: state.sha, size: Buffer.byteLength(content), encoding: "base64",
@@ -157,6 +157,18 @@ test("public requests read the current approved GitHub document without Supabase
   assert.equal((await call("seed")).status, 503);
   assert.equal(state.reads, 2);
   assert.equal(state.puts + state.databaseCalls, 0);
+});
+
+test("public reads, seeding, and export use vttes when no branch override is set", async t => {
+  const { state, call, changeDatabase } = fixture(t, { branch: "vttes" });
+  delete process.env.GITHUB_BRANCH;
+  const publicSheet = await handler({ httpMethod: "GET", queryStringParameters: { reference } });
+  assert.equal(publicSheet.statusCode, 200);
+  assert.equal((await call("seed")).status, 200);
+  changeDatabase(12);
+  assert.equal((await call("export")).committed, true);
+  assert.equal(state.reads, 3);
+  assert.equal(state.puts, 1);
 });
 
 test("public requests reject unknown references, raw paths, and ambiguous queries before accessing GitHub", async t => {
