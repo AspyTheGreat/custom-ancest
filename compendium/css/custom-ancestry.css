@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    NAT 1 COMPENDIUM â€” CUSTOM ANCESTRY THEME
    Loaded after 5etools main.css; overrides with !important.
    ============================================================ */
@@ -67,7 +67,7 @@ h1, h2, h3, h4,
   color: var(--nat1-heading) !important;
   letter-spacing: 0.5px;
 }
-h1 { color: var(--nat1-heading) !important; }
+h1 { color: var(--nat1-heading) !important;}
 
 a { color: var(--nat1-accent-2) !important; }
 a:hover { color: var(--nat1-accent) !important; }
@@ -149,17 +149,17 @@ a:hover { color: var(--nat1-accent) !important; }
 body.compendium-home {
   background:
     linear-gradient(rgba(18, 18, 18, 0.55), rgba(18, 18, 18, 0.55)),
-    url("../../assets/custom ancestry.webp") no-repeat center center fixed !important;
+    url("../../assets/compendium.jpg") no-repeat center center fixed !important;
   background-size: cover !important;
 }
 body.compendium-home::before { opacity: 0 !important; }
 
-.compendium-wrap { max-width: 1100px; margin: 0 auto; padding: 48px 24px 64px; }
+.compendium-wrap { max-width: 1300px; margin: 0 auto; padding: 48px 24px 64px; }
 
 .compendium-hero { text-align: center; margin-bottom: 40px; }
 .compendium-hero h1 {
   font-family: 'Forgore', sans-serif !important;
-  font-size: clamp(2.4rem, 6vw, 4.5rem); letter-spacing: 6px; margin: 0;
+  font-size: clamp(2.4rem, 6vw, 9rem); letter-spacing: 6px; margin: 0;
   color: var(--nat1-heading) !important;
 }
 .compendium-hero .coming-sub {
@@ -171,17 +171,22 @@ body.compendium-home::before { opacity: 0 !important; }
 }
 .compendium-back:hover { background: var(--nat1-accent); color: #0b0b0f !important; }
 
-.compendium-section { margin-top: 34px; }
+.compendium-section { 
+	margin-top: 34px;
+	background-color: rgba(0, 0, 0, 0.7); 
+ }
 .compendium-section h2 {
   font-family: 'Forgore', sans-serif !important; color: var(--nat1-accent) !important;
-  border-bottom: 1px solid var(--nat1-border); padding-bottom: 8px; letter-spacing: 1px;
+  font-size: 34px;
+  letter-spacing: 1px;
 }
 
 /* tile grid mimicking landing-page .tile */
-.tile-container { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.tile-container { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;  align-items: center; padding: 20px 0px 20px;}
 .tile {
   padding: 16px 28px; border: 1px solid var(--nat1-accent); background: rgba(106, 90, 205, 0.15);
   border-radius: 8px; cursor: pointer; transition: 0.3s; color: var(--nat1-text) !important;
+  font-size: 13px;
   text-decoration: none; font-weight: 600; letter-spacing: 0.5px;
 }
 .tile:hover { background: var(--nat1-accent); color: #0b0b0f !important; }

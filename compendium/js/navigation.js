@@ -75,6 +75,7 @@ class NavBar {
 
 		this._addElement_li({page: "index.html", aText: "Compendium"});
 		this._addElement_li({page: "../index.html", aText: "\u2190 Nat 1 Archive", isExternal: true});
+		this._addElement_li({page: "managebrew.html", aText: "Homebrew Manager"});
 
 		// ---- Rules ----
 		this._addElement_dropdown({category: NavBar._CAT_RULES});

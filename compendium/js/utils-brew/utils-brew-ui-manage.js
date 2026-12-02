@@ -26,18 +26,17 @@ export class ManageBrewUi {
 	static _CONTEXT_MENU_BTNGROUP_MANAGER = null;
 
 	static bindBtngroupManager (btngroup) {
-		return; // [compendium] homebrew/prerelease management removed
 		btngroup
 			.vee.first(`[name="manage-content"]`)
-			.vee.onn("click", evt => this._pOnClickBtnManageContent({evt}));
+			?.vee.onn("click", evt => this._pOnClickBtnManageContent({evt}));
 
 		btngroup
 			.vee.first(`[name="manage-prerelease"]`)
-			.vee.onn("click", evt => this._onClickBtnManagePrereleaseBrew({brewUtil: PrereleaseUtil, isGoToPage: evt.shiftKey}));
+			?.vee.onn("click", evt => this._onClickBtnManagePrereleaseBrew({brewUtil: PrereleaseUtil, isGoToPage: evt.shiftKey}));
 
 		btngroup
 			.vee.first(`[name="manage-brew"]`)
-			.vee.onn("click", evt => this._onClickBtnManagePrereleaseBrew({brewUtil: BrewUtil2, isGoToPage: evt.shiftKey}));
+			?.vee.onn("click", evt => this._onClickBtnManagePrereleaseBrew({brewUtil: BrewUtil2, isGoToPage: evt.shiftKey}));
 	}
 
 	static bindBtnOpen (btn, {brewUtil = null} = {}) {

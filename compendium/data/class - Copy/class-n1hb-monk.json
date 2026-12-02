@@ -1,0 +1,3994 @@
+{
+  "_meta": {},
+  "class": [
+    {
+      "name": "Monk",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "hd": {
+        "number": 1,
+        "faces": 8
+      },
+      "proficiency": [
+        "str",
+        "dex"
+      ],
+      "startingProficiencies": {
+        "weapons": [
+          "simple",
+          "{@item shortsword|ARC|shortswords}"
+        ],
+        "tools": [
+          "any one type of {@item artisan's tools|N1HB} or any one {@item musical instrument|N1HB} of your choice"
+        ],
+        "toolProficiencies": [
+          {
+            "anyArtisansTool": 1
+          },
+          {
+            "anyMusicalInstrument": 1
+          }
+        ],
+        "skills": [
+          {
+            "choose": {
+              "from": [
+                "acrobatics",
+                "athletics",
+                "history",
+                "insight",
+                "religion",
+                "stealth"
+              ],
+              "count": 2
+            }
+          }
+        ]
+      },
+      "startingEquipment": {
+        "additionalFromBackground": true,
+        "dN1HBult": [
+          "(a) a {@item shortsword|ARC} or (b) any {@filter simple weapon|items|source=ARC|type=simple weapon}",
+          "(a) a {@item dungeoneer's pack|phb} or (b) an {@item explorer's pack|phb}",
+          "10 {@item dart|ARC|darts}"
+        ],
+        "goldAlternative": "{@dice 5d4|5d4|Starting Gold}",
+        "dN1HBultData": [
+          {
+            "a": [
+              "shortsword|ARC"
+            ],
+            "b": [
+              {
+                "equipmentType": "weaponSimple"
+              }
+            ]
+          },
+          {
+            "a": [
+              "dungeoneer's pack|phb"
+            ],
+            "b": [
+              "explorer's pack|phb"
+            ]
+          },
+          {
+            "_": [
+              {
+                "item": "dart|phb",
+                "quantity": 10
+              }
+            ]
+          }
+        ]
+      },
+      "multiclassing": {
+        "requirements": {
+          "dex": 13,
+          "wis": 13
+        },
+        "proficienciesGained": {
+          "weapons": [
+            "simple",
+            "{@item shortsword|ARC|shortswords}"
+          ]
+        }
+      },
+      "classTableGroups": [
+        {
+          "colLabels": [
+            "Martial Arts",
+            "Ki Points",
+            "Unarmored Movement"
+          ],
+          "rows": [
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              },
+              "0",
+              {
+                "type": "bonusSpeed",
+                "value": 0
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 4
+                  }
+                ],
+                "rollable": true
+              },
+              "4",
+              {
+                "type": "bonusSpeed",
+                "value": 10
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              },
+              "5",
+              {
+                "type": "bonusSpeed",
+                "value": 10
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              },
+              "6",
+              {
+                "type": "bonusSpeed",
+                "value": 10
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              },
+              "7",
+              {
+                "type": "bonusSpeed",
+                "value": 10
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              },
+              "8",
+              {
+                "type": "bonusSpeed",
+                "value": 15
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 6
+                  }
+                ],
+                "rollable": true
+              },
+              "9",
+              {
+                "type": "bonusSpeed",
+                "value": 15
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              },
+              "10",
+              {
+                "type": "bonusSpeed",
+                "value": 15
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              },
+              "11",
+              {
+                "type": "bonusSpeed",
+                "value": 15
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              },
+              "12",
+              {
+                "type": "bonusSpeed",
+                "value": 20
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              },
+              "13",
+              {
+                "type": "bonusSpeed",
+                "value": 20
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 8
+                  }
+                ],
+                "rollable": true
+              },
+              "14",
+              {
+                "type": "bonusSpeed",
+                "value": 20
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 10
+                  }
+                ],
+                "rollable": true
+              },
+              "15",
+              {
+                "type": "bonusSpeed",
+                "value": 20
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 10
+                  }
+                ],
+                "rollable": true
+              },
+              "16",
+              {
+                "type": "bonusSpeed",
+                "value": 25
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 10
+                  }
+                ],
+                "rollable": true
+              },
+              "17",
+              {
+                "type": "bonusSpeed",
+                "value": 25
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 10
+                  }
+                ],
+                "rollable": true
+              },
+              "18",
+              {
+                "type": "bonusSpeed",
+                "value": 25
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 10
+                  }
+                ],
+                "rollable": true
+              },
+              "19",
+              {
+                "type": "bonusSpeed",
+                "value": 25
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 12
+                  }
+                ],
+                "rollable": true
+              },
+              "19",
+              {
+                "type": "bonusSpeed",
+                "value": 30
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 12
+                  }
+                ],
+                "rollable": true
+              },
+              "20",
+              {
+                "type": "bonusSpeed",
+                "value": 30
+              }
+            ],
+            [
+              {
+                "type": "dice",
+                "toRoll": [
+                  {
+                    "number": 1,
+                    "faces": 12
+                  }
+                ],
+                "rollable": true
+              },
+              "20",
+              {
+                "type": "bonusSpeed",
+                "value": 30
+              }
+            ]
+          ]
+        }
+      ],
+      "classFeatures": [
+        "Unarmored Defense|Monk|N1HB|1",
+        "Martial Arts|Monk|XPHB|1",
+        "Ki|Monk|N1HB|2",
+        "Dedicated Weapon|Monk|N1HB|2",
+        "Unarmored Movement|Monk|N1HB|2",
+        "Uncanny Metabolism|Monk|XPHB|2",
+        "Deflect Attacks|Monk|N1HB|3",
+        {
+          "classFeature": "Monastic Tradition|Monk|N1HB|3",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Monk|N1HB|4",
+        "Weapon Mastery|Monk|N1HB|4|N1HB",
+        "Slow Fall|Monk|N1HB|4",
+        "Extra Attack|Monk|N1HB|5",
+        "Stunning Strike|Monk|XPHB|5",
+        "Focused Aim|Monk|N1HB|5",
+        "Empowered Strikes|Monk|XPHB|6",
+        {
+          "classFeature": "Monastic Tradition feature|Monk|N1HB|6",
+          "gainSubclassFeature": true
+        },
+        "Evasion|Monk|N1HB|7",
+        "Stillness of Mind|Monk|N1HB|7",
+        "Ability Score Improvement|Monk|N1HB|8",
+        "Unarmored Movement improvement|Monk|N1HB|9",
+        "Acrobatic Movement|Monk|XPHB|9",
+        "Purity of Body|Monk|N1HB|10",
+        "Heightened Focus|Monk|XPHB|10",
+        {
+          "classFeature": "Monastic Tradition feature|Monk|N1HB|11",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Monk|N1HB|12",
+        "Tongue of the Sun and Moon|Monk|N1HB|13",
+        "Deflect Energy|Monk|XPHB|13",
+        "Ki-fueled Body|Monk|N1HB|13",
+        "Diamond Soul|Monk|N1HB|14",
+        "Timeless Body|Monk|N1HB|15",
+        "Ability Score Improvement|Monk|N1HB|16",
+        {
+          "classFeature": "Monastic Tradition feature|Monk|N1HB|17",
+          "gainSubclassFeature": true
+        },
+        "Superior Defense|Monk|XPHB|18",
+        "Ability Score Improvement|Monk|N1HB|19",
+        "Perfect Self|Monk|N1HB|20"
+      ],
+      "subclassTitle": "Monastic Tradition",
+      "fluff": [
+        {
+          "name": "Monk",
+          "type": "section",
+          "entries": [
+            "Her fists a blur as they deflect an incoming hail of arrows, a half-elf springs over a barricade and throws herself into the massed ranks of hobgoblins on the other side. She whirls among them, knocking their blows aside and sending them reeling, until at last she stands alone.",
+            "Taking a deep breath, a human covered in tattoos settles into a battle stance. As the first charging orcs reach him, he exhales and a blast of fire roars from his mouth, engulfing his foes.",
+            "Moving with the silence of the night, a black-clad halfling steps into a shadow beneath an arch and emerges from another inky shadow on a balcony a stone's throw away. She slides her blade free of its cloth-wrapped scabbard and peers through the open window at the tyrant prince, so vulnerable in the grip of sleep.",
+            "Whatever their discipline, monks are united in their ability to magically harness the energy that flows in their bodies. Whether channeled as a striking display of combat prowess or a subtler focus of defensive ability and speed, this energy infuses all that a monk does.",
+            {
+              "type": "entries",
+              "name": "The Magic of Ki",
+              "entries": [
+                "Monks make careful study of a magical energy that most monastic traditions call ki. This energy is an element of the magic that suffuses the multiverse—specifically, the element that flows through living bodies. Monks harness this power within themselves to create magical effects and exceed their bodies' physical capabilities, and some of their special attacks can hinder the flow of ki in their opponents. Using this energy, monks channel uncanny speed and strength into their unarmed strikes. As they gain experience, their martial training and their mastery of ki gives them more power over their bodies and the bodies of their foes."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Training and Asceticism",
+              "entries": [
+                "Small walled cloisters dot the landscapes of the worlds of D&D, tiny refuges from the flow of ordinary life, where time seems to stand still. The monks who live there seek personal perfection through contemplation and rigorous training. Many entered the monastery as children, sent to live there when their parents died, when food couldn't be found to support them, or in return for some kindness that the monks had performed for their families.",
+                "Some monks live entirely apart from the surrounding population, secluded from anything that might impede their spiritual progress. Others are sworn to isolation, emerging only to serve as spies or assassins at the command of their leader, a noble patron, or some other mortal or divine power.",
+                "The majority of monks don't shun their neighbors, making frequent visits to nearby towns or villages and exchanging their service for food and other goods. As versatile warriors, monks often end up protecting their neighbors from monsters or tyrants.",
+                "For a monk, becoming an adventurer means leaving a structured, communal lifestyle to become a wanderer. This can be a harsh transition, and monks don't undertake it lightly. Those who leave their cloisters take their work seriously, approaching their adventures as personal tests of their physical and spiritual growth. As a rule, monks care little for material wealth and are driven by a desire to accomplish a greater mission than merely slaying monsters and plundering their treasure."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Creating a Monk",
+              "entries": [
+                "As you make your monk character, think about your connection to the monastery where you learned your skills and spent your formative years. Were you an orphan or a child left on the monastery's threshold? Did your parents promise you to the monastery in gratitude for a service performed by the monks? Did you enter this secluded life to hide from a crime you committed? Or did you choose the monastic life for yourself?",
+                "Consider why you left. Did the head of your monastery choose you for a particularly important mission beyond the cloister? Perhaps you were cast out because of some violation of the community's rules. Did you dread leaving, or were you happy to go? Is there something you hope to accomplish outside the monastery? Are you eager to return to your home?",
+                "As a result of the structured life of a monastic community and the discipline required to harness ki, monks are almost always lawful in alignment.",
+                {
+                  "type": "entries",
+                  "name": "Quick Build",
+                  "entries": [
+                    "You can make a monk quickly by following these suggestions. First, make Dexterity your highest ability score, followed by Wisdom. Second, choose the {@background hermit} background."
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "N1HB",
+          "page": 76
+        },
+        {
+          "type": "section",
+          "entries": [
+            {
+              "type": "quote",
+              "entries": [
+                "Do not mistake my silence for acceptance of your villainy. While you blustered and threatened, I've planned four different ways to snap your neck with my bare hands."
+              ],
+              "by": "Ember, grand master of flowers"
+            },
+            "Monks walk a path of contradiction. They study their art as a wizard does, and like a wizard, they wear no armor and typically eschew weapons. Yet they are deadly combatants, their abilities on a par with those of a raging barbarian or a superbly trained fighter. Monks embrace this seeming contradiction, for it speaks to the core of all monastic study. By coming to know oneself completely, one learns much of the wider world.",
+            "A monk's focus on inner mastery leads many such individuals to become detached from society, more concerned with their personal experience than with happenings elsewhere. Adventuring monks are a rare breed of an already rare type of character, taking their quest for perfection beyond the walls of the monastery into the world at large.",
+            "Playing a monk character offers many intriguing opportunities to try something different. To distinguish your monk character even further, consider the options in the sections that follow.",
+            {
+              "type": "entries",
+              "name": "Monastery",
+              "entries": [
+                "A monk studies in a monastery in preparation for a life of asceticism. Most of those who enter a monastery make it their home for the rest of their lives, with the exception of adventurers and others who have reason to leave. For those individuals, a monastery might serve as a refuge between excursions to the world or as a source of support in times of need.",
+                "What sort of place was your monastery, and where is it located? Did attending it contribute to your experience in an unusual or distinctive way?",
+                {
+                  "type": "table",
+                  "caption": "Monastery",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Monastery"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "Your monastery is carved out of a mountainside, where it looms over a treacherous pass."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Your monastery is high in the branches of an immense tree in the Feywild."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "Your monastery was founded long ago by a cloud giant and is inside a cloud castle that can be reached only by flying."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "Your monastery is built beside a volcanic system of hot springs, geysers, and sulfur pools. You regularly received visits from azer traders."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "Your monastery was founded by gnomes and is an underground labyrinth of tunnels and rooms."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "Your monastery was carved from an iceberg in the frozen reaches of the world."
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Icon",
+              "entries": [
+                "Even in the monastic lifestyle, which eschews materialism and personal possessions, symbolism plays an important part in defining the identity of an order. Some monastic orders treat certain creatures with special regard, either because the creature is tied to the order's history or because it serves as an example of a quality the monks seek to emulate.",
+                "If your character's monastery had a special icon, you might wear a crude image of the creature somewhere inconspicuous on your clothing to serve as an identifying mark. Or perhaps your order's icon does not have a physical form but is expressed through a gesture or a posture that you adopt, and which other monks might know how to interpret.",
+                {
+                  "type": "table",
+                  "caption": "Icon",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Icon"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "Monkey. Quick reflexes and the ability to travel through the treetops are two of the reasons why your order admires the monkey."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Dragon Turtle. The monks of your seaside monastery venerate the dragon turtle, reciting ancient prayers and offering garlands of flowers to honor this living spirit of the sea."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "Ki-rin. Your monastery sees its main purpose as watching over and protecting the land in the manner of the ki-rin."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "Owlbear. The monks of your monastery revere a family of owlbears and have coexisted with them for generations."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "Hydra. Your order singles out the hydra for its ability to unleash several attacks simultaneously."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "Dragon. A dragon once laired within your monastery. Its influence remains long after its departure."
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Master",
+              "entries": [
+                "During your studies, you were likely under the tutelage of a master who imparted to you the precepts of the order. Your master was the one most responsible for shaping your understanding of the martial arts and your attitude toward the world. What sort of person was your master, and how did your relationship with your master affect you?",
+                {
+                  "type": "table",
+                  "caption": "Master",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Master"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "Your master was a tyrant whom you had to defeat in single combat to complete your instruction."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Your master was kindly and taught you to pursue the cause of peace."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "Your master was merciless in pushing you to your limits. You nearly lost an eye during one especially brutal practice session."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "Your master seemed goodhearted while tutoring you, but betrayed your monastery in the end."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "Your master was cold and distant. You suspect that the two of you might be related."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "Your master was kind and generous, never critical of your progress. Nevertheless, you feel you never fully lived up to the expectations placed on you."
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "N1HB",
+          "page": 32
+        }
+      ]
+    }
+  ],
+  "subclass": [
+    {
+      "name": "Way of Awakend Mind",
+      "shortName": "Awakened",
+      "source": "ARC",
+      "subclassFeatures": [
+        "Way of Awakened Mind|Monk|N1HB|Awakened|ARC|3",
+        "Peel back the Veil|Monk|N1HB|Awakened|ARC|6",
+        "Living ahead of the moment|Monk|N1HB|Awakened|ARC|11",
+        "A Body one with the Future|Monk|N1HB|Awakened|ARC|17"
+      ],
+      "className": "Monk",
+      "classSource": "N1HB"
+    },
+    {
+      "name": "Way of the Four Elements",
+      "shortName": "Four Elements",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "spellcastingAbility": "wis",
+      "optionalfeatureProgression": [
+        {
+          "name": "Elemental Disciplines",
+          "featureType": [
+            "ED"
+          ],
+          "progression": {
+            "3": 2,
+            "6": 3,
+            "11": 4,
+            "17": 5
+          },
+          "required": {
+            "3": [
+              "Elemental Attunement|PHB"
+            ]
+          }
+        }
+      ],
+      "subclassTableGroups": [
+        {
+          "subclasses": [
+            {
+              "name": "Four Elements",
+              "source": "ARC"
+            }
+          ],
+          "colLabels": [
+            "Wayfarer Ki Points"
+          ],
+          "rows": [
+            [
+              "-"
+            ],
+            [
+              "-"
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              8
+            ],
+            [
+              9
+            ],
+            [
+              9
+            ],
+            [
+              10
+            ],
+            [
+              10
+            ]
+          ]
+        }
+      ],
+      "subclassFeatures": [
+        "Way of the Four Elements|Monk|N1HB|Four Elements|ARC|3",
+        "Elemental Journeyman|Monk|N1HB|Four Elements|ARC|6",
+        "Elemental Expert|Monk|N1HB|Four Elements|ARC|11",
+        "Elemental Master|Monk|N1HB|Four Elements|ARC|17"
+      ]
+    },
+    {
+      "name": "Way of Shadow",
+      "shortName": "Shadow",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "additionalSpells": [
+        {
+          "known": {
+            "3": [
+              "minor illusion#c"
+            ]
+          },
+          "innate": {
+            "3": {
+              "resource": {
+                "2": [
+                  "darkness",
+                  "darkvision",
+                  "pass without trace",
+                  "silence"
+                ]
+              }
+            }
+          },
+          "resourceName": "Ki",
+          "ability": "wis"
+        }
+      ],
+      "subclassFeatures": [
+        "Way of Shadow|Monk|N1HB|Shadow|N1HB|3",
+        "Shadow Step|Monk|N1HB|Shadow|N1HB|6",
+        "Improved Shadow Step|Monk|XPHB|Shadow|XPHB|11",
+        "Cloak of Shadows|Monk|XPHB|Shadow|XPHB|17"
+      ]
+    },
+    {
+      "name": "Way of the Four Elements",
+      "shortName": "Four Elements",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "spellcastingAbility": "wis",
+      "optionalfeatureProgression": [
+        {
+          "name": "Elemental Disciplines",
+          "featureType": [
+            "ED"
+          ],
+          "progression": {
+            "3": 2,
+            "6": 3,
+            "11": 4,
+            "17": 5
+          },
+          "required": {
+            "3": [
+              "Elemental Attunement|N1HB"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Way of the Four Elements|Monk|N1HB|Four Elements|N1HB|3",
+        "Extra Elemental Discipline|Monk|N1HB|Four Elements|N1HB|6",
+        "Elemental Affinity|Monk|N1HB|Four Elements|N1HB|11",
+        "Elemental Mastery|Monk|N1HB|Four Elements|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Open Hand",
+      "shortName": "Open Hand",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "srd": true,
+      "additionalSpells": [
+        {
+          "innate": {
+            "11": {
+              "daily": {
+                "1": [
+                  "sanctuary"
+                ]
+              }
+            }
+          },
+          "ability": "wis"
+        }
+      ],
+      "subclassFeatures": [
+        "Way of the Open Hand|Monk|N1HB|Open Hand|N1HB|3",
+        "Wholeness of Body|Monk|N1HB|Open Hand|N1HB|6",
+        "Fleet Step|Monk|XPHB|Open Hand|XPHB|11",
+        "Quivering Palm|Monk|XPHB|Open Hand|XPHB|17"
+      ]
+    },
+    {
+      "name": "Way of the Long Death",
+      "shortName": "Long Death",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "subclassFeatures": [
+        "Way of the Long Death|Monk|N1HB|Long Death|N1HB|3",
+        "Path of the Reaper|Monk|N1HB|Long Death|N1HB|6",
+        "Mastery of Death|Monk|N1HB|Long Death|N1HB|11",
+        "Touch of the Long Death|Monk|N1HB|Long Death|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Drunken Master",
+      "shortName": "Drunken Master",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "subclassFeatures": [
+        "Way of the Drunken Master|Monk|N1HB|Drunken Master|N1HB|3",
+        "Tipsy Sway|Monk|N1HB|Drunken Master|N1HB|6",
+        "Drunkard's Luck|Monk|N1HB|Drunken Master|N1HB|11",
+        "Intoxicated Frenzy|Monk|N1HB|Drunken Master|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Kensei",
+      "shortName": "Kensei",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "subclassFeatures": [
+        "Way of the Kensei|Monk|N1HB|Kensei|N1HB|3",
+        "One with the Blade|Monk|N1HB|Kensei|N1HB|6",
+        "Sharpen the Blade|Monk|N1HB|Kensei|N1HB|11",
+        "Unerring Accuracy|Monk|N1HB|Kensei|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Sun Soul",
+      "shortName": "Sun Soul",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "otherSources": [
+        {
+          "source": "N1HB",
+          "page": 1
+        }
+      ],
+      "additionalSpells": [
+        {
+          "innate": {
+            "6": {
+              "resource": {
+                "2": [
+                  "burning hands"
+                ]
+              }
+            }
+          },
+          "resourceName": "Ki",
+          "ability": "wis"
+        }
+      ],
+      "subclassFeatures": [
+        "Way of the Sun Soul|Monk|N1HB|Sun Soul|N1HB|3",
+        "Searing Arc Strike|Monk|N1HB|Sun Soul|N1HB|6",
+        "Searing Sunburst|Monk|N1HB|Sun Soul|N1HB|11",
+        "Sun Shield|Monk|N1HB|Sun Soul|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of Mercy",
+      "shortName": "Mercy",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "subclassFeatures": [
+        "Way of Mercy|Monk|N1HB|Mercy|N1HB|3",
+        "Physician's Touch|Monk|N1HB|Mercy|N1HB|6",
+        "Flurry of Healing and Harm|Monk|N1HB|Mercy|N1HB|11",
+        "Hand of Ultimate Mercy|Monk|N1HB|Mercy|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Astral Self",
+      "shortName": "Astral Self",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "subclassFeatures": [
+        "Way of the Astral Self|Monk|N1HB|Astral Self|N1HB|3",
+        "Visage of the Astral Self|Monk|N1HB|Astral Self|N1HB|6",
+        "Body of the Astral Self|Monk|N1HB|Astral Self|N1HB|11",
+        "Awakened Astral Self|Monk|N1HB|Astral Self|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Ascendant Dragon",
+      "shortName": "Ascendant Dragon",
+      "source": "N1HB",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 1,
+      "subclassFeatures": [
+        "Way of the Ascendant Dragon|Monk|N1HB|Ascendant Dragon|N1HB|3",
+        "Wings Unfurled|Monk|N1HB|Ascendant Dragon|N1HB|6",
+        "Aspect of the Wyrm|Monk|N1HB|Ascendant Dragon|N1HB|11",
+        "Ascendant Aspect|Monk|N1HB|Ascendant Dragon|N1HB|17"
+      ]
+    },
+    {
+      "name": "Way of the Cobalt Soul",
+      "shortName": "Cobalt Soul",
+      "source": "TalDoreiCampaignSettingReborn",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "page": 173,
+      "edition": "classic",
+      "subclassFeatures": [
+        "Way of the Cobalt Soul|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|3",
+        "Extort Truth|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|6",
+        "Mystical Erudition|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|6",
+        "Mystical Erudition (11th Level)|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|11",
+        "Mystical Erudition (17th Level)|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|17",
+        "Mind of Mercury|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|11",
+        "Debilitating Barrage|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|17"
+      ]
+    }
+  ],
+  "classFeature": [
+    {
+      "name": "Weapon Mastery",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "Starting at 4th level, Your training with weapons allows you to use the mastery property of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long rest, you can practice weapon drills and change one of those weapon choices.",
+        "Consult the {@table Weapons|ARC} and {@table Weapon Masteries|ARC} tables for information on masteries and their abilities."
+      ]
+    },
+    {
+      "name": "Martial Arts",
+      "source": "N1HB",
+      "page": 1,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "Your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are {@item shortsword|ARC|shortswords} and any {@filter simple melee weapons that don't have the two-handed or heavy property|items|source=ARC|category=basic|type=simple weapon;melee weapon=u~u~sand|property=!heavy;!two-handed}.",
+        "You gain the following benefits while you are unarmed or wielding only monk weapons and you aren't wearing armor or wielding a {@item shield|phb}.",
+        {
+          "type": "list",
+          "items": [
+            "You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons. In addition, when you choose the Grapple or Shove option, you can use your Dexterity modifier instead of Strength to determine the saving throw DC.",
+            "You can roll a {@dice d4} in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.",
+            "You can make one unarmed strike as a bonus action."
+          ]
+        },
+        "Certain monasteries use specialized forms of the monk weapons. For example, you might use a club that is two lengths of wood connected by a short chain (called a nunchaku) or a sickle with a shorter, straighter blade (called a kama)."
+      ]
+    },
+    {
+      "name": "Unarmored Defense",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "Beginning at 1st level, while you are wearing no armor and not wielding a shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier."
+      ]
+    },
+    {
+      "name": "Dedicated Weapon",
+      "source": "N1HB",
+      "page": 48,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "{@i 2nd-level monk {@variantrule optional class features|tce|optional feature}}",
+        "You train yourself to use a variety of weapons as monk weapons, not just simple melee weapons and shortswords. Whenever you finish a short or long rest, you can touch one weapon, focus your ki on it, and then count that weapon as a monk weapon until you use this feature again.",
+        "The chosen weapon must meet these criteria:",
+        {
+          "type": "list",
+          "items": [
+            "The weapon must be a {@filter simple or martial weapon|items|source=ARC|category=basic|type=martial weapon;simple weapon|property=!heavy;!special}.",
+            "You must be proficient with it.",
+            "It must lack the heavy and special properties."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flurry of Blows",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 2,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "You can spend 1 ki point to make two unarmed strikes as a bonus action."
+      ]
+    },
+    {
+      "name": "Ki",
+      "source": "N1HB",
+      "page": 1,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "Starting at 2nd level, your training allows you to harness the mystic energy of ki. Your access to this energy is represented by a number of ki points. You possess an amount of ki points as shown in the Ki Points column of the Monk table.",
+        "You can spend these points to fuel various ki features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind. You learn more ki features as you gain levels in this class.",
+        "When you spend a ki point, it is unavailable until you finish a short or long rest, at the end of which you draw all of your expended ki back into yourself. You must spend at least 30 minutes of the rest meditating to regain your ki points.",
+        "Some of your ki features require your target to make a saving throw to resist the feature's effects. The saving throw DC is calculated as follows:",
+        {
+          "type": "abilityDc",
+          "name": "Ki",
+          "attributes": [
+            "wis"
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "refClassFeature",
+              "classFeature": "Flurry of Blows|Monk|N1HB|2"
+            },
+            {
+              "type": "refClassFeature",
+              "classFeature": "Patient Defense|Monk|N1HB|2"
+            },
+            {
+              "type": "refClassFeature",
+              "classFeature": "Step of the Wind|Monk|N1HB|2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Patient Defense",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 2,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "You can take the {@action Disengage|XPHB} action as a {@variantrule Bonus Action|XPHB}. Alternatively, you can expend 1 Ki Point to take both the {@action Disengage|XPHB} and the {@action Dodge|XPHB} actions as a {@variantrule Bonus Action|XPHB}."
+      ]
+    },
+    {
+      "name": "Step of the Wind",
+      "source": "N1HB",
+      "page": 1,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 2,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "You can take the {@action Dash|XPHB} action as a {@variantrule Bonus Action|XPHB}. Alternatively, you can expend 1 Ki Point to take both the {@action Disengage|XPHB} and {@action Dash|XPHB} actions as a {@variantrule Bonus Action|XPHB}, and your jump distance is doubled for the turn."
+      ]
+    },
+    {
+      "name": "Unarmored Movement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "Starting at 2nd level, your speed increases by 10 feet while you are not wearing armor or wielding a shield. This bonus increases when you reach certain monk levels, as shown in the Monk table.",
+        "At 9th level, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move."
+      ]
+    },
+    {
+      "name": "Deflect Attacks",
+      "source": "N1HB",
+      "page": 1,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Starting at 3rd level, you can use your reaction to deflect melee or ranged attacks against you that deal Bludgeoning, Slashing and Piercing damage. When you do so, the damage you take from the attack is reduced by {@dice 1d10} + your Dexterity modifier + your monk level.",
+        "If you reduce the damage to 0, you can spend 1 ki point to redirect some of the attacks force. If you do so, choose a creature within 5 feet of you if the attack was a melee attack, or 60 feet of yourself that isn't behind total cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack."
+      ]
+    },
+    {
+      "name": "Monastic Tradition",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "When you reach 3rd level, you commit yourself to a monastic tradition, chosen from the list of available traditions. Your tradition grants you features at 3rd level and again at 6th, 11th, and 17th level."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Slow Fall",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "Beginning at 4th level, you can use your reaction when you fall to reduce any falling damage you take by an amount equal to five times your monk level."
+      ]
+    },
+    {
+      "name": "Extra Attack",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Beginning at 5th level, you can attack twice, instead of once, whenever you take the {@action Attack} action on your turn."
+      ]
+    },
+    {
+      "name": "Focused Aim",
+      "source": "N1HB",
+      "page": 48,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "{@i 5th-level monk {@variantrule optional class features|tce|optional feature}}",
+        "When you miss with an attack roll, you can spend 1 to 3 ki points to increase your attack roll by 2 for each of these ki points you spend, potentially turning the miss into a hit."
+      ]
+    },
+    {
+      "name": "Ki-Empowered Strikes",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "Starting at 6th level, your unarmed strikes count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage."
+      ]
+    },
+    {
+      "name": "Monastic Tradition feature",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "At 6th level, you gain one feature granted by your Monastic Tradition."
+      ]
+    },
+    {
+      "name": "Evasion",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "At 7th level, your instinctive agility lets you dodge out of the way of certain area effects, such as a blue dragon's lightning breath or a {@spell fireball} spell. When you are subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw, and only half damage if you fail."
+      ]
+    },
+    {
+      "name": "Stillness of Mind",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "Starting at 7th level, at the start of your turn, you can choose to end one effect on yourself that is causing you to be {@condition charmed} or {@condition frightened}. When you do, you are unable to use your action though you may still use other actions like bonus actions and movement."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Unarmored Movement improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 9,
+      "entries": [
+        "At 9th level, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move."
+      ]
+    },
+    {
+      "name": "Purity of Body",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "At 10th level, your mastery of the ki flowing through you makes you immune to disease and poison."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "When you reach 10th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Monastic Tradition feature",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 11,
+      "entries": [
+        "At 11th level, you gain one feature granted by your Monastic Tradition."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "When you reach 12th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Tongue of the Sun and Moon",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 13,
+      "entries": [
+        "Starting at 13th level, you learn to touch the ki of other minds so that you understand all spoken languages. Moreover, any creature that can understand a language can understand what you say."
+      ]
+    },
+    {
+      "name": "Ki-fueled Body",
+      "source": "N1HB",
+      "page": 1,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 13,
+      "entries": [
+        "At 13th level, you have mastered the ability to move ki throughout your body, focusing it to improve your body. As a bonus action, you can spend 4 ki points to increase an ability score of your choice by 2 (Upto a maximum of 22) for 10 minutes. While that ability score is boosted in this way, you gain a bonus to ability checks and saving throws that use this ability score equal to your wisdom modifier. You can only benefit from one instance of this feature at a time.",
+        "At 20th level, you can increase Wisdom and Dexterity Upto a maximum of 26."
+      ]
+    },
+    {
+      "name": "Diamond Soul",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 14,
+      "consumes": {
+        "name": "Ki",
+        "amount": 1
+      },
+      "entries": [
+        "Your physical and mental discipline grant you proficiency in all saving throws.",
+        "Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll."
+      ]
+    },
+    {
+      "name": "Timeless Body",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "At 15th level, your ki sustains you so that you suffer none of the frailty of old age, and you can't be aged magically. You can still die of old age, however. In addition, you no longer need food or water.",
+        "Additionally, whenever you finish a short rest, you may reduce any exhaustion remaining by 1 level."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 16,
+      "entries": [
+        "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Monastic Tradition feature",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 17,
+      "entries": [
+        "At 17th level, you gain one feature granted by your Monastic Tradition."
+      ]
+    },
+    {
+      "name": "Empty Body",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 18,
+      "consumes": {
+        "name": "Ki",
+        "amount": 4
+      },
+      "entries": [
+        "Beginning at 18th level, you can use your action to spend 4 ki points to become {@condition invisible} for 1 minute. During that time, you also have resistance to all damage but force damage.",
+        "Additionally, you can spend 8 ki points to cast the {@spell astral projection} spell, without needing material components. When you do so, you can't take any other creatures with you."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 19,
+      "entries": [
+        "When you reach 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Perfect Self",
+      "source": "N1HB",
+      "page": 76,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "level": 20,
+      "entries": [
+        "You have honed your body and mind to new heights. Your Dexterity and Wisdom scores increase by 4. Your maximum for those scores is now 26."
+      ]
+    }
+  ],
+  "subclassFeature": [
+    {
+      "name": "Way of the Four Elements",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "You follow a monastic tradition that teaches you to harness the elements. When you focus your ki, you can align yourself with the forces of creation and bend the four elements to your will, using them as an extension of your body. Some members of this tradition dedicate themselves to a single element, but others weave the elements together.",
+        "Many monks of this tradition tattoo their bodies with representations of their ki powers, commonly imagined as coiling dragons, but also as phoenixes, fish, plants, mountains, and cresting waves.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Elemental Novice|Monk|N1HB|Four Elements|ARC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Elemental Attunement|Monk|N1HB|Four Elements|ARC|3"
+        }
+      ]
+    },
+    {
+      "name": "Elemental Attunement",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You have acquired a basic grasp of the elements, familiar enough that you may easily manipulate them to some minor extent. Depending on the path you have chosen you receive its corresponding attunement feature. As a wayfarer you may choose two of the following instead:",
+        {
+          "type": "list",
+          "items": [
+            "{@b Water:} You learn {@language primordial||Aquan} and are able to recreate the effects of {@spell shape water|XGE}. You may also produce or carry a gallon of water in the form of a globule that you may freely manipulate with your attunement while it remains in your space. Any water you produce disappears after a minute has passed or in 6 seconds if in arid climates like deserts or tundras.",
+            "{@b Earth:} You learn {@language primordial||Terran} and are able to recreate the effects of {@spell mold earth|XGE} and may instead have as many non-instantaneous effects active at a time as your proficiency bonus. Soil, stone and sand weigh a fourth of what it naturally would for you",
+            "{@b Fire:} You learn {@language primordial||Ignan} and are able to to recreate the effects of {@spell produce flame} and {@spell control flames|XGE} as actions or bonus actions.",
+            "{@b Air:} You learn {@language primordial||Auran} and are able to to recreate the effects of {@spell gust|XGE}, {@spell air trick|ARC} and {@spell air bubble|AAG}(only on self)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elemental Novice",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "You learn magical disciplines that harness the power of the four elements, some may require you to spend ki points when you use them. When you get this feature, choose a path for your elemental tutelage. You may choose among {@b Water}, {@b Earth}, {@b Fire} or {@b Air}. Each path grants benefits towards their corresponding disciplines. You may also choose neither of them and follow the path of the {@b Wayfarer}, which allows for more freedom in your choice of disciplines.",
+        "As a disciple of a particular path, you learn the discipline of its Elemental Attack and one other from any path. As a wayfarer, you may pick any two disciplines from any path of your choice. You will learn more as well as have more of them become available at the 6th 11th and 17th level.",
+        "Whenever you learn a new discipline you may also replace one that you haven’t received freely from a path with another.",
+        {
+          "type": "entries",
+          "name": "Elemental Attacks",
+          "entries": [
+            "Among the disciplines you may learn are {@i Elemental Attacks} which are a new attack option that you can use with the {@action Attack} action. You are proficient with it, and you add your Dexterity modifier to its attack and damage rolls. Its damage die is a {@dice d6}. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.",
+            "When you take the {@action Attack} action on your turn and use this special attack as part of it, you can spend 1 ki point to empower it, applying some extra effect depending on the attack. When you gain the Extra Attack feature, this special attack can replace any attacks you make of the Attack action. For each attack replaced you may also empower each of them with a ki point. "
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Casting Elemental Spells",
+          "entries": [
+            "Some elemental disicplines take the form of spells that you cast and if done as an action, count as an {@action Attack} for the purpose of bonus action attacks. See {@book chapter 10|PHB|10} of the Player's Handbook for the general rules of spellcasting. When {@i casting} one of these spells, you use its casting time and other rules, but you don't need to provide material components for it.",
+            "As a follower of a path you may use any of its corresponding disciplines without spending its ki cost once per long rest including one ki-empowered elemental attack (1 ki point).",
+            "As a wayfarer, you gain a special pool of wayfarer ki that may only be used on elemental disciplines. The amount you possess equals half your monk level rounded up as shown in the Four Elements Monk table.",
+            {
+              "type": "table",
+              "caption": "",
+              "colLabels": [
+                "Path of Water",
+                "Path of Earth",
+                "Path of Fire",
+                "Path of Air"
+              ],
+              "colStyles": [
+                "col-3 text-center",
+                "col-3 text-center",
+                "col-3 text-center",
+                "col-3 text-center"
+              ],
+              "rows": [
+                [
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Elemental Attack: Water Whip}",
+                      "You wield a watery whip as a bludgeoning simple melee weapon with 10 foot reach.",
+                      "{@b Empowered:}",
+                      "A creature you can see within 30 feet must instead make a Dexterity saving throw. If it fails, it takes bludgeoning damage equal to your damage roll and you can either knock it {@condition prone} or pull it up to 10 feet closer to you, otherwise just taking half the damage."
+                    ]
+                  },
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Elemental Attack: Earthen Spear}",
+                      "You raise an earthen pillar within 10 feet of you as a bludgeoning melee weapon attack",
+                      "{@b Empowered:}",
+                      "A creature within 30ft must make a Strength saving throw. On a failure, it takes bludgeoning damage equal to your damage roll and is either knocked {@condition prone} or moved 10 feet in any direction. Otherwise, it will only take half damage on a success."
+                    ]
+                  },
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Elemental Attack: Leaping Devil}",
+                      "Your attacks extended a plume of fire. It works as a ranged attack (10/30), dealing fire damage.",
+                      "{@b Empowered:}",
+                      "Choose a creature within 30 feet and another within 15 feet of it, both of which you can see. Both must make Dexterity saving throws as you lob a bouncing firebolt, each either taking a damage roll's worth of fire damage on a failure or half on a success."
+                    ]
+                  },
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Elemental Attack: Unbroken Air}",
+                      "You fling a bolus of air as a ranged attack (10/30), dealing bludgeoning damage.",
+                      "{@b Empowered:}",
+                      "A creature within 30ft must make a Strength saving throw. On a failure, it takes bludgeoning damage equal to your damage roll and is either knocked {@condition prone} or pushed 10 feet away. Otherwise, it will only take half damage on a success."
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Ice-Bound Shimmer}",
+                      "You spend 2 ki to cast {@spell armor of agathys}."
+                    ]
+                  },
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Gift of the Golem}",
+                      "You spend 1 ki point to cast {@spell weapon of the earth|agi}"
+                    ]
+                  },
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Sweeping Cinder Strike}",
+                      "You can spend 2 ki points to cast {@spell burning hands}."
+                    ]
+                  },
+                  {
+                    "type": "entries",
+                    "entries": [
+                      "{@b Rush of the Gale Spirits}",
+                      "You can spend 1 ki point to cast {@spell fog cloud}."
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elemental Journeyman",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 6,
+      "header": 1,
+      "entries": [
+        "The following disciplines become available for learning. Followers of a path can choose a discipline belonging to their path and another from any path. Wayfarers can choose 2 disciplines from any path.",
+        {
+          "type": "table",
+          "caption": "Intermediate Elemental Disciplines",
+          "colLabels": [
+            "Path of Water",
+            "Path of Earth",
+            "Path of Fire",
+            "Path of Air"
+          ],
+          "colStyles": [
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center"
+          ],
+          "rows": [
+            [
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Soft Snow Soft Hail}",
+                  "You can spend 3 ki points to cast {@spell tidal wave|XGE}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Dead Man's Regret}",
+                  "You can spend 2 ki points to cast {@spell maximilian's earthen grasp|XGE}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Sky of the Harvest Festival}",
+                  "You can spend 2 ki points to cast {@spell pyrotechnics|XGE}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Hide of the Feathered Serpent}",
+                  "You can spend 3 ki points to cast {@spell wind wall}."
+                ]
+              }
+            ],
+            [
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Blood Curdled}",
+                  "You can spend 2 ki points to cast {@spell hold person}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Birth of the Geyser}",
+                  "You can spend 3 ki points to cast {@spell erupting earth|XGE}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Flames of the Phoenix}",
+                  "You can spend 4 ki points to cast {@spell fireball}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Gong of the Summit}",
+                  "You can spend 3 ki points to cast {@spell shatter}."
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Elemental Empowerment|Monk|N1HB|Four Elements|ARC|6"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Improved Attunement|Monk|N1HB|Four Elements|ARC|6"
+        }
+      ]
+    },
+    {
+      "name": "Elemental Empowerment",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "You can spend additional ki points to increase the level of an elemental discipline spell that you cast, provided that the spell has an enhanced effect at a higher level. The spell's level increases by 1 for each additional ki point you spend.",
+        "You may also empower {@i Elemental Attacks} by spending additional ki, increase the damage by a martial arts die roll for each additional ki point.",
+        "The maximum number of ki points you can spend to cast a spell in this way (including its base ki point cost and any additional ki points you spend to increase its level) is determined by your monk level, as shown in the Spells and Ki Points table below.",
+        {
+          "type": "table",
+          "caption": "Spells and Ki Points",
+          "colLabels": [
+            "",
+            "Monk Levels",
+            "Maximum Ki Points for a Spell",
+            ""
+          ],
+          "colStyles": [
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center"
+          ],
+          "rows": [
+            [
+              "",
+              "6-9",
+              "3",
+              ""
+            ],
+            [
+              "",
+              "10-13",
+              "4",
+              ""
+            ],
+            [
+              "",
+              "14-16",
+              "5",
+              ""
+            ],
+            [
+              "",
+              "16-18",
+              "6",
+              ""
+            ],
+            [
+              "",
+              "19-20",
+              "7",
+              ""
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Improved Attunement",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "Your familiarity with the basics of element manipulation has given you a benefit depending on your chosen path:-",
+        {
+          "type": "table",
+          "caption": "Improved Attunement Features",
+          "colLabels": [
+            "Path of Water",
+            "Path of Earth",
+            "Path of Fire",
+            "Path of Air"
+          ],
+          "colStyles": [
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center"
+          ],
+          "rows": [
+            [
+              "You become resistant to cold damage.",
+              "You become resistant to non-magical physical damage.",
+              "You become resistant to fire damage.",
+              "You become resistant to thunder damage."
+            ],
+            [
+              "You can walk on water and gain a swimming speed equal to your movement speed.",
+              "You may move freely over surfaces or difficult terrain made of soil, sand or stone in any direction while keeping your hands free.",
+              "You are immune to any fire damage caused by a discipline or attunement you produced.",
+              "You may use a bonus action to gain a flying speed equal to your walking speed for 10 minutes once per long rest. You may use it again before by spending 3 ki points."
+            ],
+            [
+              "You gain blindsight upto 60 feet for objects and creatures in the same body of water as you.",
+              "You gain tremorsense upto 30 feet",
+              "You may originate your {@i Fangs of the Fire Snake} from any source of fire you can see within 60 feet",
+              "While you aren't incapacitated, you can choose to fall as though affected by the {@spell feather fall} spell."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elemental Expert",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 11,
+      "header": 1,
+      "entries": [
+        "The following disciplines become available for learning. Followers of a path can choose a discipline belonging to their path and another from any path. Wayfarers can choose 2 disciplines from any path.",
+        {
+          "type": "table",
+          "caption": "Expert Level Disciplines",
+          "colLabels": [
+            "Path of Water",
+            "Path of Earth",
+            "Path of Fire",
+            "Path of Air"
+          ],
+          "colStyles": [
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center"
+          ],
+          "rows": [
+            [
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Shepherd the Water}",
+                  "You can spend 4 ki points to cast {@spell control water}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Dwarven Touch}",
+                  "You can spend 4 ki points to cast {@spell stone shape}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Hide of the Vermillion Serpent}",
+                  "You can spend 4 ki points to cast {@spell wall of fire}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Flight of the Phoenix}",
+                  "You can spend 4 ki points to cast {@spell haste} targeting only you."
+                ]
+              }
+            ],
+            [
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Churning of the Lake}",
+                  "You can spend 5 ki points to cast {@spell maelstrom|XGE}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Exploding Mole Technique}",
+                  "You can spend 4 ki points to cast {@spell earthburst|ARC}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Panoply of the Sun}",
+                  "You can spend 3 ki points to cast {@spell fire shield}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Egg of the Thunderbird}",
+                  "You can spend 4 ki points to cast {@spell coulette's concussor|ARC}."
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Avatar of the Path|Monk|N1HB|Four Elements|ARC|11"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Grip of the Unwavering Mind|Monk|N1HB|Four Elements|ARC|11"
+        }
+      ]
+    },
+    {
+      "name": "Grip of the Unwavering Mind",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "When forced to make Concentration saving throws on disciplines you've cast, you may make a Wisdom saving throw instead of Constitution. You also have advantage on checks made against being {@spell counterspell||counterspelled}."
+      ]
+    },
+    {
+      "name": "Avatar of the Path",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "You gain the ability to cloak yourself with the element of your path. You gain the ability to cast for 4 ki points, one of {@spell investiture of ice|XGE}, {@spell investiture of stone|XGE}, {@spell investiture of flame|XGE} or {@spell investiture of wind|XGE} depending on the path you've chosen.",
+        "After you use the action granted by these spells, You may use your bonus action to repeat the action, make an attack, or use {@i Flurry of Blows} ",
+        "Wayfarers gain an additional way to learn a discipline. In addition to the disciplines already learnt, they receive a special disipline slot which may be used to learn a discpline right away. However, after every long rest, they may choose to meditate on this learning and change the discipline in the slot for another available one."
+      ]
+    },
+    {
+      "name": "Elemental Master",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 17,
+      "header": 1,
+      "entries": [
+        "The following disciplines become available for learning. Followers of a path can choose a discipline belonging to their path and another from any path. Wayfarers can choose 2 disciplines from any path.",
+        {
+          "type": "table",
+          "caption": "Mastery Disciplines",
+          "colLabels": [
+            "Path of Water",
+            "Path of Earth",
+            "Path of Fire",
+            "Path of Air"
+          ],
+          "colStyles": [
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center",
+            "col-3 text-center"
+          ],
+          "rows": [
+            [
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Hide of the Sea Serpent}",
+                  "You can spend 6 ki points to cast {@spell wall of ice}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Hide of the Serpent Beneath}",
+                  "You can spend 5 ki points to cast {@spell wall of stone}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Ordeal of Sin}",
+                  "You can spend 5 ki points to cast {@spell immolation|ARC}."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Decree of the Feathered Serpent}",
+                  "You can spend 6 ki points to cast {@spell control winds|XGE}."
+                ]
+              }
+            ],
+            [
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Wag of the Earthen Catfish}",
+                  "You can spend 10 ki points to cast {@spell tsunami}.",
+                  "You may only use this discipline again after a long rest."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Sigh of the World Turtle}",
+                  "You can spend 10 ki points to cast {@spell earthquake}.,",
+                  "You may only use this discipline again after a long rest."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Escape of Flaming Monkey}",
+                  "You can spend 8 ki points to cast {@spell fire storm}.",
+                  "You may only use this discipline again after a long rest."
+                ]
+              },
+              {
+                "type": "entries",
+                "entries": [
+                  "{@b Mount of the Storm God}",
+                  "You can spend 8 ki points to cast {@spell whirlwind|XGE}.",
+                  "You may only use this discipline again after a long rest."
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Original Pilgrimage|Monk|N1HB|Four Elements|ARC|17"
+        }
+      ]
+    },
+    {
+      "name": "Original Pilgrimage",
+      "source": "ARC",
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "ARC",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "Over the course of your journey you have discovered the the long sought attunement to the source of your power and now your path can take you there. Once per long rest, You may spend 8 Ki points to cast {@spell plane shift} which will only take you to the elemental plane associated with your path.",
+        "Wayfarers can choose to go to the Plane of Water, Earth, Fire or Air when they cast the spell."
+      ]
+    },
+    {
+      "name": "Way of Awakened Mind",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "Old Livian tales speak of strangely garbed men who broke upon the shores of Yesvaris on strange boats from a sea that surrounds no land. They bore no blade nor bow, spoke no tongue that one could understand, bearing no message nor gift for any lord, instead they were content to merely wander the earth.",
+        "Little was spoken yet some could detect some deep disappointment. They sold their ships and settled into a refuge atop Mt. Songshan. There they would live mostly in isolation, far from the squabbling tribes below for a few centuries.",
+        "Only during the invasions of Gulbrodr, the Reaver King did they swear fealty to Seauntrenu the Strange under the agreement that he or anyone else may seek tutelage from the monastery if their devotion was deemed enough.",
+        "A few of the acolytes there would learn of a way to seemingly poke and prod their sight through to a second world held within the future. Though some believe it demeaning to utilize such a blessing for combat, rogue schools doing just that would eventually rise, with the original purpose lost to time.",
+        "Heretical though it may been to some, it proved to be a very effective method of combat.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Premonition|Monk|N1HB|Awakened|ARC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Pass the Time|Monk|N1HB|Awakened|ARC|3"
+        }
+      ]
+    },
+    {
+      "name": "Premonition",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "As a bonus action, you slip into one of two lucid states where you perceive glimpses into the near future:-",
+        {
+          "type": "entries",
+          "name": "Vulpine",
+          "entries": [
+            "As part of activating this state and at the start of each of your turns, make a Premonition check (a DC 15 Wisdom check). On a success, roll a Premonition die which is a {@dice 1d20|d20} and keep it with it's result. Whenever a feature calls for spending a Premonition die, you must possess and spend at least one ki point to use it.",
+            "Whenever you or a creature you see within 10 feet makes an attack roll or a saving throw you may replace the roll with the Premonition die's roll, spending it.",
+            "Any Premonition die gained, lasts only till the start of your next turn, unless you spend a ki point then. If you do, you forgo making the Premonition check for that turn and keep the Premonition die from the previous turn.",
+            "This state lasts for a minute, after which any Premonition die possessed are discarded."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Cervine",
+          "entries": [
+            "For this turn and for the next 10 minutes, you gain advantage on all ability checks."
+          ]
+        },
+        "Once you enter any of these states, you must take a long rest to regain use of it.",
+        {
+          "type": "inset",
+          "name": "Roll20 Macro",
+          "entries": [
+            "A nifty macro for Premonition checks in Roll20. In your Roll20 character sheet look for the 'Attributes & Abilities' tab. Then create an ability called something like 'Premonition check' and in the larger text field paste this bit of code:-",
+            "&{template:dN1HBult}{{name=Premonition Check}}{{ [[ {1d20+@{< Character name >|wisdom_mod}}>[[15]] ]] }}",
+            "Then replace '< Character name >' with the case sensitive name on the sheet (remove the < & >). click the tick mark, then check 'Show in Macro Bar'."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pass the Time",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "As part of your rigorous training, you would learn to pick up many games of luck or skill. In each bout, acolytes would attempt to utilize their unnatural foresight against each other in what was essentially a contest to peer further into the future than their opponent.",
+        "Choose a {@item Gaming Set}. You become proficient with it and any checks made with Gaming Sets are made with advanatage."
+      ]
+    },
+    {
+      "name": "Peel back the Veil",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 6,
+      "entries": [
+        "You achieve the first step towards understanding the nature of this world, utilizing your learnings as abilities.",
+        "At 6th level, you may spend two ki points to cast {@spell Augury}, {@spell Locate Object}, {@spell Find Traps} or {@spell Fortune's Favor|EGW} (without the spells material components).",
+        "Additionally, When you have no uses of Premonition, you can use a number of ki points equal to your proficiency bonus at the end of a short rest to regain use of it."
+      ]
+    },
+    {
+      "name": "Living ahead of the moment",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 11,
+      "entries": [
+        "You have spent such time peering across the temporal realm that you have mastered it's interference with your reality. At the 11th level, you gain the following benefits:-",
+        {
+          "type": "list",
+          "items": [
+            "When you make a Premonition check or when rolling for your Premonition die, you may use a bonus action and ki point to reroll the {@dice 1d20|d20}.",
+            "You may now attempt to replace the rolls of creatures you can see within 20 feet of you, instead of 10 feet.",
+            "When you roll a 20 on your Premonition die, you may immediately spend it. You then get advantage on all attacks and saving throws as well as disadvantage on every attack made against you until the start of your next turn."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A Body one with the Future",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 17,
+      "entries": [
+        "At the 17th level, The barriers to the temporal realm now remain a mere curtain for your mind and can even twist the threads of fate to some extent. You gain the following features",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Predictive Impulse|Monk|N1HB|Awakened|ARC|17"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Forge Fate|Monk|N1HB|Awakened|ARC|17"
+        }
+      ]
+    },
+    {
+      "name": "Predictive Impulse",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 17,
+      "entries": [
+        "Whenever you use the attack action you may spend a Premonition die to make an additional attack using the result on it as the roll. Additionally, when you dodge an attack using a Premonition die, the next attack made against you is made with disadvantage till the state ends."
+      ]
+    },
+    {
+      "name": "Forge Fate",
+      "className": "Monk",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Awakened",
+      "subclassSource": "ARC",
+      "level": 17,
+      "entries": [
+        "Once per long rest, when you roll your Premonition die, you may instead choose a number from 5-15 and keep the Premonition die with that number."
+      ]
+    },
+    {
+      "name": "Way of the Ascendant Dragon",
+      "source": "N1HB",
+      "page": 13,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Ascendant Dragon",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "The dragon god Bahamut is known to travel the Material Plane in the guise of a young monk, and legend says that he founded the first monastery of the Way of the Ascendant Dragon in this guise. The fundamental teaching of this tradition holds that by emulating dragons, a monk becomes a more integrated part of the world and its magic. By altering their spirit to resonate with draconic might, monks who follow this tradition augment their prowess in battle, bolster their allies, and can even soar through the air on draconic wings. But all this power is in service of a greater goal: achieving a spiritual unity with the essence of the Material Plane.",
+        "As a follower of the Way of the Ascendant Dragon, you decide how you unlocked the power of dragons within yourself. The Ascendant Dragon Origin table offers a number of possibilities.",
+        {
+          "type": "table",
+          "caption": "Ascendant Dragon Origin",
+          "colLabels": [
+            "d6",
+            "Origin"
+          ],
+          "colStyles": [
+            "col-1 text-center",
+            "col-11"
+          ],
+          "rows": [
+            [
+              "1",
+              "You honed your abilities by aligning your spirit with a dragon's world-altering power."
+            ],
+            [
+              "2",
+              "A dragon personally took an active role in shaping your inner energy."
+            ],
+            [
+              "3",
+              "You studied at a monastery that traces its teachings back centuries or more to a single dragon's instruction, or one that is devoted to a dragon god."
+            ],
+            [
+              "4",
+              "You spent long stretches meditating in the region around an ancient dragon's lair, absorbing that lair's ambient magic."
+            ],
+            [
+              "5",
+              "You found a scroll written in Draconic that contained inspiring new techniques."
+            ],
+            [
+              "6",
+              "After a dream featuring a five-handed dragonborn, you awoke with the mystical breath of dragons."
+            ]
+          ]
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Draconic Disciple|Monk|N1HB|Ascendant Dragon|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Breath of the Dragon|Monk|N1HB|Ascendant Dragon|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Breath of the Dragon",
+      "source": "N1HB",
+      "page": 13,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Ascendant Dragon",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Ascendant Dragon feature}",
+        "You can channel destructive waves of energy, like those created by the dragons you emulate. When you take the {@action Attack} action on your turn, you can replace one of the attacks with an exhalation of draconic energy in either a 20-foot cone or a 30-foot line that is 5 feet wide (your choice). Choose a damage type: acid, cold, fire, lightning, or poison. Each creature in that area must make a Dexterity saving throw against your ki save DC, taking damage of the chosen type equal to two rolls of your Martial Arts die plus your Wisdom modifier on a failed save, or half as much damage on a successful one.",
+        "At 11th level, the damage of this feature increases to three rolls of your Martial Arts die plus your Wisdom modifier.",
+        "You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest. While you have no uses available, you can spend 2 ki points to use this feature again."
+      ]
+    },
+    {
+      "name": "Draconic Disciple",
+      "source": "N1HB",
+      "page": 13,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Ascendant Dragon",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Ascendant Dragon feature}",
+        "You can channel draconic power to magnify your presence and imbue your unarmed strikes with the essence of a dragon's breath. You gain the following benefits:",
+        {
+          "type": "list",
+          "style": "list-hang-notitle",
+          "items": [
+            {
+              "type": "item",
+              "name": "Draconic Presence",
+              "entry": "You gain a bonus to your ({@skill Intimidation}) and Charisma ({@skill Persuasion}) checks equal to your Wisdom modifier, as you tap in to the mighty presence of dragons."
+            },
+            {
+              "type": "item",
+              "name": "Draconic Strike",
+              "entry": "When you damage a target with an unarmed strike, you can change the damage type to acid, cold, fire, lightning, or poison."
+            },
+            {
+              "type": "item",
+              "name": "Tongue of Dragons",
+              "entry": "You learn to speak, read, and write {@language Draconic} or one other language of your choice."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wings Unfurled",
+      "source": "N1HB",
+      "page": 13,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Ascendant Dragon",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Ascendant Dragon feature}",
+        "Whenever you use a ki point on your turn, you can unfurl spectral draconic wings from your back that vanish at the end of your next turn. While the wings exist, you have a flying speed equal to your walking speed."
+      ]
+    },
+    {
+      "name": "Aspect of the Wyrm",
+      "source": "N1HB",
+      "page": 13,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Ascendant Dragon",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "{@i 11th-level Way of the Ascendant Dragon feature}",
+        "The power of your draconic spirit now radiates from you, warding your allies or inspiring fear in your enemies. As a bonus action, you can create an aura of draconic power that radiates 10 feet from you for 1 minute. For the duration, you gain the following effects:",
+        {
+          "type": "list",
+          "style": "list-hang-notitle",
+          "items": [
+            {
+              "type": "item",
+              "name": "Frightful Presence",
+              "entry": "You create an ominous aura, terrifying a creature of your choice now and at the start of every subsequent turn of yours. The target must succeed on a Wisdom saving throw against your ki save DC or become {@condition frightened} of you for 1 minute. The target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a successful save."
+            },
+            {
+              "type": "item",
+              "name": "Resistance",
+              "entry": "Choose a damage type when you activate this aura: acid, cold, fire, lightning, or poison. You and your allies within the aura have resistance to that damage."
+            }
+          ]
+        },
+        "Once you create this aura, you can't create it again until you finish a long rest, unless you expend 3 ki points to create it again."
+      ]
+    },
+    {
+      "name": "Ascendant Aspect",
+      "source": "N1HB",
+      "page": 13,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Ascendant Dragon",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "{@i 17th-level Way of the Ascendant Dragon feature}",
+        "Your draconic spirit reaches its peak. You gain the following benefits:",
+        {
+          "type": "list",
+          "style": "list-hang-notitle",
+          "items": [
+            {
+              "type": "item",
+              "name": "Augment Breath",
+              "entry": "When you use your Breath of the Dragon, you can spend 1 ki point to augment its shape and power. The exhalation of draconic energy becomes either a 60-foot cone or a 90-foot line that is 5 feet wide (your choice), and each creature in that area takes damage equal to four rolls of your Martial Arts die on a failed save, or half as much damage on a successful one."
+            },
+            {
+              "type": "item",
+              "name": "Blindsight",
+              "entry": "You gain {@sense blindsight} out to 30 feet. Within that range, you can effectively see anything that isn't behind total cover, even if you're {@condition blinded} or in darkness. Moreover, you can see an {@condition invisible} creature within that range, unless the creature successfully hides from you. Though within 10 ft. of you, you are even able to detect creatures hidden from you."
+            },
+            {
+              "type": "item",
+              "name": "Explosive Fury",
+              "entry": "When you activate your Aspect of the Wyrm, draconic fury explodes from you. Choose any number of creatures you can see in your aura. Each of those creatures must succeed on a Dexterity saving throw against your ki save DC or take {@damage 5d10} acid, cold, fire, lightning, or poison damage (your choice). You may also choose to either frighten or make prone all the creatures that failed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Way of the Four Elements",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "You follow a monastic tradition that teaches you to harness the elements. When you focus your ki, you can align yourself with the forces of creation and bend the four elements to your will, using them as an extension of your body. Some members of this tradition dedicate themselves to a single element, but others weave the elements together.",
+        "Many monks of this tradition tattoo their bodies with representations of their ki powers, commonly imagined as coiling dragons, but also as phoenixes, fish, plants, mountains, and cresting waves.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Disciple of the Elements|Monk|N1HB|Four Elements|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Elemental Disciplines|Monk|N1HB|Four Elements|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Disciple of the Elements",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Four Elements feature}",
+        "You learn magical disciplines that harness the power of the four elements. You know the Elemental Attunement discipline and one other elemental discipline of your choice. You learn one additional elemental discipline of your choice at 6th, 11th, and 17th level.",
+        "Whenever you learn a new elemental discipline, you can also replace one elemental discipline that you already know with a different discipline.",
+        {
+          "type": "entries",
+          "name": "Casting Elemental Spells",
+          "entries": [
+            "Some elemental disciplines allow you to cast spells. See {@book chapter 10|N1HB|10} of the Player's Handbook for the general rules of spellcasting. To cast one of these spells, you may replace one attack from your {@action Attack} action and follow the other rules of spellcasting, but you don't need to provide material components for it. Each discipline learnt may be used (at it's lowest level) once per long rest. After that, they will require you to spend the outlined ki points each time you use them.",
+            "Once you reach 5th level in this class, you can spend additional ki points to increase the level of an elemental discipline spell that you cast, provided that the spell has an enhanced effect at a higher level, as {@spell burning hands} does. The spell's level increases by 1 for each additional ki point you spend. For example, if you are a 5th-level monk and use Sweeping Cinder Strike to cast {@spell burning hands}, you can spend 3 ki points to cast it as a 2nd-level spell (the discipline's base cost of 2 ki points plus 1). You may even upcast techniques that dont cost ki, spending the additional ki points required for it.",
+            "The maximum number of ki points you can spend to cast a spell in this way (including its base ki point cost and any additional ki points you spend to increase its level) is determined by your monk level, as shown in the Spells and Ki Points table. At 5th level, you may spend up to 3 ki points; this increases to 4 ki points at 9th level, 5 at 13th level, and 6 at 17th level.",
+            {
+              "type": "table",
+              "caption": "Spells and Ki Points",
+              "colLabels": [
+                "Monk Levels",
+                "Maximum Ki Points for a Spell"
+              ],
+              "colStyles": [
+                "col-5 text-center",
+                "col-7 text-center"
+              ],
+              "rows": [
+                [
+                  "5th-8th",
+                  3
+                ],
+                [
+                  "9th-12th",
+                  4
+                ],
+                [
+                  "13th-16th",
+                  5
+                ],
+                [
+                  "17th-20th",
+                  6
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elemental Disciplines",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Four Elements feature}",
+        "The elemental disciplines are presented in alphabetical order. If a discipline requires a level, you must be the level in this class to learn the discipline.",
+        {
+          "type": "options",
+          "count": 2,
+          "entries": [
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Breath of Winter",
+              "name": "Breath of Winter (17th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Clench of the North Wind",
+              "name": "Clench of the North Wind (6th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Elemental Attunement",
+              "data": {
+                "isRequiredOption": true
+              }
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Eternal Mountain Defense",
+              "name": "Eternal Mountain Defense (17th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Fangs of the Fire Snake"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Fist of Four Thunders"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Unbroken Air"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Flames of the Phoenix",
+              "name": "Flames of the Phoenix (11th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Gong of the Summit",
+              "name": "Gong of the Summit (6th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Mist Stance",
+              "name": "Mist Stance (11th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Ride the Wind",
+              "name": "Ride the Wind (11th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "River of Hungry Flame",
+              "name": "River of Hungry Flame (17th Level Required)"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Rush of the Gale Spirits"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Shape the Flowing River"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Sweeping Cinder Strike"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Water Whip"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Wave of Rolling Earth",
+              "name": "Wave of Rolling Earth (17th Level Required)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extra Elemental Discipline",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Four Elements feature}",
+        "You learn one additional elemental discipline of your choice. You should know 2 elemental disciplines, as well as Elemental Attunement.",
+        "Whenever you learn a new elemental discipline, you can also replace one elemental discipline that you already know with a different discipline."
+      ]
+    },
+    {
+      "name": "Elemental Affinity",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "{@i 11th-level Way of the Four Elements feature}",
+        "You gain a natural affinity to basic elemental disciplines.",
+        "In addition to learning an elemental discipline of your choice (having 3 by now) and choosing to replace one, choose an elemental discipline that you know that does not possess a level requirement to learn. This discipline is now known permanently and cannot be swapped out.",
+        "You can use this permanent discipline for free an unlimited number of times, but only once per turn. You can still upcast these free uses by spending ki points."
+      ]
+    },
+    {
+      "name": "Elemental Mastery",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Four Elements",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "{@i 17th-level Way of the Four Elements feature}",
+        "Your control over the elements is as natural as your control over your limbs.",
+        "In addition to learning an elemental discipline of your choice (having 4 by now) and choosing to replace one. Choose an elemental discipline that you know with a level requirement no higher than 6th. This discipline is now known permanently and cannot be swapped out. you also learn an additional elemental discipline ",
+        "You can use this permanent discipline for free an unlimited number of times, but only once per turn. You can still upcast these free uses by spending ki points."
+      ]
+    },
+    {
+      "name": "Way of the Open Hand",
+      "source": "N1HB",
+      "page": 79,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Open Hand",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Monks of the Way of the Open Hand are the ultimate masters of martial arts combat, whether armed or unarmed. They learn techniques to push and trip their opponents, manipulate ki to heal damage to their bodies, and practice advanced meditation that can protect them from harm.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Open Hand Technique|Monk|N1HB|Open Hand|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Open Hand Technique",
+      "source": "N1HB",
+      "page": 79,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Open Hand",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Open Hand feature}",
+        "You can manipulate your enemy's ki when you harness your own. Whenever you hit a creature with an unarmed attack that has spent at least one ki point or if you hit with an unarmed attack using Flurry of Blows, you can impose one of the following effects on that target.",
+        {
+          "type": "list",
+          "items": [
+            "It must succeed on a Dexterity saving throw or be knocked {@condition prone}.",
+            "It must make a Strength saving throw. If it fails, you can push it up to 15 feet away from you.",
+            "It can't take reactions until the end of your next turn."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wholeness of Body",
+      "source": "N1HB",
+      "page": 79,
+      "srd": true,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Open Hand",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Open Hand feature}",
+        "You gain the ability to heal yourself. As a {@variantrule Bonus Action|XPHB}, you can roll your Martial Arts die. You regain a number of {@variantrule Hit Points|XPHB} equal to the number rolled plus your Wisdom modifier (minimum of 1 {@variantrule Hit Points|XPHB|Hit Point} regained).",
+        "You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}.",
+        "Additionally, you can use your open hand technique on any unarmed strike."
+      ]
+    },
+    {
+      "name": "Way of Shadow",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Shadow",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Monks of the Way of Shadow follow a tradition that values stealth and subterfuge. These monks might be called ninjas or shadowdancers, and they serve as spies and assassins. Sometimes the members of a ninja monastery are family members, forming a clan sworn to secrecy about their arts and missions. Other monasteries are more like thieves' guilds, hiring out their services to nobles, rich merchants, or anyone else who can pay their fees. Regardless of their methods, the heads of these monasteries expect the unquestioning obedience of their students.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Shadow Arts|Monk|N1HB|Shadow|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Shadow Arts",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Shadow",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "consumes": {
+        "name": "Ki",
+        "amount": 2
+      },
+      "entries": [
+        "{@i 3rd-level Way of the Shadow feature}",
+        "You can use your ki to duplicate the effects of certain spells. As an action, you can spend 2 ki points to cast {@spell darkness}, {@spell darkvision}, {@spell pass without trace}, or {@spell silence}, without providing material components. Additionally, you gain the {@spell minor illusion} cantrip if you don't already know it.",
+        "If you cast the {@spell darkness} spell with this feature, you can see through the darkness as normal, and can move its area to a spot within 60 feet of yourself at the start of each of your actions. "
+      ]
+    },
+    {
+      "name": "Shadow Step",
+      "source": "N1HB",
+      "page": 80,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Shadow",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Shadow feature}",
+        "You gain the ability to step from one shadow into another. When you are in dim light or darkness, as a bonus action you can teleport up to 60 feet to an unoccupied space you can see that is also in dim light or darkness. You then have advantage on the first melee attack you make before the end of the turn."
+      ]
+    },
+    {
+      "name": "Way of the Long Death",
+      "source": "N1HB",
+      "page": 130,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Monks of the Way of the Long Death are obsessed with the meaning and mechanics of dying. They capture creatures and prepare elaborate experiments to capture, record, and understand the moments of their demise. They use this knowledge to guide their understanding of martial arts, yielding a deadly fighting style.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Touch of Death|Monk|N1HB|Long Death|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Stench of Death|Monk|N1HB|Long Death|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Touch of Death",
+      "source": "N1HB",
+      "page": 130,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Long Death feature}",
+        "Starting when you choose this tradition at 3rd level, your study of death allows you to extract vitality from another creature as it nears its demise. When you reduce a creature within 5 feet of you to 0 hit points, you gain temporary hit points equal to your Wisdom modifier + your monk level (minimum of 1 temporary hit point)."
+      ]
+    },
+    {
+      "name": "Stench of Death",
+      "source": "N1HB",
+      "page": 1,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Long Death feature}",
+        "Starting when you choose this tradition at 3rd level, You momentarily succumb your flesh to age. Necrosis takes over your body, causing a foul stench to reek from you.",
+        "As a bonus action You gain an aura of 5 ft. originating from you for 1 minute. Any hostile creature in the area has disadvantage on ability checks and concentration saves. "
+      ]
+    },
+    {
+      "name": "Path of the Reaper",
+      "source": "N1HB",
+      "page": 130,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Long Death feature}",
+        "You gain the following benefits:-",
+        {
+          "type": "list",
+          "style": "list-hang-notitle",
+          "items": [
+            {
+              "type": "item",
+              "name": "Hour of Reaping",
+              "entries": [
+                "you gain the ability to unsettle or terrify those around you as an action, for your soul has been touched by the shadow of death. When you take this action, each creature within 30 feet of you that can see you must succeed on a Wisdom saving throw or be {@condition frightened} of you until the end of your next turn."
+              ]
+            },
+            {
+              "type": "item",
+              "name": "Malicious Malodor",
+              "entries": [
+                "You gain the ability to spread necrosis. When you hit a creature with an unarmed strike while in the aura produced by Stench of Death, you can change its damage type to necrotic, and any creature you deal necrotic damage to will sustain the effects of your aura, even if they move out of it until the start of your next turn. ",
+                "Additionally, any creature that takes necrotic damage while in the aura, takes an additional amount of necrotic damage equal to your wisdom modifier."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mastery of Death",
+      "source": "N1HB",
+      "page": 130,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 11th-level Way of the Long Death feature}",
+        "You gain the benefits of the following features:-",
+        {
+          "type": "list",
+          "style": "list-hang-notitle",
+          "items": [
+            {
+              "type": "item",
+              "name": "Brush with the Grave",
+              "entries": [
+                "you use your familiarity with death to escape its grasp. When you are reduced to 0 hit points, you can expend 1 ki point (no action required) to have 1 hit point instead."
+              ]
+            },
+            {
+              "type": "item",
+              "name": "Fatal Fetor",
+              "entries": [
+                "The aura produced by your Stench of Death feature now also inflicts disadvantage on attack rolls."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fatal Fetor",
+      "source": "N1HB",
+      "page": 130,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "At 11th level, you gain the ability to unsettle or terrify those around you as an action, for your soul has been touched by the shadow of death. When you take this action, each creature within 30 feet of you that can see you must succeed on a Wisdom saving throw or be {@condition frightened} of you until the end of your next turn."
+      ]
+    },
+    {
+      "name": "Touch of the Long Death",
+      "source": "N1HB",
+      "page": 130,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Long Death",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 17th-level Way of the Long Death feature}",
+        "Your touch can channel the energy of death into a creature. As an action, you touch one creature within 5 feet of you, and you expend 1 to 10 ki points. The target must make a Constitution saving throw, and it takes {@damage 2d10} necrotic damage per ki point spent on a failed save, or half as much damage on a successful one."
+      ]
+    },
+    {
+      "name": "Way of the Astral Self",
+      "source": "N1HB",
+      "page": 50,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Astral Self",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "A monk who follows the Way of the Astral Self believes their body is an illusion. They see their ki as a representation of their true form, an astral self. This astral self has the capacity to be a force of order or disorder, with some monasteries training students to use their power to protect the weak and other instructing aspirants in how to manifest their true selves in service to the mighty.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Forms of Your Astral Self|Monk|N1HB|Astral Self|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arms of the Astral Self|Monk|N1HB|Astral Self|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Arms of the Astral Self",
+      "source": "N1HB",
+      "page": 50,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Astral Self",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 3rd-level Way of the Astral Self feature}",
+        "Your mastery of your ki allows you to summon a portion of your astral self. As a bonus action, you can spend 1 ki point to summon the arms of your astral self. When you do so, each creature of your choice that you can see within 10 feet of you must succeed on a Dexterity saving throw or take force damage equal to two rolls of your Martial Arts die.",
+        "For 10 minutes, these spectral arms hover near your shoulders or surround your arms (your choice). You determine the arms' appearance, and they vanish early if you are {@condition incapacitated} or die.",
+        "While the spectral arms are present, you gain the following benefits:",
+        {
+          "type": "list",
+          "items": [
+            "You can use your Wisdom modifier in place of your Strength modifier when making Strength checks and Strength saving throws.",
+            "You can use the spectral arms to make unarmed strikes.",
+            "Unarmed strikes with your spectral arms have an additional reach of 5ft..",
+            "The unarmed strikes you make with the arms can use your Wisdom modifier in place of your Strength or Dexterity modifier for the attack and damage rolls, and their damage type is force."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Forms of Your Astral Self",
+      "source": "N1HB",
+      "page": 50,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Astral Self",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "type": "inset",
+      "entries": [
+        "The astral self is a translucent embodiment of the monk's soul. As a result, an astral self can reflect aspects of a monk's background, ideals, flaws, and bonds, and an astral self doesn't necessarily look anything like the monk. For example, the astral self of a lanky human might be reminiscent of a minotaur-the strength of which the monk feels within. Similarly, an orc monk might manifest gossamer arms and a delicate visage, representing the gentle beauty of the orc's soul. Each astral self is unique, and some of the monks of this monastic tradition are known more for the appearance of their astral self than for their physical appearance.",
+        "When choosing this path, consider the quirks that define your monk. Are you obsessed with something? Are you driven by justice or a selfish desire? Any of these motivations could manifest in the form of your astral self."
+      ]
+    },
+    {
+      "name": "Visage of the Astral Self",
+      "source": "N1HB",
+      "page": 50,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Astral Self",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 6th-level Way of the Astral Self feature}",
+        "You can summon the visage of your astral self. As a bonus action, or as part of the bonus action you take to activate Arms of the Astral Self, you can spend 1 ki point to summon this visage for 10 minutes. It vanishes early if you are {@condition incapacitated} or die.",
+        "The spectral visage covers your face like a helmet or mask. You determine its appearance.",
+        "While the spectral visage is present, you gain the following benefits.",
+        {
+          "type": "entries",
+          "name": "Astral Sight",
+          "entries": [
+            "You can see through the deepest gloom. You have darkvision out to a range of 300 feet. In that radius, you can see in dim light as if it were bright light and in darkness as if it were dim light."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Wisdom of the Spirit",
+          "entries": [
+            "You have advantage on Wisdom ({@skill Insight}) and Charisma ({@skill Intimidation}) checks."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Word of the Spirit",
+          "entries": [
+            "When you speak, you can direct your words to a creature of your choice that you can see within 60 feet of you, making it so only that creature can hear you. Alternatively, you can amplify your voice so that all creatures within 600 feet can hear you."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Body of the Astral Self",
+      "source": "N1HB",
+      "page": 50,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Astral Self",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "{@i 11th-level Way of the Astral Self feature}",
+        "When you have both your astral arms and visage summoned, you can cause the body of your astral self to appear (no action required). This spectral body covers your physical form like a suit of armor, connecting with the arms and visage. You determine its appearance.",
+        "While the spectral body is present, you gain the following benefits.",
+        {
+          "type": "entries",
+          "name": "Deflect Energy",
+          "entries": [
+            "When you take acid, cold, fire, force, lightning, or thunder damage, you can use your reaction to store it within your spectral arms. When you do so, the damage you take is reduced by {@dice 1d10} + your Wisdom modifier (minimum reduction of 1). On your next turn, when you make an attack with your astral arms, you deal additional force damage equal to the damage reduced."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Empowered Arms",
+          "entries": [
+            "When you hit a target with the Arms of the Astral Self, you deal extra damage to the target equal to your Proficiency Bonus."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Awakened Astral Self",
+      "source": "N1HB",
+      "page": 50,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Astral Self",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 5
+      },
+      "entries": [
+        "{@i 17th-level Way of the Astral Self feature}",
+        "Your connection to your astral self is complete, allowing you to unleash its full potential. Once per long rest, as a bonus action, you summon the arms, visage, and body of your astral self and awaken it for 10 minutes. This awakening ends early if you are {@condition incapacitated} or die.",
+        "While your astral self is awakened, you gain the following benefits.",
+        {
+          "type": "entries",
+          "name": "Armor of the Spirit",
+          "entries": [
+            "You gain a +2 bonus to Armor Class."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Astral Barrage",
+          "entries": [
+            "Whenever you use the Extra Attack feature to attack twice, you can instead attack three times if all the attacks are made with your astral arms."
+          ]
+        },
+        "After using this feature, before a long rest, you may choose to reawaken this form using 5 ki points."
+      ]
+    },
+    {
+      "name": "Way of Mercy",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Monks of the Way of Mercy learn to manipulate the life force of others to bring aid to those in need. They are wandering physicians to the poor and hurt. However, to those beyond their help, they bring a swift end as an act of mercy.",
+        "Those who follow the Way of Mercy might be members of a religious order, administering to the needy and making grim choices rooted in reality rather than idealism. Some might be gentle-voiced healers, beloved by their communities, while others might be masked bringers of macabre mercies.",
+        "The walkers of this way usually don robes with deep cowls, and they often conceal their faces with masks, presenting themselves as the faceless bringers of life and death.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Implements of Mercy|Monk|N1HB|Mercy|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Hand of Healing|Monk|N1HB|Mercy|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Hand of Harm|Monk|N1HB|Mercy|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Hand of Harm",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 3rd-level Way of Mercy feature}",
+        "You use your ki to inflict wounds. When you hit a creature with an unarmed strike, you can spend 1 ki point to deal extra necrotic damage equal to one roll of your Martial Arts die + your Wisdom modifier. You can use this feature only once per turn."
+      ]
+    },
+    {
+      "name": "Hand of Healing",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 3rd-level Way of Mercy feature}",
+        "Your mystical touch can mend wounds. As an action, you can spend 1 ki point to touch a creature and restore a number of hit points equal to a roll of your Martial Arts die + your Wisdom modifier.",
+        "When you use your Flurry of Blows, you can replace one of the unarmed strikes with a use of this feature without spending a ki point for the healing."
+      ]
+    },
+    {
+      "name": "Implements of Mercy",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of Mercy feature}",
+        "You gain proficiency in the {@skill Insight} and {@skill Medicine} skills, and you gain proficiency with the {@item herbalism kit|N1HB}.",
+        "You also gain a special mask, which you often wear when using the features of this subclass. You determine its appearance, or generate it randomly by rolling on the Merciful Mask table.",
+        {
+          "type": "table",
+          "caption": "Merciful Mask",
+          "colLabels": [
+            "d6",
+            "Mask Appearance"
+          ],
+          "colStyles": [
+            "col-2 text-center",
+            "col-10"
+          ],
+          "rows": [
+            [
+              "1",
+              "Raven"
+            ],
+            [
+              "2",
+              "Blank and white"
+            ],
+            [
+              "3",
+              "Crying visage"
+            ],
+            [
+              "4",
+              "Laughing visage"
+            ],
+            [
+              "5",
+              "Skull"
+            ],
+            [
+              "6",
+              "Butterfly"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Physician's Touch",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of Mercy feature}",
+        "You can administer even greater cures with a touch, and if you feel it's necessary, you can use your knowledge to cause harm.",
+        "When you use Hand of Healing on a creature, you can also end one disease or one of the following conditions affecting the creature: {@condition blinded}, {@condition deafened}, {@condition paralyzed}, {@condition poisoned}, or {@condition stunned}.",
+        "When you use Hand of Harm on a creature, you can subject that creature to the {@condition poisoned} condition until the end of your next turn."
+      ]
+    },
+    {
+      "name": "Flurry of Healing and Harm",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "{@i 11th-level Way of Mercy feature}",
+        "You can now mete out a flurry of comfort and hurt. When you use Flurry of Blows, you can now replace each of the unarmed strikes with a use of your Hand of Healing, without spending ki points for the healing.",
+        "In addition, when you make an unarmed strike with Flurry of Blows, you can use Hand of Harm with that strike without spending the ki point for Hand of Harm. You can still use Hand of Harm only once per turn."
+      ]
+    },
+    {
+      "name": "Hand of Ultimate Mercy",
+      "source": "N1HB",
+      "page": 49,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Mercy",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 5
+      },
+      "entries": [
+        "{@i 17th-level Way of Mercy feature}",
+        "Your mastery of life energy opens the door to the ultimate mercy. As an action, you can touch the corpse of a creature that died within the past 24 hours and expend 5 ki points. The creature then returns to life, regaining a number of hit points equal to {@dice 4d10} + your Wisdom modifier. If the creature died while subject to any of the following conditions, it revives with them removed: {@condition blinded}, {@condition deafened}, {@condition paralyzed}, {@condition poisoned}, and {@condition stunned}.",
+        "Once you use this feature, you can't use it again until you finish a long rest."
+      ]
+    },
+    {
+      "name": "Way of the Drunken Master",
+      "source": "N1HB",
+      "page": 33,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "The Way of the Drunken Master teaches its students to move with the jerky, unpredictable movements of a drunkard. A drunken master sways, tottering on unsteady feet, to present what seems like an incompetent combatant who proves frustrating to engage. The drunken master's erratic stumbles conceal a carefully executed dance of blocks, parries, advances, attacks, and retreats.",
+        "A drunken master often enjoys playing the fool to bring gladness to the despondent or to demonstrate humility to the arrogant, but when battle is joined, the drunken master can be a maddening, masterful foe.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Bonus Proficiencies|Monk|N1HB|Drunken Master|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Drunken Technique|Monk|N1HB|Drunken Master|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Bonus Proficiencies",
+      "source": "N1HB",
+      "page": 33,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you choose this tradition at 3rd level, you gain proficiency in the {@skill Performance} skill if you don't already have it. Your martial arts technique mixes combat training with the precision of a dancer and the antics of a jester. You also gain proficiency with {@item brewer's supplies|phb} if you don't already have it."
+      ]
+    },
+    {
+      "name": "Drunken Technique",
+      "source": "N1HB",
+      "page": 33,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Drunken Master feature}",
+        "You learn how to twist and turn quickly as part of your attacks. Whenever you use Flurry of Blows or Ki-Fueled Attack, you gain the benefit of the {@action Disengage} action, and your walking speed increases by 10 feet until the end of the current turn."
+      ]
+    },
+    {
+      "name": "Tipsy Sway",
+      "source": "N1HB",
+      "page": 33,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Drunken Master feature}",
+        "You can move in sudden, swaying ways. You gain the following benefits.",
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Leap to Your Feet|Monk|N1HB|Drunken Master|N1HB|6"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Redirect Attack|Monk|N1HB|Drunken Master|N1HB|6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drunkard's Luck",
+      "source": "N1HB",
+      "page": 33,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 2
+      },
+      "entries": [
+        "{@i 11th-level Way of the Drunken Master feature}",
+        "You always seem to get a lucky bounce at the right moment. When you make an ability check, an attack roll, or a saving throw, you can spend a ki point to reroll the result."
+      ]
+    },
+    {
+      "name": "Intoxicated Frenzy",
+      "source": "N1HB",
+      "page": 33,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "{@i 17th-level Way of the Drunken Master feature}",
+        "You gain the ability to make an overwhelming number of attacks against a group of enemies. When you use your Flurry of Blows, you can make up to three additional attacks with it (up to a total of five Flurry of Blows attacks)."
+      ]
+    },
+    {
+      "name": "Way of the Kensei",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Monks of the Way of the Kensei train relentlessly with their weapons, to the point where the weapon becomes an extension of the body. Founded on a mastery of sword fighting, the tradition has expanded to include many different weapons.",
+        "A kensei sees a weapon in much the same way a calligrapher or painter regards a pen or brush. Whatever the weapon, the kensei views it as a tool used to express the beauty and precision of the martial arts. That such mastery makes a kensei a peerless warrior is but a side effect of intense devotion, practice, and study.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Path of the Kensei|Monk|N1HB|Kensei|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Path of the Kensei",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you choose this tradition at 3rd level, your special martial arts training leads you to master the use of certain weapons. This path also includes instruction in the deft strokes of calligraphy or painting. You gain the following benefits.",
+        {
+          "type": "entries",
+          "name": "Kensei Weapons",
+          "entries": [
+            "Choose two types of weapons to be your kensei weapons: one melee weapon and one ranged weapon. Each of these weapons can be any {@filter simple or martial weapon|items|source=ARC|category=basic|type=martial weapon;simple weapon} that lacks the heavy and special properties. The longbow is also a valid choice. You gain proficiency with these weapons if you don't already have it. Weapons of the chosen types are monk weapons for you. Many of this tradition's features work only with your kensei weapons. When you reach 6th, 11th, and 17th level in this class, you can choose another type of weapon—either melee or ranged—to be a kensei weapon for you, following the criteria above."
+          ]
+        },
+        {
+          "type": "options",
+          "entries": [
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Agile Parry|Monk|N1HB|Kensei|N1HB|3"
+            },
+            {
+              "type": "refSubclassFeature",
+              "subclassFeature": "Kensei's Shot|Monk|N1HB|Kensei|N1HB|3"
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Way of the Brush",
+          "entries": [
+            "You gain proficiency with your choice of {@item calligrapher's supplies|phb} or {@item painter's supplies|phb}."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "One with the Blade",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Kensei feature}",
+        "You extend your ki into your kensei weapons, granting you the following benefits.",
+        {
+          "type": "entries",
+          "name": "Magic Kensei Weapons",
+          "entries": [
+            "Your attacks with your kensei weapons count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Deft Strike",
+          "entries": [
+            "When you hit a target with a kensei weapon, you can spend 1 ki point to cause the weapon to deal extra damage to the target equal to your Martial Arts die. You can use this feature only once on each of your turns."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sharpen the Blade",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 3
+      },
+      "entries": [
+        "{@i 11th-level Way of the Kensei feature}",
+        "You gain the ability to augment your weapons further with your ki. As a bonus action, you can expend up to 4 ki points to grant one kensei weapon you touch a bonus to attack and damage rolls when you attack with it. The bonus equals the number of ki points you spent. This bonus lasts for 1 minute or until you use this feature again. This benefit stacks if used on magic weapons that already has a bonus to attack and damage rolls but only so far as the bonus does not exceed +4."
+      ]
+    },
+    {
+      "name": "Unerring Accuracy",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "{@i 17th-level Way of the Kensei feature}",
+        "Your mastery of weapons grants you extraordinary accuracy. If you miss with an attack roll using a monk weapon on your turn, you can reroll it."
+      ]
+    },
+    {
+      "name": "Way of the Sun Soul",
+      "source": "N1HB",
+      "page": 35,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Sun Soul",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Monks of the Way of the Sun Soul learn to channel their life energy into searing bolts of light. They teach that meditation can unlock the ability to unleash the indomitable light shed by the soul of every living creature.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Radiant Sun Bolt|Monk|N1HB|Sun Soul|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Radiant Sun Bolt",
+      "source": "N1HB",
+      "page": 35,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Sun Soul",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Way of the Sun Soul feature}",
+        "Starting when you choose this tradition at 3rd level, you can hurl searing bolts of magical radiance.",
+        "You gain a new attack option that you can use with the {@action Attack} action. The special attack is a ranged spell attack with a range of 30 feet. You are proficient with it, and you add your Dexterity modifier to its attack and damage rolls. Its damage is radiant, and its damage die is a {@dice d4}. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.",
+        "When you take the {@action Attack} action on your turn and use this special attack as part of it, you can spend 1 ki point to make the special attack twice as a bonus action. When you gain the Extra Attack feature, this special attack can be used for any of the attacks you make as part of the {@action Attack} action."
+      ]
+    },
+    {
+      "name": "Searing Arc Strike",
+      "source": "N1HB",
+      "page": 35,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Sun Soul",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 2
+      },
+      "entries": [
+        "{@i 6th-level Way of the Sun Soul feature}",
+        "You gain the ability to channel your ki into searing waves of energy. Immediately after you take the {@action Attack} action on your turn, you can spend 2 ki points to cast the {@spell burning hands} spell as a bonus action, but with the damage die being equal to your martial arts die and the base damage being three rolls of it plus your Wisdom modifier",
+        "You can spend additional ki points to cast {@spell burning hands} as a higher-level spell. Each additional ki point you spend increases the spell's level by 1 and in turn, increases the damage by another roll of your martial arts die. The maximum number of ki points (2 plus any additional points) that you can spend on the spell equals half your monk level."
+      ]
+    },
+    {
+      "name": "Searing Sunburst",
+      "source": "N1HB",
+      "page": 35,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Sun Soul",
+      "subclassSource": "N1HB",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "{@i 11th-level Way of the Sun Soul feature}",
+        "You gain the ability to create an orb of light that erupts into a devastating explosion. As an action, you magically create an orb and hurl it at a point you choose within 150 feet, where it erupts into a sphere of radiant light for a brief but deadly instant.",
+        "Each creature in that 20-foot-radius sphere must succeed on a Constitution saving throw or take {@damage 4d6} radiant damage. Creatures who fail the save are also blinded until the end of their next turn. A creature doesn't need to make the save if the creature is behind total cover that is opaque.",
+        "You can increase the sphere's damage by spending ki points. Each point you spend, to a maximum of 3, increases the damage by {@dice 2d6}."
+      ]
+    },
+    {
+      "name": "Sun Shield",
+      "source": "N1HB",
+      "page": 35,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Sun Soul",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "{@i 17th-level Way of the Sun Soul feature}",
+        "You become wreathed in a luminous, magical aura. You shed bright light in a 30-foot radius and dim light for an additional 30 feet. You can extinguish or restore the light as a bonus action.",
+        "If a creature hits you with a melee attack while this light shines, you can deal radiant damage to the creature. The radiant damage equals 5 + your Wisdom modifier."
+      ]
+    },
+    {
+      "name": "Leap to Your Feet",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "{@i 6th-level Way of the Drunken Master feature}",
+        "When you're {@condition prone}, you can stand up by spending 5 feet of movement, rather than half your speed."
+      ]
+    },
+    {
+      "name": "Redirect Attack",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Drunken Master",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "{@i 6th-level Way of the Drunken Master feature}",
+        "When a creature misses you with a melee attack roll, you can spend 1 ki point as a special reaction to cause that attack to hit one creature of your choice, other than the attacker, that you can see within 5 feet of you.",
+        "This reaction can only be used to redirect the attack and can use as many as you like within a round, though you cannot use both your normal reaction and this special reaction on the same turn."
+      ]
+    },
+    {
+      "name": "Agile Parry",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Way of the Kensei feature}",
+        "If you make an unarmed strike on your turn and are holding a kensei weapon, you can use it to defend yourself if it is a melee weapon. You gain a +2 bonus to AC until the start of your next turn, while the weapon is in your hand and you aren't {@condition incapacitated}."
+      ]
+    },
+    {
+      "name": "Kensei's Shot",
+      "source": "N1HB",
+      "page": 34,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Kensei",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Way of the Kensei feature}",
+        "You can use a bonus action on your turn to make your ranged attacks with a kensei weapon more deadly. When you do so, any target you hit with a ranged attack using a kensei weapon takes the maximum possible damage of the weapon's type instead of rolling for damage. You retain this benefit until the end of the current turn."
+      ]
+    },
+    {
+      "name": "Studied Aspects",
+      "source": "N1HB",
+      "page": 173,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "{@i 6th-level Way of the Cobalt Soul feature}",
+        "When you fail a saving throw against a creature you have analyzed, you can use your reaction to spend 1 to 3 ki points to increase that saving throw by 2 per ki point spent."
+      ]
+    },
+    {
+      "name": "Debilitating Barrage",
+      "source": "N1HB",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "N1HB",
+      "level": 17,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 3
+      },
+      "entries": [
+        "{@i 17th-level Way of the Cobalt Soul feature}",
+        "You've gained the knowledge to manipulate a creature's ki to undermine their fortitude. When you hit a creature with an unarmed strike, you can spend 2 ki points to cause the creature to gain vulnerability to one damage type of your choice until the start of your next turn.",
+        "If a creature has resistance to the damage type you choose, this resistance is suppressed for 1 minute, rather than gaining vulnerability. A creature that is immune to the damage type you choose is unaffected. A creature who is affected by this feature cannot be affected by it again for 24 hours unless you spend an additional 2 ki points when you use this feature."
+      ]
+    },
+    {
+      "name": "Way of the Cobalt Soul",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 173,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Driven by the pursuit of knowledge and its scholars' worship of The Knowing Mentor, the Library of the Cobalt Soul is one of the best-respected and most heavily guarded repositories of tomes, history, and information in all Exandria. People from all lands come to the library to seek knowledge, and those particularly dedicated to the virtues of truth often pledge their minds and bodies to the Cobalt Soul's cause. To become a member of the Library of the Cobalt Soul is to give oneself over to a quest dedicated to unveiling life's mysteries, bringing light to the secrets of concealed evil, and guarding the most powerful and dangerous of truths from those whose unwholesome thirst for knowledge might bring death and suffering to others.",
+        "The monks of the Library of the Cobalt Soul are the embodiment of the maxim: \"Know your enemy.\" Through tireless research, they steel themselves against the unrelenting tides of evil. Through rigorous training, they learn to break through their foes' mental and physical defenses. Then, once the fight is done, they record their findings for future generations of monks to study.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Extract Aspects|Monk|N1HB|Cobalt Soul|TalDoreiCampaignSettingReborn|3"
+        }
+      ]
+    },
+    {
+      "name": "Extract Aspects",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 173,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "Starting at 3rd level, you can strike pressure points to intuit crucial information about a foe. When you hit a creature with one of the attacks granted by your Flurry of Blows, you can analyze it. Whenever an analyzed creature misses you with an attack, you can immediately use your reaction to make an unarmed strike against that creature if it's within your reach. This benefit lasts until you finish a short or long rest.",
+        "Additionally, when you analyze a creature, you learn all of its damage vulnerabilities, damage resistances, damage immunities, and condition immunities."
+      ]
+    },
+    {
+      "name": "Extort Truth",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 6,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "Starting at 6th level, you can precisely strike a hidden cluster of nerves on a creature, temporarily preventing it from masking its true thoughts and intent. When you hit a creature with an unarmed strike, you can spend 1 ki point to force it to make a Charisma saving throw. On a failed save, the creature is unable to speak a deliberate lie, and all Charisma checks directed at the creature are made with advantage for up to 10 minutes. You know if it succeeded or failed on its saving throw.",
+        "An affected creature is aware of the effect and can thus avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive in its answers as long as the effect lasts.",
+        "If you wish to impose this effect on a creature without injuring it, you can attack the creature to simply touch it, dealing no damage on a hit."
+      ]
+    },
+    {
+      "name": "Mystical Erudition",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "Also by 6th level, you have extensively studied the history and lore within the archives of the Library of the Cobalt Soul. You learn one language of your choice, and you gain proficiency with one of the following skills of your choice: {@skill Arcana}, {@skill History}, {@skill Investigation}, {@skill Nature}, or {@skill Religion}. If you already have proficiency in one of the listed skills, you can instead choose to double your proficiency bonus for any ability check you make that uses the chosen proficiency."
+      ]
+    },
+    {
+      "name": "Mind of Mercury",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 11,
+      "header": 2,
+      "consumes": {
+        "name": "Ki"
+      },
+      "entries": [
+        "Starting at 11th level, you've honed your awareness and reflexes through mental aptitude and pattern recognition. Once per turn, if you've already taken your reaction, you may spend 1 ki point to take an additional reaction. You can use only one reaction per triggering effect."
+      ]
+    },
+    {
+      "name": "Mystical Erudition (11th Level)",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 11,
+      "header": 2,
+      "entries": [
+        "You gain an additional language and an additional skill proficiency from the list: {@skill Arcana}, {@skill History}, {@skill Investigation}, {@skill Nature}, or {@skill Religion}—(or you can double the bonus of an existing proficiency from the list) at 11th level."
+      ]
+    },
+    {
+      "name": "Debilitating Barrage",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 17,
+      "header": 2,
+      "consumes": {
+        "name": "Ki",
+        "amount": 3
+      },
+      "entries": [
+        "Upon reaching 17th level, you've gained the knowledge to manipulate a creature's ki to undermine their fortitude. When you hit a creature with an unarmed strike, you can spend 3 ki points to cause the creature to gain vulnerability to one damage type of your choice for 1 minute, or until the end of a turn in which it has taken damage of that type.",
+        "If a creature has resistance to the damage type you choose, this resistance is suppressed for 1 minute, rather than gaining vulnerability. A creature that is immune to the damage type you choose is unaffected. A creature who is affected by this feature cannot be affected by it again for 24 hours, unless you use double the amount of ki points than the last time."
+      ]
+    },
+    {
+      "name": "Mystical Erudition (17th Level)",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 174,
+      "className": "Monk",
+      "classSource": "N1HB",
+      "subclassShortName": "Cobalt Soul",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 17,
+      "header": 2,
+      "entries": [
+        "You gain an additional language and an additional skill proficiency from the list: {@skill Arcana}, {@skill History}, {@skill Investigation}, {@skill Nature}, or {@skill Religion}—(or you can double the bonus of an existing proficiency from the list) at 17th level."
+      ]
+    }
+  ]
+}

@@ -2,7 +2,11 @@
 
 class PageFilterClassesBase extends PageFilterBase {
 	constructor () {
-		super();
+		super({
+			sourceFilterOpts: {
+				selFn: source => source === "N1HB",
+			},
+		});
 
 		this._primaryAbilityFilter = new Filter({
 			header: "Primary Ability",
