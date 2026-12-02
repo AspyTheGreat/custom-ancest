@@ -106,6 +106,20 @@ The browser and movement RPC validate temporary paths of up to 128 points. A lon
 
 Run `node --test VTT/tests/movement-collision.test.cjs` from the repository root to check the collision geometry.
 
+#### Off-map movement
+
+Under **Maps**, the DM can enable **Allow off-map movement** and apply a limit of 1 to 500 cells beyond each edge. The default is 100 cells and the feature starts off. The server also caps coordinates at ±128,000 battlefield pixels. Reducing the limit or turning it off leaves tokens in place. A token beyond the new limit can move back without increasing its distance beyond either axis of the permitted area.
+
+Off-map tokens keep their ordinary global row, column, and applicable anchor. The physical battlefield is the combined rectangle around the map placements. Gaps between placements remain usable. When a map moves over a token, its rendering updates at the same world position. Layout changes can leave a token beyond the permitted bounds, where the same return rule applies.
+
+In the map view, select an edge indicator to use the arrow keys or choose **Focus token** to open the extended grid at the token's actual location. The **Off-map tokens** list gives access to tokens when indicators are crowded. **Show off-map grid** and **Fit board** affect your camera only. The normal fit uses the physical map bounds.
+
+The ruler uses an off-map token's actual coordinates at either endpoint. A displacement of six cells east and eight cells south at five feet per cell measures **50 ft**, including between two edge indicators. Clipped measurements retain the full distance label and use the existing room Broadcast.
+
+Off-map vision uses the token's actual location. Terrain exploration remains clipped to the physical battlefield, and existing wall collision applies along the entire movement path. Players can see and navigate their own assigned off-map tokens even when fog or lighting would hide them. Other tokens remain subject to creature visibility and manual fog. The navigation exception grants no additional terrain or creature visibility.
+
+Apply the updated [supabase.sql](supabase.sql) before publishing the frontend. The room stores the movement setting in its grid configuration and reuses the existing geometry and move revisions, movement RPC, and Realtime channels.
+
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.

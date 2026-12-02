@@ -392,6 +392,37 @@ language sql immutable set search_path = '' as $$
   ) maps;
 $$;
 
+-- Keep legacy partial map cells. Cells outside the map use the same global lattice.
+create or replace function public.vtt_global_center(lo integer, hi integer, size integer, origin integer, cell integer)
+returns numeric language sql immutable set search_path = '' as $$
+  select case when origin + cell * size < hi and origin + (cell + 1) * size > lo then
+    lo + public.vtt_center(hi - lo, size, origin - lo, cell)
+  else (greatest(-128000, origin + cell * size) + least(128000, origin + (cell + 1) * size)) / 2.0 end;
+$$;
+
+create or replace function public.vtt_token_center(token jsonb, grid jsonb, bounds integer[])
+returns numeric[] language sql immutable set search_path = '' as $$
+  select array[
+    coalesce((token -> 'anchor' ->> 'x')::numeric, public.vtt_global_center(bounds[1], bounds[3], size,
+      public.vtt_origin(size, (grid ->> 'x')::integer), (token ->> 'column')::integer)),
+    coalesce((token -> 'anchor' ->> 'y')::numeric, public.vtt_global_center(bounds[2], bounds[4], size,
+      public.vtt_origin(size, (grid ->> 'y')::integer), (token ->> 'row')::integer))
+  ] from (select (grid ->> 'size')::integer as size) dimensions;
+$$;
+
+create or replace function public.vtt_movement_bounds(bounds integer[], grid jsonb)
+returns integer[] language sql immutable set search_path = '' as $$
+  select case when grid -> 'offMapEnabled' is distinct from 'true'::jsonb then bounds else array[
+    greatest(-128000, ox + (floor((bounds[1] - ox)::numeric / size)::integer - cells) * size),
+    greatest(-128000, oy + (floor((bounds[2] - oy)::numeric / size)::integer - cells) * size),
+    least(128000, ox + (ceil((bounds[3] - ox)::numeric / size)::integer + cells) * size),
+    least(128000, oy + (ceil((bounds[4] - oy)::numeric / size)::integer + cells) * size)
+  ] end
+  from (select (grid ->> 'size')::integer as size, coalesce((grid ->> 'offMapCells')::integer, 100) as cells) dimensions
+  cross join lateral (select public.vtt_origin(size, (grid ->> 'x')::integer) as ox,
+    public.vtt_origin(size, (grid ->> 'y')::integer) as oy) origin;
+$$;
+
 create or replace function public.vtt_fit_tokens(
   token_data jsonb, grid_data jsonb, base_map jsonb, attachments jsonb,
   previous_map jsonb, previous_attachments jsonb
@@ -415,11 +446,16 @@ declare
   next_row integer;
   anchor_x numeric;
   anchor_y numeric;
+  center numeric[];
+  keep_position boolean;
+  map_bounds integer[];
+  old_bounds integer[];
 begin
   select * into bounds from public.vtt_board_bounds(base_map, attachments);
-  if bounds.left_px is null then return token_data; end if;
   select * into previous_bounds from public.vtt_board_bounds(previous_map, previous_attachments);
   if bounds is not distinct from previous_bounds then return token_data; end if;
+  map_bounds := array[bounds.left_px, bounds.top_px, bounds.right_px, bounds.bottom_px];
+  old_bounds := array[previous_bounds.left_px, previous_bounds.top_px, previous_bounds.right_px, previous_bounds.bottom_px];
   width_px := bounds.right_px - bounds.left_px;
   height_px := bounds.bottom_px - bounds.top_px;
   origin_x := grid_x - bounds.left_px;
@@ -427,12 +463,28 @@ begin
   for id_key, token in select key, value from jsonb_each(token_data) loop
     col := (token ->> 'column')::integer;
     row_no := (token ->> 'row')::integer;
+    center := public.vtt_token_center(token, grid_data, old_bounds);
+    anchor_x := center[1];
+    anchor_y := center[2];
+    keep_position := grid_data -> 'offMapEnabled' is not distinct from 'true'::jsonb
+      or (previous_bounds.left_px is null and token ? 'anchor')
+      or (previous_bounds.left_px is not null and (anchor_x not between old_bounds[1] and old_bounds[3]
+        or anchor_y not between old_bounds[2] and old_bounds[4]));
+    if keep_position then
+      next_col := floor((anchor_x - grid_x) / grid_size)::integer;
+      next_row := floor((anchor_y - grid_y) / grid_size)::integer;
+      token := token || jsonb_build_object('column', next_col, 'row', next_row);
+      if bounds.left_px is null or center is distinct from public.vtt_token_center(token - 'anchor', grid_data, map_bounds) then
+        token := token || jsonb_build_object('anchor', jsonb_build_object('x', anchor_x, 'y', anchor_y));
+      else
+        token := token - 'anchor';
+      end if;
+      token_data := jsonb_set(token_data, array[id_key], token);
+      continue;
+    end if;
+    if bounds.left_px is null then continue; end if;
     next_col := public.vtt_cell(width_px, grid_size, origin_x, origin_x + col * grid_size);
     next_row := public.vtt_cell(height_px, grid_size, origin_y, origin_y + row_no * grid_size);
-    anchor_x := coalesce((token -> 'anchor' ->> 'x')::numeric, previous_bounds.left_px +
-      public.vtt_center(previous_bounds.right_px - previous_bounds.left_px, grid_size, grid_x - previous_bounds.left_px, col));
-    anchor_y := coalesce((token -> 'anchor' ->> 'y')::numeric, previous_bounds.top_px +
-      public.vtt_center(previous_bounds.bottom_px - previous_bounds.top_px, grid_size, grid_y - previous_bounds.top_px, row_no));
     token := (token - 'anchor') || jsonb_build_object('column', next_col, 'row', next_row);
     -- A previously clipped cell can become an interior cell. Preserve its token's visible position.
     if previous_bounds.left_px is not null and next_col = col and next_row = row_no
@@ -579,8 +631,10 @@ begin
     end if;
     x := (vertex ->> 'x')::numeric;
     y := (vertex ->> 'y')::numeric;
-    if x not between bounds[1] and bounds[3] or y not between bounds[2] and bounds[4] then
-      raise exception 'Token movement must stay inside the battlefield.';
+    if x not between -128000 and 128000 or y not between -128000 and 128000
+      or (previous is not null and (x not between least(bounds[1], previous[1]) and greatest(bounds[3], previous[1])
+        or y not between least(bounds[2], previous[2]) and greatest(bounds[4], previous[2]))) then
+      raise exception 'Token movement must stay inside the permitted battlefield or move back toward it.';
     end if;
     current_point := array[x::double precision, y::double precision];
     if point_index = 1 and current_point is distinct from start_center then
@@ -636,6 +690,11 @@ declare
   collision_visibility public.vtt_visibility%rowtype;
   collision_enabled boolean;
   collision_override boolean;
+  off_map_cells integer;
+  map_bounds integer[];
+  move_bounds integer[];
+  start_center numeric[];
+  end_center numeric[];
   exploration_result text;
   previous_grid jsonb;
   previous_map jsonb;
@@ -646,6 +705,7 @@ declare
   layout_changed boolean;
   grid_geometry_changed boolean := false;
   calibration_changed boolean := false;
+  movement_bounds_changed boolean := false;
   token_changed boolean := false;
 begin
   if caller is null or not exists (
@@ -661,7 +721,7 @@ begin
   if p_action is distinct from 'move' and room.owner_id <> caller then
     raise exception 'Only the DM can edit the board.';
   end if;
-  if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'token_vision', 'grid', 'grid_style',
+  if p_action is null or p_action not in ('move', 'add', 'portrait', 'resize', 'token_vision', 'grid', 'grid_style', 'off_map',
     'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map') then
     raise exception 'Unknown board action.';
   end if;
@@ -670,7 +730,7 @@ begin
     jsonb_typeof(p_data -> 'id') is distinct from 'string'
     or id_key !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
   ) then raise exception 'Invalid attachment ID.'; end if;
-  if p_action in ('move', 'add', 'grid', 'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map')
+  if p_action in ('move', 'add', 'grid', 'map', 'attach_map', 'move_attachment', 'detach_map', 'scale_base_map', 'off_map')
     and (p_data -> 'geometryVersion') is distinct from to_jsonb(room.geometry_version) then
     raise exception 'The map or grid changed. Try again on the current board.';
   end if;
@@ -678,7 +738,7 @@ begin
   previous_grid := room.grid;
   previous_map := room.map;
   previous_attachments := room.attachments;
-  if p_action is distinct from 'map' and room.map is null and room.attachments = '[]'::jsonb then
+  if p_action not in ('map', 'off_map') and room.map is null and room.attachments = '[]'::jsonb then
     raise exception 'Upload a map first.';
   end if;
   if p_action = 'attach_map' or (p_action = 'map' and room.map is null) then
@@ -769,6 +829,16 @@ begin
           room.grid := room.grid || jsonb_build_object('feetPerCell', feet_per_cell);
         end if;
       end if;
+    when 'off_map' then
+      if jsonb_typeof(p_data -> 'enabled') is distinct from 'boolean' then
+        raise exception 'Choose whether to allow off-map movement.';
+      end if;
+      off_map_cells := public.vtt_integer(p_data, 'cells', 1, 500);
+      movement_bounds_changed := (p_data -> 'enabled') is distinct from coalesce(previous_grid -> 'offMapEnabled', 'false'::jsonb)
+        or off_map_cells <> coalesce((previous_grid ->> 'offMapCells')::integer, 100);
+      if movement_bounds_changed then
+        room.grid := room.grid || jsonb_build_object('offMapEnabled', p_data -> 'enabled', 'offMapCells', off_map_cells);
+      end if;
     when 'grid_style' then
       if coalesce(p_data ->> 'color', '') !~ '^#[0-9a-fA-F]{6}$' then
         raise exception 'Choose a valid grid color.';
@@ -787,6 +857,7 @@ begin
     select * into bounds from public.vtt_board_bounds(room.map, room.attachments);
     width_px := bounds.right_px - bounds.left_px;
     height_px := bounds.bottom_px - bounds.top_px;
+    map_bounds := array[bounds.left_px, bounds.top_px, bounds.right_px, bounds.bottom_px];
     if width_px > board_limit or height_px > board_limit then
       raise exception 'The combined board can be up to 64,000 pixels wide and tall.';
     end if;
@@ -796,21 +867,23 @@ begin
   end if;
 
   if grid_geometry_changed then
-    old_x := old_x - bounds.left_px;
-    old_y := old_y - bounds.top_px;
     for id_key, token in select key, value from jsonb_each(room.tokens) loop
-      col := (token ->> 'column')::integer;
-      row_no := (token ->> 'row')::integer;
-      col := public.vtt_cell(width_px, grid_size, origin_x, coalesce(
-        (token -> 'anchor' ->> 'x')::numeric - bounds.left_px, public.vtt_center(width_px, old_size, old_x, col)));
-      row_no := public.vtt_cell(height_px, grid_size, origin_y, coalesce(
-        (token -> 'anchor' ->> 'y')::numeric - bounds.top_px, public.vtt_center(height_px, old_size, old_y, row_no)));
-      room.tokens := jsonb_set(room.tokens, array[id_key], (token - 'anchor') || jsonb_build_object('column', col, 'row', row_no));
+      start_center := public.vtt_token_center(token, previous_grid, map_bounds);
+      if start_center[1] not between bounds.left_px and bounds.right_px or start_center[2] not between bounds.top_px and bounds.bottom_px then
+        col := floor((start_center[1] - bounds.left_px - origin_x) / grid_size)::integer;
+        row_no := floor((start_center[2] - bounds.top_px - origin_y) / grid_size)::integer;
+        token := token || jsonb_build_object('anchor', jsonb_build_object('x', start_center[1], 'y', start_center[2]));
+      else
+        col := public.vtt_cell(width_px, grid_size, origin_x, start_center[1] - bounds.left_px);
+        row_no := public.vtt_cell(height_px, grid_size, origin_y, start_center[2] - bounds.top_px);
+        token := token - 'anchor';
+      end if;
+      room.tokens := jsonb_set(room.tokens, array[id_key], token || jsonb_build_object('column', col, 'row', row_no));
     end loop;
   elsif layout_changed then
     room.tokens := public.vtt_fit_tokens(room.tokens, room.grid, room.map, room.attachments, previous_map, previous_attachments);
   end if;
-  if layout_changed or grid_geometry_changed or calibration_changed then
+  if layout_changed or grid_geometry_changed or calibration_changed or movement_bounds_changed then
     room.geometry_version := room.geometry_version + 1;
   end if;
 
@@ -879,14 +952,19 @@ begin
         );
       end if;
     else
+      move_bounds := map_bounds;
       if p_action = 'move' then
+        move_bounds := public.vtt_movement_bounds(map_bounds, room.grid);
+        start_center := public.vtt_token_center(token, room.grid, map_bounds);
         select * into collision_visibility from public.vtt_visibility where room_id = p_room;
         collision_enabled := collision_visibility.settings -> 'solidWallCollision' is not distinct from 'true'::jsonb;
         if (collision_enabled or p_data ? 'collisionRevision')
           and p_data -> 'collisionRevision' is distinct from to_jsonb(room.collision_revision) then
           raise exception 'Wall collision changed. Start the move again.';
         end if;
-        if (collision_enabled or p_data ? 'moveRevision') and
+        if (collision_enabled or move_bounds <> map_bounds or p_data ? 'moveRevision'
+          or start_center[1] not between move_bounds[1] and move_bounds[3]
+          or start_center[2] not between move_bounds[2] and move_bounds[4]) and
           (p_data -> 'moveRevision') is distinct from coalesce(token -> 'moveRevision', '0'::jsonb) then
           raise exception 'This token was moved by another room member. Try again.';
         end if;
@@ -896,21 +974,32 @@ begin
         collision_override := p_data -> 'collisionOverride' is not distinct from 'true'::jsonb;
         if collision_override and room.owner_id <> caller then raise exception 'Only the DM can override wall collision.'; end if;
       end if;
-      col := public.vtt_integer(p_data, 'column', public.vtt_cell(width_px, grid_size, origin_x, 0),
-        public.vtt_cell(width_px, grid_size, origin_x, width_px));
-      row_no := public.vtt_integer(p_data, 'row', public.vtt_cell(height_px, grid_size, origin_y, 0),
-        public.vtt_cell(height_px, grid_size, origin_y, height_px));
-      if p_action = 'move' and collision_enabled and not collision_override then
-        perform public.vtt_validate_move_path(p_data -> 'path', collision_visibility.barriers, array[
-          coalesce((token -> 'anchor' ->> 'x')::numeric, bounds.left_px + public.vtt_center(width_px, grid_size, origin_x, (token ->> 'column')::integer))::double precision,
-          coalesce((token -> 'anchor' ->> 'y')::numeric, bounds.top_px + public.vtt_center(height_px, grid_size, origin_y, (token ->> 'row')::integer))::double precision
-        ], array[
-          (bounds.left_px + public.vtt_center(width_px, grid_size, origin_x, col))::double precision,
-          (bounds.top_px + public.vtt_center(height_px, grid_size, origin_y, row_no))::double precision
-        ], array[bounds.left_px, bounds.top_px, bounds.right_px, bounds.bottom_px],
-          (grid_size * 0.78 * coalesce((token ->> 'size')::integer, 100) / 200)::double precision);
+      if p_action = 'add' then
+        col := public.vtt_integer(p_data, 'column', public.vtt_cell(width_px, grid_size, origin_x, 0),
+          public.vtt_cell(width_px, grid_size, origin_x, width_px));
+        row_no := public.vtt_integer(p_data, 'row', public.vtt_cell(height_px, grid_size, origin_y, 0),
+          public.vtt_cell(height_px, grid_size, origin_y, height_px));
+      else
+        col := public.vtt_integer(p_data, 'column',
+          floor((-128000 - bounds.left_px - origin_x)::numeric / grid_size)::integer,
+          ceil((128000 - bounds.left_px - origin_x)::numeric / grid_size)::integer - 1);
+        row_no := public.vtt_integer(p_data, 'row',
+          floor((-128000 - bounds.top_px - origin_y)::numeric / grid_size)::integer,
+          ceil((128000 - bounds.top_px - origin_y)::numeric / grid_size)::integer - 1);
       end if;
       token := (token - 'anchor') || jsonb_build_object('column', col, 'row', row_no);
+      if p_action = 'move' then
+        end_center := public.vtt_token_center(token, room.grid, map_bounds);
+        if end_center[1] not between least(move_bounds[1], start_center[1]) and greatest(move_bounds[3], start_center[1])
+          or end_center[2] not between least(move_bounds[2], start_center[2]) and greatest(move_bounds[4], start_center[2]) then
+          raise exception 'The destination is outside the permitted movement bounds.';
+        end if;
+        if collision_enabled and not collision_override then
+          perform public.vtt_validate_move_path(p_data -> 'path', collision_visibility.barriers,
+            start_center::double precision[], end_center::double precision[], move_bounds,
+            (grid_size * 0.78 * coalesce((token ->> 'size')::integer, 100) / 200)::double precision);
+        end if;
+      end if;
     end if;
     token_changed := token is distinct from previous_token;
     if token_changed then
@@ -1051,6 +1140,7 @@ declare
   allowed jsonb := '[]';
   bounds record;
   token jsonb;
+  center numeric[];
   grid_size integer := (p_board.grid ->> 'size')::integer;
   radius numeric;
   x numeric;
@@ -1082,12 +1172,9 @@ begin
   select * into bounds from public.vtt_board_bounds(p_board.map, p_board.attachments);
   radius := (p_before -> 'vision' ->> 'rangeFt')::numeric * grid_size / coalesce((p_board.grid ->> 'feetPerCell')::numeric, 5);
   foreach token in array array[p_before, p_after] loop
-    x := coalesce((token -> 'anchor' ->> 'x')::numeric, bounds.left_px + public.vtt_center(
-      bounds.right_px - bounds.left_px, grid_size, public.vtt_origin(grid_size, (p_board.grid ->> 'x')::integer) - bounds.left_px,
-      (token ->> 'column')::integer));
-    y := coalesce((token -> 'anchor' ->> 'y')::numeric, bounds.top_px + public.vtt_center(
-      bounds.bottom_px - bounds.top_px, grid_size, public.vtt_origin(grid_size, (p_board.grid ->> 'y')::integer) - bounds.top_px,
-      (token ->> 'row')::integer));
+    center := public.vtt_token_center(token, p_board.grid, array[bounds.left_px, bounds.top_px, bounds.right_px, bounds.bottom_px]);
+    x := center[1];
+    y := center[2];
     x1 := ceil(greatest(bounds.left_px, x - radius) / 8 - 0.5);
     x2 := ceil(least(bounds.right_px, x + radius) / 8 - 0.5);
     y1 := ceil(greatest(bounds.top_px, y - radius) / 8 - 0.5);
@@ -1903,6 +1990,8 @@ $$;
 drop function if exists public.vtt_fit_tokens(jsonb, jsonb, jsonb, jsonb);
 
 revoke all on function public.vtt_board_bounds(jsonb, jsonb), public.vtt_fit_tokens(jsonb, jsonb, jsonb, jsonb, jsonb, jsonb),
+  public.vtt_global_center(integer, integer, integer, integer, integer), public.vtt_token_center(jsonb, jsonb, integer[]),
+  public.vtt_movement_bounds(integer[], jsonb),
   public.vtt_integer(jsonb, text, integer, integer),
   public.vtt_origin(integer, integer), public.vtt_cell(integer, integer, integer, numeric),
   public.vtt_center(integer, integer, integer, integer), public.vtt_asset_exists(uuid, text),

@@ -24,6 +24,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-attachments.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
+  <script src="vtt-battlefield-grid.js" defer></script>
   <script src="vtt-camera.js" defer></script>
   <script src="vtt-measurements.js" defer></script>
   <script src="vtt-visibility-geometry.js" defer></script>
@@ -178,6 +179,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <button class="tile" id="scale-base-map" type="button" aria-haspopup="dialog" hidden>Scale base map</button>
               </div>
             </div>
+            <form class="vtt-off-map-settings" id="off-map-settings">
+              <label><input id="off-map-enabled" type="checkbox"> Allow off-map movement</label>
+              <label>Maximum cells beyond map <input id="off-map-cells" type="number" min="1" max="500" step="1" value="100" required></label>
+              <button class="tile" type="submit">Apply movement bounds</button>
+              <p id="off-map-status" role="status"></p>
+            </form>
             <details class="vtt-attachments" id="attached-maps" hidden>
               <summary id="attached-map-count">Attached maps (0)</summary>
               <ul class="vtt-managed-list" id="attached-map-list"></ul>
@@ -458,6 +465,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
               <button class="tile" id="board-pan" type="button" aria-pressed="false" title="Drag the view instead of using the active board tool" disabled>Pan</button>
             </div>
             <button class="tile" id="measure-toggle" type="button" aria-pressed="false" aria-controls="measure-options" disabled>Measure</button>
+            <button class="tile" id="off-map-grid-toggle" type="button" aria-pressed="false" hidden>Show off-map grid</button>
+            <button class="tile" id="off-map-focus" type="button" hidden>Focus token</button>
             <button class="tile" id="wall-collision-override" type="button" aria-pressed="false" title="Temporarily allow the DM to move tokens through solid walls" hidden>Override wall collision</button>
             <button class="tile" id="clear-my-exploration" type="button" hidden>Clear my exploration memory</button>
             <span class="vtt-scale-note" id="grid-scale-note">5 ft/cell</span>
@@ -488,6 +497,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
           <p class="vtt-map-status" id="exploration-status" role="status"></p>
           <div class="vtt-map-viewport" id="board-viewport" role="group" aria-label="Battlefield viewport" aria-describedby="board-help" tabindex="0">
             <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
+            <div class="vtt-off-map-grid" id="off-map-grid" aria-hidden="true" hidden></div>
             <div class="vtt-board" id="board" hidden>
               <div class="vtt-map-layers" id="map-layers" aria-hidden="true"></div>
               <div class="vtt-grid" aria-hidden="true"></div>
@@ -495,8 +505,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             </div>
             <canvas class="vtt-measure-overlay" id="measure-overlay" width="1" height="1" aria-hidden="true" hidden></canvas>
             <canvas class="vtt-visibility-mask" id="visibility-mask" width="1" height="1" aria-hidden="true" hidden></canvas>
+            <div class="vtt-off-map-indicators" id="off-map-indicators"></div>
             <canvas class="vtt-visibility-editor" id="visibility-editor" width="1" height="1" aria-hidden="true" hidden></canvas>
           </div>
+          <details class="vtt-off-map-list" id="off-map-list" hidden>
+            <summary>Off-map tokens</summary>
+            <div id="off-map-list-items"></div>
+          </details>
           <p class="vtt-status" id="status" role="status"></p>
           <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
         </div>
