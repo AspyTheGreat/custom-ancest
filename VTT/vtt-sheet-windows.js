@@ -5,7 +5,7 @@
   const margin = 8;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-  function create(host, onChange, connect) {
+  function create(host, onChange, connect, requestInitiative) {
     const windows = new Map();
     let preferences = new Map();
     let storageKey;
@@ -101,10 +101,11 @@
       const bar = document.createElement("header");
       const frame = document.createElement("iframe");
       const status = document.createElement("p");
-      const item = { entry, state, panel, frame, status };
-      item.live = connect(entry, (type, data) => frame.contentWindow?.postMessage({
+      const send = (type, data) => frame.contentWindow?.postMessage({
         namespace: sheets.namespace, version: sheets.version, type, characterId: entry.id, data,
-      }, location.origin));
+      }, location.origin);
+      const item = { entry, state, panel, frame, status, send };
+      item.live = connect(entry, send);
       panel.className = "vtt-sheet-window";
       panel.dataset.sheetId = entry.id;
       panel.setAttribute("aria-label", entry.name);
@@ -152,7 +153,7 @@
       return item;
     }
 
-    function open(entry) {
+    function open(entry, tokenId) {
       let item = windows.get(entry.id);
       if (!item) {
         const stagger = (windows.size % 8) * 22;
@@ -163,6 +164,10 @@
         state.open = true;
         state.minimized = false;
         item = mount(entry, state);
+      }
+      if (item.state.tokenId !== tokenId) {
+        item.state.tokenId = tokenId;
+        if (!item.rolling) item.send("initiative-roll-status", {});
       }
       item.state.minimized = item.panel.hidden = false;
       front(item);
@@ -179,7 +184,8 @@
         for (const [id, state] of Object.entries(saved ?? {}).slice(0, 64)) {
           if (![state?.x, state?.y, state?.width, state?.height].every(Number.isFinite)) continue;
           preferences.set(id, { x: state.x, y: state.y, width: state.width, height: state.height,
-            open: state.open === true, minimized: state.minimized === true, expanded: state.expanded === true });
+            open: state.open === true, minimized: state.minimized === true, expanded: state.expanded === true,
+            tokenId: typeof state.tokenId === "string" ? state.tokenId : null });
         }
       } catch {
         // Ignore stale or malformed layout data.
@@ -196,20 +202,37 @@
       save();
     }
 
+    async function roll(item, choice) {
+      if (item.rolling || item.panel.hidden) return;
+      item.rolling = true;
+      let result;
+      try {
+        result = await requestInitiative(item.entry.id, item.state.tokenId, choice);
+      } catch (error) {
+        result = { message: error.message || "Could not roll initiative." };
+      } finally {
+        item.rolling = false;
+      }
+      if (windows.get(item.entry.id) === item) item.send("initiative-roll-status", result);
+    }
+
     window.addEventListener("message", event => {
       const message = event.data;
       if (event.origin !== location.origin || !message || typeof message !== "object" || Array.isArray(message) ||
         message.namespace !== sheets.namespace || message.version !== sheets.version || typeof message.characterId !== "string") return;
       const item = windows.get(message.characterId);
       if (!item || event.source !== item.frame.contentWindow) return;
-      if (["ready", "load-error", "character-retry", "character-discard"].includes(message.type) && Object.keys(message).length === 4) {
+      if (["ready", "load-error", "character-retry", "character-discard", "initiative-roll-request"].includes(message.type) &&
+        Object.keys(message).length === 4) {
         if (message.type === "ready") { item.status.hidden = true; item.live.ready(); }
         if (message.type === "load-error") { item.status.hidden = false; item.status.textContent = "Character sheet unavailable."; }
         if (message.type === "character-retry") item.live.retry();
         if (message.type === "character-discard") item.live.discard();
+        if (message.type === "initiative-roll-request") roll(item);
       } else if (Object.keys(message).length === 5 && Object.hasOwn(message, "data")) {
         if (message.type === "character-update") item.live.edit(message.data);
         if (message.type === "character-sync" && ["check", "import", "export"].includes(message.data)) item.live.synchronize(message.data);
+        if (message.type === "initiative-roll-request" && typeof message.data === "string" && message.data.length <= 36) roll(item, message.data);
       }
     });
     window.addEventListener("blur", () => requestAnimationFrame(() => {

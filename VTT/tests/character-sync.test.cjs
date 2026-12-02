@@ -101,6 +101,14 @@ test("the canonical fingerprint ignores layout and object order and preserves ar
   assert.notEqual(digest({ a: [1, 2] }), digest({ a: [2, 1] }));
 });
 
+test("character initiative uses explicit signed integers before the Dexterity fallback", () => {
+  assert.equal(fields.initiativeModifier({ abilities: { dexterity: 8 }, combat: { initiativeModifier: 3 } }), 3);
+  assert.equal(fields.initiativeModifier({ abilities: { dexterity: 18 }, combat: { initiativeModifier: 0 } }), 0);
+  assert.equal(fields.initiativeModifier({ abilities: { dexterity: 7 }, combat: { initiativeModifier: "20" } }), -2);
+  assert.equal(fields.initiativeModifier({ abilities: { dexterity: 17 } }), 3);
+  assert.equal(fields.initiativeModifier({}), 0);
+});
+
 test("seeding an existing document preserves gameplay changes without calling GitHub", async t => {
   const { state, call, changeDatabase } = fixture(t);
   assert.equal((await call("seed")).status, 200);

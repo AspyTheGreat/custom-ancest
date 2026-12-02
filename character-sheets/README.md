@@ -32,11 +32,15 @@ The envelope above is shared across version 1 messages. Types with a payload add
 | VTT → renderer | `character-data` | Complete `character`, `campaign` display label, database `revision`, and acknowledged `editSequence` |
 | VTT → renderer | `character-save-status` | `state`, `message`, `retry`, and `discard` |
 | VTT → renderer | `character-sync-status` | `state`, `busy`, `canManage`, `editing`, `checkedAt`, `message`, and `reconcile` |
+| VTT → renderer | `initiative-roll-status` | A result or error `message`, or `choices` with eligible `tokenId` and `name` values |
 | Renderer → VTT | `character-update` | Field `path`, scalar `before` and `value`, database `revision`, increasing local `sequence`, `text` debounce flag, and `items` identifying any indexed entries |
 | Renderer → VTT | `character-retry`, `character-discard` | No payload |
 | Renderer → VTT | `character-sync` | `check`, `import`, or `export` |
+| Renderer → VTT | `initiative-roll-request` | No payload for the initial request, or the chosen token ID as a string |
 
 Both sides check the origin, sender window, version, and composite reference. Supabase validates membership, assignments, revisions, and document identity. Changes to distinct fields can be reapplied to the latest revision. Same-field conflicts ask the user which value to keep. If an indexed entry moved, use the database version and edit it again. Failed saves stay in the open window’s memory for retry. Realtime updates preserve the iframe and redraw only changed sections.
+
+Set `combat.initiativeModifier` to define an explicit integer initiative modifier. The renderer and server use it before deriving `Math.floor((dexterity - 10) / 2)` from `abilities.dexterity`. They use +0 if neither value yields a modifier in the accepted range of −1000 to +1000. Standalone sheets display the modifier. In a VTT room, **Roll initiative** uses the saved Supabase document and the linked token that opened the sheet. When opened from the dock, the sheet offers a token selector if more than one eligible token is linked.
 
 ## Replacing the demo renderer
 

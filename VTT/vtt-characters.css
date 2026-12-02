@@ -61,6 +61,37 @@
 #character-roster { display: grid; gap: 0.3rem; max-block-size: 8rem; overflow: auto; }
 .vtt-character-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
+.vtt-turn-panel { width: min(25rem, calc(100vw - 2rem)); }
+.vtt-turn-round { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 0.45rem; }
+.vtt-turn-list { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.vtt-turn-list li { display: flex; align-items: center; gap: 0.25rem; min-inline-size: 0; }
+.vtt-turn-list li[aria-current="step"] { background: #3b2d55; border-radius: 0.35rem; }
+.vtt-turn-token {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.vtt-turn-portrait {
+  flex: 0 0 1.5rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #57507c;
+  font-size: 0.75rem;
+}
+.vtt-turn-portrait img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.vtt-turn-score { min-inline-size: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.vtt-turn-actions, .vtt-turn-visibility { margin-top: 0.45rem; }
+#turn-value { inline-size: 5rem; }
+#turn-empty { margin: 0.4rem 0; }
+
 .vtt-sheet-windows {
   position: fixed;
   inset: 0;

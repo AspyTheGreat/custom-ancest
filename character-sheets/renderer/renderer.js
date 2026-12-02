@@ -10,6 +10,10 @@
   const get = id => document.getElementById(id);
   const status = get("sheet-status");
   const sheet = get("sheet");
+  const initiativeTarget = get("sheet-initiative-target");
+  const initiativeToken = get("sheet-initiative-token");
+  const initiativeRoll = get("sheet-initiative-roll");
+  const initiativeStatus = get("sheet-initiative-status");
   const abilities = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
   const groups = new Map();
   const sections = new Map();
@@ -149,6 +153,7 @@
 
   function renderCharacter(data, campaign) {
     character = data;
+    get("sheet-initiative-value").textContent = signed(fields.initiativeModifier(data));
     const focused = document.activeElement;
     const caret = focused?.tagName === "TEXTAREA" ? [focused.selectionStart, focused.selectionEnd] : null;
     const scroll = window.scrollY;
@@ -245,6 +250,12 @@
 
   if (live) {
     get("sheet-live").hidden = false;
+    initiativeRoll.hidden = false;
+    initiativeRoll.addEventListener("click", () => {
+      initiativeRoll.disabled = true;
+      initiativeStatus.textContent = "Rolling…";
+      notify("initiative-roll-request", initiativeTarget.hidden ? undefined : initiativeToken.value);
+    });
     get("sheet-save-retry").addEventListener("click", () => notify("character-retry"));
     get("sheet-save-discard").addEventListener("click", () => notify("character-discard"));
     for (const action of ["check", "import", "export"]) {
@@ -267,6 +278,14 @@
         saveStatus(data);
         if (!character && data.state === "error") status.textContent = "The live character sheet could not be loaded.";
       } else if (message.type === "character-sync-status" && typeof data.state === "string") gitStatus(data);
+      else if (message.type === "initiative-roll-status") {
+        const choices = Array.isArray(data.choices) ? data.choices : [];
+        initiativeToken.replaceChildren(...choices.map(token => new Option(token.name, token.tokenId)));
+        initiativeTarget.hidden = choices.length === 0;
+        initiativeStatus.textContent = choices.length ? "Choose which token rolls initiative." :
+          typeof data.message === "string" ? data.message : "";
+        initiativeRoll.disabled = false;
+      }
     });
     notify("ready");
   } else {

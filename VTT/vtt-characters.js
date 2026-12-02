@@ -5,7 +5,7 @@
   const get = id => document.getElementById(id);
   const order = (a, b) => a.name.localeCompare(b.name);
 
-  function create(sendChange) {
+  function create(sendChange, { rollInitiative }) {
     const dock = get("characters-dock");
     const list = get("room-sheets");
     const status = get("characters-status");
@@ -27,7 +27,7 @@
     const linkOpen = get("sheet-link-open");
     const linkStatus = get("sheet-link-status");
     const windows = window.VttSheetWindows.create(get("character-windows"), updateWindowStates, (entry, send) =>
-      window.VttLiveCharacters.create(room, entry, id => current() && refs.has(id), send));
+      window.VttLiveCharacters.create(room, entry, id => current() && refs.has(id), send), requestInitiative);
     const dockButtons = new Map();
     let room;
     let board;
@@ -71,11 +71,32 @@
       }
     }
 
-    function openSheet(id) {
+    function openSheet(id, tokenId = null) {
       const entry = current() && refs.has(id) && knownSheet(id);
       if (!entry) return false;
-      windows.open(entry);
+      windows.open(entry, tokenId);
       return true;
+    }
+
+    async function requestInitiative(reference, openedFrom, choice) {
+      if (!current() || !refs.has(reference)) throw new Error("You no longer have access to this character sheet.");
+      const activeRoom = room;
+      const candidates = Object.entries(board.tokens).filter(([, token]) =>
+        token.characterSheetId === reference && (room.isOwner || token.assignedUserId === room.userId));
+      if (!candidates.length) throw new Error("Link this sheet to a token you can control before rolling initiative.");
+      if (!openedFrom && choice === undefined && candidates.length > 1) {
+        return { choices: window.VttTurnTracker.tokenOptions(candidates) };
+      }
+      const tokenId = openedFrom ?? choice ?? candidates[0][0];
+      if ((openedFrom && choice !== undefined && choice !== openedFrom) ||
+        !candidates.some(([id]) => id === tokenId)) {
+        throw new Error("That token is no longer eligible. Reopen the sheet from the dock or a linked token.");
+      }
+      const roll = await rollInitiative(tokenId, reference);
+      if (room === activeRoom && current() && refs.has(reference) && roll) {
+        return { message: `${roll.label} rolls initiative. ${window.VttChat.initiativeFormula(roll)}` };
+      }
+      return {};
     }
 
     function syncWindows() {
@@ -288,7 +309,7 @@
     managedSheet.addEventListener("change", syncAssignment);
     linkedSheet.addEventListener("change", () => { alsoAssign.checked = false; syncLinkButtons(); });
     alsoAssign.addEventListener("change", syncLinkButtons);
-    linkOpen.addEventListener("click", () => openSheet(activeToken()?.characterSheetId));
+    linkOpen.addEventListener("click", () => openSheet(activeToken()?.characterSheetId, selected));
     importForm.addEventListener("submit", event => {
       event.preventDefault();
       if (!importButton.disabled && knownSheet(choice.value)) write("sheet_import", { sheetId: choice.value });
@@ -331,7 +352,7 @@
       refresh,
       selectToken(id) { selected = id; linkStatus.textContent = ""; syncLink(); },
       rosterChanged() { rosterDirty = true; loadRoster(); },
-      openToken(id) { return openSheet(board?.tokens[id]?.characterSheetId); },
+      openToken(id) { return openSheet(board?.tokens[id]?.characterSheetId, id); },
       close() {
         room = board = selected = roster = accessRequest = rosterRequest = undefined;
         accessRevision = -1;
