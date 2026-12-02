@@ -7,7 +7,7 @@
   const get = id => document.getElementById(id);
   const defaultSettings = {
     fogEnabled: false, dynamicLightingEnabled: false, sharedVision: false, unseenTerrainOpacity: 100,
-    explorationEnabled: false, exploredTerrainOpacity: 55,
+    explorationEnabled: false, exploredTerrainOpacity: 55, solidWallCollision: false,
   };
   const defaults = {
     revision: 0, settings: defaultSettings,
@@ -20,7 +20,7 @@
   const complexLightingInterval = 1000 / 30;
   const movementFrameInterval = 1000 / 60;
 
-  function create({ pointerPosition, worldUnits, setEditing, applyRoomState, sendChange, onConcealed = () => {} }) {
+  function create({ pointerPosition, worldUnits, setEditing, applyRoomState, sendChange, onCollisionConfig, onConcealed = () => {} }) {
     const board = get("board");
     const mask = get("visibility-mask");
     const editorCanvas = get("visibility-editor");
@@ -31,6 +31,7 @@
       dynamicLightingEnabled: get("lighting-enabled"),
       sharedVision: get("shared-vision"),
       explorationEnabled: get("exploration-enabled"),
+      solidWallCollision: get("wall-collision-enabled"),
     };
     const terrainInput = get("unseen-terrain-darkness");
     const ambientPreset = get("ambient-preset");
@@ -506,6 +507,7 @@
         ambient = window.VttAmbientRegions.compile(regions, ambient);
       }
       config = { ...state, settings: { ...defaultSettings, ...state.settings }, regions, revision };
+      onCollisionConfig();
       status.textContent = "";
       loadStatus.textContent = "";
       syncControls();
@@ -834,6 +836,10 @@
       open(activeRoom) { room = activeRoom; },
       close, update, refresh, selectToken, rosterChanged, moveToken, project,
       explorationPatch,
+      collisionConfig(collisionRevision, visibilityRevision) {
+        if (collisionRevision === 0) return defaults;
+        if (config.revision >= collisionRevision && config.revision <= visibilityRevision) return config;
+      },
       moveResult(result) { if (result.explorationStatus === "limit") explorationStatus.textContent = memory.limitMessage; },
       cancelStroke: editor.cancelStroke,
       exitEditing() { if (editor.mode) editor.close(); },

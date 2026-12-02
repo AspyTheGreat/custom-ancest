@@ -21,6 +21,7 @@ alter table public.vtt_rooms
   add column if not exists chat_pruned_at timestamptz,
   add column if not exists attachments jsonb not null default '[]' check (jsonb_typeof(attachments) = 'array'),
   add column if not exists visibility_revision bigint not null default 0,
+  add column if not exists collision_revision bigint not null default 0,
   add column if not exists chat_cleared_through bigint not null default 0;
 alter table public.vtt_rooms
   alter column created_at set default now(),
@@ -76,7 +77,7 @@ create policy vtt_read_player_names on public.vtt_player_names for select to aut
 create table if not exists public.vtt_visibility (
   room_id uuid primary key references public.vtt_rooms(id) on delete cascade,
   revision bigint not null,
-  settings jsonb not null default '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55}',
+  settings jsonb not null default '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55,"solidWallCollision":false}',
   fog jsonb not null default '[]',
   barriers jsonb not null default '[]',
   previous_fog jsonb,
@@ -86,7 +87,7 @@ create table if not exists public.vtt_visibility (
 );
 
 alter table public.vtt_visibility alter column settings set default
-  '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55}';
+  '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55,"solidWallCollision":false}';
 
 alter table public.vtt_visibility
   add column if not exists regions jsonb not null default '[]',
@@ -464,6 +465,147 @@ where r.map is not null
   and exists (select 1 from storage.objects where bucket_id = 'vtt-media' and name = r.map ->> 'path')
 on conflict (path) do nothing;
 
+-- Canonical solid geometry ignores IDs, endpoint ordering, and vision direction.
+create or replace function public.vtt_collision_walls(barriers jsonb)
+returns jsonb language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_agg(distinct segment order by segment), '[]'::jsonb) from (
+    select jsonb_build_array(least(wall -> 'start', wall -> 'end'), greatest(wall -> 'start', wall -> 'end')) as segment
+    from jsonb_array_elements(barriers) as walls(wall)
+    where wall -> 'enabled' is distinct from 'false'::jsonb and coalesce(wall ->> 'type', 'solid') = 'solid'
+  ) solid;
+$$;
+
+create or replace function public.vtt_collision_segment_clear(
+  previous double precision[], current_point double precision[], wall double precision[], radius double precision
+)
+returns boolean language plpgsql immutable set search_path = '' as $$
+declare
+  length_px double precision := wall[5];
+  px double precision := previous[1] - wall[1];
+  py double precision := previous[2] - wall[2];
+  dx double precision := current_point[1] - previous[1];
+  dy double precision := current_point[2] - previous[2];
+  speed double precision := sqrt(dx * dx + dy * dy);
+  x double precision := (wall[3] * px + wall[4] * py) / length_px;
+  y double precision := (wall[3] * py - wall[4] * px) / length_px;
+  vx double precision := (wall[3] * dx + wall[4] * dy) / length_px;
+  vy double precision := (wall[3] * dy - wall[4] * dx) / length_px;
+  squared_radius double precision := radius * radius;
+  start_offset double precision := x - greatest(0, least(x, length_px));
+  end_offset double precision := x + vx - greatest(0, least(x + vx, length_px));
+  start_squared double precision := start_offset * start_offset + y * y;
+  end_squared double precision := end_offset * end_offset + (y + vy) * (y + vy);
+  t double precision;
+  endpoint double precision;
+  along double precision;
+  across double precision;
+  depth double precision;
+begin
+  if speed = 0 then return true; end if;
+  if start_squared < squared_radius then
+    -- The squared distance to a segment is convex. Require outward motion and improvement.
+    return start_offset * vx + y * vy >= -1e-9 * speed and end_squared > start_squared + 1e-12;
+  end if;
+  if end_squared < squared_radius then return false; end if;
+  -- Test entry through the side strip and the two endpoint disks.
+  if vy <> 0 then
+    t := ((case when vy < 0 then radius else -radius end) - y) / vy;
+    if t >= 0 and t < 1 and x + vx * t between 0 and length_px then return false; end if;
+  end if;
+  foreach endpoint in array array[0::double precision, length_px] loop
+    along := -((x - endpoint) * vx + y * vy) / speed;
+    across := ((x - endpoint) * vy - y * vx) / speed;
+    depth := squared_radius - across * across;
+    if depth > 0 then
+      t := (along - sqrt(depth)) / speed;
+      if t >= 0 and t < 1 then return false; end if;
+    end if;
+  end loop;
+  return true;
+end;
+$$;
+
+create or replace function public.vtt_validate_move_path(
+  path jsonb, barriers jsonb, start_center double precision[], end_center double precision[],
+  bounds integer[], token_radius double precision
+)
+returns void language plpgsql immutable set search_path = '' as $$
+declare
+  vertex jsonb;
+  previous double precision[];
+  current_point double precision[];
+  x numeric;
+  y numeric;
+  point_count integer;
+  point_index integer := 0;
+  segment jsonb;
+  walls double precision[][] := '{}';
+  wall double precision[];
+  ax double precision;
+  ay double precision;
+  end_x double precision;
+  end_y double precision;
+  dx double precision;
+  dy double precision;
+  left_px double precision;
+  right_px double precision;
+  top_px double precision;
+  bottom_px double precision;
+  radius constant double precision := token_radius - 0.00001;
+begin
+  if jsonb_typeof(path) is distinct from 'array' or octet_length(path::text) > 16000 then
+    raise exception 'Invalid token movement path.';
+  end if;
+  point_count := jsonb_array_length(path);
+  if point_count not between 2 and 128 then raise exception 'Invalid token movement path length.'; end if;
+
+  for segment in select value from jsonb_array_elements(public.vtt_collision_walls(barriers)) loop
+    ax := (segment -> 0 ->> 'x')::double precision;
+    ay := (segment -> 0 ->> 'y')::double precision;
+    end_x := (segment -> 1 ->> 'x')::double precision;
+    end_y := (segment -> 1 ->> 'y')::double precision;
+    dx := end_x - ax;
+    dy := end_y - ay;
+    if dx = 0 and dy = 0 then continue; end if;
+    walls := walls || array[array[ax, ay, dx, dy, sqrt(dx * dx + dy * dy),
+      least(ax, end_x), greatest(ax, end_x), least(ay, end_y), greatest(ay, end_y)]];
+  end loop;
+
+  for vertex in select value from jsonb_array_elements(path) loop
+    point_index := point_index + 1;
+    if jsonb_typeof(vertex) is distinct from 'object' or vertex - 'x' - 'y' <> '{}'::jsonb
+      or jsonb_typeof(vertex -> 'x') is distinct from 'number' or jsonb_typeof(vertex -> 'y') is distinct from 'number' then
+      raise exception 'Invalid token movement point.';
+    end if;
+    x := (vertex ->> 'x')::numeric;
+    y := (vertex ->> 'y')::numeric;
+    if x not between bounds[1] and bounds[3] or y not between bounds[2] and bounds[4] then
+      raise exception 'Token movement must stay inside the battlefield.';
+    end if;
+    current_point := array[x::double precision, y::double precision];
+    if point_index = 1 and current_point is distinct from start_center then
+      raise exception 'The movement path must start at the saved token position.';
+    end if;
+    if point_index = point_count and current_point is distinct from end_center then
+      raise exception 'The movement path must end at the requested grid position.';
+    end if;
+    if previous is not null and current_point <> previous and cardinality(walls) > 0 then
+      left_px := least(previous[1], current_point[1]) - token_radius;
+      right_px := greatest(previous[1], current_point[1]) + token_radius;
+      top_px := least(previous[2], current_point[2]) - token_radius;
+      bottom_px := greatest(previous[2], current_point[2]) + token_radius;
+      foreach wall slice 1 in array walls loop
+        if left_px > wall[7] or right_px < wall[6] or top_px > wall[9] or bottom_px < wall[8] then continue; end if;
+        if not public.vtt_collision_segment_clear(previous, current_point, wall, radius) then
+          raise exception 'A solid wall blocks this move.';
+        end if;
+      end loop;
+    end if;
+    previous := current_point;
+  end loop;
+end;
+$$;
+
 create or replace function public.vtt_change(p_room uuid, p_action text, p_data jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -491,6 +633,9 @@ declare
   asset_path text := p_data ->> 'path';
   token jsonb;
   previous_token jsonb;
+  collision_visibility public.vtt_visibility%rowtype;
+  collision_enabled boolean;
+  collision_override boolean;
   exploration_result text;
   previous_grid jsonb;
   previous_map jsonb;
@@ -734,14 +879,37 @@ begin
         );
       end if;
     else
-      if p_action = 'move' and p_data ? 'moveRevision' and
-        (p_data -> 'moveRevision') is distinct from coalesce(token -> 'moveRevision', '0'::jsonb) then
-        raise exception 'This token was moved by another room member. Try again.';
+      if p_action = 'move' then
+        select * into collision_visibility from public.vtt_visibility where room_id = p_room;
+        collision_enabled := collision_visibility.settings -> 'solidWallCollision' is not distinct from 'true'::jsonb;
+        if (collision_enabled or p_data ? 'collisionRevision')
+          and p_data -> 'collisionRevision' is distinct from to_jsonb(room.collision_revision) then
+          raise exception 'Wall collision changed. Start the move again.';
+        end if;
+        if (collision_enabled or p_data ? 'moveRevision') and
+          (p_data -> 'moveRevision') is distinct from coalesce(token -> 'moveRevision', '0'::jsonb) then
+          raise exception 'This token was moved by another room member. Try again.';
+        end if;
+        if p_data ? 'collisionOverride' and jsonb_typeof(p_data -> 'collisionOverride') is distinct from 'boolean' then
+          raise exception 'Invalid wall collision override.';
+        end if;
+        collision_override := p_data -> 'collisionOverride' is not distinct from 'true'::jsonb;
+        if collision_override and room.owner_id <> caller then raise exception 'Only the DM can override wall collision.'; end if;
       end if;
       col := public.vtt_integer(p_data, 'column', public.vtt_cell(width_px, grid_size, origin_x, 0),
         public.vtt_cell(width_px, grid_size, origin_x, width_px));
       row_no := public.vtt_integer(p_data, 'row', public.vtt_cell(height_px, grid_size, origin_y, 0),
         public.vtt_cell(height_px, grid_size, origin_y, height_px));
+      if p_action = 'move' and collision_enabled and not collision_override then
+        perform public.vtt_validate_move_path(p_data -> 'path', collision_visibility.barriers, array[
+          coalesce((token -> 'anchor' ->> 'x')::numeric, bounds.left_px + public.vtt_center(width_px, grid_size, origin_x, (token ->> 'column')::integer))::double precision,
+          coalesce((token -> 'anchor' ->> 'y')::numeric, bounds.top_px + public.vtt_center(height_px, grid_size, origin_y, (token ->> 'row')::integer))::double precision
+        ], array[
+          (bounds.left_px + public.vtt_center(width_px, grid_size, origin_x, col))::double precision,
+          (bounds.top_px + public.vtt_center(height_px, grid_size, origin_y, row_no))::double precision
+        ], array[bounds.left_px, bounds.top_px, bounds.right_px, bounds.bottom_px],
+          (grid_size * 0.78 * coalesce((token ->> 'size')::integer, 100) / 200)::double precision);
+      end if;
       token := (token - 'anchor') || jsonb_build_object('column', col, 'row', row_no);
     end if;
     token_changed := token is distinct from previous_token;
@@ -1121,7 +1289,7 @@ declare
   room public.vtt_rooms%rowtype;
   current_visibility public.vtt_visibility%rowtype;
   default_settings constant jsonb :=
-    '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55}';
+    '{"fogEnabled":false,"dynamicLightingEnabled":false,"sharedVision":false,"unseenTerrainOpacity":100,"explorationEnabled":false,"exploredTerrainOpacity":55,"solidWallCollision":false}';
   old_settings jsonb;
   new_settings jsonb;
   new_fog jsonb;
@@ -1130,6 +1298,7 @@ declare
   undo_fog jsonb;
   undo_barriers jsonb;
   undo_regions jsonb;
+  collision_changed boolean;
 begin
   select r.* into room from public.vtt_rooms r
   where r.id = p_room and r.owner_id = caller and exists (
@@ -1159,7 +1328,7 @@ begin
         or jsonb_typeof(p_data -> 'dynamicLightingEnabled') is distinct from 'boolean'
         or jsonb_typeof(p_data -> 'sharedVision') is distinct from 'boolean'
         or p_data - 'fogEnabled' - 'dynamicLightingEnabled' - 'sharedVision' - 'unseenTerrainOpacity'
-          - 'explorationEnabled' - 'exploredTerrainOpacity' <> '{}'::jsonb then
+          - 'explorationEnabled' - 'exploredTerrainOpacity' - 'solidWallCollision' <> '{}'::jsonb then
         raise exception 'Invalid visibility settings.';
       end if;
       if p_data ? 'unseenTerrainOpacity' then
@@ -1167,6 +1336,9 @@ begin
       end if;
       if p_data ? 'explorationEnabled' and jsonb_typeof(p_data -> 'explorationEnabled') is distinct from 'boolean' then
         raise exception 'Invalid exploration setting.';
+      end if;
+      if p_data ? 'solidWallCollision' and jsonb_typeof(p_data -> 'solidWallCollision') is distinct from 'boolean' then
+        raise exception 'Invalid wall collision setting.';
       end if;
       if p_data ? 'exploredTerrainOpacity' then
         perform public.vtt_integer(p_data, 'exploredTerrainOpacity', 0, 100);
@@ -1212,6 +1384,12 @@ begin
     or new_fog <> coalesce(current_visibility.fog, '[]') or new_barriers <> coalesce(current_visibility.barriers, '[]')
     or new_regions <> coalesce(current_visibility.regions, '[]') or undo_regions is distinct from current_visibility.previous_regions
     or undo_fog is distinct from current_visibility.previous_fog or undo_barriers is distinct from current_visibility.previous_barriers then
+    collision_changed := (new_settings -> 'solidWallCollision') is distinct from (old_settings -> 'solidWallCollision');
+    if not collision_changed and new_settings -> 'solidWallCollision' = 'true'::jsonb
+      and new_barriers <> coalesce(current_visibility.barriers, '[]') then
+      collision_changed := public.vtt_collision_walls(new_barriers) <>
+        public.vtt_collision_walls(coalesce(current_visibility.barriers, '[]'));
+    end if;
     insert into public.vtt_visibility (room_id, revision, settings, fog, barriers, regions, previous_fog, previous_barriers, previous_regions)
       values (p_room, room.visibility_revision + 1, new_settings, new_fog, new_barriers, new_regions, undo_fog, undo_barriers, undo_regions)
       on conflict (room_id) do update set
@@ -1219,6 +1397,7 @@ begin
         regions = excluded.regions, previous_fog = excluded.previous_fog,
         previous_barriers = excluded.previous_barriers, previous_regions = excluded.previous_regions;
     update public.vtt_rooms set revision = revision + 1, visibility_revision = visibility_revision + 1,
+      collision_revision = case when collision_changed then visibility_revision + 1 else collision_revision end,
       last_activity_at = clock_timestamp()
     where id = p_room returning * into room;
   end if;
@@ -1731,6 +1910,9 @@ revoke all on function public.vtt_board_bounds(jsonb, jsonb), public.vtt_fit_tok
   public.vtt_remove_room(uuid, boolean), public.vtt_detach_media(text[]), public.vtt_media_is_unversioned()
   from public, anon, authenticated;
 revoke all on function public.vtt_validate_fog(jsonb), public.vtt_validate_barriers(jsonb),
+  public.vtt_collision_walls(jsonb),
+  public.vtt_collision_segment_clear(double precision[], double precision[], double precision[], double precision),
+  public.vtt_validate_move_path(jsonb, jsonb, double precision[], double precision[], integer[], double precision),
   public.vtt_combine_exploration(jsonb, jsonb, boolean), public.vtt_exploration_fits(jsonb),
   public.vtt_remember_move(public.vtt_rooms, uuid, jsonb, jsonb, jsonb), public.vtt_prune_token_exploration(),
   public.vtt_validate_board_point(jsonb), public.vtt_validate_regions(jsonb),

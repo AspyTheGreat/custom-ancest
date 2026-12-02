@@ -31,6 +31,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-exploration.js" defer></script>
   <script src="vtt-visibility-editor.js" defer></script>
   <script src="vtt-visibility.js" defer></script>
+  <script src="vtt-movement-collision.js" defer></script>
   <script src="vtt-token-motion.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="vtt-auth.js" defer></script>
@@ -234,6 +235,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
               <label title="Limit the visible board to areas tokens can see"><input id="lighting-enabled" type="checkbox"> Dynamic lighting</label>
               <label title="Give all players vision from every vision-enabled token"><input id="shared-vision" type="checkbox"> Shared vision</label>
               <label><input id="exploration-enabled" type="checkbox"> Exploration memory</label>
+              <label title="Block token movement at enabled solid barriers, regardless of their vision direction"><input id="wall-collision-enabled" type="checkbox"> Solid wall movement collision</label>
               <div class="vtt-visibility-actions">
                 <label>Ambient illumination <select id="ambient-preset">
                   <option value="0">Daylight</option>
@@ -456,6 +458,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
               <button class="tile" id="board-pan" type="button" aria-pressed="false" title="Drag the view instead of using the active board tool" disabled>Pan</button>
             </div>
             <button class="tile" id="measure-toggle" type="button" aria-pressed="false" aria-controls="measure-options" disabled>Measure</button>
+            <button class="tile" id="wall-collision-override" type="button" aria-pressed="false" title="Temporarily allow the DM to move tokens through solid walls" hidden>Override wall collision</button>
             <button class="tile" id="clear-my-exploration" type="button" hidden>Clear my exploration memory</button>
             <span class="vtt-scale-note" id="grid-scale-note">5 ft/cell</span>
             <div class="vtt-measure-options" id="measure-options" hidden>

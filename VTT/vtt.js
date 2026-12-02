@@ -39,6 +39,7 @@
   const mapWorkspace = document.getElementById("map-workspace");
   const mapControls = document.getElementById("map-controls");
   const fullscreenButton = document.getElementById("map-fullscreen");
+  const collisionOverrideButton = document.getElementById("wall-collision-override");
   const board = document.getElementById("board");
   const viewport = document.getElementById("board-viewport");
   const mapPlayback = document.getElementById("map-playback");
@@ -66,6 +67,7 @@
   const roomInvite = new URLSearchParams(roomUrl.hash.slice(1)).get("invite");
   const dmBoardHelp = boardHelp.textContent;
   const sync = window.VttSync;
+  const collisionGeometry = window.VttMovementCollision;
   const mapLibrary = window.VttMapLibrary;
   const management = window.VttManagement;
   const mapLayout = window.VttMapLayout;
@@ -87,6 +89,8 @@
   const defaultGridStyle = { ...gridStyle };
   let roomRequest = 0;
   let drag = null;
+  let collision;
+  let collisionOverride = false;
   let fullscreenPending = false;
   const inertMapSiblings = [];
   const defaultFeetPerCell = feetInput.valueAsNumber;
@@ -97,6 +101,7 @@
   });
   const visibility = window.VttVisibility.create({
     pointerPosition, applyRoomState, sendChange,
+    onCollisionConfig: updateCollisionConfig,
     worldUnits: pixels => pixels / camera.view.scale,
     onConcealed(element) {
       if (document.activeElement === element) viewport.focus({ preventScroll: true });
@@ -113,6 +118,7 @@
   });
   const movement = window.VttTokenMotion.create({
     getToken: id => tokens.get(sharedTokens.get(id)),
+    radius: movementRadius,
     paint(id, point, continuous) {
       const element = sharedTokens.get(id);
       const token = tokens.get(element);
@@ -135,6 +141,47 @@
   function canEditBoard() {
     return Boolean(room?.isOwner);
   }
+
+  function movementRadius(token) {
+    return collisionGeometry.radius(grid.size, token.size);
+  }
+
+  function renderCollisionOverride() {
+    collisionOverrideButton.hidden = !canEditBoard() || !collision?.enabled;
+    collisionOverrideButton.setAttribute("aria-pressed", String(collisionOverride));
+    collisionOverrideButton.textContent = collisionOverride ? "Wall collision override active" : "Override wall collision";
+  }
+
+  function updateCollisionConfig() {
+    if (!roomState) return;
+    const revision = Number(roomState.collision_revision ?? 0);
+    if (collision?.revision === revision) return;
+    if (collision) {
+      if (drag) {
+        cancelDrag();
+        status.textContent = "Wall collision changed. Start the move again.";
+      }
+      for (const token of tokens.values()) clearPendingMove(token);
+      collisionOverride = false;
+    }
+    const config = visibility.collisionConfig(revision, Number(roomState.visibility_revision ?? 0));
+    const enabled = config?.settings.solidWallCollision === true;
+    collision = config && { revision, enabled, walls: enabled ? collisionGeometry.prepare(config.barriers) : [] };
+    movement.setCollision(collision);
+    renderCollisionOverride();
+  }
+
+  collisionOverrideButton.addEventListener("click", () => {
+    if (!canEditBoard() || !collision?.enabled) return;
+    cancelDrag();
+    collisionOverride = !collisionOverride;
+    for (const token of tokens.values()) {
+      if (!token.moving?.queued) continue;
+      token.moving.queued = null;
+      movement.show(token.id, token.moving.point);
+    }
+    renderCollisionOverride();
+  });
 
   function showError(error) {
     status.textContent = error?.message || "Could not complete that board update.";
@@ -700,11 +747,22 @@
     const token = tokens.get(element);
     if (token?.moving !== pending) return;
     clearPendingMove(token, true);
-    if (pending.queued) moveToken(element, pending.queued.column, pending.queued.row);
+    if (pending.queued) moveToken(element, pending.queued.column, pending.queued.row, pending.queued);
     else status.textContent = element.getAttribute("aria-label");
   }
 
-  async function moveToken(element, column, row, pointerDrag = null) {
+  function cellCenter(column, row) {
+    const { x, y } = tokenPosition({ column, row }, axes());
+    return { x: x + area.left, y: y + area.top };
+  }
+
+  function reportBlockedMove(token) {
+    status.textContent = canEditBoard() && collisionGeometry.overlaps(token.center, collision.walls, movementRadius(token))
+      ? "This token overlaps a solid wall. Move it outward or use Override wall collision to reposition it."
+      : "A solid wall blocks this move.";
+  }
+
+  async function moveToken(element, column, row, { pointerDrag, path, override = collisionOverride } = {}) {
     const token = tokens.get(element);
     if (!token || !canMoveToken(element) || token.moving?.pointer) return;
     const from = token.moving?.queued ?? token.moving ?? token;
@@ -713,17 +771,33 @@
       return;
     }
 
-    const { x, y } = tokenPosition({ column, row }, axes());
-    const point = { x: x + area.left, y: y + area.top };
+    const point = cellCenter(column, row);
+    if (collision.enabled && !override) {
+      const radius = movementRadius(token);
+      if (!path) {
+        const start = from.point ?? token.center;
+        if (!collisionGeometry.canTravel(start, point, collision.walls, radius)) {
+          reportBlockedMove(token);
+          return;
+        }
+        path = from.path && token.moving?.queued === from ? from.path : [start];
+        if (!collisionGeometry.append(path, point, collision.walls, radius)) return;
+      }
+      if (!token.moving && !collisionGeometry.validPath(path, token.center, point, collision.walls, radius, area)) {
+        if (pointerDrag) movement.clearLocal(token.id);
+        reportBlockedMove(token);
+        return;
+      }
+    }
     if (token.moving) {
-      token.moving.queued = { column, row };
+      token.moving.queued = { column, row, point, path, override };
       movement.show(token.id, point);
       return;
     }
 
-    const pending = { column, row, pointer: Boolean(pointerDrag) };
+    const pending = { column, row, point, pointer: Boolean(pointerDrag) };
     token.moving = pending;
-    if (pointerDrag) movement.drop(token.id, point);
+    if (pointerDrag) movement.drop(token.id, point, path);
     else movement.show(token.id, point);
     pending.timeout = window.setTimeout(() => {
       if (token.moving !== pending) return;
@@ -736,6 +810,9 @@
         id: token.id, column, row,
         geometryVersion: pointerDrag?.version ?? Number(roomState.geometry_version),
         moveRevision: token.moveRevision,
+        collisionRevision: collision.revision,
+        ...(override ? { collisionOverride: true } : {}),
+        ...(path ? { path } : {}),
         ...(exploration ? { exploration } : {}),
       }, error => {
         if (token.moving !== pending) return;
@@ -750,7 +827,7 @@
   }
 
   function canMoveToken(element) {
-    return room && area && !measurements.active && !visibility.editing &&
+    return room && area && collision && !measurements.active && !visibility.editing &&
       !board.classList.contains("is-visibility-loading") && !element.classList.contains("is-visibility-hidden");
   }
 
@@ -789,13 +866,17 @@
     if (!token || token.moving || drag || !canMoveToken(element) || event.button !== 0 || event.isPrimary === false) return;
     const pointer = pointerPosition(event);
     if (!Number.isFinite(pointer.x) || !Number.isFinite(pointer.y)) return;
-    const center = movement.position(token.id) ?? token.center;
+    const center = collision.enabled ? token.center : movement.position(token.id) ?? token.center;
+    const override = collisionOverride;
     event.preventDefault();
     board.setPointerCapture(event.pointerId);
     selectToken(element);
     element.focus({ preventScroll: true });
     drag = {
       element, id: token.id, version: Number(roomState.geometry_version),
+      point: center, override,
+      path: collision.enabled && !override ? [center] : undefined,
+      radius: movementRadius(token),
       memoryEpoch: token.memoryEpoch,
       pointerId: event.pointerId,
       startX: event.clientX, clientX: event.clientX,
@@ -803,7 +884,7 @@
       offsetX: center.x - pointer.x,
       offsetY: center.y - pointer.y,
     };
-    movement.begin(token.id);
+    movement.begin(token.id, center, override);
     element.classList.add("is-dragging");
   });
 
@@ -815,6 +896,50 @@
     };
   }
 
+  function resolveDrag(active, desired) {
+    if (!active.path) return active.point = desired;
+    for (const point of collisionGeometry.slide(active.point, desired, collision.walls, active.radius, area)) {
+      if (!collisionGeometry.append(active.path, point, collision.walls, active.radius)) break;
+      active.point = point;
+    }
+    return active.point;
+  }
+
+  function snappedDrag(active) {
+    const [columns, rows] = axes();
+    const cell = point => ({ column: cellAt(point.x - area.left, columns), row: cellAt(point.y - area.top, rows) });
+    const preferred = cell(active.point);
+    if (!active.path) return preferred;
+    if (active.path.length === 1) return;
+
+    function candidate({ column, row }, path) {
+      const point = cellCenter(column, row);
+      if (!collisionGeometry.canTravel(path.at(-1), point, collision.walls, active.radius)) return;
+      const route = path.slice();
+      if (collisionGeometry.append(route, point, collision.walls, active.radius)) return { column, row, path: route };
+    }
+
+    const snap = candidate(preferred, active.path);
+    if (snap) return snap;
+    const nearby = [];
+    for (let row = Math.max(rows.first, preferred.row - 1); row <= Math.min(rows.last, preferred.row + 1); row++) {
+      for (let column = Math.max(columns.first, preferred.column - 1); column <= Math.min(columns.last, preferred.column + 1); column++) {
+        const point = cellCenter(column, row);
+        nearby.push({ column, row, distance: Math.hypot(point.x - active.point.x, point.y - active.point.y) });
+      }
+    }
+    nearby.sort((a, b) => a.distance - b.distance);
+    for (const cell of nearby) {
+      const snap = candidate(cell, active.path);
+      if (snap) return snap;
+    }
+    for (let length = active.path.length - 1; length > 1; length--) {
+      const path = active.path.slice(0, length);
+      const snap = candidate(cell(path.at(-1)), path);
+      if (snap) return snap;
+    }
+  }
+
   function scheduleDrag() {
     if (!drag || drag.frame) return;
     const active = drag;
@@ -822,7 +947,9 @@
       if (drag !== active) return;
       active.frame = 0;
       const point = dragPosition(active);
-      if (Number.isFinite(point.x) && Number.isFinite(point.y)) movement.drag(active.id, point);
+      if (Number.isFinite(point.x) && Number.isFinite(point.y)) {
+        movement.drag(active.id, resolveDrag(active, point), active.path);
+      }
     });
   }
 
@@ -841,14 +968,20 @@
   window.addEventListener("pointerup", (event) => {
     if (event.pointerId !== drag?.pointerId) return;
     const active = releaseDrag();
-    const { x, y } = dragPosition(active, event);
-    if (!canMoveToken(active.element) || !Number.isFinite(x) || !Number.isFinite(y) ||
+    const point = dragPosition(active, event);
+    if (!canMoveToken(active.element) || !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
       (!active.moved && Math.hypot(event.clientX - active.startX, event.clientY - active.startY) < 3)) {
       movement.clearLocal(active.id);
       return;
     }
-    const [columns, rows] = axes();
-    moveToken(active.element, cellAt(x - area.left, columns), cellAt(y - area.top, rows), active);
+    resolveDrag(active, point);
+    const snap = snappedDrag(active);
+    if (!snap) {
+      movement.clearLocal(active.id);
+      reportBlockedMove(tokens.get(active.element));
+      return;
+    }
+    moveToken(active.element, snap.column, snap.row, { pointerDrag: active, path: snap.path, override: active.override });
   });
 
   window.addEventListener("pointercancel", (event) => {
@@ -908,6 +1041,7 @@
       for (const token of tokens.values()) clearPendingMove(token);
     }
     roomState = next;
+    updateCollisionConfig();
     if (scaleChanged) {
       feetInput.value = feetPerCell;
       scaleNote.textContent = `${feetPerCell} ft/cell`;
@@ -1008,7 +1142,14 @@
           }
         }
       }
-      if (sizeChanged && selectedToken === element) setTokenSizeInput(token);
+      if (sizeChanged) {
+        if (collision?.enabled) {
+          if (drag?.element === element) cancelDrag();
+          clearPendingMove(token);
+          movement.reconcile(id);
+        }
+        if (selectedToken === element) setTokenSizeInput(token);
+      }
       if (token.imagePath !== latest.imagePath) {
         token.imagePath = latest.imagePath;
         setPortrait(element, token, null);
@@ -1054,6 +1195,9 @@
     room?.close();
     room = null;
     roomState = null;
+    collision = undefined;
+    collisionOverride = false;
+    renderCollisionOverride();
     boardTools.hidden = true;
     mapMenu.open = false;
     mapInput.disabled = true;
