@@ -369,40 +369,40 @@
       ],
       "classFeatures": [
         "Rage|Barbarian|N1HB|1",
-        "Unarmored Defense|Barbarian|PHB|1",
-        "Danger Sense|Barbarian|PHB|2",
+        "Unarmored Defense|Barbarian|N1HB|1",
+        "Danger Sense|Barbarian|N1HB|2",
         "Reckless Attack|Barbarian|N1HB|2",
         {
-          "classFeature": "Primal Path|Barbarian||3",
+          "classFeature": "Primal Path|Barbarian|N1HB|3",
           "gainSubclassFeature": true
         },
         "Primal Knowledge|Barbarian|N1HB|3|N1HB",
-        "Ability Score Improvement|Rogue|N1HB|4",
+        "Ability Score Improvement|Barbarian|N1HB|4",
         "Weapon Mastery|Barbarian|N1HB|4|N1HB",
-        "Extra Attack|Barbarian|PHB|5",
-        "Fast Movement|Barbarian|PHB|5",
+        "Extra Attack|Barbarian|N1HB|5",
+        "Fast Movement|Barbarian|N1HB|5",
         {
-          "classFeature": "Path Feature|Barbarian||6",
+          "classFeature": "Path Feature|Barbarian|N1HB|6",
           "gainSubclassFeature": true
         },
-        "Feral Instinct|Barbarian|PHB|7",
-        "Instinctive Pounce|Barbarian|PHB|7|TCE",
-        "Ability Score Improvement|Rogue|N1HB|8",
+        "Feral Instinct|Barbarian|N1HB|7",
+        "Instinctive Pounce|Barbarian|N1HB|7",
+        "Ability Score Improvement|Barbarian|N1HB|8",
         "Brutal Critical|Barbarian|N1HB|9",
         {
-          "classFeature": "Path feature|Barbarian||10",
+          "classFeature": "Path feature|Barbarian|N1HB|10",
           "gainSubclassFeature": true
         },
-        "Relentless Rage|Barbarian|PHB|11",
-        "Ability Score Improvement|Rogue|N1HB|12",
+        "Relentless Rage|Barbarian|N1HB|11",
+        "Ability Score Improvement|Barbarian|N1HB|12",
         {
-          "classFeature": "Path feature|Barbarian||14",
+          "classFeature": "Path feature|Barbarian|N1HB|14",
           "gainSubclassFeature": true
         },
-        "Persistent Rage|Barbarian|XPHB|15",
-        "Ability Score Improvement|Rogue|N1HB|16",
-        "Indomitable Might|Barbarian|PHB|18",
-        "Ability Score Improvement|Rogue|N1HB|19",
+        "Persistent Rage|Barbarian|N1HB|15",
+        "Ability Score Improvement|Barbarian|N1HB|16",
+        "Indomitable Might|Barbarian|N1HB|18",
+        "Ability Score Improvement|Barbarian|N1HB|19",
         "Primal Champion|Barbarian|N1HB|20"
       ],
       "subclassTitle": "Primal Path",
@@ -1255,6 +1255,237 @@
       "level": 20,
       "entries": [
         "At 20th level, you embody the power of the wilds. Your Strength and Constitution scores increase by 4. Your maximum for those scores is now 26."
+      ]
+    },
+    {
+      "name": "Unarmored Defense",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a shield and still gain this benefit."
+      ]
+    },
+    {
+      "name": "Danger Sense",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "At 2nd level, you gain an uncanny sense of when things nearby aren't as they should be, giving you an edge when you dodge away from danger. You have advantage on Dexterity saving throws against effects that you can see, such as traps and spells. To gain this benefit, you can't be {@condition blinded}, {@condition deafened}, or {@condition incapacitated}."
+      ]
+    },
+    {
+      "name": "Primal Path",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "At 3rd level, you choose a path that shapes the nature of your rage from the list of available paths. Your choice grants you features at 3rd level and again at 6th, 10th, and 14th levels."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Extra Attack",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Beginning at 5th level, you can attack twice, instead of once, whenever you take the {@action Attack} action on your turn."
+      ]
+    },
+    {
+      "name": "Fast Movement",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Starting at 5th level, your speed increases by 10 feet while you aren't wearing heavy armor."
+      ]
+    },
+    {
+      "name": "Path Feature",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "At 6th level, you gain a feature from your Primal Path."
+      ]
+    },
+    {
+      "name": "Feral Instinct",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "By 7th level, your instincts are so honed that you have advantage on initiative rolls.",
+        "Additionally, if you are {@status surprised} at the beginning of combat and aren't {@condition incapacitated}, you can act normally on your first turn, but only if you enter your rage before doing anything else on that turn."
+      ]
+    },
+    {
+      "name": "Instinctive Pounce",
+      "source": "N1HB",
+      "page": 24,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 7,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "{@i 7th-level barbarian {@variantrule optional class features|tce|optional feature}}",
+        "As part of the bonus action you take to enter your rage, you can move up to half your speed."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Path feature",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "At 10th level, you gain a feature from your Primal Path."
+      ]
+    },
+    {
+      "name": "Relentless Rage",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 11,
+      "entries": [
+        "Starting at 11th level, your rage can keep you fighting despite grievous wounds. If you drop to 0 hit points while you're raging and don't die outright, you can make a {@dc 10} Constitution saving throw. If you succeed, you drop to 1 hit point instead.",
+        "Each time you use this feature after the first, the DC increases by 5. When you finish a short or long rest, the DC resets to 10."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "When you reach 12th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Path feature",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "At 14th level, you gain a feature from your Primal Path."
+      ]
+    },
+    {
+      "name": "Persistent Rage",
+      "source": "N1HB",
+      "page": 53,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "When you roll {@variantrule Initiative|XPHB}, you can regain all expended uses of Rage. After you regain uses of Rage in this way, you can't do so again until you finish a {@variantrule Long Rest|XPHB}.",
+        "In addition, your Rage is so fierce that it now lasts for 10 minutes without you needing to do anything to extend it from round to round. Your Rage ends early if you have the {@condition Unconscious|XPHB} condition (not just the {@condition Incapacitated|XPHB} condition) or don Heavy armor."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 16,
+      "entries": [
+        "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Indomitable Might",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "Beginning at 18th level, if your total for a Strength check is less than your Strength score, you can use that score in place of the total."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Barbarian",
+      "classSource": "N1HB",
+      "level": 19,
+      "entries": [
+        "When you reach 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
       ]
     }
   ],

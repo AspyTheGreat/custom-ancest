@@ -368,44 +368,44 @@
         }
       ],
       "classFeatures": [
-        "Spellcasting|Paladin|XPHB|1",
-        "Divine Sense|Paladin||1",
-        "Lay on Hands|Paladin|XPHB|1",
+        "Spellcasting|Paladin|N1HB|1",
+        "Divine Sense|Paladin|N1HB|1",
+        "Lay on Hands|Paladin|N1HB|1",
         "Divine Smite|Paladin|N1HB|2",
-        "Fighting Style|Paladin|XPHB|2",
-        "Divine Health|Paladin||3",
-        "Channel Divinity|Paladin|XPHB|3",
+        "Fighting Style|Paladin|N1HB|2",
+        "Divine Health|Paladin|N1HB|3",
+        "Channel Divinity|Paladin|N1HB|3",
         {
-          "classFeature": "Sacred Oath|Paladin||3",
+          "classFeature": "Sacred Oath|Paladin|N1HB|3",
           "gainSubclassFeature": true,
           "gainSubclassFeatureHasContent": true
         },
         "Weapon Mastery|Paladin|N1HB|4|N1HB",
-        "Ability Score Improvement|Rogue|N1HB|4",
-        "Martial Versatility|Paladin||4|TCE",
-        "Extra Attack|Paladin||5",
-        "Faithful Steed|Paladin|XPHB|5",
-        "Aura of Protection|Paladin|XPHB|6",
+        "Ability Score Improvement|Paladin|N1HB|4",
+        "Martial Versatility|Paladin|N1HB|4",
+        "Extra Attack|Paladin|N1HB|5",
+        "Faithful Steed|Paladin|N1HB|5",
+        "Aura of Protection|Paladin|N1HB|6",
         {
-          "classFeature": "Sacred Oath feature|Paladin||7",
+          "classFeature": "Sacred Oath feature|Paladin|N1HB|7",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|8",
-        "Abjure Foes|Paladin|XPHB|9",
-        "Aura of Courage|Paladin||10",
+        "Ability Score Improvement|Paladin|N1HB|8",
+        "Abjure Foes|Paladin|N1HB|9",
+        "Aura of Courage|Paladin|N1HB|10",
         "Radiant Strikes|Paladin|N1HB|11",
-        "Ability Score Improvement|Rogue|N1HB|12",
+        "Ability Score Improvement|Paladin|N1HB|12",
         "Divine Steed|Paladin|N1HB|13",
-        "Restoring Touch|Paladin|XPHB|14",
+        "Restoring Touch|Paladin|N1HB|14",
         {
-          "classFeature": "Sacred Oath feature|Paladin||15",
+          "classFeature": "Sacred Oath feature|Paladin|N1HB|15",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|16",
-        "Aura Expansion|Paladin|XPHB|18",
-        "Ability Score Improvement|Rogue|N1HB|19",
+        "Ability Score Improvement|Paladin|N1HB|16",
+        "Aura Expansion|Paladin|N1HB|18",
+        "Ability Score Improvement|Paladin|N1HB|19",
         {
-          "classFeature": "Sacred Oath feature|Paladin||20",
+          "classFeature": "Sacred Oath feature|Paladin|N1HB|20",
           "gainSubclassFeature": true
         }
       ],
@@ -1399,6 +1399,400 @@
         "Your pledge to your oath strengthens your steed. You always have the {@spell Find greater steed|XGE} spell prepared.",
         "You can also cast the spell once without expending a spell slot, and you regain the ability to do so when you finish a {@variantrule Long Rest|XPHB}."
       ]
+    },
+    {
+      "name": "Spellcasting",
+      "source": "N1HB",
+      "page": 109,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "You have learned to cast spells through prayer and meditation. See {@book chapter 7|XPHB|7} for the rules on spellcasting. The information below details how you use those rules with Paladin spells, which appear in the {@filter Paladin spell list|spells|class=Paladin} later in the class's description.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Spell Slots",
+              "entries": [
+                "The Paladin Features table shows how many spell slots you have to cast your level 1+ spells. You regain all expended slots when you finish a {@variantrule Long Rest|XPHB}."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Prepared Spells of Level 1+",
+              "entries": [
+                "You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose two {@filter level 1 Paladin spells|spells|class=Paladin|level=1}. {@spell Heroism|XPHB} and {@spell Searing Smite|XPHB} are recommended.",
+                "The number of spells on your list increases as you gain Paladin levels, as shown in the Prepared Spells column of the Paladin Features table. Whenever that number increases, choose additional Paladin spells until the number of spells on your list matches the number in the Paladin Features table. The chosen spells must be of a level for which you have spell slots. For example, if you're a level 5 Paladin, your list of prepared spells can include six Paladin spells of level 1 or 2 in any combination.",
+                "If another Paladin feature gives you spells that you always have prepared, those spells don't count against the number of spells you can prepare with this feature, but those spells otherwise count as Paladin spells for you."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Changing Your Prepared Spells",
+              "entries": [
+                "Whenever you finish a {@variantrule Long Rest|XPHB}, you can replace one spell on your list with another Paladin spell for which you have spell slots."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Spellcasting Ability",
+              "entries": [
+                "Charisma is your spellcasting ability for your Paladin spells."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Spellcasting Focus",
+              "entries": [
+                "You can use a {@item Holy Symbol|XPHB} as a {@variantrule Spellcasting Focus|XPHB} for your Paladin spells."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Divine Sense",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "The presence of strong evil registers on your senses like a noxious odor, and powerful good rings like heavenly music in your ears. As an action, you can open your awareness to detect such forces. Until the end of your next turn, you know the location of any celestial, fiend, or undead within 60 feet of you that is not behind {@quickref Cover||3||total cover}. You know the type (celestial, fiend, or undead) of any being whose presence you sense, but not its identity (the vampire Count Strahd von Zarovich, for instance). Within the same radius, you also detect the presence of any place or object that has been consecrated or desecrated, as with the {@spell hallow} spell.",
+        "You can use this feature a number of times equal to 1 + your Charisma modifier. When you finish a long rest, you regain all expended uses."
+      ]
+    },
+    {
+      "name": "Lay on Hands",
+      "source": "N1HB",
+      "page": 109,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "Your blessed touch can heal wounds. You have a pool of healing power that replenishes when you finish a {@variantrule Long Rest|XPHB}. With that pool, you can restore a total number of {@variantrule Hit Points|XPHB} equal to five times your Paladin level.",
+        "As a {@variantrule Bonus Action|XPHB}, you can touch a creature (which could be yourself) and draw power from the pool of healing to restore a number of {@variantrule Hit Points|XPHB} to that creature, up to the maximum amount remaining in the pool.",
+        "You can also expend 5 {@variantrule Hit Points|XPHB} from the pool of healing power to remove the {@condition Poisoned|XPHB} condition from the creature; those points don't also restore {@variantrule Hit Points|XPHB} to the creature."
+      ]
+    },
+    {
+      "name": "Fighting Style",
+      "source": "N1HB",
+      "page": 110,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "You gain a {@filter Fighting Style feat|feats|category=FS} of your choice. Instead of choosing one of those feats, you can choose the option below.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "refFeat",
+              "feat": "Blessed Warrior|XPHB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Divine Health",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "By 3rd level, the divine magic flowing through you makes you immune to disease."
+      ]
+    },
+    {
+      "name": "Channel Divinity",
+      "source": "N1HB",
+      "page": 110,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "You can channel divine energy directly from the Outer Planes, using it to fuel magical effects. You start with one such effect: Divine Sense, which is described below. Other Paladin features give additional Channel Divinity effect options. Each time you use this class's Channel Divinity, you choose which effect from this class to create.",
+        "You can use this class's Channel Divinity twice. You regain one of its expended uses when you finish a {@variantrule Short Rest|XPHB}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}. You gain an additional use when you reach Paladin level 11.",
+        "If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class's Spellcasting feature.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "refClassFeature",
+              "classFeature": "Divine Sense|Paladin|XPHB|3|XPHB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sacred Oath",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "When you reach 3rd level, you swear the oath that binds you as a paladin forever. Up to this time you have been in a preparatory stage, committed to the path but not yet sworn to it. Now you choose from the list of available oaths.",
+        "Your choice grants you features at 3rd level and again at 7th, 15th, and 20th level. Those features include oath spells and the Channel Divinity feature.",
+        {
+          "type": "entries",
+          "name": "Oath Spells",
+          "entries": [
+            "Each oath has a list of associated spells. You gain access to these spells at the levels specified in the oath description. Once you gain access to an oath spell, you always have it prepared. Oath spells don't count against the number of spells you can prepare each day.",
+            "If you gain an oath spell that doesn't appear on the paladin spell list, the spell is nonetheless a paladin spell for you."
+          ]
+        },
+        {
+          "type": "refClassFeature",
+          "classFeature": "Channel Divinity|Paladin||3"
+        },
+        {
+          "type": "refClassFeature",
+          "classFeature": "Channel Divinity: Harness Divine Power|Paladin||3|TCE"
+        },
+        {
+          "type": "inset",
+          "name": "Breaking Your Oath",
+          "entries": [
+            "A paladin tries to hold to the highest standards of conduct, but even the most virtuous paladin is fallible. Sometimes the right path proves too demanding, sometimes a situation calls for the lesser of two evils, and sometimes the heat of emotion causes a paladin to transgress his or her oath.",
+            "A paladin who has broken a vow typically seeks absolution from a cleric who shares his or her faith or from another paladin of the same order. The paladin might spend an all-night vigil in prayer as a sign of penitence, or undertake a fast or similar act of self-denial. After a rite of confession and forgiveness, the paladin starts fresh.",
+            "If a paladin willfully violates his or her oath and shows no sign of repentance, the consequences can be more serious. At the DM's discretion, an impenitent paladin might be forced to abandon this class and adopt another, or perhaps to take the Oathbreaker paladin option that appears in the Dungeon Master's Guide."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Martial Versatility",
+      "source": "N1HB",
+      "page": 52,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 4,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "{@i 4th-level paladin {@variantrule optional class features|tce|optional feature}}",
+        "Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can replace a {@filter fighting style|optionalfeatures|feature type=FS:P} you know with another fighting style available to paladins. This replacement represents a shift of focus in your martial practice."
+      ]
+    },
+    {
+      "name": "Extra Attack",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Beginning at 5th level, you can attack twice, instead of once, whenever you take the {@action Attack} action on your turn."
+      ]
+    },
+    {
+      "name": "Faithful Steed",
+      "source": "N1HB",
+      "page": 111,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "You can call on the aid of an otherworldly steed. You always have the {@spell Find Steed|XPHB} spell prepared.",
+        "You can also cast the spell once without expending a spell slot, and you regain the ability to do so when you finish a {@variantrule Long Rest|XPHB}."
+      ]
+    },
+    {
+      "name": "Aura of Protection",
+      "source": "N1HB",
+      "page": 111,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "You radiate a protective, unseeable aura in a 10-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} that originates from you. The aura is inactive while you have the {@condition Incapacitated|XPHB} condition.",
+        "You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier (minimum bonus of +1).",
+        "If another Paladin is present, a creature can benefit from only one Aura of Protection at a time; the creature chooses which aura while in them."
+      ]
+    },
+    {
+      "name": "Sacred Oath feature",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "At 7th level, you gain a feature granted to you by your Sacred Oath."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Abjure Foes",
+      "source": "N1HB",
+      "page": 111,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 9,
+      "consumes": {
+        "name": "Channel Divinity"
+      },
+      "entries": [
+        "As a {@action Magic|XPHB} action, you can expend one use of this class's Channel Divinity to overwhelm foes with awe. As you present your {@item Holy Symbol|XPHB} or weapon, you can target a number of creatures equal to your Charisma modifier (minimum of one creature) that you can see within 60 feet of yourself. Each target must succeed on a Wisdom saving throw or have the {@condition Frightened|XPHB} condition for 1 minute or until it takes any damage. While {@condition Frightened|XPHB} in this way, a target can do only one of the following on its turns: move, take an action, or take a {@variantrule Bonus Action|XPHB}."
+      ]
+    },
+    {
+      "name": "Aura of Courage",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "Starting at 10th level, you and friendly creatures within 10 feet of you can't be {@condition frightened} while you are conscious.",
+        "At 18th level, the range of this aura increases to 30 feet."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "When you reach 12th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Restoring Touch",
+      "source": "N1HB",
+      "page": 111,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "When you use Lay On Hands on a creature, you can also remove one or more of the following conditions from the creature: {@condition Blinded|XPHB}, {@condition Charmed|XPHB}, {@condition Deafened|XPHB}, {@condition Frightened|XPHB}, {@condition Paralyzed|XPHB}, or {@condition Stunned|XPHB}. You must expend 5 {@variantrule Hit Points|XPHB} from the healing pool of Lay On Hands for each of these conditions you remove; those points don't also restore {@variantrule Hit Points|XPHB} to the creature."
+      ]
+    },
+    {
+      "name": "Sacred Oath feature",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "At 15th level, you gain a feature granted to you by your Sacred Oath."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 16,
+      "entries": [
+        "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Aura Expansion",
+      "source": "N1HB",
+      "page": 111,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "Your Aura of Protection is now a 30-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation}."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 19,
+      "entries": [
+        "When you reach 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Sacred Oath feature",
+      "source": "N1HB",
+      "page": 82,
+      "srd": true,
+      "className": "Paladin",
+      "classSource": "N1HB",
+      "level": 20,
+      "entries": [
+        "At 20th level, you gain a feature granted to you by your Sacred Oath."
+      ]
     }
   ],
   "subclassFeature": [
@@ -2141,7 +2535,7 @@
           "rows": [
             [
               "3rd",
-              "{@spell Gravity Pulse|AspysGuidetoInfinitum}, {@spell Jump}"
+              "{@spell Gravity Pulse|AGI}, {@spell Jump}"
             ],
             [
               "5th",
@@ -2153,7 +2547,7 @@
             ],
             [
               "13th",
-              "{@spell Earthburst|AspysGuidetoInfinitum}, {@spell Stoneskin}"
+              "{@spell Earthburst|AGI}, {@spell Stoneskin}"
             ],
             [
               "17th",

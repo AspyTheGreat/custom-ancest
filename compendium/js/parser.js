@@ -3338,7 +3338,7 @@ Parser.SRC_ICC = "ICC";
 Parser.SRC_N1HB = "N1HB";
 Parser.SRC_ARC = "ARC";
 Parser.SRC_HEC = "HEC";
-Parser.SRC_AspysGuidetoInfinitum = "AspysGuidetoInfinitum";
+Parser.SRC_AGI = "AGI";
 
 Parser.SRC_TD = "TD";
 Parser.SRC_SCREEN = "Screen";
@@ -3555,9 +3555,9 @@ Parser.SOURCE_JSON_TO_FULL[Parser.SRC_AUD] = "Arcana Unleashed: Deadfall";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_WoW] = "D&D: World of Warcraft";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_ICC] = "World of Warcraft: Icecrown Citadel";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_N1HB] = "Nat1 Handbook";
-Parser.SOURCE_JSON_TO_FULL[Parser.SRC_ARC] = "Analogs of Recursive Cosmology";
+Parser.SOURCE_JSON_TO_FULL[Parser.SRC_ARC] = "Analogues of Recursive Cosmology";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_HEC] = "Hunter's Epalux Catalogue";
-Parser.SOURCE_JSON_TO_FULL[Parser.SRC_AspysGuidetoInfinitum] = "Aspy's Guide To Infinitum";
+Parser.SOURCE_JSON_TO_FULL[Parser.SRC_AGI] = "Aspy's Guide To Infinitum";
 
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_TD] = "Tarot Deck";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_SCREEN] = "Dungeon Master's Screen";
@@ -3751,7 +3751,7 @@ Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AU] = "AU";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AUD] = "AUD";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_WoW] = "WoW";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_ICC] = "ICC";
-Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AspysGuidetoInfinitum] = "ASI";
+Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AGI] = "AGI";
 
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_TD] = "TD";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_SCREEN] = "Scr'14";

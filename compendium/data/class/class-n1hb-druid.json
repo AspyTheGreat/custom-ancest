@@ -462,40 +462,40 @@
         }
       ],
       "classFeatures": [
-        "Druidic|Druid||1",
-        "Primal Order|Druid|XPHB|1",
-        "Spellcasting|Druid||1",
+        "Druidic|Druid|N1HB|1",
+        "Primal Order|Druid|N1HB|1",
+        "Spellcasting|Druid|N1HB|1",
         "Wild Shape|Druid|N1HB|2",
-        "Wild Companion|Druid|XPHB|2|XPHB",
+        "Wild Companion|Druid|N1HB|2",
         {
-          "classFeature": "Druid Circle|Druid||2",
+          "classFeature": "Druid Circle|Druid|N1HB|2",
           "gainSubclassFeature": true
         },
-        "Wild Shape Improvement|Druid||4",
-        "Ability Score Improvement|Rogue|N1HB|4",
-        "Cantrip Versatility|Druid||4|TCE",
+        "Wild Shape Improvement|Druid|N1HB|4",
+        "Ability Score Improvement|Druid|N1HB|4",
+        "Cantrip Versatility|Druid|N1HB|4",
         {
-          "classFeature": "Druid Circle feature|Druid||6",
+          "classFeature": "Druid Circle feature|Druid|N1HB|6",
           "gainSubclassFeature": true
         },
-        "Elemental Fury|Druid|XPHB|7",
-        "Wild Shape Improvement|Druid||8",
-        "Ability Score Improvement|Rogue|N1HB|8",
+        "Elemental Fury|Druid|N1HB|7",
+        "Wild Shape Improvement|Druid|N1HB|8",
+        "Ability Score Improvement|Druid|N1HB|8",
         {
-          "classFeature": "Druid Circle feature|Druid||10",
+          "classFeature": "Druid Circle feature|Druid|N1HB|10",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|12",
+        "Ability Score Improvement|Druid|N1HB|12",
         {
-          "classFeature": "Druid Circle feature|Druid||14",
+          "classFeature": "Druid Circle feature|Druid|N1HB|14",
           "gainSubclassFeature": true
         },
-        "Improved Elemental Fury|Druid|XPHB|15",
-        "Ability Score Improvement|Rogue|N1HB|16",
-        "Timeless Body|Druid||18",
-        "Beast Spells|Druid||18",
-        "Ability Score Improvement|Rogue|N1HB|19",
-        "Archdruid|Druid||20"
+        "Improved Elemental Fury|Druid|N1HB|15",
+        "Ability Score Improvement|Druid|N1HB|16",
+        "Timeless Body|Druid|N1HB|18",
+        "Beast Spells|Druid|N1HB|18",
+        "Ability Score Improvement|Druid|N1HB|19",
+        "Archdruid|Druid|N1HB|20"
       ],
       "subclassTitle": "Druid Circle",
       "fluff": [
@@ -1927,7 +1927,7 @@
             ],
             "9": [
               "commune with nature",
-              "violent scream|AspysGuidetoInfinitum"
+              "violent scream|AGI"
             ]
           }
         }
@@ -2432,6 +2432,384 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Druidic",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "You know {@language Druidic}, the secret language of druids. You can speak the language and use it to leave hidden messages. You and others who know this language automatically spot such a message. Others spot the message's presence with a successful {@dc 15} Wisdom ({@skill Perception}) check but can't decipher it without magic."
+      ]
+    },
+    {
+      "name": "Primal Order",
+      "source": "N1HB",
+      "page": 80,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "You have dedicated yourself to one of the following sacred roles of your choice.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "options",
+              "count": 1,
+              "entries": [
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Magician|Druid|XPHB|1"
+                },
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Warden|Druid|XPHB|1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Spellcasting",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "Drawing on the divine essence of nature itself, you can cast spells to shape that essence to your will. See {@book chapter 10|PHB|10} for the general rules of spellcasting and {@book chapter 11|PHB|11} for the {@filter druid spell list|spells|class=druid}.",
+        {
+          "type": "entries",
+          "name": "Cantrips",
+          "entries": [
+            "At 1st level, you know two cantrips of your choice from the {@filter druid spell list|spells|level=0|class=druid}. You learn additional druid cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Druid table."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Preparing and Casting Spells",
+          "entries": [
+            "The Druid table shows how many spell slots you have to cast your {@filter druid spells|spells|class=druid} of 1st level and higher. To cast one of these druid spells, you must expend a slot of the spell's level or higher. You regain all expended spell slots when you finish a long rest.",
+            "You prepare the list of druid spells that are available for you to cast, choosing from the druid spell list. When you do so, choose a number of druid spells equal to your Wisdom modifier + your druid level (minimum of one spell). The spells must be of a level for which you have spell slots.",
+            "For example, if you are a 3rd-level druid, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell {@spell cure wounds}, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn't remove it from your list of prepared spells.",
+            "You can also change your list of prepared spells when you finish a long rest. Preparing a new list of druid spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Ability",
+          "entries": [
+            "Wisdom is your spellcasting ability for your druid spells, since your magic draws upon your devotion and attunement to nature. You use your Wisdom whenever a spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a druid spell you cast and when making an attack roll with one.",
+            {
+              "type": "abilityDc",
+              "name": "Spell",
+              "attributes": [
+                "wis"
+              ]
+            },
+            {
+              "type": "abilityAttackMod",
+              "name": "Spell",
+              "attributes": [
+                "wis"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Ritual Casting",
+          "entries": [
+            "You can cast a druid spell as a ritual if that spell has the ritual tag and you have the spell prepared."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Focus",
+          "entries": [
+            "You can use a {@item druidic focus|phb} as a spellcasting focus for your druid spells."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wild Companion",
+      "source": "N1HB",
+      "page": 81,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "You can summon a nature spirit that assumes an animal form to aid you. As a {@action Magic|XPHB} action, you can expend a spell slot or a use of Wild Shape to cast the {@spell Find Familiar|XPHB} spell without Material components.",
+        "When you cast the spell in this way, the familiar is Fey and disappears when you finish a {@variantrule Long Rest|XPHB}."
+      ]
+    },
+    {
+      "name": "Druid Circle",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "At 2nd level, you choose to identify with a circle of druids from the list of available circles. Your choice grants you features at 2nd level and again at 6th, 10th, and 14th level."
+      ]
+    },
+    {
+      "name": "Wild Shape Improvement",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "At 4th level, your Wild Shape improves as shown on the Beast Shapes table."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Cantrip Versatility",
+      "source": "N1HB",
+      "page": 35,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 4,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "{@i 4th-level druid {@variantrule optional class features|tce|optional feature}}",
+        "Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can replace one cantrip you learned from this class's Spellcasting feature with another cantrip from the {@filter druid spell list|spells|level=0|class=Druid}."
+      ]
+    },
+    {
+      "name": "Druid Circle feature",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "At 6th level, you gain a feature granted by your Druid Circle."
+      ]
+    },
+    {
+      "name": "Elemental Fury",
+      "source": "N1HB",
+      "page": 81,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "The might of the elements flows through you. You gain one of the following options of your choice.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "options",
+              "count": 1,
+              "entries": [
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Potent Spellcasting|Druid|XPHB|7"
+                },
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Primal Strike|Druid|XPHB|7"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wild Shape Improvement",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "At 8th level, your Wild Shape improves as shown on the Beast Shapes table."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Druid Circle feature",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "At 10th level, you gain a feature granted by your Druid Circle feature."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "When you reach 12th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Druid Circle feature",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "At 14th level, you gain a feature granted by your Druid Circle feature."
+      ]
+    },
+    {
+      "name": "Improved Elemental Fury",
+      "source": "N1HB",
+      "page": 81,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "The option you chose for Elemental Fury grows more powerful, as detailed below.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Potent Spellcasting",
+              "entries": [
+                "When you cast a Druid cantrip with a range of 10 feet or greater, the spell's range increases by 300 feet."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Primal Strike",
+              "entries": [
+                "The extra damage of your Primal Strike increases to {@damage 2d8}."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 16,
+      "entries": [
+        "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Timeless Body",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "Starting at 18th level, the primal magic that you wield causes you to age more slowly. For every 10 years that pass, your body ages only 1 year."
+      ]
+    },
+    {
+      "name": "Beast Spells",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "Beginning at 18th level, you can cast many of your druid spells in any shape you assume using Wild Shape. You can perform the somatic and verbal components of a druid spell while in a beast shape, but you aren't able to provide material components."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 19,
+      "entries": [
+        "When you reach 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Archdruid",
+      "source": "N1HB",
+      "page": 64,
+      "srd": true,
+      "className": "Druid",
+      "classSource": "N1HB",
+      "level": 20,
+      "entries": [
+        "At 20th level, you can use your Wild Shape an unlimited number of times.",
+        "Additionally, you can ignore the verbal and somatic components of your druid spells, as well as any material components that lack a cost and aren't consumed by a spell. You gain this benefit in both your normal shape and your beast shape from Wild Shape."
+      ]
     }
   ],
   "subclassFeature": [
@@ -2654,7 +3032,7 @@
             ],
             [
               "9th",
-              "{@spell commune with nature}, {@spell violent scream|AspysGuidetoInfinitum}"
+              "{@spell commune with nature}, {@spell violent scream|AGI}"
             ]
           ]
         }

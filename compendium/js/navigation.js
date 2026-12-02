@@ -73,8 +73,14 @@ class NavBar {
 		};
 		document.getElementById("navigation").prepend(btnShowHide);
 
-		this._addElement_li({page: "index.html", aText: "Compendium"});
 		this._addElement_li({page: "../index.html", aText: "\u2190 Nat 1 Archive", isExternal: true});
+		this._addElement_li({page: "index.html", aText: "\u2190 Compendium"});
+		const pageTitle = document.getElementById("page__title")?.textContent.trim()
+			|| document.title.split(" - ")[0].trim();
+		const elePageTitle = document.createElement("li");
+		elePageTitle.className = "page__nav-title";
+		elePageTitle.textContent = pageTitle;
+		this._navbar.appendChild(elePageTitle);
 		this._addElement_li({page: "managebrew.html", aText: "Homebrew Manager"});
 
 		// ---- Rules ----

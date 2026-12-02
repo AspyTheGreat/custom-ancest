@@ -460,52 +460,52 @@
         }
       ],
       "classFeatures": [
-        "Spellcasting|Cleric||1",
-        "Divine Order|Cleric|XPHB|1",
+        "Spellcasting|Cleric|N1HB|1",
+        "Divine Order|Cleric|N1HB|1",
         {
-          "classFeature": "Divine Domain|Cleric||1",
+          "classFeature": "Divine Domain|Cleric|N1HB|1",
           "gainSubclassFeature": true
         },
         {
-          "classFeature": "Channel Divinity|Cleric|XPHB|2",
+          "classFeature": "Channel Divinity|Cleric|N1HB|2",
           "tableDisplayName": "Channel Divinity (1/rest)"
         },
-        "Channel Divinity: Harness Divine Power|Cleric||2|TCE",
+        "Channel Divinity: Harness Divine Power|Cleric|N1HB|2",
         {
-          "classFeature": "Divine Domain feature|Cleric||2",
+          "classFeature": "Divine Domain feature|Cleric|N1HB|2",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|4",
-        "Cantrip Versatility|Cleric||4|TCE",
-        "Destroy Undead (CR 1/2)|Cleric||5",
-        "Sear Undead|Cleric|XPHB|5",
+        "Ability Score Improvement|Cleric|N1HB|4",
+        "Cantrip Versatility|Cleric|N1HB|4",
+        "Destroy Undead (CR 1/2)|Cleric|N1HB|5",
+        "Sear Undead|Cleric|N1HB|5",
         {
-          "classFeature": "Channel Divinity|Cleric||6",
+          "classFeature": "Channel Divinity|Cleric|N1HB|6",
           "tableDisplayName": "Channel Divinity (2/rest)"
         },
         {
-          "classFeature": "Divine Domain feature|Cleric||6",
+          "classFeature": "Divine Domain feature|Cleric|N1HB|6",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|8",
-        "Destroy Undead (CR 1)|Cleric||8",
-        "Blessed Strikes|Cleric|XPHB|7",
+        "Ability Score Improvement|Cleric|N1HB|8",
+        "Destroy Undead (CR 1)|Cleric|N1HB|8",
+        "Blessed Strikes|Cleric|N1HB|7",
         "Divine Intervention|Cleric|N1HB|10",
-        "Destroy Undead (CR 2)|Cleric||11",
-        "Ability Score Improvement|Rogue|N1HB|12",
-        "Destroy Undead (CR 3)|Cleric||14",
-        "Improved Blessed Strikes|Cleric|XPHB|14",
-        "Ability Score Improvement|Rogue|N1HB|16",
-        "Destroy Undead (CR 4)|Cleric||17",
+        "Destroy Undead (CR 2)|Cleric|N1HB|11",
+        "Ability Score Improvement|Cleric|N1HB|12",
+        "Destroy Undead (CR 3)|Cleric|N1HB|14",
+        "Improved Blessed Strikes|Cleric|N1HB|14",
+        "Ability Score Improvement|Cleric|N1HB|16",
+        "Destroy Undead (CR 4)|Cleric|N1HB|17",
         {
-          "classFeature": "Divine Domain feature|Cleric||17",
+          "classFeature": "Divine Domain feature|Cleric|N1HB|17",
           "gainSubclassFeature": true
         },
         {
-          "classFeature": "Channel Divinity|Cleric||18",
+          "classFeature": "Channel Divinity|Cleric|N1HB|18",
           "tableDisplayName": "Channel Divinity (3/rest)"
         },
-        "Ability Score Improvement|Rogue|N1HB|19",
+        "Ability Score Improvement|Cleric|N1HB|19",
         "Greater Divine Intervention|Cleric|N1HB|20"
       ],
       "subclassTitle": "Divine Domain",
@@ -1692,6 +1692,458 @@
       "entries": [
         "At 20th level, your call for intervention succeeds automatically, no roll required.",
         "Alternatively, you can choose to cast {@spell Wish|XPHB} when you select a spell. If you do so, you can't use Divine Intervention again until you finish {@dice 1d4} Long Rests."
+      ]
+    },
+    {
+      "name": "Spellcasting",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "As a conduit for divine power, you can cast cleric spells. See {@book chapter 10|PHB|10} for the general rules of spellcasting and {@book chapter 11|PHB|11} for a selection of {@filter cleric spells|spells|class=cleric}.",
+        {
+          "type": "entries",
+          "name": "Cantrips",
+          "entries": [
+            "At 1st level, you know three cantrips of your choice from the cleric spell list. You learn additional cleric cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Cleric table."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Preparing and Casting Spells",
+          "entries": [
+            "The Cleric table shows how many spell slots you have to cast your {@filter cleric spells|spells|class=cleric} of 1st level and higher. To cast one of these spells, you must expend a slot of the spell's level or higher. You regain all expended spell slots when you finish a long rest.",
+            "You prepare the list of cleric spells that are available for you to cast, choosing from the cleric spell list. When you do so, choose a number of cleric spells equal to your Wisdom modifier + your cleric level (minimum of one spell). The spells must be of a level for which you have spell slots.",
+            "For example, if you are a 3rd-level cleric, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell {@spell cure wounds}, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn't remove it from your list of prepared spells.",
+            "You can change your list of prepared spells when you finish a long rest. Preparing a new list of cleric spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Ability",
+          "entries": [
+            "Wisdom is your spellcasting ability for your cleric spells. The power of your spells comes from your devotion to your deity. You use your Wisdom whenever a cleric spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a cleric spell you cast and when making an attack roll with one.",
+            {
+              "type": "abilityDc",
+              "name": "Spell",
+              "attributes": [
+                "wis"
+              ]
+            },
+            {
+              "type": "abilityAttackMod",
+              "name": "Spell",
+              "attributes": [
+                "wis"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Ritual Casting",
+          "entries": [
+            "You can cast a cleric spell as a ritual if that spell has the ritual tag and you have the spell prepared."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Spellcasting Focus",
+          "entries": [
+            "You can use a {@item holy symbol|phb} as a spellcasting focus for your cleric spells."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Divine Order",
+      "source": "N1HB",
+      "page": 70,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "You have dedicated yourself to one of the following sacred roles of your choice.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "options",
+              "count": 1,
+              "entries": [
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Protector|Cleric|XPHB|1|XPHB"
+                },
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Thaumaturge|Cleric|XPHB|1|XPHB"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Divine Domain",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "Choose one domain related to your deity from the list of available domains. Each domain is detailed in their own feature, and each one provides examples of gods associated with it. Your choice grants you domain spells and other features when you choose it at 1st level. It also grants you additional ways to use Channel Divinity when you gain that feature at 2nd level, and additional benefits at 6th, 8th, and 17th levels.",
+        {
+          "type": "entries",
+          "name": "Domain Spells",
+          "entries": [
+            "Each domain has a list of spells—its domain spells—that you gain at the cleric levels noted in the domain description. Once you gain a domain spell, you always have it prepared, and it doesn't count against the number of spells you can prepare each day.",
+            "If you have a domain spell that doesn't appear on the cleric spell list, the spell is nonetheless a cleric spell for you."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Channel Divinity",
+      "source": "N1HB",
+      "page": 70,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class's Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels.",
+        "You can use this class's Channel Divinity twice. You regain one of its expended uses when you finish a {@variantrule Short Rest|XPHB}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table.",
+        "If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class's Spellcasting feature.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "refClassFeature",
+              "classFeature": "Divine Spark|Cleric|XPHB|2|XPHB"
+            },
+            {
+              "type": "refClassFeature",
+              "classFeature": "Turn Undead|Cleric|XPHB|2|XPHB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Channel Divinity: Harness Divine Power",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 2,
+      "isClassFeatureVariant": true,
+      "consumes": {
+        "name": "Channel Divinity"
+      },
+      "entries": [
+        "{@i 2nd-level cleric {@variantrule optional class features|tce|optional feature}}",
+        "You can expend a use of your Channel Divinity to fuel your spells. As a bonus action, you touch your holy symbol, utter a prayer, and regain one expended spell slot, the level of which can be no higher than half your proficiency bonus (rounded up). The number of times you can use this feature is based on the level you've reached in this class: 2nd level, once; 6th level, twice; and 18th level, thrice. You regain all expended uses when you finish a long rest."
+      ]
+    },
+    {
+      "name": "Divine Domain feature",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "At 2nd level, you gain a feature from your Divine Domain."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Cantrip Versatility",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 4,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "{@i 4th-level cleric {@variantrule optional class features|tce|optional feature}}",
+        "Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can replace one cantrip you learned from this class's Spellcasting feature with another cantrip from the {@filter cleric spell list|spells|level=0|class=Cleric}."
+      ]
+    },
+    {
+      "name": "Destroy Undead (CR 1/2)",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Starting at 5th level, when an {@filter undead of CR 1/2 or lower|bestiary|challenge rating=[&0;&1/2]|type=undead|miscellaneous=!swarm} fails its saving throw against your Turn Undead feature, the creature is instantly destroyed."
+      ]
+    },
+    {
+      "name": "Sear Undead",
+      "source": "N1HB",
+      "page": 71,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of {@damage 1d8}) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll's total. This damage doesn't end the turn effect."
+      ]
+    },
+    {
+      "name": "Channel Divinity",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "Beginning at 6th level, you can use your Channel Divinity twice between rests."
+      ]
+    },
+    {
+      "name": "Divine Domain feature",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "At 6th level, you gain a feature from your Divine Domain."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Destroy Undead (CR 1)",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "Starting at 8th level, when an {@filter undead of CR 1 or lower|bestiary|challenge rating=[&0;&1]|type=undead|miscellaneous=!swarm} fails its saving throw against your Turn Undead feature, the creature is instantly destroyed."
+      ]
+    },
+    {
+      "name": "Blessed Strikes",
+      "source": "N1HB",
+      "page": 71,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "Divine power infuses you in battle. You gain one of the following options of your choice (if you get either option from a Cleric subclass in an older book, use only the option you choose for this feature).",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "options",
+              "count": 1,
+              "entries": [
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Divine Strike|Cleric|XPHB|7"
+                },
+                {
+                  "type": "refClassFeature",
+                  "classFeature": "Potent Spellcasting|Cleric|XPHB|7"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Destroy Undead (CR 2)",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 11,
+      "entries": [
+        "Starting at 11th level, when an {@filter undead of CR 2 or lower|bestiary|challenge rating=[&0;&2]|type=undead|miscellaneous=!swarm} fails its saving throw against your Turn Undead feature, the creature is instantly destroyed."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "When you reach 12th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Destroy Undead (CR 3)",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "Starting at 14th level, when an {@filter undead of CR 3 or lower|bestiary|challenge rating=[&0;&3]|type=undead|miscellaneous=!swarm} fails its saving throw against your Turn Undead feature, the creature is instantly destroyed."
+      ]
+    },
+    {
+      "name": "Improved Blessed Strikes",
+      "source": "N1HB",
+      "page": 71,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "The option you chose for Blessed Strikes grows more powerful.",
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Divine Strike",
+              "entries": [
+                "The extra damage of your Divine Strike increases to {@damage 2d8}."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Potent Spellcasting",
+              "entries": [
+                "When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of {@variantrule Temporary Hit Points|XPHB} equal to twice your Wisdom modifier."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 16,
+      "entries": [
+        "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Destroy Undead (CR 4)",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 17,
+      "entries": [
+        "Starting at 17th level, when an {@filter undead of CR 4 or lower|bestiary|challenge rating=[&0;&4]|type=undead|miscellaneous=!swarm} fails its saving throw against your Turn Undead feature, the creature is instantly destroyed."
+      ]
+    },
+    {
+      "name": "Divine Domain feature",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 17,
+      "entries": [
+        "At 17th level, you gain a feature from your Divine Domain."
+      ]
+    },
+    {
+      "name": "Channel Divinity",
+      "source": "N1HB",
+      "page": 56,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "Beginning at 18th level, you can use your Channel Divinity three times between rests."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Cleric",
+      "classSource": "N1HB",
+      "level": 19,
+      "entries": [
+        "When you reach 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
       ]
     }
   ],
@@ -2944,7 +3396,7 @@
             ],
             [
               "9th",
-              "{@spell Greater Restoration}, {@spell Mantle of Dread|AspysGuidetoInfinitum}"
+              "{@spell Greater Restoration}, {@spell Mantle of Dread|AGI}"
             ]
           ]
         },

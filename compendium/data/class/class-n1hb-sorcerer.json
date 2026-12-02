@@ -551,29 +551,29 @@
         "Innate Sorcery|Sorcerer|N1HB|1",
         "Font of Magic|Sorcerer|N1HB|2",
         "Metamagic|Sorcerer|N1HB|3",
-        "Ability Score Improvement|Rogue|N1HB|4",
+        "Ability Score Improvement|Sorcerer|N1HB|4",
         "Sorcerous Versatility|Sorcerer|N1HB|4|N1HB",
-        "Sorcerous Restoration|Sorcerer|XPHB|5",
+        "Sorcerous Restoration|Sorcerer|N1HB|5",
         "Magical Guidance|Sorcerer|N1HB|5|N1HB",
         {
           "classFeature": "Sorcerous Origin feature|Sorcerer|N1HB|6",
           "gainSubclassFeature": true
         },
         "Sorcery Incarnate|Sorcerer|N1HB|7",
-        "Ability Score Improvement|Rogue|N1HB|8",
+        "Ability Score Improvement|Sorcerer|N1HB|8",
         "Metamagic|Sorcerer|N1HB|10",
-        "Ability Score Improvement|Rogue|N1HB|12",
+        "Ability Score Improvement|Sorcerer|N1HB|12",
         {
           "classFeature": "Sorcerous Origin feature|Sorcerer|N1HB|14",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|16",
+        "Ability Score Improvement|Sorcerer|N1HB|16",
         "Metamagic|Sorcerer|N1HB|17",
         {
           "classFeature": "Sorcerous Origin feature|Sorcerer|N1HB|18",
           "gainSubclassFeature": true
         },
-        "Ability Score Improvement|Rogue|N1HB|19",
+        "Ability Score Improvement|Sorcerer|N1HB|19",
         "Arcane Apotheosis|Sorcerer|N1HB|20"
       ],
       "subclassTitle": "Sorcerous Origin",
@@ -1462,7 +1462,7 @@
         {
           "known": {
             "1": [
-              "bladeleap|AspysGuidetoInfinitum",
+              "bladeleap|AGI",
               "guiding bolt",
               "phantom weapon|ARC"
             ],
@@ -2133,6 +2133,19 @@
       "level": 20,
       "entries": [
         "You can use one metamagic option on each of your turns without spending Sorcery points on it."
+      ]
+    },
+    {
+      "name": "Sorcerous Restoration",
+      "source": "N1HB",
+      "page": 141,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Sorcerer",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "When you finish a {@variantrule Short Rest|XPHB}, you can regain expended Sorcery Points, but no more than a number equal to half your Sorcerer level (round down). Once you use this feature, you can't do so again until you finish a {@variantrule Long Rest|XPHB}."
       ]
     }
   ],
@@ -3490,7 +3503,7 @@
             ],
             [
               "9th",
-              "{@spell spell legs|AspysGuidetoInfinitum}, {@spell telekinesis}"
+              "{@spell spell legs|AGI}, {@spell telekinesis}"
             ]
           ]
         }
@@ -3634,7 +3647,7 @@
           "rows": [
             [
               "1st",
-              "{@spell bladeleap|AspysGuidetoInfinitum}, {@spell guiding bolt}, {@spell phantom weapon|ARC}"
+              "{@spell bladeleap|AGI}, {@spell guiding bolt}, {@spell phantom weapon|ARC}"
             ],
             [
               "3rd",
@@ -4491,7 +4504,7 @@
           "rows": [
             [
               "1st",
-              "{@spell False Life}, {@spell Kiss of Vampirism|AspysGuidetoInfinitum}"
+              "{@spell False Life}, {@spell Kiss of Vampirism|AGI}"
             ],
             [
               "3rd",
@@ -4507,7 +4520,7 @@
             ],
             [
               "9th",
-              "{@spell Deadline|AspysGuidetoInfinitum}, {@spell Destructive Wave}"
+              "{@spell Deadline|AGI}, {@spell Destructive Wave}"
             ]
           ]
         }
