@@ -3492,10 +3492,10 @@ function splitSubclassKey(key) {
   };
 }
 
-function classIconHTML(className, size = 22) {
+function classIconHTML(className, size = 22, options = {}) {
   if (!className || !window.ClassIcons) return "";
 
-  return window.ClassIcons.html(className, { size });
+  return window.ClassIcons.html(className, { size, ...options });
 }
 
 function renderClassGroupsHTML(classMap, subclassMap) {
@@ -3521,7 +3521,8 @@ function renderClassGroupsHTML(classMap, subclassMap) {
 
   return sortedClasses.map(([classKey, classVal]) => {
     const normalizedKey = classKey.trim().toLowerCase();
-    const icon = classIconHTML(classKey, 28);
+    const isClassesPage = document.body.classList.contains("records-classes-page");
+    const icon = classIconHTML(classKey, 76, { highRes: isClassesPage });
     const subclasses = (subclassesByClass[normalizedKey] || []).sort(
       (a, b) => b.levels - a.levels || b.count - a.count || a.name.localeCompare(b.name)
     );
