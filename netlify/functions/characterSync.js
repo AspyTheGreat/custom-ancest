@@ -42,8 +42,9 @@ function githubConfiguration() {
     GITHUB_OWNER: owner,
     GITHUB_REPO: repo,
     GITHUB_TOKEN: token,
-    GITHUB_BRANCH: branch,
+    GITHUB_BRANCH,
   } = process.env;
+  const branch = GITHUB_BRANCH?.trim() || "vttes";
   return { owner, repo, token, branch };
 }
 
@@ -153,7 +154,7 @@ function gitHeaders(config) {
 
 async function readGit(config, entry, reference, previous, needDocument) {
   const url = githubUrl(config, entry.path);
-  if (config.branch) url.searchParams.set("ref", config.branch);
+  url.searchParams.set("ref", config.branch);
   const res = await request(
     url,
     { headers: gitHeaders(config), cache: "no-store" },
@@ -230,7 +231,7 @@ async function writeGit(config, entry, row, sha) {
         message: `Update character sheet: ${record.name.replace(/\s+/g, " ").trim()} [skip netlify]`,
         content: Buffer.from(json, "utf8").toString("base64"),
         sha,
-        ...(config.branch ? { branch: config.branch } : {}),
+        branch: config.branch,
       }),
     },
     "GitHub did not confirm the export. Check the current versions before retrying.",
