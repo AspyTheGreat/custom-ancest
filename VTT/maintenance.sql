@@ -1,3 +1,7 @@
+-- SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+--
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+
 -- Run as a project administrator in the SQL Editor after VTT/supabase.sql.
 -- The enabled statements are reports. Each opt-in maintenance command is commented out.
 

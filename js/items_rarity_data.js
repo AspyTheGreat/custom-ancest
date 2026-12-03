@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const ITEM_RARITY_MAP = {
   '(akadi) -999999999 °c': 'divine arm',
   '(akadi) the staff beyond absolute zero': 'artifact',
