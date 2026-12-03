@@ -713,6 +713,13 @@ body.records-stats-page .all-time-container {
 
 .records-stat-leader {
   margin-top: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.35), 0 0 8px rgba(255, 255, 255, 0.25), 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .records-stat-total {
@@ -722,13 +729,66 @@ body.records-stats-page .all-time-container {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
+.records-classes-page .records-stat-summary {
+  min-height: 98px;
+}
+
+.records-classes-page .records-stat-group.is-open > .records-stat-summary {
+  min-height: 112px;
+}
+
+.records-classes-page .records-stat-title {
+  font-size: clamp(2rem, 3vw, 3rem);
+}
+
+.records-classes-page .records-stat-heading .class-icon {
+  width: 76px;
+  height: 76px;
+}
+
 .records-classes-page .records-stat-total {
-  font-size: 1.35rem;
+  font-size: 2rem;
   margin-right: 12px;
 }
 
 .records-classes-page .records-stat-list {
   font-size: 1.5rem;
+}
+
+.records-characters-page .records-stat-summary {
+  min-height: 81px;
+}
+
+.records-characters-page .records-stat-group.is-open > .records-stat-summary {
+  min-height: 94px;
+}
+
+.records-characters-page .records-stat-title {
+  font-size: clamp(1.69rem, 2.5vw, 2.5rem);
+}
+
+.records-characters-page .records-stat-total {
+  font-size: 2rem;
+}
+
+.records-characters-page .records-stat-list {
+  padding: 18px;
+  gap: 12px;
+}
+
+.records-characters-page .records-stat-entry {
+  padding: 12px 18px;
+  gap: 18px;
+}
+
+.records-characters-page .stat-portrait,
+.records-characters-page .records-stat-portrait {
+  width: 56px;
+  height: 56px;
+}
+
+.records-characters-page .records-stat-name {
+  font-size: clamp(1.52rem, 2.25vw, 2.25rem);
 }
 
 .records-stat-list {
