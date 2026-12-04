@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/bootstrap.css">
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/custom-ancestry.css">
-<link rel="stylesheet" href="../sheet/dist/nat1-sheet.css">
+<!-- legacy sheet/ styles removed; canonical sheet = sheet-prototype -->
 <meta name="application-name" content="Nat 1 Compendium">
 <meta name="theme-color" content="#020024">
 </head>
@@ -36,7 +36,7 @@
           <a class="tile" href="backgrounds.html">BACKGROUNDS</a>
           <a class="tile" href="feats.html">FEATS</a>
           <a class="tile" href="optionalfeatures.html">OTHER OPTIONS &amp; FEATURES</a>
-          <a class="tile" href="../sheet/dist/sheet.html">CHARACTER CREATOR</a>
+          <a class="tile" href="../sheet-prototype/index.html">CHARACTER CREATOR</a>
         </div>
       </section>
 
@@ -95,7 +95,9 @@
 </div>
 
 <!-- character-creation footer injector; no-op unless tag active -->
-<script type="module" src="../sheet/dist/nat1-sheet.es.js"></script>
+<!-- portable sheet injected by js/navigation.js -->
 
+<script type="module" src="js/navigation.js"></script>
 </body>
 </html>
+

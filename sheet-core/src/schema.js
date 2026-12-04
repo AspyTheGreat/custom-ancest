@@ -1,0 +1,160 @@
+// Character document schema (schemaVersion 1).
+// Player inputs are stored; derived values are computed and NOT authoritative.
+// Compendium content is referenced, never embedded (except explicit snapshots/homebrew).
+// No presentation-specific data lives here.
+
+export const SCHEMA_VERSION = 1;
+export const RULESET_DEFAULT = '2024'; // single-edition baseline; 2014 deprecated-readable
+export const EDITION_BASELINE_DEFAULT = 'N1HB'; // N1HB classes are default classes
+export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+
+// Proficiency bonus table (5e): level 1->+2 ... 20->+6. 2024 unchanged.
+export const PROFICIENCY_BONUS_BY_LEVEL = [
+  2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6,
+];
+
+export const SKILLS = [
+  { id: 'acrobatics', name: 'Acrobatics', ability: 'dex' },
+  { id: 'animalHandling', name: 'Animal Handling', ability: 'wis' },
+  { id: 'arcana', name: 'Arcana', ability: 'int' },
+  { id: 'athletics', name: 'Athletics', ability: 'str' },
+  { id: 'deception', name: 'Deception', ability: 'cha' },
+  { id: 'history', name: 'History', ability: 'int' },
+  { id: 'insight', name: 'Insight', ability: 'wis' },
+  { id: 'intimidation', name: 'Intimidation', ability: 'cha' },
+  { id: 'investigation', name: 'Investigation', ability: 'int' },
+  { id: 'medicine', name: 'Medicine', ability: 'wis' },
+  { id: 'nature', name: 'Nature', ability: 'int' },
+  { id: 'perception', name: 'Perception', ability: 'wis' },
+  { id: 'performance', name: 'Performance', ability: 'cha' },
+  { id: 'persuasion', name: 'Persuasion', ability: 'cha' },
+  { id: 'religion', name: 'Religion', ability: 'int' },
+  { id: 'sleightOfHand', name: 'Sleight of Hand', ability: 'dex' },
+  { id: 'stealth', name: 'Stealth', ability: 'dex' },
+  { id: 'survival', name: 'Survival', ability: 'wis' },
+];
+
+export const SKILL_NAME_TO_ID = Object.fromEntries(
+  SKILLS.flatMap((s) => [[s.name.toLowerCase(), s.id], [s.id.toLowerCase(), s.id]]),
+);
+
+export function abilityMod(score) {
+  const n = Number(score);
+  if (!Number.isFinite(n)) return 0;
+  return Math.floor((n - 10) / 2);
+}
+
+function newId() {
+  // no crypto dependency; stable enough for local docs
+  return 'ch_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+}
+
+/** Create an empty character document. */
+export function createCharacter(overrides = {}) {
+  const base = {
+    schemaVersion: SCHEMA_VERSION,
+    id: newId(),
+    name: '',
+    ruleset: RULESET_DEFAULT,
+    editionBaseline: EDITION_BASELINE_DEFAULT,
+    contentSources: ['XPHB', 'N1HB'], // 2024 baseline + N1 homebrew
+    identity: {
+      playerName: '', alignment: '', age: '', height: '', weight: '',
+      eyes: '', skin: '', hair: '', size: null,
+      appearance: '', backstory: '', personalityTraits: '', ideals: '', bonds: '', flaws: '',
+      alliesOrganizations: '', additionalFeaturesTraits: '', treasure: '', notes: '',
+      species: null, // ContentRef + choices + appended
+      background: null,
+      symbol: '',
+    },
+    classes: [], // [{ ref, subclass, level, appended, spellcastingChoice, notes }]
+    abilities: {
+      scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, // base scores entered
+      scoreSources: [], // provenance of applied adjustments
+      appendedBonuses: [], // player-defined modifications
+    },
+    proficiencies: {
+      skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
+      customSkills: [], // user-defined skills: [{ id, name, ability, proficient, expertise, notes }]
+      skillAbilityOverrides: {}, // per-skill governing-ability override: { skillId: 'str'|... }
+    },
+    features: [], // [{ ref|null, snapshot|null, grantedBy, level, name, appended, notes }]
+    feats: [],
+    inventory: [], // [{ ref|null, snapshot|null, name, quantity, equipped, attuned, containerId, appended, notes }]
+    currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+    spells: {
+      spellcastingClass: null, spellcastingAbility: null, spellsKnownTotal: null,
+      known: [], prepared: [], alwaysPrepared: [], // spell refs (+ appended + snapshot)
+      slots: {}, // { "1": { total, used }, ... } player-tracked; engine can compute totals
+      notes: '',
+    },
+    hp: { maxOverride: null, current: null, temp: 0, hitDiceSpent: {} },
+    deathSaves: { successes: 0, failures: 0 },
+    resources: [], // trackables (up to 6 rendered); [{ id, name, current, max, notes }]; rules engine reserved
+    derivedOverrides: {}, // user overrides always win; flagged, never block
+    warningOverrides: [], // [{ flagId, ignored: true }] ignorable conflicts
+    flags: [], // OUTPUT-only cache; not authoritative input
+    provenance: {}, // OUTPUT-only cache
+    inspiration: false,
+    xp: 0,
+    createdAt: null, updatedAt: null, appVersion: 'sheet-core@0.1.0',
+  };
+  return migrate({ ...base, ...overrides });
+}
+
+/** Forward-migrate a stored document. Never throws on unknown fields. */
+export function migrate(doc) {
+  if (!doc || typeof doc !== 'object') return createCharacter();
+  const out = { ...doc };
+  out.schemaVersion = SCHEMA_VERSION;
+  // backfill required containers without discarding user data
+  out.identity = { ...createCharacterSafeIdentity(), ...(doc.identity || {}) };
+  out.abilities = {
+    scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...((doc.abilities && doc.abilities.scores) || {}) },
+    scoreSources: (doc.abilities && doc.abilities.scoreSources) || [],
+    appendedBonuses: (doc.abilities && doc.abilities.appendedBonuses) || [],
+  };
+  out.proficiencies = {
+    skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
+    customSkills: [], skillAbilityOverrides: {},
+    ...(doc.proficiencies || {}),
+  };
+  if (!Array.isArray(out.proficiencies.customSkills)) out.proficiencies.customSkills = [];
+  if (out.proficiencies.skillAbilityOverrides == null || typeof out.proficiencies.skillAbilityOverrides !== 'object') out.proficiencies.skillAbilityOverrides = {};
+  out.classes = Array.isArray(doc.classes) ? doc.classes : [];
+  out.features = Array.isArray(doc.features) ? doc.features : [];
+  out.feats = Array.isArray(doc.feats) ? doc.feats : [];
+  out.inventory = Array.isArray(doc.inventory) ? doc.inventory : [];
+  out.spells = { known: [], prepared: [], alwaysPrepared: [], slots: {}, ...(doc.spells || {}) };
+  out.hp = { maxOverride: null, current: null, temp: 0, hitDiceSpent: {}, ...(doc.hp || {}) };
+  out.deathSaves = { successes: 0, failures: 0, ...(doc.deathSaves || {}) };
+  out.currency = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, ...(doc.currency || {}) };
+  out.resources = Array.isArray(doc.resources) ? doc.resources : [];
+  out.derivedOverrides = doc.derivedOverrides || {};
+  out.warningOverrides = Array.isArray(doc.warningOverrides) ? doc.warningOverrides : [];
+  out.ruleset = doc.ruleset || RULESET_DEFAULT;
+  out.editionBaseline = doc.editionBaseline || EDITION_BASELINE_DEFAULT;
+  out.contentSources = Array.isArray(doc.contentSources) ? doc.contentSources : ['XPHB', 'N1HB'];
+  return out;
+}
+
+function createCharacterSafeIdentity() {
+  return {
+    playerName: '', alignment: '', age: '', height: '', weight: '', eyes: '', skin: '', hair: '', size: null,
+    appearance: '', backstory: '', personalityTraits: '', ideals: '', bonds: '', flaws: '',
+    alliesOrganizations: '', additionalFeaturesTraits: '', treasure: '', notes: '', species: null, background: null, symbol: '',
+  };
+}
+
+/** Minimal structural validation. Returns array of issues; never throws. */
+export function validate(doc) {
+  const issues = [];
+  if (!doc || typeof doc !== 'object') return [{ code: 'not-object', message: 'document is not an object' }];
+  if (!doc.id) issues.push({ code: 'missing-id', message: 'missing id' });
+  for (const a of ABILITIES) {
+    const s = doc.abilities && doc.abilities.scores ? doc.abilities.scores[a] : undefined;
+    if (typeof s !== 'number' || s < 1 || s > 30) issues.push({ code: 'ability-range', message: `${a} score out of range`, value: s });
+  }
+  if (!Array.isArray(doc.classes) || doc.classes.length === 0) issues.push({ code: 'no-class', message: 'no class levels' });
+  return issues;
+}
