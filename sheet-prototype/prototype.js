@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Prototype shell. NOT the product. sheet-core = data; this file = presentation.
 // Layout per requirements:
 //  Page 1 (Stats): 3 equal vertical columns.

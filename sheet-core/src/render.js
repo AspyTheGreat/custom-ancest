@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Render 5etools `entries` trees + inline `{@tag}` to safe HTML.
 // Full compendium `Renderer`/`Parser` reuse is wired at the site adapter layer;
 // this is a dependency-free core fallback that never throws and never injects untrusted HTML.
