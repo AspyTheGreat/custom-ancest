@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # Shared VTT
 
 Use the VTT lobby to create a shared room, paste a player invite, or reopen a room under **My rooms**. Maps, tokens, and chat are available inside shared rooms. Guests can host and join rooms. Sign in or link Discord to open the rooms you own from another device.
