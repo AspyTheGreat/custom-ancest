@@ -282,7 +282,6 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 }
 
 /* Phase: sheet navbar + in-sheet page nav + XP slot */
-.toolbar__right { margin-left:auto; }
 .browse-btn { font:inherit; font-weight:700; cursor:pointer; border-radius:5px; border:1px solid var(--accent); background:var(--accent); color:#fff; padding:6px 14px; }
 .in-sheet-tabs { display:flex; gap:4px; flex-wrap:wrap; margin:6px 0; }
 .in-sheet-tabs .tab { font:inherit; cursor:pointer; border-radius:5px; border:1px solid var(--line); background:#fff; color:#111; padding:5px 10px; font-weight:700; }
@@ -295,8 +294,8 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .spellcast-top { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; margin-bottom:10px; }
 .sc-left { display:flex; flex-direction:column; gap:6px; }
 .sc-right { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.sc-class-select { width:100%; }
-.sc-ability input { width:100%; }
+.sc-class input { width:100%; }
+.sc-ability input { width:100%; text-transform:uppercase; }
 @media (max-width:760px){ .spellcast-top{ grid-template-columns:1fr; } }
 
 

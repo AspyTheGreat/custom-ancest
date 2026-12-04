@@ -12,14 +12,12 @@
 // AC default 10+Dex unless edited directly. Initiative default Dex mod unless edited directly.
 // Per-skill governing-ability dropdown (default = original ability, in bold).
 import {
-  createCharacter, createFetchProvider, resolveContentRef, derive,
+  createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, deserialize,
 } from '../sheet-core/src/index.js';
 
-const COMPENDIUM_BASE = '../compendium';
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
-let spellcastingClasses = []; // loaded from compendium: classes + spellcasting subclasses
 
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
@@ -32,9 +30,7 @@ const PAGES = [
   { n: 4, label: 'Settings' },
 ];
 
-let provider = null;
 let character = null;
-let resolved = { classes: [] };
 let page = 1;
 const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
@@ -55,7 +51,6 @@ function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt
 function rich(s) { return renderInline(s); }
 
 async function init() {
-  provider = createFetchProvider(COMPENDIUM_BASE);
   const saved = await storage.load();
   character = saved || await buildSampleCharacter();
   // ensure proficiency containers exist on restored data
@@ -67,7 +62,6 @@ async function init() {
   character.proficiencies.skillAbilityOverrides = character.proficiencies.skillAbilityOverrides || {};
   character.resources = Array.isArray(character.resources) ? character.resources : [];
   character.derivedOverrides = character.derivedOverrides || {};
-  await resolveAll();
   render();
 }
 
@@ -81,6 +75,7 @@ async function buildSampleCharacter() {
   c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB', mode: 'reference', appended: [] }, subclass: null, level: 3, appended: [], notes: '' }];
   c.proficiencies.skills = ['Athletics', 'Perception'];
   c.proficiencies.saves = ['str', 'con'];
+  c.hp = { maxOverride: 28, current: 28, temp: 0 };
   c.proficiencies.armor = ['light', 'medium', 'heavy', 'shield'];
   c.proficiencies.weapons = ['simple', 'martial'];
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
@@ -88,42 +83,6 @@ async function buildSampleCharacter() {
   return c;
 }
 
-
-async function loadSpellcastingClasses() {
-  try {
-    const [classes, subclasses] = await Promise.all([provider.list('class'), provider.list('subclass')]);
-    const list = [];
-    for (const c of classes || []) {
-      if (c.spellcastingAbility) list.push({ value: c.name + '|' + (c.source || ''), label: c.name + ' (' + (c.source || '') + ')', ability: c.spellcastingAbility, kind: 'class' });
-    }
-    for (const sc of subclasses || []) {
-      if (sc.spellcastingAbility) list.push({ value: (sc.className || '') + '|' + (sc.classSource || '') + '|' + sc.name + '|' + (sc.source || ''), label: (sc.className || '') + ' / ' + sc.name + ' (' + (sc.source || '') + ')', ability: sc.spellcastingAbility, kind: 'subclass' });
-    }
-    list.sort((a, b) => a.label.localeCompare(b.label));
-    spellcastingClasses = list;
-  } catch (e) { spellcastingClasses = []; }
-}
-
-async function resolveAll() {
-  const classes = [];
-  for (const cls of character.classes) {
-    const r = await resolveContentRef(provider, cls.ref);
-    classes.push({ ref: cls.ref, entity: r.entity, subclass: cls.subclass, level: cls.level, appended: cls.appended || [], issues: r.issues });
-  }
-  const species = (await resolveContentRef(provider, character.identity.species)).entity;
-  const background = (await resolveContentRef(provider, character.identity.background)).entity;
-  resolved = { classes, species, background };
-  await loadSpellcastingClasses();
-}
-
-
-function spellcastingClassSelect(s) {
-  const cur = (character.spells && character.spells.spellcastingClass) || s.spellcastingClass || '';
-  const opts = ['<option value="">—</option>'].concat(spellcastingClasses.map((o) => `<option value="${esc(o.value)}" ${o.value === cur ? 'selected' : ''}>${esc(o.label)}</option>`));
-  // also keep current if not in list
-  if (cur && !spellcastingClasses.some((o) => o.value === cur)) opts.push(`<option value="${esc(cur)}" selected>${esc(cur)}</option>`);
-  return `<select class="f__input sc-class-select" data-path="__spellcastingclass">${opts.join('')}</select>`;
-}
 
 function fmtMod(n) { const v = Number(n); return (Number.isFinite(v) && v >= 0 ? '+' : '') + (v || 0); }
 
@@ -148,7 +107,7 @@ function area(label, value, path, extra = '') {
 function render() {
   ensureInspirations(character);   // requirement 1: reserved bardic + heroic + user-added types
   ensureDeathSaves(character);     // requirement 3: 3-slot white/red/black tracks, sheet-core counts synced
-  const d = derive(character, resolved);
+  const d = derive(character);
   const root = document.getElementById('proto-root');
   root.innerHTML = '';
   if (!EMBED) root.appendChild(toolbar());
@@ -162,7 +121,8 @@ function render() {
   root.querySelectorAll('[data-page]').forEach((btn) => btn.addEventListener('click', () => { page = +btn.dataset.page; render(); }));
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
-  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); await resolveAll(); hpUndoStack = []; hpAdjustAmount = ''; render(); }));
+  root.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', browseCompendium));
+  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; render(); }));
 }
 
 function toolbar() {
@@ -172,11 +132,16 @@ function toolbar() {
     <div class="toolbar__right">
       <button type="button" class="browse-btn" data-action="browse">Browse</button>
     </div>`;
-  t.addEventListener('click', (e) => {
-    const btn = e.target.closest('button'); if (!btn) return;
-    if (btn.dataset.action === 'browse') browseCompendium();
-  });
   return t;
+}
+
+async function browseCompendium() {
+  try { localStorage.setItem('nat1.characterCreator.active', 'true'); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('nat1:browse', { detail: { character } })); } catch (e) {}
+  await persist();
+  const target = new URL('../compendium/index.html', location.href).href;
+  try { if (window.top && window.top !== window) { window.top.location.href = target; return; } } catch (e) {}
+  location.href = target;
 }
 
 function pageNav(active) {
@@ -185,15 +150,6 @@ function pageNav(active) {
   </div>`;
 }
 
-// Browse: send to compendium INDEX with sheet loaded hidden + character-creation tag on.
-function browseCompendium() {
-  try { localStorage.setItem('nat1.characterCreator.active', 'true'); } catch (e) {}
-  try { window.dispatchEvent(new CustomEvent('nat1:browse', { detail: { character } })); } catch (e) {}
-  persist();
-  const target = new URL('../compendium/index.html', location.href).href;
-  try { if (window.top && window.top !== window) { window.top.location.href = target; return; } } catch (e) {}
-  location.href = target;
-}
 // ================= PAGE 1 =================
 function page1(d) {
   // Requirement 2: shorten ability names to first 3 letters, slightly larger but still inside box
@@ -400,8 +356,8 @@ function page3(d) {
   <div class="page3">
     <div class="spellcast-top">
       <div class="sc-left">
-        <label class="f sc-class"><span class="f__label">SPELLCASTING CLASS</span>${spellcastingClassSelect(s)}</label>
-        <label class="f sc-ability"><span class="f__label">SPELLCASTING ABILITY</span><input class="f__input" readonly value="${esc((s.spellcastingAbility || '').toUpperCase())}"></label>
+        <label class="f sc-class"><span class="f__label">SPELLCASTING CLASS</span><input class="f__input" data-path="spells.spellcastingClass" value="${esc(s.spellcastingClass || '')}"></label>
+        <label class="f sc-ability"><span class="f__label">SPELLCASTING ABILITY</span><input class="f__input" data-path="spells.spellcastingAbility" value="${esc((s.spellcastingAbility || '').toUpperCase())}"></label>
       </div>
       <div class="sc-right">
         <div class="box stat"><span class="f__label">SPELL SAVE DC</span><div class="big">${s.spellSaveDC}</div></div>
@@ -450,14 +406,10 @@ function bindInputs(root) {
   root.querySelectorAll('[data-path]').forEach((input) => {
     input.addEventListener('change', async () => {
       const path = input.dataset.path;
-      if (path === '__spellcastingclass') {
-        const v = input.value; const o = spellcastingClasses.find((x) => x.value === v);
-        character.spells = character.spells || {}; character.spells.spellcastingClass = v || null; character.spells.spellcastingAbility = o ? o.ability : null;
-        persist(); render(); return;
-      }
       if (path.startsWith('__')) return;
       let val = input.type === 'checkbox' ? input.checked : input.value;
       if (input.tagName === 'SELECT') val = input.value;
+      if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
       setPath(character, path, val);
@@ -473,7 +425,6 @@ function bindInputs(root) {
       // defaults: clearing an override reverts to default
       if (path === 'derivedOverrides.ac' && val == null) delete character.derivedOverrides.ac;
       if (path === 'derivedOverrides.initiative' && val == null) delete character.derivedOverrides.initiative;
-      if (path === 'identity.species.name' || path === 'identity.background.name') await resolveAll();
       character.updatedAt = new Date().toISOString();
       await storage.save(character);
       render();
@@ -652,7 +603,7 @@ async function persist() { await storage.save(character); }
 // heal/harm/resist only act when `rawAmount` is a number ("when there is a number in this field")
 function applyHpAction(action, rawAmount) {
   character.hp = character.hp || {};
-  const d = derive(character, resolved);
+  const d = derive(character);
   const curRaw = Number(d.hp.current);
   const cur = Number.isFinite(curRaw) ? curRaw : 0;
   const maxRaw = Number(d.hp.max);
@@ -1047,7 +998,7 @@ function exportJson() {
 }
 async function importJson() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-  inp.onchange = async () => { const txt = await inp.files[0].text(); const c = deserialize(txt); if (c) { character = c; await resolveAll(); hpUndoStack = []; render(); } };
+  inp.onchange = async () => { const txt = await inp.files[0].text(); const c = deserialize(txt); if (c) { character = c; hpUndoStack = []; render(); } };
   inp.click();
 }
 

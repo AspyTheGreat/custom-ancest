@@ -93,6 +93,7 @@ export function removePortable() {
 }
 
 let _leaveSetup = false;
+let _allowInternalNavigation = false;
 function setupLeaveWarning() {
   if (_leaveSetup) return; _leaveSetup = true;
   document.addEventListener('click', function (e) {
@@ -102,7 +103,11 @@ function setupLeaveWarning() {
       const a = e.target && e.target.closest ? e.target.closest('a') : null;
       if (!a || !a.href || a.hasAttribute('download')) return;
       if (a.target && a.target !== '_self' && a.target !== '') return;
-      if (isCompendiumUrl(a.href)) return; // staying inside compendium -> keep sheet
+      if (isCompendiumUrl(a.href)) {
+        _allowInternalNavigation = true;
+        window.setTimeout(() => { _allowInternalNavigation = false; }, 0);
+        return;
+      }
       // leaving compendium
       e.preventDefault();
       if (window.confirm(LEAVE_WARNING)) {
@@ -114,10 +119,11 @@ function setupLeaveWarning() {
   }, true);
   window.addEventListener('beforeunload', function (e) {
     try {
-      if (!isTagActive() || !isInsideCompendium()) return;
+      if (!isTagActive() || !isInsideCompendium() || _allowInternalNavigation) return;
       e.preventDefault(); e.returnValue = LEAVE_WARNING; return LEAVE_WARNING;
     } catch (err) { return undefined; }
   });
+  window.addEventListener('pageshow', () => { _allowInternalNavigation = false; });
 }
 
 // auto-init on compendium pages when tag active
