@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Derivation engine. Pure. Conservative: applies only unambiguous data;
 // anything uncertain is FLAGGED, never blocking. User derivedOverrides win.
 // Full rules-validation engine is a later phase (cl.6).

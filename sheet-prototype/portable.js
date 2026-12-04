@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Portable character-creation shell for sheet-prototype.
 // Canonical sheet = sheet-prototype. Portable across compendium pages.
 // Sticky square bottom-left slide-out tab; green Save (floppy); red Cancel (X).
