@@ -1,0 +1,2802 @@
+{
+  "monster": [
+    {
+      "name": "Homunculus Helper",
+      "source": "tct",
+      "summonedByClass": "Artificer|TCE",
+      "size": [
+        "S"
+      ],
+      "type": "mostrosity",
+      "ac": [
+        {
+          "ac": 10,
+          "from": [
+            "Adjusts with Dexterity and Armour"
+          ]
+        }
+      ],
+      "hp": {
+        "special": "5 + (it's Constitution Modifier + 1) times your artificer level (Number of Hit Dice [d8s] equals your artificer level)"
+      },
+      "speed": {
+        "walk": 30
+      },
+      "str": 0,
+      "dex": 0,
+      "con": 0,
+      "int": 0,
+      "wis": 0,
+      "cha": 0,
+      "save": {
+        "dex": "Dex plus PB",
+        "cha": "Cha plus PB"
+      },
+      "senses": [
+        "darkvision 60 feet"
+      ],
+      "conditionImmune": [
+        ""
+      ],
+      "languages": [
+        "understands the languages you speak. At Level 15, it speaks them too."
+      ],
+      "pbNote": "equals your bonus",
+      "trait": [
+        {
+          "name": "Level 3: Proficiencies",
+          "entries": [
+            "It's proficient in any 5 skills of your choice of which upto 2 may be with tools and 1 has expertise. It is proficient with {@filter simple weapons|items|source=tct|category=basic|type=simple weapon} and light armour."
+          ]
+        },
+        {
+          "name": "Level 5: Coordination",
+          "entries": [
+            "When the Homunculus {@action help|phb|helps} an ally in attacking a creature, that target can be up to 30 feet away from the Homunculus, and can deal an extra {@damage 2d6} damage to it the next time the Homunculus hits it with an attack roll before the end of the current turn."
+          ]
+        },
+        {
+          "name": "Level 9: Evasion",
+          "entries": [
+            "When it subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, it instead takes no damage if it succeeds on the saving throw, and only half damage if it fails."
+          ]
+        },
+        {
+          "name": "Level 9: Improved Coordination",
+          "entries": [
+            "When the it {@action help|phb|helps} an ally in attacking a creature, it grants the ally a {@dice 1d6} that the ally may use once as a bonus to their attack or damage roll. the die improves to {@dice 2d6} at level 18."
+          ]
+        },
+        {
+          "name": "Level15: Reliable Talent",
+          "entries": [
+            "Whenever it makes an ability check that includes its whole proficiency bonus, it can treat a {@dice d20} roll of 9 or lower as a 10."
+          ]
+        },
+        {
+          "name": "Level15: Expertise",
+          "entries": [
+            "The Homunculus gains expertise in one of it's proficient skills."
+          ]
+        },
+        {
+          "name": "Level15: True Humanoid",
+          "entries": [
+            "It gains the benefit of a {@5etools feat|feats.html} or an ASI."
+          ]
+        },
+        {
+          "name": "Level18: Awakened Mind",
+          "entries": [
+            "It gains proficiency in Wisdom Saving throws."
+          ]
+        }
+      ],
+      "actionNote": "Requires Your Bonus Action",
+      "action": [
+        {
+          "name": "Attack",
+          "entries": [
+            "PB + Attack Modifier to hit, one target it can see within range or reach of its weapon. {@h} Weapon damage + Damage Modifier."
+          ]
+        },
+        {
+          "name": "Dodge",
+          "entries": [
+            "It performs the {@action Dodge} Action."
+          ]
+        }
+      ],
+      "bonusNote": "Requires Your Bonus Action",
+      "bonus": [
+        {
+          "name": "Help",
+          "entries": [
+            "It performs the {@action help} action."
+          ]
+        },
+        {
+          "name": "Disengage",
+          "entries": [
+            "It performs the {@action disengage} action."
+          ]
+        },
+        {
+          "name": "Dash",
+          "entries": [
+            "It performs the {@action dash} action."
+          ]
+        },
+        {
+          "name": "Hide",
+          "entries": [
+            "It performs the {@action hide} action."
+          ]
+        }
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "damageTags": [
+        "O"
+      ],
+      "miscTags": [
+        "MW",
+        "RCH",
+        "RW",
+        "RNG",
+        "MLW",
+        "THW"
+      ],
+      "hasToken": true,
+      "tokenUrl": "https://i.imgur.com/72opqBH.png",
+      "hasFluffImages": true,
+      "fluff": {
+        "entries": [
+          "Mech"
+        ],
+        "images": [
+          {
+            "type": "image",
+            "href": {
+              "type": "external",
+              "url": "https://i.imgur.com/upeWlMt.jpeg"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Homunculus Aggressor",
+      "source": "tct",
+      "summonedByClass": "Artificer|TCE",
+      "size": [
+        "S"
+      ],
+      "type": "mostrosity",
+      "ac": [
+        {
+          "ac": 10,
+          "from": [
+            "Adjusts with Dexterity and Armour (+1 At level 9)"
+          ]
+        }
+      ],
+      "hp": {
+        "special": "10 + (it's Constitution Modifier + 2) times your artificer level (Number of Hit Dice [d8s] equals your artificer level)"
+      },
+      "speed": {
+        "walk": 30
+      },
+      "str": 0,
+      "dex": 0,
+      "con": 0,
+      "int": 0,
+      "wis": 0,
+      "cha": 0,
+      "save": {
+        "str": "Str plus PB",
+        "con": "Con plus PB"
+      },
+      "senses": [
+        "darkvision 60 feet"
+      ],
+      "conditionImmune": [
+        ""
+      ],
+      "languages": [
+        "understands the languages you speak. At Level 15, it speaks them too."
+      ],
+      "pbNote": "equals your bonus",
+      "trait": [
+        {
+          "name": "Level 3: Proficiencies",
+          "entries": [
+            "It's proficient in any 2 skills amongst {@skill Athletics}, {@skill Acrobatics}, {@skill Perception} or {@skill Stealth} of your choice. It is proficient with simple and martial weapons as well as light and medium armour and shields."
+          ]
+        },
+        {
+          "name": "Level 3: Martial Role",
+          "entries": [
+            "Pick 1 when designing this Homunculus:",
+            "{@b Attacker}. It gains a +2 bonus to all attack rolls.",
+            "{@b Defender}. It can use its reaction to impose disadvantage on the attack roll of a creature within 5 feet of it, provided the it can see the attacker."
+          ]
+        },
+        {
+          "name": "Level 3: Improved Critical",
+          "entries": [
+            "It scores a critical hit on a roll of 19 or 20."
+          ]
+        },
+        {
+          "name": "Level 5: Battle Ready",
+          "entries": [
+            "It grants you +2 to your initiative rolls"
+          ]
+        },
+        {
+          "name": "Level 9: Indomitable",
+          "entries": [
+            "It can reroll a saving throw that it fails, but it must use the new roll. When it uses this feature, it can't use the feature again until it finishes a long rest. It can do it twice before a long rest at level 18."
+          ]
+        },
+        {
+          "name": "Level 9: Sculpted Warrior",
+          "entries": [
+            "It gains proficiency with heavy armours and has mastered 2 weapons. It can replace the masteries after a long rest."
+          ]
+        },
+        {
+          "name": "Level15: True Humanoid",
+          "entries": [
+            "It gains the benefit of a {@5etools feat|feats.html} or an ASI."
+          ]
+        },
+        {
+          "name": "Level18: Better Humanoid",
+          "entries": [
+            "It gains the benefit of a {@5etools feat|feats.html} or an ASI."
+          ]
+        }
+      ],
+      "actionNote": "Requires Your Bonus Action",
+      "action": [
+        {
+          "name": "Multiattack",
+          "entries": [
+            "It makes two weapon attacks at Level 5 and 3 at level 15."
+          ]
+        },
+        {
+          "name": "Attack",
+          "entries": [
+            "PB + Attack Modifier to hit, one target it can see within range or reach of its weapon. {@h} Weapon damage + Damage Modifier."
+          ]
+        },
+        {
+          "name": "Dodge",
+          "entries": [
+            "It performs the {@action Dodge} Action."
+          ]
+        }
+      ],
+      "bonusNote": "Requires Your Bonus Action",
+      "bonus": [
+        {
+          "name": "Second Wind",
+          "entries": [
+            "It regains hit points equal to {@dice 1d10} + your artificer level. Once used, it must finish a rest before it can use it again. At 18, It can do it once more before resting."
+          ]
+        }
+      ],
+      "reaction": [
+        {
+          "name": "Block (Defender)",
+          "entries": [
+            "It can imposes disadvantage on the attack roll of a creature within 5 feet of it, provided the it can see the attacker."
+          ]
+        }
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "damageTags": [
+        "O"
+      ],
+      "miscTags": [
+        "MW",
+        "RCH",
+        "RW",
+        "RNG",
+        "MLW",
+        "THW"
+      ],
+      "hasToken": true,
+      "tokenUrl": "https://i.imgur.com/72opqBH.png",
+      "hasFluffImages": true,
+      "fluff": {
+        "entries": [
+          "Mech"
+        ],
+        "images": [
+          {
+            "type": "image",
+            "href": {
+              "type": "external",
+              "url": "https://i.imgur.com/upeWlMt.jpeg"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Homunculus Magus",
+      "source": "tct",
+      "summonedByClass": "Artificer|TCE",
+      "size": [
+        "S"
+      ],
+      "type": "mostrosity",
+      "ac": [
+        {
+          "ac": 10,
+          "from": [
+            "Adjusts with Dexterity and Armour"
+          ]
+        }
+      ],
+      "hp": {
+        "special": "5 + (it's Constitution Modifier) times your artificer level (Number of Hit Dice [d8s] equals your artificer level)"
+      },
+      "speed": {
+        "walk": 30
+      },
+      "str": 0,
+      "dex": 0,
+      "con": 0,
+      "int": 0,
+      "wis": 0,
+      "cha": 0,
+      "save": {
+        "wis": "Wis plus PB",
+        "int": "Int plus PB"
+      },
+      "senses": [
+        "darkvision 60 feet"
+      ],
+      "conditionImmune": [
+        ""
+      ],
+      "languages": [
+        "understands the languages you speak. At Level 15, it speaks them too."
+      ],
+      "pbNote": "equals your bonus",
+      "trait": [
+        {
+          "name": "Level 3: Proficiencies",
+          "entries": [
+            "It's proficient in any 2 skills of your choice amongst {@skill Investigation}, {@skill Arcana}, {@skill Insight} or {@skill Medicine}. It is proficient with {@filter simple weapons|items|source=tct|category=basic|type=simple weapon} and light armour."
+          ]
+        },
+        {
+          "name": "Level 3: Spellcasting",
+          "entries": [
+            "It has the Spellcasting of a sorcerer with some differences. It possesses a one-thirds caster's spell slot progression and knows 2 fewer cantrips and spells. The spells it learns come from the artificer's spell list and otherwise counts as an artificer w.r.t. requirements. It's spellcasting ability is Intelligence"
+          ]
+        },
+        {
+          "name": "Level 5: Potent Cantrips",
+          "entries": [
+            "It can add its Intelligence modifier to the damage it deals with any cantrip."
+          ]
+        },
+        {
+          "name": "Level15: True Humanoid",
+          "entries": [
+            "It gains the benefit of a {@5etools feat|feats.html} or an ASI."
+          ]
+        },
+        {
+          "name": "Level18: Stalwart Mind",
+          "entries": [
+            "Taking damage can't break the it's concentration on a spell."
+          ]
+        }
+      ],
+      "actionNote": "Requires Your Bonus Action",
+      "action": [
+        {
+          "name": "Spellcasting",
+          "entries": [
+            "The Homunculus casts a spell it knows, requiring no material components and using Intelligence as the spellcasting ability (spell save DC PB + 8 + Int):"
+          ]
+        },
+        {
+          "name": "Attack",
+          "entries": [
+            "PB + Attack Modifier to hit, one target it can see within range or reach of its weapon. {@h} Weapon damage + Damage Modifier."
+          ]
+        },
+        {
+          "name": "Dodge",
+          "entries": [
+            "It performs the {@action Dodge} Action."
+          ]
+        }
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "damageTags": [
+        "O"
+      ],
+      "miscTags": [
+        "MW",
+        "RW",
+        "RNG",
+        "MLW",
+        "THW",
+        "AOE"
+      ],
+      "hasToken": true,
+      "tokenUrl": "https://i.imgur.com/72opqBH.png",
+      "hasFluffImages": true,
+      "fluff": {
+        "entries": [
+          "Mech"
+        ],
+        "images": [
+          {
+            "type": "image",
+            "href": {
+              "type": "external",
+              "url": "https://i.imgur.com/upeWlMt.jpeg"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ac": [
+        {
+          "ac": 12,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "{@atk mw} {@hit 4} to hit, reach 5 ft., one target. {@h}4 ({@damage 1d4 + 2}) bludgeoning damage."
+          ],
+          "name": "Tail Lash"
+        }
+      ],
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 3,
+      "con": 7,
+      "conditionImmune": [
+        "blinded",
+        "prone"
+      ],
+      "cr": "1/2",
+      "damageTags": [
+        "B"
+      ],
+      "dex": 14,
+      "hp": {
+        "average": 26,
+        "formula": "8d10 ‒ 16"
+      },
+      "int": 3,
+      "languages": [
+        "Understands Deep Speech and Common but cant speak"
+      ],
+      "languageTags": [
+        "C",
+        "DS"
+      ],
+      "miscTags": [
+        "MW"
+      ],
+      "name": "Tsochar (Single Worm)",
+      "passive": 12,
+      "resist": [
+        "lightning",
+        "poison"
+      ],
+      "senses": [
+        "Darkvision 30ft"
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "size": "T",
+      "skill": {
+        "perception": "+2",
+        "stealth": "+4"
+      },
+      "source": "AGI",
+      "speed": {
+        "canHover": false,
+        "fly": 5,
+        "walk": 15
+      },
+      "str": 10,
+      "trait": [
+        {
+          "entries": [
+            "It can sense the general direction of other Tsochar."
+          ],
+          "name": "Community Being"
+        },
+        {
+          "entries": [
+            "If the Tsochar is in the space of another Tsochar of the same size category, they merge to form a community. When a Tsochar does so, their hitpoints and Dice for abilities are doubled. Their Proficiency bonus also goes up by 1 along with changes in their base stats."
+          ],
+          "name": "Create Bond"
+        }
+      ],
+      "type": "aberration",
+      "wis": 10
+    },
+    {
+      "name": "Nahn Do-Masiun",
+      "size": [
+        "M"
+      ],
+      "type": "Demi-Devil Tiefling",
+      "source": "AGI",
+      "alignment": [
+        "L",
+        "E"
+      ],
+      "ac": [
+        {
+          "ac": 19,
+          "from": [
+            "Hardened Scales"
+          ]
+        }
+      ],
+      "hp": {
+        "formula": "18d6 + 72",
+        "average": 135
+      },
+      "speed": {
+        "walk": 30,
+        "fly": 50
+      },
+      "str": 10,
+      "dex": 18,
+      "con": 18,
+      "int": 23,
+      "wis": 18,
+      "cha": 20,
+      "passive": 10,
+      "cr": "18",
+      "spellcasting": [
+        {
+          "name": "Spellcasting",
+          "headerEntries": [
+            "The Mausin is an 15th-level spellcaster. Her spellcasting ability is Intelligence (spell save {@dc 20}, {@hit 12} to hit with spell attacks). She has the following wizard spells prepared:"
+          ],
+          "spells": {
+            "0": {
+              "spells": [
+                "{@spell chill touch}",
+                "{@spell dancing lights}",
+                "{@spell mage hand}",
+                "{@spell mending}"
+              ]
+            },
+            "1": {
+              "slots": 4,
+              "spells": [
+                "{@spell false life}*",
+                "{@spell mage armor}",
+                "{@spell ray of sickness}*"
+              ]
+            },
+            "2": {
+              "slots": 3,
+              "spells": [
+                "{@spell blindness/deafness}*",
+                "{@spell ray of enfeeblement}*",
+                "{@spell web}"
+              ]
+            },
+            "3": {
+              "slots": 3,
+              "spells": [
+                "{@spell animate dead}*",
+                "{@spell bestow curse}*",
+                "{@spell vampiric touch}*"
+              ]
+            },
+            "4": {
+              "slots": 3,
+              "spells": [
+                "{@spell blight}*",
+                "{@spell dimension door}",
+                "{@spell stoneskin}"
+              ]
+            },
+            "5": {
+              "slots": 2,
+              "spells": [
+                "{@spell Bigby's hand}",
+                "{@spell cloudkill}"
+              ]
+            },
+            "6": {
+              "slots": 1,
+              "spells": [
+                "{@spell circle of death}*"
+              ]
+            },
+            "7": {
+              "slots": 1,
+              "spells": [
+                "{@spell teleport}"
+              ]
+            },
+            "8": {
+              "slots": 1,
+              "spells": [
+                "{@spell feeblemind}"
+              ]
+            }
+          },
+          "ability": "int",
+          "type": "spellcasting"
+        }
+      ],
+      "shortName": "Masiun",
+      "senses": [
+        "blindsight 30 ft.",
+        "darkvision 120 ft."
+      ],
+      "senseTags": [
+        "B",
+        "SD"
+      ],
+      "languages": [
+        "Infernal",
+        "Abyssal",
+        "Common",
+        "Elvish",
+        "Undercommon",
+        "Dwarvish",
+        "Sylvan",
+        "Celestial",
+        "Draconic",
+        "Primordial"
+      ],
+      "languageTags": [
+        "I",
+        "AB",
+        "C",
+        "E",
+        "U",
+        "D",
+        "S",
+        "CE",
+        "DR",
+        "P"
+      ],
+      "save": {
+        "int": "+12",
+        "dex": "+10",
+        "wis": "+10"
+      },
+      "skill": {
+        "arcana": "+18",
+        "deception": "+11",
+        "intimidation": "+11",
+        "persuasion": "+11",
+        "investigation": "+18",
+        "history": "+12",
+        "perception": "+10"
+      },
+      "resist": [
+        {
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ],
+          "note": "from non magical weapons",
+          "cond": true
+        },
+        {
+          "resist": [
+            "necrotic",
+            "radiant"
+          ]
+        }
+      ],
+      "immune": [
+        "fire",
+        "poison"
+      ],
+      "conditionImmune": [
+        "charmed",
+        "exhaustion",
+        "frightened",
+        "poisoned"
+      ],
+      "trait": [
+        {
+          "name": "Magic Resistance",
+          "entries": [
+            "Masiun has advantage on saving throws against spells and other magical effects."
+          ]
+        },
+        {
+          "name": "Grim Harvest (1/Turn)",
+          "entries": [
+            "When necromancer kills a creature that is neither a construct nor undead with a spell of 1st level or higher, the necromancer regains hit points equal to twice the spell's level, or three times if it is a necromancy spell."
+          ]
+        }
+      ],
+      "traitTags": [
+        "Magic Resistance"
+      ],
+      "action": [
+        {
+          "name": "Devilish Incarnate (1/day)",
+          "entries": [
+            "Mausin projects the manifestation of her pact in the form of an ancient red dragon. The dragon exhales fire in a 60-foot cone. Each creature in that area must make a {@dc 21} Dexterity saving throw, taking 63 ({@damage 18d6}) fire damage on a failed save, or half as much damage on a successful one."
+          ]
+        },
+        {
+          "name": "Dagger",
+          "entries": [
+            "{@atk mw} {@hit 10} to hit, reach 5 ft., one target. {@h}10 ({@damage 1d4 + 8}) piercing damage."
+          ]
+        }
+      ],
+      "miscTags": [
+        "AOE",
+        "MW",
+        "MLW"
+      ],
+      "damageTags": [
+        "F",
+        "P"
+      ],
+      "savingThrowForced": [
+        "dexterity"
+      ],
+      "attachedItems": [
+        "dagger|phb"
+      ]
+    },
+    {
+      "ac": [
+        13,
+        {
+          "ac": 16,
+          "braces": true,
+          "condition": "with {@spell mage armor}"
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "{@atk mw} {@hit 8} to hit, reach 5 ft., one creature. {@h}21 ({@damage 4d8 + 3}) necrotic damage. The target must succeed on a {@dc 16} Constitution saving throw or its hit point maximum is reduced by an amount equal to the damage taken. This reduction lasts until the target finishes a long rest. The target dies if this effect reduces its hit point maximum to 0."
+          ],
+          "name": "Life Drain"
+        },
+        {
+          "entries": [
+            "The wraith targets a humanoid within 10 feet of it that has been dead for no longer than 1 minute and died violently. The target's spirit rises as a specter in the space of its corpse or in the nearest unoccupied space. The specter is under the wraith's control. The wraith can have no more than seven specters under its control at one time."
+          ],
+          "name": "Create Specter"
+        }
+      ],
+      "alignment": [
+        "N",
+        "E"
+      ],
+      "altArt": [
+        {
+          "name": "Roll20-style border",
+          "source": "AGI",
+          "tokenUrl": "https://i.imgur.com/J2OVRUb.png"
+        }
+      ],
+      "cha": 20,
+      "con": 16,
+      "conditionImmune": [
+        "charmed",
+        "exhaustion",
+        "grappled",
+        "paralyzed",
+        "petrified",
+        "poisoned",
+        "prone",
+        "restrained"
+      ],
+      "conditionInflictSpell": [
+        "incapacitated",
+        "restrained"
+      ],
+      "cr": "14",
+      "damageTags": [
+        "N",
+        "O"
+      ],
+      "damageTagsSpell": [
+        "B",
+        "C",
+        "I",
+        "L",
+        "N",
+        "O"
+      ],
+      "dex": 16,
+      "environment": [
+        "shadowfell",
+        "underdark"
+      ],
+      "fluff": {},
+      "hasFluff": true,
+      "hasFluffImages": true,
+      "hp": {
+        "average": 202,
+        "formula": "27d8 + 81"
+      },
+      "immune": [
+        "necrotic",
+        "poison"
+      ],
+      "int": 21,
+      "languages": [
+        "The languages it knew in life"
+      ],
+      "languageTags": [
+        "LF"
+      ],
+      "miscTags": [
+        "MW",
+        "HPR"
+      ],
+      "name": "Amon-Kiir",
+      "passive": 19,
+      "resist": [
+        "acid",
+        "cold",
+        "fire",
+        "lightning",
+        "thunder",
+        {
+          "cond": true,
+          "note": "from nonmagical attacks that aren't silvered",
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ]
+        }
+      ],
+      "save": {
+        "int": "+10",
+        "wis": "+9"
+      },
+      "savingThrowForced": [
+        "constitution"
+      ],
+      "savingThrowForcedSpell": [
+        "charisma",
+        "constitution",
+        "dexterity",
+        "strength"
+      ],
+      "senses": [
+        "darkvision 60 ft."
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "size": [
+        "M"
+      ],
+      "skill": {
+        "arcana": "+10",
+        "history": "+10",
+        "perception": "+9",
+        "religion": "+10"
+      },
+      "source": "AGI",
+      "speed": {
+        "canHover": true,
+        "fly": {
+          "condition": "(hover)",
+          "number": 60
+        },
+        "walk": 0
+      },
+      "spellcasting": [
+        {
+          "ability": "int",
+          "daily": {
+            "1e": [
+              "{@spell Abi-Dalzim's horrid wilting|XGE}",
+              "{@spell cloudkill}",
+              "{@spell cone of cold}",
+              "{@spell disintegrate}",
+              "{@spell teleport}",
+              "{@spell time stop}"
+            ],
+            "2e": [
+              "{@spell banishment}",
+              "{@spell counterspell}",
+              "{@spell dispel magic}",
+              "{@spell Evard's black tentacles}",
+              "{@spell lightning bolt}",
+              "{@spell mage armor}",
+              "{@spell mirror image}",
+              "{@spell misty step}",
+              "{@spell shield}"
+            ]
+          },
+          "displayAs": "action",
+          "headerEntries": [
+            "The wraith casts one of the following spells using Intelligence as the spellcasting ability (spell save {@dc 18}, {@hit 10} to hit with spell attacks):"
+          ],
+          "name": "Innate Spellcasting",
+          "type": "spellcasting",
+          "will": [
+            "{@spell lightning lure|TCE} ({@damage 4d8})",
+            "{@spell mage hand}",
+            "{@spell prestidigitation}",
+            "{@spell ray of frost} ({@damage 4d8})",
+            "{@spell sword burst|TCE} ({@damage 4d6})"
+          ]
+        }
+      ],
+      "spellcastingTags": [
+        "I"
+      ],
+      "str": 6,
+      "tokenUrl": "https://i.imgur.com/J2OVRUb.png",
+      "trait": [
+        {
+          "entries": [
+            "The wraith can move through other creatures and objects as if they were difficult terrain. It takes 5 ({@damage 1d10}) force damage if it ends its turn inside an object."
+          ],
+          "name": "Incorporeal Movement"
+        },
+        {
+          "entries": [
+            "The wraith has advantage on saving throws against spells and other magical effects."
+          ],
+          "name": "Magic Resistance"
+        },
+        {
+          "entries": [
+            "While in sunlight, the wraith has disadvantage on attack rolls, as well as on Wisdom ({@skill Perception}) checks that rely on sight."
+          ],
+          "name": "Sunlight Sensitivity"
+        },
+        {
+          "entries": [
+            "When the wraith casts a spell and is interrupted by an enemy's {@spell counterspell}, treat the spell's level as 3 levels higher."
+          ],
+          "name": "Spell Penetration"
+        },
+        {
+          "entries": [
+            "The wraith has advantage on saving throws it makes to maintain its concentration."
+          ],
+          "name": "Supreme Focus"
+        }
+      ],
+      "traitTags": [
+        "Incorporeal Movement",
+        "Magic Resistance",
+        "Sunlight Sensitivity"
+      ],
+      "type": "undead",
+      "wis": 19
+    },
+    {
+      "ac": [
+        {
+          "ac": 14,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "The Tsochar makes 2 Tail lashes."
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 5} to hit, reach 5 ft., one target. {@h}9 ({@damage 2d6 + 2}) bludgeoning damage. If the target is a Small or larger creature, it is {@condition grappled} (escape {@dc 13})."
+          ],
+          "name": "Tail Lash"
+        },
+        {
+          "entries": [
+            "The Tsochar lunges at its space towards the minds of creatures it can see within 30ft. Each creature affected must make a constitution saving throw ({@dc 13}) or take {@damage 2d8} psychic damage. On a Success, the creature takes half damage."
+          ],
+          "name": "Rend Minds (Recharge 6)."
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 7,
+      "con": 13,
+      "conditionImmune": [
+        "blinded",
+        "prone"
+      ],
+      "conditionInflict": [
+        "grappled"
+      ],
+      "cr": "3",
+      "damageTags": [
+        "B"
+      ],
+      "dex": 15,
+      "hp": {
+        "average": 60,
+        "formula": "8d12 + 8"
+      },
+      "int": 14,
+      "languages": [
+        "Understands Deep Speech and Common but cant speak"
+      ],
+      "languageTags": [
+        "C",
+        "DS"
+      ],
+      "miscTags": [
+        "MW"
+      ],
+      "name": "Tsochar Small",
+      "passive": 16,
+      "resist": [
+        "lightning",
+        "poison"
+      ],
+      "save": {
+        "dex": "+5",
+        "int": "+5"
+      },
+      "senses": [
+        "darkvision 60 ft."
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "size": "S",
+      "skill": {
+        "perception": "+6",
+        "stealth": "+8"
+      },
+      "source": "AGI",
+      "speed": {
+        "canHover": false,
+        "climb": 20,
+        "fly": 30,
+        "walk": 30
+      },
+      "str": 15,
+      "trait": [
+        {
+          "entries": [
+            "The Tsochar can sense the general direction of other Tsochar that are in the same plane of existence."
+          ],
+          "name": "Community Being."
+        },
+        {
+          "entries": [
+            "If the Tsochar is in the space of another Tsochar of the same size category, they merge to form a community. When a Tsochar does so, their hitpoints and Dice for abilities are doubled. Their Proficiency bonus also goes up by 1 along with changes in their base stats."
+          ],
+          "name": "Create Bond"
+        },
+        {
+          "entries": [
+            "The Tsochar can Dash or hide as bonus action."
+          ],
+          "name": "Cunning Action"
+        }
+      ],
+      "type": "aberration",
+      "wis": 10
+    },
+    {
+      "ac": [
+        {
+          "ac": 16,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "The Tsochar makes 2 Tail lashes."
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 7} to hit, reach 5 ft., one target. {@h}13 ({@damage 3d6 + 3}) bludgeoning damage. If the target is a Small or larger creature, it is {@condition grappled} (escape {@dc 15})."
+          ],
+          "name": "Tail Lash"
+        },
+        {
+          "entries": [
+            "The Tsochar lunges at its space towards the minds of creatures it can see within 60ft. Each creature affected must make a constitution saving throw ({@dc 15}) or take {@damage 5d8} psychic damage. On a Success, the creature takes half damage. A creature that fails the saving throw is linked to the tsochar. Any consequent saving throw against this ability will be made at disadvantage as long as the target is linked to this tsochar. The Link is broken on a success or when a creature uses its action to make a Wisdom Saving throw to break the link.",
+            "When this tsochar is dropped to 0 hitpoints. Every creature linked to it must make a Consitiution saving throw or take {@damage 5d8} psychic damage as the link breaks."
+          ],
+          "name": "Rend Minds {@recharge 5}"
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 10,
+      "con": 15,
+      "conditionImmune": [
+        "blinded",
+        "exhaustion",
+        "grappled",
+        "prone",
+        "restrained"
+      ],
+      "conditionInflict": [
+        "grappled",
+        "incapacitated"
+      ],
+      "damageTags": [
+        "B"
+      ],
+      "dex": 17,
+      "hp": {
+        "average": 120,
+        "formula": "16d10 + 32"
+      },
+      "int": 16,
+      "miscTags": [
+        "MW"
+      ],
+      "name": "Tsochar Medium",
+      "cr": "5",
+      "passive": 18,
+      "resist": [
+        "lightning",
+        "poison"
+      ],
+      "save": {
+        "dex": "+7",
+        "int": "+7",
+        "wis": "+4"
+      },
+      "senses": [
+        "darkvision 60 ft.",
+        "blindsight 20 ft."
+      ],
+      "senseTags": [
+        "B",
+        "D"
+      ],
+      "size": "M",
+      "skill": {
+        "insight": "+8",
+        "perception": "+8",
+        "stealth": "+11"
+      },
+      "source": "AGI",
+      "speed": {
+        "burrow": 10,
+        "canHover": false,
+        "climb": 20,
+        "fly": 35,
+        "walk": 30
+      },
+      "str": 17,
+      "tokenUrl": "https://imgur.com/nbRYLtJ",
+      "trait": [
+        {
+          "entries": [
+            "The Tsochar can sense the general direction of other Tsochar that are in the same plane of existence."
+          ],
+          "name": "Community Being."
+        },
+        {
+          "entries": [
+            "If the Tsochar is in the space of another Tsochar of the same size category, they merge to form a community. When a Tsochar does so, their hitpoints and Dice for abilities are doubled. Their Proficiency bonus also goes up by 1 along with changes in their base stats."
+          ],
+          "name": "Create Bond"
+        },
+        {
+          "entries": [
+            "The Tsochar can Dash or hide as bonus action."
+          ],
+          "name": "Cunning Action."
+        },
+        {
+          "entries": [
+            "The tsochar can attempt to bore its way into the body of a Small or larger humanoid that is {@condition incapacitated} or has been {@condition grappled} for three consecutive rounds by the tsochar. This process takes 1 minute of concentration during which the target is {@condition incapacitated}. This creature becomes the tsochar's host. The Tsochar can choose to either inhabit or replace.",
+            "While inside a host, the tsochar cannot be targeted by attacks or spells. ",
+            "A {@spell Remove curse},  {@spell Greater Restoration}, {@spell Heal} or {@spell Wish} spell cast on the target will expell the Tsochar. The Tsochar will appear in the space of its host and the host may or may not be alive depending on the type of possession."
+          ],
+          "name": "Wear Flesh"
+        },
+        {
+          "entries": [
+            "The tsochar leaves its host alive and aware. The tsochar can take no actions while inhabiting a host other than those described here.",
+            "At any time as an action, the tsochar can inflict indescribable agony to its host, dealing {@dice 1d8} to {@damage 5d8} damage and incapacitating the host for 1 round. Each week the tsochar inhabits the host, the host's Constitution score decreases by 1. If the host dies for any reason, the tsochar can choose to Replace the host or leave it."
+          ],
+          "name": "Inhabit"
+        },
+        {
+          "entries": [
+            "The tsochar bores out the host's nervous system, killing it and animating the body as its puppet. The body is effectively dead, and begins to decay at the normal rate. After 1 month, the host in uninhabitable. The host's body has HP equal to half its HP maximum and it can't regain HP.",
+            "The tsochar can control the host's body directly and can take any actions of the host of its turn. If the host had spell slots prepared, the tsochar can cast spells as the host, but can't regain spell slots."
+          ],
+          "name": "Replace"
+        }
+      ],
+      "type": "aberration",
+      "wis": 10
+    },
+    {
+      "ac": [
+        {
+          "ac": 18,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "The Tsochar makes 2 Tail lashes."
+          ],
+          "name": "Multiattack."
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 9} to hit, reach 10 ft., one target. {@h}18 ({@damage 4d6 + 4}) bludgeoning damage. If the target is a Large or larger creature, it is {@condition grappled} (escape {@dc 17})."
+          ],
+          "name": "Tail Lash"
+        },
+        {
+          "entries": [
+            "The Tsochar lunges at its space towards the minds of creatures it can see within 60ft. Each creature affected must make a constitution saving throw {@dc 17} or take {@damage 8d8} psychic damage. On a Success, the creature takes half damage. A creature that fails the saving throw is linked to the tsochar. Any consequent saving throw against this ability will be made at disadvantage as long as the target is linked to this tsochar. The Link is broken on a success or when a creature uses its action to make a Wisdom Saving throw to break the link.",
+            "When this tsochar is dropped to 0 hitpoints. Every creature linked to it must make a Consitiution saving throw or take {@damage 8d8} psychic damage as the link breaks."
+          ],
+          "name": "Rend Minds {@recharge 5}."
+        }
+      ],
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 10,
+      "con": 17,
+      "conditionImmune": [
+        "blinded",
+        "exhaustion",
+        "grappled",
+        "prone",
+        "restrained"
+      ],
+      "conditionInflict": [
+        "grappled",
+        "incapacitated"
+      ],
+      "cr": "10",
+      "damageTags": [
+        "B"
+      ],
+      "dex": 19,
+      "hp": {
+        "average": 204,
+        "formula": "24d10 + 72"
+      },
+      "immune": [
+        "lightning",
+        "poison"
+      ],
+      "int": 18,
+      "languages": [
+        "Understands Deep Speech and Common but cant speak"
+      ],
+      "languageTags": [
+        "C",
+        "DS"
+      ],
+      "miscTags": [
+        "MW",
+        "RCH"
+      ],
+      "name": "Tsochar Large",
+      "passive": 20,
+      "resist": [
+        "acid"
+      ],
+      "save": {
+        "dex": "+9",
+        "int": "+9",
+        "wis": "+5"
+      },
+      "senses": [
+        "darkvision 120 ft.",
+        "blindsight 30 ft."
+      ],
+      "senseTags": [
+        "B",
+        "SD"
+      ],
+      "size": "L",
+      "skill": {
+        "acrobatics": "+9",
+        "perception": "+10",
+        "stealth": "+14"
+      },
+      "source": "AGI",
+      "speed": {
+        "burrow": 10,
+        "canHover": false,
+        "climb": 30,
+        "fly": 50,
+        "walk": 40
+      },
+      "str": 19,
+      "trait": [
+        {
+          "entries": [
+            "The Tsochar can sense the general direction of other Tsochar that are in the same plane of existence."
+          ],
+          "name": "Community Being."
+        },
+        {
+          "entries": [
+            "If the Tsochar is in the space of another Tsochar of the same size category, they merge to form a community. When a Tsochar does so, their hitpoints and Dice for abilities are doubled. Their Proficiency bonus also goes up by 1 along with changes in their base stats."
+          ],
+          "name": "Create Bond."
+        },
+        {
+          "entries": [
+            "The Tsochar can Dash or hide as bonus action."
+          ],
+          "name": "Cunning Action"
+        },
+        {
+          "entries": [
+            "The tsochar leaves its host alive and aware. The tsochar can take no actions while inhabiting a host other than those described here.",
+            "At any time as an action, the tsochar can inflict indescribable agony to its host, dealing {@dice 1d8} to {@damage 5d8} damage and incapacitating the host for 1 round. Each week the tsochar inhabits the host, the host's Constitution score decreases by 1. If the host dies for any reason, the tsochar can choose to Replace the host or leave it."
+          ],
+          "name": "Inhabit."
+        },
+        {
+          "entries": [
+            "The tsochar bores out the host's nervous system, killing it and animating the body as its puppet. The body is effectively dead, and begins to decay at the normal rate. After 1 month, the host in uninhabitable. The host's body has HP equal to half its HP maximum and it can't regain HP.",
+            "The tsochar can control the host's body directly and can take any actions of the host of its turn. If the host had spell slots prepared, the tsochar can cast spells as the host, but can't regain spell slots."
+          ],
+          "name": "Replace."
+        },
+        {
+          "entries": [
+            "The tsochar can attempt to bore its way into the body of a Small or larger humanoid that is {@condition incapacitated} or has been {@condition grappled} for three consecutive rounds by the tsochar. This process takes 1 minute of concentration during which the target is {@condition incapacitated}. This creature becomes the tsochar's host. The Tsochar can choose to either inhabit or replace.",
+            "While inside a host, the tsochar cannot be targeted by attacks or spells.",
+            "A {@spell Remove curse}, {@spell Greater Restoration}, {@spell Heal} or {@spell Wish} spell cast on the target will expell the Tsochar. The Tsochar will appear in the space of its host and the host may or may not be alive depending on the type of possession."
+          ],
+          "name": "Wear Flesh."
+        }
+      ],
+      "type": "aberration",
+      "wis": 10
+    },
+    {
+      "ac": [
+        {
+          "ac": 20,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "The Tsochar makes 3 Tail lashes."
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 11} to hit, reach 10 ft., one target. {@h}15 ({@damage 5d4 + 5}) bludgeoning damage.",
+            "If the target is a Large or larger creature, it is {@condition grappled} (escape {@dc 19})."
+          ],
+          "name": "Tail Lash"
+        },
+        {
+          "entries": [
+            "The Tsochar lunges at its space towards the minds of creatures it can see within 60ft. Each creature affected must make a constitution saving throw {@dc 19} or take {@damage 15d8} psychic damage. On a Success, the creature takes half damage. A creature that fails the saving throw is linked to the tsochar. Any consequent saving throw against this ability will be made at disadvantage as long as the target is linked to this tsochar. The Link is broken on a success or when a creature uses its action to make a Wisdom Saving throw to break the link.",
+            "When this tsochar is dropped to 0 hitpoints. Every creature linked to it must make a Consitiution saving throw or take {@damage 15d8} psychic damage as the link breaks."
+          ],
+          "name": "Rend Minds {@recharge 5}"
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 10,
+      "con": 19,
+      "conditionImmune": [
+        "blinded",
+        "exhaustion",
+        "grappled",
+        "prone",
+        "restrained",
+        "stunned"
+      ],
+      "conditionInflict": [
+        "grappled",
+        "incapacitated"
+      ],
+      "damageTags": [
+        "B"
+      ],
+      "dex": 21,
+      "hp": {
+        "average": 336,
+        "formula": "32d12 + 128"
+      },
+      "immune": [
+        "lightning",
+        "psychic"
+      ],
+      "int": 20,
+      "isNamedCreature": true,
+      "languages": [
+        "Understands Deep Speech and Common but cant speak",
+        "telepathy 120ft"
+      ],
+      "languageTags": [
+        "C",
+        "DS",
+        "TP"
+      ],
+      "legendary": [
+        {
+          "entries": [
+            "The Tsochar makes one Tail Lash."
+          ],
+          "name": "Lash"
+        },
+        {
+          "entries": [
+            "The Tsochar casts Mind Sliver at 17th level."
+          ],
+          "name": "Disorienting spike"
+        },
+        {
+          "entries": [
+            "The Tsochar gains {@dice 4d10} temporary hitpoints"
+          ],
+          "name": "Dreadful bolster (Costs 2 actions)"
+        }
+      ],
+      "miscTags": [
+        "MW",
+        "RCH"
+      ],
+      "name": "Tsochar Huge",
+      "cr": "17",
+      "passive": 23,
+      "resist": [
+        {
+          "resist": [
+            "acid",
+            "psychic"
+          ]
+        },
+        {
+          "note": "from non-magical sources",
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ]
+        }
+      ],
+      "save": {
+        "dex": "+11",
+        "int": "+11",
+        "wis": "+7"
+      },
+      "senses": [
+        "truesight 60 ft.",
+        "blindsight 30 ft.",
+        "darkvision 120 ft."
+      ],
+      "senseTags": [
+        "B",
+        "SD",
+        "U"
+      ],
+      "size": "H",
+      "skill": {
+        "acrobatics": "+11",
+        "arcana": "+11",
+        "history": "+11",
+        "insight": "+7",
+        "perception": "+13",
+        "stealth": "+17"
+      },
+      "source": "AGI",
+      "speed": {
+        "burrow": 15,
+        "canHover": false,
+        "climb": 30,
+        "fly": 60,
+        "walk": 50
+      },
+      "str": 21,
+      "trait": [
+        {
+          "entries": [
+            "The Tsochar can sense the general direction of other Tsochar that are in the same plane of existence."
+          ],
+          "name": "Community Being."
+        },
+        {
+          "entries": [
+            "If the Tsochar is in the space of another Tsochar of the same size category, they merge to form a community. When a Tsochar does so, their hitpoints and Dice for abilities are doubled. Their Proficiency bonus also goes up by 1 along with changes in their base stats."
+          ],
+          "name": "Create Bond"
+        },
+        {
+          "entries": [
+            "The Tsochar can Dash or hide as bonus action."
+          ],
+          "name": "Cunning Action."
+        },
+        {
+          "entries": [
+            "The tsochar can attempt to bore its way into the body of a Small or larger humanoid that is {@condition incapacitated} or has been {@condition grappled} for three consecutive rounds by the tsochar. This process takes 1 minute of concentration during which the target is {@condition incapacitated}. This creature becomes the tsochar's host. The Tsochar can choose to either inhabit or replace.",
+            "While inside a host, the tsochar cannot be targeted by attacks or spells.",
+            "A {@spell Remove curse}, {@spell Greater Restoration}, {@spell Heal} or {@spell Wish} spell cast on the target will expell the Tsochar. The Tsochar will appear in the space of its host and the host may or may not be alive depending on the type of possession."
+          ],
+          "name": "Wear Flesh."
+        },
+        {
+          "entries": [
+            "The tsochar leaves its host alive and aware. The tsochar can take no actions while inhabiting a host other than those described here.",
+            "At any time as an action, the tsochar can inflict indescribable agony to its host, dealing {@dice 1d8} to {@damage 5d8} damage and incapacitating the host for 1 round. Each week the tsochar inhabits the host, the host's Constitution score decreases by 1. If the host dies for any reason, the tsochar can choose to Replace the host or leave it."
+          ],
+          "name": "Inhabit."
+        },
+        {
+          "entries": [
+            "The tsochar bores out the host's nervous system, killing it and animating the body as its puppet. The body is effectively dead, and begins to decay at the normal rate. After 1 month, the host in uninhabitable. The host's body has HP equal to half its HP maximum and it can't regain HP.",
+            "The tsochar can control the host's body directly and can take any actions of the host of its turn. If the host had spell slots prepared, the tsochar can cast spells as the host, but can't regain spell slots."
+          ],
+          "name": "Replace."
+        }
+      ],
+      "type": "aberration",
+      "wis": 12
+    },
+    {
+      "ac": [
+        {
+          "ac": 19,
+          "from": [
+            "Vine Armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "The roc makes two attacks: one with its beak and one with its talons."
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 14} to hit, reach 10 ft., one target. {@h}27 ({@damage 4d8 + 9}) piercing damage, plus 7 ({@damage 2d6}) acid damage."
+          ],
+          "name": "Beak"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 14} to hit, reach 5 ft., one target. {@h}23 ({@damage 4d6 + 9}) slashing damage, plus 3 ({@damage 1d6}) acid damage and the target is {@condition grappled} (escape {@dc 19}). Until this grapple ends, the target is {@condition restrained}, and the roc can't use its talons on another target."
+          ],
+          "name": "Talons"
+        },
+        {
+          "entries": [
+            "{@atk rw} {@hit 14} to hit, range 60/180 ft., one target. {@h}23 ({@damage 4d6 + 9}) bludgeoning damage, plus 7 ({@damage 2d6}) acid damage the target is {@condition grappled} and pulled 60ft towards the roc in a straight line. If there are any obstacles on the way, the creature takes {@damage 1d6} extra damage for each obstacle."
+          ],
+          "name": "Vine Whip"
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 9,
+      "con": 20,
+      "conditionImmune": [
+        "blinded",
+        "poisoned"
+      ],
+      "conditionInflict": [
+        "grappled",
+        "restrained"
+      ],
+      "cr": "14",
+      "damageTags": [
+        "A",
+        "B",
+        "P",
+        "S"
+      ],
+      "dex": 10,
+      "hp": {
+        "average": 256,
+        "formula": "27d8 + 135"
+      },
+      "immune": [
+        "acid",
+        "poison"
+      ],
+      "int": 10,
+      "languages": [
+        "Telepathy"
+      ],
+      "legendary": [
+        {
+          "entries": [
+            "The roc makes a vine attack or a talon attack"
+          ],
+          "name": "Attack"
+        },
+        {
+          "entries": [
+            "The Roc can pull one {@condition grappled} creature 60 ft towards it and restrain it."
+          ],
+          "name": "Vine pull (1 Action)"
+        },
+        {
+          "entries": [
+            "The Roc grounds itself and digs its vines into the ground. Every creature within 60ft of the roc needs to succeed on a dexterity saving throw {@dc 19} or be {@condition grappled}."
+          ],
+          "name": "Take root (2 Actions)"
+        },
+        {
+          "entries": [
+            "All Creatures within 60ft of the roc are pulled 10 ft into the ground and are {@condition restrained}."
+          ],
+          "name": "Meet the earth (3 Actions)"
+        }
+      ],
+      "miscTags": [
+        "MW",
+        "RCH",
+        "RW"
+      ],
+      "name": "Tsochari Roc",
+      "passive": 20,
+      "reaction": [
+        {
+          "entries": [
+            "As a reaction when attacked, the roc can use the vines to form a carapace around it. the carapace has 30 hit points and an AC of 20. Melee attacks at it are made with advantage."
+          ],
+          "name": "Vine Defence"
+        }
+      ],
+      "resist": [
+        {
+          "resist": [
+            "fire",
+            "radiant"
+          ]
+        },
+        {
+          "note": "from nonmagical weapons",
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ]
+        }
+      ],
+      "save": {
+        "cha": "+4",
+        "con": "+10",
+        "dex": "+5",
+        "wis": "+5"
+      },
+      "senses": [
+        "tremorsense 60 ft.",
+        "darkvision 120 ft."
+      ],
+      "senseTags": [
+        "SD",
+        "T"
+      ],
+      "size": "G",
+      "skill": {
+        "athletics": "+19",
+        "intimidation": "+4",
+        "perception": "+10",
+        "stealth": "+5"
+      },
+      "source": "AGI",
+      "speed": {
+        "burrow": 30,
+        "canHover": true,
+        "fly": {
+          "condition": "Hover when 20ft close to the ground",
+          "number": 120
+        },
+        "walk": 30
+      },
+      "str": 28,
+      "trait": [
+        {
+          "entries": [
+            "Roll a {@dice d100} at the start of your turn. On a 50 or higher, the Roc can end one effect on itself or dispel one effect it can see within 60ft. The tsochari learn from all thier fallen"
+          ],
+          "name": "Adaptation"
+        },
+        {
+          "entries": [
+            "The tsochari roc has advantage on Wisdom ({@skill Perception}) checks that rely on sight."
+          ],
+          "name": "Keen Sight"
+        }
+      ],
+      "traitTags": [
+        "Keen Senses"
+      ],
+      "type": "monstrosity",
+      "wis": 10
+    },
+    {
+      "ac": [
+        {
+          "ac": 17,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "The Rot Devourer makes three attacks: Two with its claws and one with its tail."
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 11} to hit, reach 10 ft., one target. {@h}13 ({@damage 2d6 + 6}) slashing damage, plus 4 ({@damage 1d8}) acid damage. A creature that suffers the acid damage must make a constitution saving throw ({@dc 17}). If the creature fails on three consecutive saving throws, the creature is considered diseased. A diseased creature gets a  -3 from all Ability checks, Saving throws and attack rolls."
+          ],
+          "name": "Claws"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 11} to hit, reach 15 ft., one target. {@h}19 ({@damage 2d12 + 6}) bludgeoning damage."
+          ],
+          "name": "Tail Swipe"
+        },
+        {
+          "entries": [
+            "You point at a location within range, and a glowing 1-foot-diameter ball of emerald acid streaks there and explodes in a 20-foot-radius sphere. Each creature in that area must make a Dexterity saving throw. On a failed save, a creature takes {@damage 12d4} acid damage and another {@damage 5d4} acid damage at the end of its next turn. On a successful save, a creature takes half the initial damage and no damage at the end of its next turn."
+          ],
+          "name": "Vitriolic Sphere {@recharge}"
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "cr": "9",
+      "alignment": [
+        "C",
+        "E"
+      ],
+      "cha": 17,
+      "con": 18,
+      "conditionImmune": [
+        "poisoned"
+      ],
+      "conditionInflict": [
+        "paralyzed"
+      ],
+      "damageTags": [
+        "A",
+        "B",
+        "S"
+      ],
+      "dex": 20,
+      "environment": [
+        "swamp"
+      ],
+      "hp": {
+        "average": 290,
+        "formula": "20d20 + 80"
+      },
+      "immune": [
+        "acid",
+        "poison"
+      ],
+      "int": 12,
+      "languages": [
+        "Abyssal"
+      ],
+      "languageTags": [
+        "AB"
+      ],
+      "legendary": [
+        {
+          "entries": [
+            "The Rot devourer jumps into a fleshy wall and emerges from another one 30 feet away, dealing a claws attack immediately."
+          ],
+          "name": "Flesh burrowing"
+        },
+        {
+          "entries": [
+            "The Rot devourer sings a low-frequency song. The target must succeed on a {@dc 14} Constitution saving throw or be {@condition paralyzed} for 1 minute. If the target is hurt, it can repeat the saving throw. Target who succeeds in a saving throw is immune to the song for 1 day."
+          ],
+          "name": "Paralyzing song (costs 2 actions)"
+        }
+      ],
+      "legendaryActions": 2,
+      "miscTags": [
+        "AOE",
+        "MW",
+        "RCH"
+      ],
+      "name": "Rot Devourer",
+      "passive": 21,
+      "resist": [
+        {
+          "note": "From non magical sources",
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ]
+        }
+      ],
+      "save": {
+        "cha": "+8",
+        "con": "+9",
+        "dex": "+10",
+        "wis": "+6"
+      },
+      "senses": [
+        "blindsight 90 ft."
+      ],
+      "senseTags": [
+        "B"
+      ],
+      "shortName": true,
+      "size": "L",
+      "skill": {
+        "perception": "+11",
+        "stealth": "+10"
+      },
+      "source": "AGI",
+      "speed": {
+        "burrow": {
+          "condition": "In flesh walls",
+          "number": 20
+        },
+        "swim": 50,
+        "walk": 40
+      },
+      "str": 22,
+      "trait": [
+        {
+          "entries": [
+            "The rot devourer can breathe air and water."
+          ],
+          "name": "Amphibious"
+        },
+        {
+          "entries": [
+            "If the rot devourer fails a saving throw, it can choose to succeed instead."
+          ],
+          "name": "Legendary Resistance (2/Day)"
+        },
+        {
+          "entries": [
+            "When the flesh salamander takes bludgeoning, piercing, slashing or force damage, each creature in melee takes 7 ({@damage 2d6}) acid damage."
+          ],
+          "name": "Acidic Splash"
+        }
+      ],
+      "traitTags": [
+        "Amphibious",
+        "Legendary Resistances"
+      ],
+      "type": "aberration",
+      "vulnerable": [
+        "radiant"
+      ],
+      "wis": 13
+    },
+    {
+      "ac": [
+        {
+          "ac": 20,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "action": [
+        {
+          "entries": [
+            "Jiro can make 2 slam attacks and use rock trap if available"
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 13} to hit, reach 10 ft., one target. {@h}23 ({@damage 4d6 + 9}) bludgeoning damage."
+          ],
+          "name": "Slam"
+        },
+        {
+          "entries": [
+            "{@atk rw} {@hit 8} to hit, range 60/180 ft., one target. {@h}21 ({@damage 5d6 + 4}) piercing damage. Regardless of a miss or a hit, the creature needs to make a Desterity saving throw {@dc 17} or be net'd, {@condition restrained} and {@condition prone}"
+          ],
+          "name": "Jade Bolt"
+        },
+        {
+          "entries": [
+            "jiro targets one creature within 10ft and traps it in an encasing of jade. The creature has full cover from attacks and area of effects that rely on sight. The cage has 50 Hitpoints and has an AC of 18"
+          ],
+          "name": "Rocktrap {@recharge 6}"
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "alignment": [
+        "N"
+      ],
+      "cr": "13",
+      "cha": 14,
+      "con": 30,
+      "conditionImmune": [
+        "blinded",
+        "charmed",
+        "paralyzed",
+        "restrained",
+        "stunned"
+      ],
+      "damageTags": [
+        "B",
+        "P"
+      ],
+      "dex": 18,
+      "hp": {
+        "average": 410,
+        "formula": "20d20 + 200"
+      },
+      "immune": [
+        "acid",
+        "poison"
+      ],
+      "int": 14,
+      "languages": [
+        "Every Languuge"
+      ],
+      "miscTags": [
+        "MW",
+        "RCH",
+        "RW"
+      ],
+      "name": "Jade Construct",
+      "passive": 20,
+      "resist": [
+        {
+          "note": "from non-magical weapons",
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ]
+        }
+      ],
+      "save": {
+        "cha": "+6",
+        "con": "+14",
+        "int": "+6",
+        "str": "+13"
+      },
+      "senses": [
+        "blindsight 60 ft.",
+        "darkvision 300 ft."
+      ],
+      "senseTags": [
+        "B",
+        "SD"
+      ],
+      "shortName": "Jiro",
+      "size": "H",
+      "skill": {
+        "athletics": "+17",
+        "insight": "+6",
+        "perception": "+10"
+      },
+      "source": "AGI",
+      "speed": {
+        "walk": 40
+      },
+      "str": 28,
+      "trait": [
+        {
+          "entries": [
+            "During its first turn, the jiro has advantage on attack rolls against any creature that hasn't taken a turn. Any hit the jiro scores against a surprised creature is a critical hit."
+          ],
+          "name": "Assassinate"
+        },
+        {
+          "entries": [
+            "Magical darkness doesn't impede the jiro's darkvision."
+          ],
+          "name": "Devil's Sight"
+        }
+      ],
+      "traitTags": [
+        "Devil's Sight"
+      ],
+      "type": {
+        "tags": [
+          {
+            "prefix": "Bastion",
+            "tag": "Warden"
+          }
+        ],
+        "type": "construct"
+      },
+      "wis": 14
+    },
+    {
+      "ac": [
+        {
+          "ac": 18,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "cr": "Special",
+      "action": [
+        {
+          "entries": [
+            "The Overseer can make 2 slash attacks or use break defences with 1 attack"
+          ],
+          "name": "Multiattack"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 10} to hit, reach 5 ft., one target. {@h}19 ({@damage 4d6 + 5}) slashing damage."
+          ],
+          "name": "Sword"
+        },
+        {
+          "entries": [
+            "The Overseer puts a shield on a pawn on the board for 2 rounds. the shield can be broken with any spell of lvl 2 or higher or the  dispel special action."
+          ],
+          "name": "Sicilian Defence"
+        },
+        {
+          "entries": [
+            "the overseer protects himself in a force shield for 2 rounds. the Shield can be removed with a spell of 4th level of higher."
+          ],
+          "name": "Scandanavian Defence"
+        },
+        {
+          "entries": [
+            "The overseer opens its cavity and allows the king to make an attack"
+          ],
+          "name": "Kings Gambit {@recharge 5}"
+        },
+        {
+          "entries": [
+            "{@atk mw} {@hit 15} to hit, reach 5 ft., one target. {@h}36 ({@damage 7d8 + 5}) piercing damage."
+          ],
+          "name": "King's Gambit attack"
+        },
+        {
+          "entries": [
+            "The overseer subjects one creature to mindshattering pain. The creature must make a {@dc 19} constitution saving throw or lose 10 AC till the end of the overseer's next round"
+          ],
+          "name": "Break Defences"
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "alignment": [
+        "N"
+      ],
+      "cha": 14,
+      "con": 20,
+      "conditionImmune": [
+        "blinded",
+        "charmed",
+        "prone"
+      ],
+      "damageTags": [
+        "P",
+        "S"
+      ],
+      "dex": 18,
+      "hp": {
+        "average": 294,
+        "formula": "19d20 + 95"
+      },
+      "immune": [
+        "acid",
+        "poison"
+      ],
+      "int": 22,
+      "languages": [
+        "All"
+      ],
+      "miscTags": [
+        "MW"
+      ],
+      "name": "Recreational Overseer",
+      "passive": 20,
+      "resist": [
+        {
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ]
+        }
+      ],
+      "save": {
+        "cha": "+7",
+        "con": "+10",
+        "dex": "+9",
+        "int": "+11"
+      },
+      "senses": [
+        "blindsight 60 ft.",
+        "darkvision 300 ft."
+      ],
+      "senseTags": [
+        "B",
+        "SD"
+      ],
+      "size": "L",
+      "skill": {
+        "deception": "+7",
+        "insight": "+15",
+        "investigation": "+16",
+        "perception": "+10"
+      },
+      "source": "AGI",
+      "speed": {
+        "walk": 30
+      },
+      "spellcasting": [
+        {
+          "ability": "int",
+          "daily": {
+            "1": [
+              "{@spell Otiluke's resilient sphere}"
+            ],
+            "3": [
+              "{@spell spiritual weapon}"
+            ]
+          },
+          "headerEntries": [
+            "The Overseer's innate spellcasting ability is Intelligence (spell save {@dc 19} and {@hit 11} to hit). It can innately cast the following spells, requiring no material components:"
+          ],
+          "name": "Innate Spellcasting",
+          "type": "spellcasting",
+          "will": [
+            "{@spell gift of alacrity|EGW}",
+            "{@spell phantasmal force|PHB}",
+            "{@spell Tasha's mind whip|TCE}"
+          ]
+        }
+      ],
+      "spellcastingTags": [
+        "I"
+      ],
+      "str": 20,
+      "trait": [
+        {
+          "entries": [
+            "If a pawn reaches the end of the board, it becomes one size larger and can use its action to self destruct. It  explodes in a 20ft radius and deals  {@damage 8d8} Fire damage on a Dexterity save of {@dc 15}"
+          ],
+          "name": "Pawn Upgrade self destruct"
+        },
+        {
+          "entries": [
+            "Pawns have a move speed of 20ft and if it enters an unclaimed tile, it claims it."
+          ],
+          "name": "Pawn travel"
+        },
+        {
+          "entries": [
+            "A claimed tile will extend spikes at Initiative count 20 dealing {@dice 12d10} on a failed Dexterity saving throw or half as much on a successful one. Pushing the creature to the nearest tile.",
+            "Additionally, it deals {@damage 3d8} fire damage at  the start of a creature's turn"
+          ],
+          "name": "Spike Floor"
+        }
+      ],
+      "type": "construct",
+      "wis": 20
+    },
+    {
+      "name": "Ostinato",
+      "source": "AGI",
+      "size": [
+        "M"
+      ],
+      "type": "aberration",
+      "alignment": [
+        "C",
+        "N"
+      ],
+      "ac": [
+        15
+      ],
+      "hp": {
+        "average": 39,
+        "formula": "6d8 + 12"
+      },
+      "speed": {
+        "fly": {
+          "number": 50,
+          "condition": "(hover)"
+        },
+        "canHover": true
+      },
+      "str": 1,
+      "dex": 20,
+      "con": 15,
+      "int": 5,
+      "wis": 12,
+      "cha": 17,
+      "skill": {
+        "perception": "+3"
+      },
+      "senses": [
+        "darkvision 60 ft."
+      ],
+      "passive": 13,
+      "resist": [
+        "acid",
+        "cold",
+        "fire",
+        "lightning",
+        {
+          "resist": [
+            "bludgeoning",
+            "piercing",
+            "slashing"
+          ],
+          "note": "from nonmagical weapons",
+          "cond": true
+        }
+      ],
+      "immune": [
+        "poison"
+      ],
+      "vulnerable": [
+        "thunder"
+      ],
+      "conditionImmune": [
+        "charmed",
+        "exhaustion",
+        "grappled",
+        "paralyzed",
+        "petrified",
+        "poisoned",
+        "prone",
+        "restrained",
+        "unconscious"
+      ],
+      "languages": [
+        "telepathy 200 ft."
+      ],
+      "cr": "4",
+      "trait": [
+        {
+          "name": "Incorporeal Movement",
+          "entries": [
+            "The ostinato can move through other creatures and objects as if they were difficult terrain. It takes 5 ({@damage 1d10}) force damage if it ends its turn inside an object."
+          ]
+        },
+        {
+          "name": "Invisibility",
+          "entries": [
+            "The ostinato is {@condition invisible} as per a greater invisibility spell."
+          ]
+        },
+        {
+          "name": "Magic Resistance",
+          "entries": [
+            "The ostinato has advantage on saving throws against spells and other magical effects."
+          ]
+        }
+      ],
+      "action": [
+        {
+          "name": "Multiattack",
+          "entries": [
+            "The ostinato makes two cacophony ray attacks."
+          ]
+        },
+        {
+          "name": "Cacophony Ray",
+          "entries": [
+            "{@atk rs} {@hit 7} to hit, range 60 ft., one target. {@h}10 ({@damage 3d6}) thunder damage."
+          ]
+        },
+        {
+          "name": "Aural Symbiosis (1/Day)",
+          "entries": [
+            "One humanoid that the ostinato can see within 5 feet of it must succeed on a {@dc 13} Charisma saving throw or the ostinato merges with it, becoming an enjoyable, repetitive tune in its host's mind. The ostinato can't be targeted by any attack, spell, or other effect. The target retains control of its body and is aware of the ostinato's presence only as a melody, not as a living entity. The target no longer needs to eat or drink, gains the ostinato's Magic Resistance trait, and has advantage on Charisma checks. It also has disadvantage on Wisdom saving throws and it can't maintain concentration on spells or other effects for more than a single turn. The target can make a {@dc 13} Wisdom ({@skill Insight}) check once every 24 hours; on a success, it realizes that the music it hears comes from an external entity.",
+            "The Aural Symbiosis lasts until the target drops to 0 hit points, the ostinato ends it as a bonus action, or the ostinato is forced out by a dispel evil and good spell or comparable magic. When the Aural Symbiosis ends, the ostinato bursts forth in a thunderous explosion of sound and reappears in an unoccupied space within 5 feet of the target. All creatures within 60 feet, including the original target, take 21 ({@damage 6d6}) thunder damage, or half damage with a successful {@dc 13} Constitution saving throw. The target becomes immune to this ostinato's Aural Symbiosis for 24 hours if it succeeds on the saving throw or after the Aural Symbiosis ends."
+          ]
+        },
+        {
+          "name": "Voracious Aura (1/Day)",
+          "entries": [
+            "While merged with a humanoid (see Aural Symbiosis), the ostinato feeds on nearby creatures. Up to nine creatures of the ostinato's choice within 60 feet of it can be targeted. Each target must succeed on a {@dc 13} Charisma saving throw or take 3 ({@damage 1d6}) necrotic damage and have its hit point maximum reduced by the same amount until it finishes a long rest. The target dies if its maximum hit points are reduced to 0. Victims notice this damage immediately, but not its source."
+          ]
+        }
+      ],
+      "traitTags": [
+        "Incorporeal Movement",
+        "Magic Resistance"
+      ],
+      "senseTags": [
+        "D"
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "languageTags": [
+        "TP"
+      ],
+      "damageTags": [
+        "N",
+        "O",
+        "T"
+      ],
+      "savingThrowForced": [
+        "charisma",
+        "constitution"
+      ]
+    },
+    {
+      "name": "Spectral Steed",
+      "source": "DRK",
+      "page": 15,
+      "summonedByClass": "Barbarian|DRK",
+      "size": [
+        "L"
+      ],
+      "type": "Beast",
+      "ac": [
+        {
+          "special": "10 + Your constitution modifier + PB (natural armor)"
+        }
+      ],
+      "hp": {
+        "special": "5 + five times your Barbarian level (the drake has a number of Hit Dice [d10s] equal to your barbarian level)"
+      },
+      "speed": {
+        "walk": 10
+      },
+      "str": 18,
+      "dex": 12,
+      "con": 15,
+      "int": 2,
+      "wis": 13,
+      "cha": 7,
+      "save": {
+        "con": "+2 + PB",
+        "str": "+2 + PB"
+      },
+      "passive": 11,
+      "languages": [
+        "Understands your language"
+      ],
+      "pbNote": "equals your bonus",
+      "trait": [
+        {
+          "name": "Essence of Calamity",
+          "entries": [
+            "While you are in rage, your steed also gains resistance to bludgeoning, slashing and piercing damage."
+          ]
+        },
+        {
+          "name": "Trampling Charge",
+          "entries": [
+            "If the horse moves at least 20 feet straight towards a creature and then hits it with a hooves attack on the same turn, that target must succeed on a DC 12 + PB Strength saving throw or be knocked {@condition prone}. If the target is {@condition prone}, the horse can make another attack with its hooves against it as a bonus action."
+          ]
+        },
+        {
+          "name": "Hastening",
+          "entries": [
+            "The horse's movespeed increases by 10 times your Proficiency bonus."
+          ]
+        }
+      ],
+      "action": [
+        {
+          "name": "Hooves",
+          "entries": [
+            "{@atk mw} +4 plus PB to hit, reach 5 ft., one target. {@h}{@dice 2d6} plus PB Bludgeoning damage."
+          ]
+        }
+      ],
+      "miscTags": [
+        "MW"
+      ],
+      "hasToken": false
+    },
+    {
+      "name": "MBM Elephant",
+      "source": "HEC",
+      "page": 69,
+      "size": [
+        "H"
+      ],
+      "type": "construct",
+      "immune": [
+        "poison",
+        "psychic"
+      ],
+      "conditionImmune": [
+        "charmed",
+        "exhaustion",
+        "frightened",
+        "petrified",
+        "poisoned"
+      ],
+      "alignment": [
+        "U"
+      ],
+      "ac": [
+        {
+          "ac": 14,
+          "from": [
+            "natural armor"
+          ]
+        }
+      ],
+      "hp": {
+        "average": 95,
+        "formula": "9d12 + 36"
+      },
+      "speed": {
+        "walk": 30
+      },
+      "str": 23,
+      "dex": 10,
+      "con": 18,
+      "int": 4,
+      "wis": 11,
+      "cha": 6,
+      "save": {
+        "str": "+9",
+        "con": "+7"
+      },
+      "passive": 10,
+      "cr": "5",
+      "trait": [
+        {
+          "entries": [
+            "Over the course of one hour the mechanical beast can be repaired and for every hitpoint of damage, it requires replacement parts that cost 10 gp. If the mechanical beast drops to 0 hit points, it makes Death saving throws as usual and on 3 failures, it is destroyed and unrepairable."
+          ],
+          "name": "Tenable"
+        },
+        {
+          "entries": [
+            "This mechanical beast has a power capacity of 12 hours and can remain active for the same duration before needing rest. Each hour of rest recharges the mechanical beast's power capacity by the same amount. When the {@spell Mending} spell is cast on the mechanical beast, it gains temporary hitpoints equal to the spellcasting modifier of the caster."
+          ],
+          "name": "Cybernetic Fortitude"
+        }
+      ],
+      "action": [
+        {
+          "name": "Multiattack",
+          "entries": [
+            "The elephant makes two Gore attacks."
+          ]
+        },
+        {
+          "name": "Gore",
+          "entries": [
+            "{@atkr m} {@hit 9}, reach 5 ft. {@h}17 ({@damage 2d10 + 6}) Piercing damage. If the target is a Huge or smaller creature and the elephant moved 20+ feet straight toward it immediately before the hit, the target has the {@condition Prone|XPHB} condition."
+          ]
+        }
+      ],
+      "bonus": [
+        {
+          "name": "Trample",
+          "entries": [
+            "{@actSave dex} {@dc 17}, one creature within 5 feet that has the {@condition Prone|XPHB} condition. {@actSaveFail} 19 ({@damage 2d12 + 6}) Bludgeoning damage. {@actSaveSuccess} Half damage."
+          ]
+        }
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "damageTags": [
+        "B",
+        "P"
+      ],
+      "miscTags": [
+        "MA"
+      ],
+      "conditionInflict": [
+        "prone"
+      ],
+      "savingThrowForced": [
+        "dexterity"
+      ]
+    },
+    {
+      "name": "MBM Warhorse",
+      "source": "HEC",
+      "page": 69,
+      "size": [
+        "L"
+      ],
+      "type": "construct",
+      "immune": [
+        "poison",
+        "psychic"
+      ],
+      "conditionImmune": [
+        "charmed",
+        "exhaustion",
+        "frightened",
+        "petrified",
+        "poisoned"
+      ],
+      "alignment": [
+        "U"
+      ],
+      "ac": [
+        12
+      ],
+      "hp": {
+        "average": 34,
+        "formula": "4d10 + 12"
+      },
+      "speed": {
+        "walk": 40
+      },
+      "str": 18,
+      "dex": 14,
+      "con": 16,
+      "int": 4,
+      "wis": 11,
+      "cha": 7,
+      "save": {
+        "wis": "+2"
+      },
+      "passive": 10,
+      "cr": "1",
+      "trait": [
+        {
+          "entries": [
+            "Over the course of one hour the mechanical beast can be repaired and for every hitpoint of damage, it requires replacement parts that cost 10 gp. If the mechanical beast drops to 0 hit points, it makes Death saving throws as usual and on 3 failures, it is destroyed and unrepairable."
+          ],
+          "name": "Tenable"
+        },
+        {
+          "entries": [
+            "This mechanical beast has a power capacity of 12 hours and can remain active for the same duration before needing rest. Each hour of rest recharges the mechanical beast's power capacity by the same amount. When the {@spell Mending} spell is cast on the mechanical beast, it gains temporary hitpoints equal to the spellcasting modifier of the caster."
+          ],
+          "name": "Cybernetic Fortitude"
+        }
+      ],
+      "action": [
+        {
+          "name": "Hooves",
+          "entries": [
+            "{@atkr m} {@hit 6}, reach 5 ft. {@h}11 ({@damage 2d6 + 4}) Bludgeoning damage. If the target is a Large or smaller creature and the horse moved 20+ feet straight toward it immediately before the hit, the target takes an extra 7 ({@damage 2d6}) Bludgeoning damage and has the {@condition Prone|XPHB} condition."
+          ]
+        }
+      ],
+      "damageTags": [
+        "B"
+      ],
+      "miscTags": [
+        "MA"
+      ],
+      "conditionInflict": [
+        "prone"
+      ]
+    },
+    {
+      "name": "Blighted Sapling",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 172,
+      "summonedByClass": "Druid|PHB",
+      "size": [
+        "M"
+      ],
+      "type": "plant",
+      "ac": [
+        {
+          "special": "10 + PB (natural armor)"
+        }
+      ],
+      "hp": {
+        "special": "twice your druid level"
+      },
+      "speed": {
+        "walk": 30
+      },
+      "str": 8,
+      "dex": 13,
+      "con": 12,
+      "int": 4,
+      "wis": 8,
+      "cha": 3,
+      "senses": [
+        "blindsight 60 ft. (blind beyond this radius)"
+      ],
+      "passive": 9,
+      "resist": [
+        "necrotic",
+        "poison"
+      ],
+      "vulnerable": [
+        "fire"
+      ],
+      "conditionImmune": [
+        "blinded",
+        "deafened",
+        "poisoned"
+      ],
+      "languages": [
+        "understands the languages you speak"
+      ],
+      "pbNote": "equals your bonus",
+      "trait": [
+        {
+          "name": "Blighted Resilience (10th level or higher)",
+          "entries": [
+            "The creature has immunity to necrotic and poison damage and to the {@condition poisoned} condition."
+          ]
+        },
+        {
+          "name": "Toxic Demise (10th level or higher)",
+          "entries": [
+            "When the creature is reduced to 0 hit points, it explodes in a burst of toxic mulch or fetid viscera. Each creature within 5 feet of the exploding creature must succeed on a Constitution saving throw against your spell save DC or take necrotic damage based on the creature's challenge rating (see the table below). As an action, you can also cause a summoned creature to explode, immediately killing it.",
+            {
+              "type": "table",
+              "caption": "Toxic Demise Damage",
+              "colLabels": [
+                "Creature CR",
+                "Damage"
+              ],
+              "colStyles": [
+                "col-4 text-center",
+                "col-8"
+              ],
+              "rows": [
+                [
+                  "1/4 or lower",
+                  "{@damage 1d4} necrotic damage"
+                ],
+                [
+                  "1/2",
+                  "{@damage 1d6} necrotic damage"
+                ],
+                [
+                  "1 or higher",
+                  "{@damage (#$prompt_number:min=1,title=Enter the creature's CR!,default=1$#)d8|A number of  d8s of necrotic damage equal to the creature's challenge rating}"
+                ],
+                [
+                  "No challenge rating",
+                  "{@damage (PB)d6|A number of d6s of necrotic damage equal to your proficiency bonus}"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "action": [
+        {
+          "name": "Multiattack",
+          "entries": [
+            "When you reach 14th level in this class, the blighted sapling makes two claw attacks."
+          ]
+        },
+        {
+          "name": "Claws",
+          "entries": [
+            "{@atk mw} {@hitYourSpellAttack} to hit, reach 5 ft., one target. {@h} {@damage 2d4 + PB} piercing damage."
+          ]
+        }
+      ],
+      "tokenHref": {
+        "type": "external",
+        "url": "https://raw.githubusercontent.com/TheGiddyLimit/homebrew-img/main/img/TalDoreiCampaignSettingReborn/bestiary/tokens/Blighted Sapling.webp"
+      },
+      "tokenCustom": true,
+      "senseTags": [
+        "B"
+      ],
+      "actionTags": [
+        "Multiattack"
+      ],
+      "damageTags": [
+        "P"
+      ],
+      "miscTags": [
+        "AOE",
+        "MW"
+      ]
+    }
+  ],
+  "legendaryGroup": [
+    {
+      "lairActions": [
+        "On initiative count 20 (losing initiative ties), the Tsochar takes a lair action to cause one of the following effects; the Tsochar can't use the same effect two rounds in a row:",
+        "-The walls of the liar shake mildly. Each creature in the lair must make a {@dc 12} Dexterity saving throw or fall prone, taking {@dice 1d6} Bludgeoning Damage",
+        "-The Tsochar telepathically communicates with any creature with 0 hp within 120 feet of the avatar. That creature sees an indescribably beautiful unfolding pattern of stars and is immediately restored to 1 hp. A creature restored this way is charmed by the Tsochar until the end of its next turn. While charmed by the avatar, that creature must use its action and movementto move up to its speed toward the Tsochar on its turn.",
+        "-The Tsochar casts the {@spell command} spell on every creature of his choice in the lair. It needn't see each one, but it must be aware that an individual is in the lair to target that creature. It issues the same command to all the targets."
+      ],
+      "mythicEncounter": [],
+      "name": "Tsochar",
+      "regionalEffects": [],
+      "source": "AGI"
+    }
+  ]
+}

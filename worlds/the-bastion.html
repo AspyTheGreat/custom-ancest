@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Bastion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.cdnfonts.com/css/forgore" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="../assets/favicon.ico">
+<link rel="stylesheet" href="../css/main_styles.css">
+<link rel="stylesheet" href="../css/bastion_styles.css">
+</head>
+
+<body class="bastion-page">
+
+<!-- ================= HEADER ================= -->
+<div class="bastion-header">
+  <div class="bastion-heading">
+    <h1 class="bastion-title">The Colony of Herdrigsten</h1>
+    <span class="bastion-act">Act I: Security</span>
+  </div>
+  <div class="bastion-header-actions">
+    <a class="bastion-button" href="the-lodge.html">The Lodge</a>
+  </div>
+</div>
+
+<!-- ================= BODY ================= -->
+<main class="bastion-main">
+
+  <!-- LEFT: Settlement Stats -->
+  <section class="bastion-box stats-box">
+    <h2 class="box-title">Settlement Stats</h2>
+
+    <div class="stat-list">
+
+      <!-- Health -->
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span class="stat-name">Health</span>
+          <span class="stat-value">90 / 125</span>
+        </div>
+        <div class="bar-track" role="progressbar" aria-label="Health" title="Health"
+             aria-valuemin="0" aria-valuemax="125" aria-valuenow="90"
+             style="--bar-color:#99ff66; --value:72%;">
+          <div class="bar-fill"></div>
+          <span class="threshold threshold--gold" style="left:80%;" title="Threshold 100"></span>
+        </div>
+        <div class="stat-scale"><span>0</span><span>125</span></div>
+      </div>
+
+      <!-- Strength -->
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span class="stat-name">Strength</span>
+          <span class="stat-value">28 / 100</span>
+        </div>
+        <div class="bar-track" role="progressbar" aria-label="Strength" title="Strength"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="28"
+             style="--bar-color:#ff3300; --value:28%;">
+          <div class="bar-fill"></div>
+          <span class="threshold threshold--gold" style="left:40%;" title="Threshold 40"></span>
+          <span class="threshold threshold--silver" style="left:70%;" title="Threshold 70"></span>
+          <span class="threshold threshold--gold at-end" style="left:100%;" title="Threshold 100"></span>
+        </div>
+        <div class="stat-scale"><span>0</span><span>100</span></div>
+      </div>
+
+      <!-- Prosperity -->
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span class="stat-name">Prosperity</span>
+          <span class="stat-value">25 / 100</span>
+        </div>
+        <div class="bar-track" role="progressbar" aria-label="Prosperity" title="Prosperity"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"
+             style="--bar-color:#ffd633; --value:25%;">
+          <div class="bar-fill"></div>
+          <span class="threshold threshold--gold" style="left:40%;" title="Threshold 40"></span>
+          <span class="threshold threshold--silver" style="left:70%;" title="Threshold 70"></span>
+          <span class="threshold threshold--gold at-end" style="left:100%;" title="Threshold 100"></span>
+        </div>
+        <div class="stat-scale"><span>0</span><span>100</span></div>
+      </div>
+
+      <!-- Arcana -->
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span class="stat-name">Arcana</span>
+          <span class="stat-value">1 / 100</span>
+        </div>
+        <div class="bar-track" role="progressbar" aria-label="Arcana" title="Arcana"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="1"
+             style="--bar-color:#33adff; --value:1%;">
+          <div class="bar-fill"></div>
+          <span class="threshold threshold--gold" style="left:40%;" title="Threshold 40"></span>
+          <span class="threshold threshold--silver" style="left:70%;" title="Threshold 70"></span>
+          <span class="threshold threshold--gold at-end" style="left:100%;" title="Threshold 100"></span>
+        </div>
+        <div class="stat-scale"><span>0</span><span>100</span></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- RIGHT: Act1 image -->
+  <section class="bastion-box image-box">
+    <img class="bastion-image" src="../assets/Act1.jpg" alt="Act I">
+  </section>
+
+</main>
+
+</body>
+</html>

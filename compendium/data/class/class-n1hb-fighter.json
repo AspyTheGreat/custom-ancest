@@ -1,0 +1,3011 @@
+{
+  "_meta": {},
+  "class": [
+    {
+      "name": "Fighter",
+      "source": "N1HB",
+      "page": 70,
+      "srd": true,
+      "basicRules": true,
+      "hd": {
+        "number": 1,
+        "faces": 10
+      },
+      "proficiency": [
+        "str",
+        "con"
+      ],
+      "optionalfeatureProgression": [
+        {
+          "name": "Fighting Style",
+          "featureType": [
+            "FS:F"
+          ],
+          "progression": {
+            "1": 1
+          }
+        }
+      ],
+      "startingProficiencies": {
+        "armor": [
+          "light",
+          "medium",
+          "heavy",
+          "{@item shield|phb|shields}"
+        ],
+        "weapons": [
+          "simple",
+          "martial"
+        ],
+        "skills": [
+          {
+            "choose": {
+              "from": [
+                "acrobatics",
+                "animal handling",
+                "athletics",
+                "history",
+                "insight",
+                "intimidation",
+                "perception",
+                "survival"
+              ],
+              "count": 2
+            }
+          }
+        ]
+      },
+      "startingEquipment": {
+        "additionalFromBackground": true,
+        "dN1HBult": [
+          "(a) {@item chain mail|phb} or (b) {@item leather armor|phb}, {@item longbow|phb}, and {@item arrows (20)|phb|20 arrows}",
+          "(a) a {@filter martial weapon|items|source=phb|category=basic|type=martial weapon} and a {@item shield|phb} or (b) two {@filter martial weapons|items|source=phb|category=basic|type=martial weapon}",
+          "(a) a {@item light crossbow|phb} and {@item crossbow bolts (20)|phb|20 bolts} or (b) two {@item handaxe|phb|handaxes}",
+          "(a) a {@item dungeoneer's pack|phb} or (b) an {@item explorer's pack|phb}"
+        ],
+        "goldAlternative": "{@dice 5d4 × 10|5d4 × 10|Starting Gold}",
+        "dN1HBultData": [
+          {
+            "a": [
+              "chain mail|phb"
+            ],
+            "b": [
+              "leather armor|phb",
+              "longbow|phb",
+              "arrows (20)|phb"
+            ]
+          },
+          {
+            "a": [
+              {
+                "equipmentType": "weaponMartial"
+              },
+              "shield|phb"
+            ],
+            "b": [
+              {
+                "equipmentType": "weaponMartial",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "a": [
+              "light crossbow|phb",
+              "crossbow bolts (20)|phb"
+            ],
+            "b": [
+              {
+                "item": "handaxe|phb",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "a": [
+              "dungeoneer's pack|phb"
+            ],
+            "b": [
+              "explorer's pack|phb"
+            ]
+          }
+        ]
+      },
+      "multiclassing": {
+        "requirements": {
+          "or": [
+            {
+              "str": 13,
+              "dex": 13
+            }
+          ]
+        },
+        "proficienciesGained": {
+          "armor": [
+            "light",
+            "medium",
+            "{@item shield|phb|shields}"
+          ],
+          "weapons": [
+            "simple",
+            "martial"
+          ]
+        }
+      },
+      "classTableGroups": [
+        {
+          "colLabels": [
+            "Second Wind"
+          ],
+          "rows": [
+            [
+              "2"
+            ],
+            [
+              "2"
+            ],
+            [
+              "2"
+            ],
+            [
+              "3"
+            ],
+            [
+              "3"
+            ],
+            [
+              "3"
+            ],
+            [
+              "3"
+            ],
+            [
+              "3"
+            ],
+            [
+              "3"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ],
+            [
+              "4"
+            ]
+          ]
+        }
+      ],
+      "classFeatures": [
+        "Fighting Style|Fighter|N1HB|1",
+        "Second Wind|Fighter|N1HB|1",
+        "Action Surge|Fighter|N1HB|2",
+        "Tactical Mind|Fighter|N1HB|2",
+        {
+          "classFeature": "Martial Archetype|Fighter|N1HB|3",
+          "gainSubclassFeature": true
+        },
+        "Weapon Mastery|Fighter|N1HB|4|N1HB",
+        "Ability Score Improvement|Fighter|N1HB|4",
+        "Martial Versatility|Fighter|N1HB|4",
+        "Extra Attack|Fighter|N1HB|5",
+        "Tactical Shift|Fighter|N1HB|5",
+        "Ability Score Improvement|Fighter|N1HB|6",
+        {
+          "classFeature": "Martial Archetype feature|Fighter|N1HB|7",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Fighter|N1HB|8",
+        "Indomitable|Fighter|N1HB|9",
+        "Tactical Master|Fighter|N1HB|9",
+        {
+          "classFeature": "Martial Archetype feature|Fighter|N1HB|10",
+          "gainSubclassFeature": true
+        },
+        "Extra Attack (2)|Fighter|N1HB|11",
+        "Ability Score Improvement|Fighter|N1HB|12",
+        "Indomitable (2)|Fighter|N1HB|13",
+        "Ability Score Improvement|Fighter|N1HB|14",
+        {
+          "classFeature": "Martial Archetype feature|Fighter|N1HB|15",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Fighter|N1HB|16",
+        "Action Surge (two uses)|Fighter|N1HB|17",
+        "Unconquerable|Fighter|N1HB|17",
+        {
+          "classFeature": "Martial Archetype feature|Fighter|N1HB|18",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Fighter|N1HB|19",
+        "Extra Attack (3)|Fighter|N1HB|20"
+      ],
+      "subclassTitle": "Martial Archetype",
+      "fluff": [
+        {
+          "name": "Fighter",
+          "type": "section",
+          "entries": [
+            "A human in clanging plate armor holds her shield before her as she runs toward the massed goblins. An elf behind her, clad in studded leather armor, peppers the goblins with arrows loosed from his exquisite bow. The half-orc nearby shouts orders, helping the two combatants coordinate their assault to the best advantage.",
+            "A dwarf in chain mail interposes his shield between the ogre's club and his companion, knocking the deadly blow aside. His companion, a half-elf in scale armor, swings two scimitars in a blinding whirl as she circles the ogre, looking for a blind spot in its defenses.",
+            "A gladiator fights for sport in an arena, a master with his trident and net, skilled at toppling foes and moving them around for the crowd's delight—and his own tactical advantage. His opponent's sword flares with blue light an instant before she sends lightning flashing forth to smite him.",
+            "All of these heroes are fighters, perhaps the most diverse class of characters in the worlds of Dungeons & Dragons. Questing knights, conquering overlords, royal champions, elite foot soldiers, hardened mercenaries, and bandit kings—as fighters, they all share an unparalleled mastery with weapons and armor, and a thorough knowledge of the skills of combat. And they are well acquainted with death, both meting it out and staring it defiantly in the face.",
+            {
+              "type": "entries",
+              "name": "Well-Rounded Specialists",
+              "entries": [
+                "Fighters learn the basics of all combat styles. Every fighter can swing an axe, fence with a rapier, wield a longsword or a greatsword, use a bow, and even trap foes in a net with some degree of skill. Likewise, a fighter is adept with shields and every form of armor. Beyond that basic degree of familiarity, each fighter specializes in a certain style of combat. Some concentrate on archery, some on fighting with two weapons at once, and some on augmenting their martial skills with magic. This combination of broad general ability and extensive specialization makes fighters superior combatants on battlefields and in dungeons alike."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Trained for Danger",
+              "entries": [
+                "Not every member of the city watch, the village militia, or the queen's army is a fighter. Most of these troops are relatively untrained soldiers with only the most basic combat knowledge. Veteran soldiers, military officers, trained bodyguards, dedicated knights, and similar figures are fighters.",
+                "Some fighters feel drawn to use their training as adventurers. The dungeon delving, monster slaying, and other dangerous work common among adventurers is second nature for a fighter, not all that different from the life he or she left behind. There are greater risks, perhaps, but also much greater rewards—few fighters in the city watch have the opportunity to discover a magic flame tongue sword, for example."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Creating a Fighter",
+              "entries": [
+                "As you build your fighter, think about two related elements of your character's background: Where did you get your combat training, and what set you apart from the mundane warriors around you? Were you particularly ruthless? Did you get extra help from a mentor, perhaps because of your exceptional dedication? What drove you to this training in the first place? A threat to your homeland, a thirst for revenge, or a need to prove yourself might all have been factors.",
+                "You might have enjoyed formal training in a noble's army or in a local militia. Perhaps you trained in a war academy, learning strategy, tactics, and military history. Or you might be self-taught—unpolished but well tested. Did you take up the sword as a way to escape the limits of life on a farm, or are you following a proud family tradition? Where did you acquire your weapons and armor? They might have been military issue or family heirlooms, or perhaps you scrimped and saved for years to buy them. Your armaments are now among your most important possessions—the only things that stand between you and death's embrace.",
+                {
+                  "type": "entries",
+                  "name": "Quick Build",
+                  "entries": [
+                    "You can make a fighter quickly by following these suggestions. First, make Strength or Dexterity your highest ability score, depending on whether you want to focus on melee weapons or on archery (or finesse weapons). Your next-highest score should be Constitution, or Intelligence if you plan to adopt the Eldritch Knight martial archetype. Second, choose the {@background soldier} background."
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "PHB",
+          "page": 70
+        },
+        {
+          "type": "section",
+          "entries": [
+            {
+              "type": "quote",
+              "entries": [
+                "Let me know when you're all done talking."
+              ],
+              "by": "Tordek"
+            },
+            "Of all the adventurers in the worlds of D&D, the fighter is perhaps the greatest paradox. On the one hand, a singular feature of the class is that no two fighters ply their craft in quite the same way; their weapons, armor, and tactics differ across a vast spectrum. On the other hand, regardless of the tools and methods one uses, at the heart of every fighter's motivation lies the same basic truth: it is better to wound than to be wounded.",
+            "Although some adventuring fighters risk their lives fighting for glory or treasure, others are primarily concerned with the welfare of others. They put more value on the well-being of the society, the village, or the group than on their own safety. Even if there's gold in the offing, the true reward for most fighters comes from sending enemies to their doom.",
+            "The sections below offer ways to add a little depth and a few personal touches to your fighter character.",
+            {
+              "type": "entries",
+              "name": "Heraldic Sign",
+              "entries": [
+                "Fighters typically do battle for a cause. Some fight on behalf of kingdoms besieged by monsters, while others quest only for personal glory. In either case, a fighter often displays a heraldic sign that represents that cause, either adopting the symbol of a nation or a royal line, or creating a crest to represent one's self-interest.",
+                "Your character could be affiliated with an organization or a cause, and thus might already travel under a banner of some sort. If that's not the case, consider devising a heraldic sign that symbolizes an aspect of your nature or speaks to what you see as your purpose in the world.",
+                {
+                  "type": "table",
+                  "caption": "Heraldic Signs",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Heraldic Signs"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "A rampant golden dragon on a green field, representing valor and a quest for wealth"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "The fist of a storm giant clutching lightning before a storm cloud, symbolizing wrath and power"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "Crossed greatswords in front of a castle gate, signifying the defense of a city or kingdom"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "A skull with a dagger through it, representing the doom you bring to your enemies"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "A phoenix in a ring of fire, an expression of an indomitable spirit"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "Three drops of blood beneath a horizontal sword blade on a black background, symbolizing three foes you have sworn to kill"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Instructor",
+              "entries": [
+                "Some fighters are natural-born combatants who have a talent for surviving in battle. Others learned the basics of their combat prowess in their formative years from spending time in a military or some other martial organization, when they were taught by the leaders of the group.",
+                "A third type of fighter comes from the ranks of those who received one-on-one instruction from an accomplished veteran of the craft. That instructor was, or perhaps still is, well versed in a certain aspect of combat that relates to the student's background.",
+                "If you decide that your character had an individual instructor, what is that person's specialty? Do you emulate your instructor in how you fight, or did you take the instructor's teachings and adapt them to your own purposes?",
+                {
+                  "type": "table",
+                  "caption": "Instructor",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Instructor"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "Gladiator. Your instructor was a slave who fought for freedom in the arena, or one who willingly chose the gladiator's life to earn money and fame."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Military. Your trainer served with a group of soldiers and knows much about working as a team."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "City Watch. Crowd control and peacekeeping are your instructor's specialties."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "Tribal Warrior. Your instructor grew up in a tribe, where fighting for one's life was practically an everyday occurrence."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "Street Fighter. Your trainer excels at urban combat, combining close-quarters work with silence and efficiency."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "Weapon Master. Your mentor helped you to become one with your chosen weapon, by imparting highly specialized knowledge of how to wield it most effectively."
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Style",
+              "entries": [
+                "Many fighters distinguish themselves from their peers by adopting and perfecting a particular style or method of waging combat. Although this style might be a natural outgrowth of a fighter's personality, that's not always the case—someone's approach to the world in general does not necessarily dictate how that person operates when lives are on the line.",
+                "Do you have a combat style that mirrors your outlook on life, or is something else inside you unleashed when weapons are drawn?",
+                {
+                  "type": "table",
+                  "caption": "Style",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Style"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "Elegant. You move with precise grace and total control, never using more energy than you need."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "Brutal. Your attacks rain down like hammer blows, meant to splinter bone or send blood flying."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "Cunning. You dart in to attack at just the right moment and use small-scale tactics to tilt the odds in your favor."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "Effortless. You rarely perspire or display anything other than a stoic expression in battle."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "Energetic. You sing and laugh during combat as your spirit soars. You are happiest when you have a foe in front of you and a weapon in hand."
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "Sinister. You scowl and sneer while fighting, and you enjoy mocking your foes as you defeat them."
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "XGE",
+          "page": 27
+        }
+      ]
+    }
+  ],
+  "subclass": [
+    {
+      "name": "Mysticshift Duelist",
+      "shortName": "Mysticshift Duelist",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "optionalfeatureProgression": [
+        {
+          "name": "Gunblade Stances",
+          "featureType": [
+            "GS"
+          ],
+          "progression": {
+            "3": 2,
+            "7": 3,
+            "10": 4,
+            "15": 5
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "The Mysticshift Duelist|Fighter|N1HB|Mysticshift Duelist|AGI|3",
+        "Bond of Blade and Bullet|Fighter|N1HB|Mysticshift Duelist|AGI|7",
+        "Stance Weaving|Fighter|N1HB|Mysticshift Duelist|AGI|7",
+        "Elemental Resilience|Fighter|N1HB|Mysticshift Duelist|AGI|10",
+        "Elemental Gunblade Ascendance|Fighter|N1HB|Mysticshift Duelist|AGI|15",
+        "Elemental Resonance|Fighter|N1HB|Mysticshift Duelist|AGI|18"
+      ]
+    },
+    {
+      "name": "Ronin",
+      "shortName": "Ronin",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassFeatures": [
+        "Ronin|Fighter|N1HB|Ronin|ARC|3",
+        "Rougish Cunning|Fighter|N1HB|Ronin|ARC|7",
+        "No rest for the Wicked|Fighter|N1HB|Ronin|ARC|10",
+        "Weapon Testing|Fighter|N1HB|Ronin|ARC|15",
+        "Stubborn till the End|Fighter|N1HB|Ronin|ARC|18"
+      ]
+    },
+    {
+      "name": "Man-o'-Arms",
+      "shortName": "Man-o'-Arms",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassFeatures": [
+        "Man-o'-Arms|Fighter|N1HB|Man-o'-Arms|ARC|3",
+        "Scabbards and Holsters|Fighter|N1HB|Man-o'-Arms|ARC|7",
+        "Adept Adaptation|Fighter|N1HB|Man-o'-Arms|ARC|10",
+        "Armed to the Teeth|Fighter|N1HB|Man-o'-Arms|ARC|15",
+        "One-Man-Army|Fighter|N1HB|Man-o'-Arms|ARC|18"
+      ]
+    },
+    {
+      "name": "Battle Master",
+      "shortName": "Battle Master",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 73,
+      "optionalfeatureProgression": [
+        {
+          "name": "Maneuvers",
+          "featureType": [
+            "MV:B"
+          ],
+          "progression": {
+            "3": 3,
+            "7": 5,
+            "10": 7,
+            "15": 9
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Battle Master|Fighter|XPHB|Battle Master|XPHB|3",
+        "Know Your Enemy|Fighter|XPHB|Battle Master|XPHB|7",
+        "Improved Combat Superiority|Fighter|XPHB|Battle Master|XPHB|10",
+        "Relentless|Fighter|XPHB|Battle Master|XPHB|15",
+        "Ultimate Combat Superiority|Fighter|XPHB|Battle Master|XPHB|18"
+      ]
+    },
+    {
+      "name": "Champion",
+      "shortName": "Champion",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "optionalfeatureProgression": [
+        {
+          "name": "Fighting Style",
+          "featureType": [
+            "FS:F"
+          ],
+          "progression": {
+            "10": 1
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Champion|Fighter|N1HB|Champion|N1HB|3",
+        "Heroic Warrior|Fighter|N1HB|Champion|N1HB|7",
+        "Additional Fighting Style|Fighter|N1HB|Champion|N1HB|7",
+        "Superior Critical|Fighter|N1HB|Champion|N1HB|10",
+        "Defy Death|Fighter|N1HB|Champion|N1HB|10",
+        "Survivor|Fighter|N1HB|Champion|N1HB|15",
+        "Supreme Warrior|Fighter|N1HB|Champion|N1HB|18"
+      ]
+    },
+    {
+      "name": "Eldritch Knight",
+      "shortName": "Eldritch Knight",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 74,
+      "spellcastingAbility": "int",
+      "casterProgression": "1/3",
+      "cantripProgression": [
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "spellsKnownProgression": [
+        0,
+        0,
+        3,
+        4,
+        4,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8,
+        8,
+        9,
+        10,
+        10,
+        11,
+        11,
+        11,
+        12,
+        13
+      ],
+      "additionalSpells": [
+        {
+          "expanded": {
+            "3": [
+              {
+                "all": "level=0|class=Wizard"
+              },
+              {
+                "all": "level=1|class=Wizard"
+              }
+            ],
+            "7": [
+              {
+                "all": "level=2|class=Wizard"
+              }
+            ],
+            "13": [
+              {
+                "all": "level=3|class=Wizard"
+              }
+            ],
+            "19": [
+              {
+                "all": "level=4|class=Wizard"
+              }
+            ]
+          }
+        }
+      ],
+      "subclassTableGroups": [
+        {
+          "subclasses": [
+            {
+              "name": "Eldritch Knight",
+              "source": "PHB"
+            }
+          ],
+          "colLabels": [
+            "{@filter Cantrips Known|spells|level=0|subclass=Fighter: Eldritch Knight}",
+            "{@filter Spells Known|spells|subclass=Fighter: Eldritch Knight}"
+          ],
+          "rows": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              3,
+              13
+            ]
+          ]
+        },
+        {
+          "title": "Spell Slots per Spell Level",
+          "subclasses": [
+            {
+              "name": "Eldritch Knight",
+              "source": "PHB"
+            }
+          ],
+          "colLabels": [
+            "{@filter 1st|spells|level=1|subclass=Fighter: Eldritch Knight}",
+            "{@filter 2nd|spells|level=2|subclass=Fighter: Eldritch Knight}",
+            "{@filter 3rd|spells|level=3|subclass=Fighter: Eldritch Knight}",
+            "{@filter 4th|spells|level=4|subclass=Fighter: Eldritch Knight}"
+          ],
+          "rowsSpellProgression": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              1
+            ]
+          ]
+        }
+      ],
+      "subclassFeatures": [
+        "Eldritch Knight|Fighter|N1HB|Eldritch Knight|N1HB|3",
+        "War Magic|Fighter|N1HB|Eldritch Knight|N1HB|7",
+        "Arcane Charge|Fighter|N1HB|Eldritch Knight|N1HB|7",
+        "Eldritch Strike|Fighter||Eldritch Knight||10",
+        "Improved War Magic|Fighter|N1HB|Eldritch Knight|N1HB|15",
+        "Master of Spell and Blade|Fighter|N1HB|Eldritch Knight|N1HB|18"
+      ]
+    },
+    {
+      "name": "Purple Dragon Knight (Banneret)",
+      "shortName": "Purple Dragon Knight (Banneret)",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 128,
+      "subclassFeatures": [
+        "Purple Dragon Knight (Banneret)|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|3",
+        "Royal Envoy|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|3",
+        "Rapid Response|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|7",
+        "Inspiring Surge|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|10",
+        "Bulwark|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|15",
+        "Never Surrender|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|18"
+      ]
+    },
+    {
+      "name": "Arcane Archer",
+      "shortName": "Arcane Archer",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 28,
+      "additionalSpells": [
+        {
+          "known": {
+            "3": [
+              "prestidigitation#c"
+            ]
+          }
+        },
+        {
+          "known": {
+            "3": [
+              "druidcraft#c"
+            ]
+          }
+        }
+      ],
+      "optionalfeatureProgression": [
+        {
+          "name": "Arcane Shots",
+          "featureType": [
+            "AS"
+          ],
+          "progression": {
+            "3": 2,
+            "7": 3,
+            "10": 4,
+            "15": 5,
+            "18": 6
+          }
+        }
+      ],
+      "subclassTableGroups": [
+        {
+          "subclasses": [
+            {
+              "name": "Arcane Archer",
+              "source": "N1HB"
+            }
+          ],
+          "colLabels": [
+            "Shot Options",
+            "Arcane Shots"
+          ],
+          "rows": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              4
+            ]
+          ]
+        }
+      ],
+      "subclassFeatures": [
+        "Arcane Archer|Fighter|N1HB|Arcane Archer|N1HB|3",
+        "Magic Arrow|Fighter||Arcane Archer|XGE|7",
+        "Curving Shot|Fighter||Arcane Archer|XGE|7",
+        "Additional Arcane Shot Option|Fighter||Arcane Archer|XGE|7",
+        "Additional Arcane Shot Option|Fighter|N1HB|Arcane Archer|N1HB|10",
+        "Ever-Ready Shot|Fighter|N1HB|Arcane Archer|N1HB|15",
+        "Additional Arcane Shot Option|Fighter||Arcane Archer|XGE|15",
+        "Additional Arcane Shot Option|Fighter||Arcane Archer|XGE|18"
+      ]
+    },
+    {
+      "name": "Cavalier",
+      "shortName": "Cavalier",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 30,
+      "subclassFeatures": [
+        "Cavalier|Fighter||Cavalier|XGE|3",
+        "Warding Maneuver|Fighter||Cavalier|XGE|7",
+        "Spirit of the Rider|Fighter|N1HB|Cavalier|N1HB|7",
+        "Hold the Line|Fighter|N1HB|Cavalier|N1HB|10",
+        "Vigilant Defender|Fighter|N1HB|Cavalier|N1HB|15",
+        "Soul of the Rider|Fighter|N1HB|Cavalier|N1HB|15",
+        "Ferocious Charger|Fighter|N1HB|Cavalier|N1HB|18"
+      ]
+    },
+    {
+      "name": "Samurai",
+      "shortName": "Samurai",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 31,
+      "subclassFeatures": [
+        "Samurai|Fighter|N1HB|Samurai|N1HB|3",
+        "Elegant Courtier|Fighter||Samurai|XGE|7",
+        "Tireless Spirit|Fighter|N1HB|Samurai|N1HB|10",
+        "Rapid Strike|Fighter||Samurai|XGE|15",
+        "Strength before Death|Fighter||Samurai|XGE|18"
+      ]
+    },
+    {
+      "name": "Echo Knight",
+      "shortName": "Echo Knight",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 183,
+      "subclassFeatures": [
+        "Echo Knight|Fighter||Echo Knight|EGW|3",
+        "Echo Avatar|Fighter||Echo Knight|EGW|7",
+        "Shadow Martyr|Fighter||Echo Knight|EGW|10",
+        "Reclaim Potential|Fighter||Echo Knight|EGW|15",
+        "Legion of One|Fighter||Echo Knight|EGW|18"
+      ]
+    },
+    {
+      "name": "Psi Warrior",
+      "shortName": "Psi Warrior",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 42,
+      "additionalSpells": [
+        {
+          "innate": {
+            "18": {
+              "daily": {
+                "1": [
+                  "telekinesis"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Psi Warrior|Fighter||Psi Warrior|TCE|3",
+        "Telekinetic Adept|Fighter||Psi Warrior|TCE|7",
+        "Guarded Mind|Fighter|N1HB|Psi Warrior|N1HB|10",
+        "Bulwark of Force|Fighter||Psi Warrior|TCE|15",
+        "Telekinetic Master|Fighter||Psi Warrior|TCE|18"
+      ]
+    },
+    {
+      "name": "Rune Knight",
+      "shortName": "Rune Knight",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 44,
+      "optionalfeatureProgression": [
+        {
+          "name": "Runes",
+          "featureType": [
+            "RN"
+          ],
+          "progression": {
+            "3": 2,
+            "7": 3,
+            "10": 4,
+            "15": 5
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "Rune Knight|Fighter||Rune Knight|TCE|3",
+        "Runic Shield|Fighter||Rune Knight|TCE|7",
+        "Additional Rune Known|Fighter||Rune Knight|TCE|7",
+        "Great Stature|Fighter||Rune Knight|TCE|10",
+        "Additional Rune Known|Fighter||Rune Knight|TCE|10",
+        "Master of Runes|Fighter||Rune Knight|TCE|15",
+        "Additional Rune Known|Fighter||Rune Knight|TCE|15",
+        "Runic Juggernaut|Fighter||Rune Knight|TCE|18"
+      ]
+    },
+    {
+      "name": "Brawler",
+      "shortName": "Brawler",
+      "source": "N1HB",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "page": 183,
+      "subclassFeatures": [
+        "Brawler|Fighter|N1HB|Brawler|N1HB|3",
+        "Grappling Expert|Fighter|N1HB|Brawler|N1HB|7",
+        "Dirty Fighting|Fighter|N1HB|Brawler|N1HB|10",
+        "Improvised Specialist|Fighter|N1HB|Brawler|N1HB|15",
+        "Unarmed Specialist|Fighter|N1HB|Brawler|N1HB|18"
+      ]
+    }
+  ],
+  "classFeature": [
+    {
+      "name": "Weapon Mastery",
+      "source": "N1HB",
+      "page": 46,
+      "srd": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "Starting at 4th level, Your training with weapons allows you to use the mastery property of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long rest, you can practice weapon drills and change one of those weapon choices.",
+        "Consult the {@table Weapons|ARC} and {@table Weapon Masteries|ARC} tables for information on masteries and their abilities."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 99,
+      "srd": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "When you reach 6th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Master of Armaments",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 9,
+      "entries": [
+        "You are a master of weapons. From 9th level, whenever you finish a Long Rest, you can choose any of the kinds of Mastery weapons you're using and replace the Mastery property of each with another Mastery property. For example, you could replace the Longsword's Sap property with the Push property.",
+        "These property changes apply only for you, not for others, and the changes end for you when you finish your next Long rest."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 99,
+      "srd": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "When you reach 14th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Second Wind",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to {@dice 1d10} + your fighter level.",
+        "You can use this feature twice, and you regain all expended uses whenever you finish a long rest. You gain more uses of this feature, as shown in the Second Wind column of the Fighter table."
+      ]
+    },
+    {
+      "name": "Tactical Mind",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "You have a mind for tactics and getting the upper hand on and off the battlefield. Beginning at 2nd level, whenever you fail an ability check, you can expend a use of your Second Wind to push yourself towards success.",
+        "Rather than regaining Hit Points,  you roll {@dice 1d10} and add the number rolled to the ability check, potentially turning it into a success. If the check still fails, this use of Second Wind isn't expended."
+      ]
+    },
+    {
+      "name": "Tactical Shift",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "at 5th level, whenever you activate your Second Wind with a bonus action, you can move up to half your speed without provoking Opportunity Attacks."
+      ]
+    },
+    {
+      "name": "Indomitable",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 9,
+      "entries": [
+        "Beginning at 9th level, you can reroll a saving throw that you fail with a bonus equal to your fighter level. If you do so, you must use the new roll, and you can't use this feature again until you finish a long rest."
+      ]
+    },
+    {
+      "name": "Indomitable (2)",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 13,
+      "entries": [
+        "You can now use your indomitable feature twice between long rests."
+      ]
+    },
+    {
+      "name": "Unconquerable",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 17,
+      "entries": [
+        "When you're in great peril, you can tap into a deep well of resilience within yourself. Beginning at 18th level, If you fail a saving throw and your Indomitable feature is expended, you can use it again by expending a use of your Second Wind, which also heals you."
+      ]
+    },
+    {
+      "name": "Fighting Style",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 1,
+      "entries": [
+        "You adopt a particular style of fighting as your specialty. Choose one of the following options. You can't take the same Fighting Style option more than once, even if you get to choose again.",
+        {
+          "type": "options",
+          "count": 1,
+          "entries": [
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Archery"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Defense"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Dueling"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Great Weapon Fighting"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Protection"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Two-Weapon Fighting"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Blind Fighting|TCE"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Interception|TCE"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Superior Technique|TCE"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Thrown Weapon Fighting|TCE"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Unarmed Fighting|TCE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Action Surge",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 2,
+      "entries": [
+        "Starting at 2nd level, you can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action.",
+        "Once you use this feature, you must finish a short or long rest before you can use it again. Starting at 17th level, you can use it twice before a rest, but only once on the same turn."
+      ]
+    },
+    {
+      "name": "Martial Archetype",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "At 3rd level, you choose an archetype from the list available that you strive to emulate in your combat styles and techniques. The archetype you choose grants you features at 3rd level and again at 7th, 10th, 15th, and 18th level."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 4,
+      "entries": [
+        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Martial Versatility",
+      "source": "N1HB",
+      "page": 41,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 4,
+      "isClassFeatureVariant": true,
+      "entries": [
+        "{@i 4th-level fighter {@variantrule optional class features|tce|optional feature}}",
+        "Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice:",
+        {
+          "type": "list",
+          "items": [
+            "Replace a {@filter fighting style|optionalfeatures|feature type=FS:F} you know with another fighting style available to fighters.",
+            "If you know any {@filter maneuvers|optionalfeatures|feature type=MV:B} from the {@class fighter|phb|Battle Master|Battle Master|phb|2-0} archetype, you can replace one maneuver you know with a different maneuver."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extra Attack",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 5,
+      "entries": [
+        "Beginning at 5th level, you can attack twice, instead of once, whenever you take the {@action Attack} action on your turn.",
+        "The number of attacks increases to three when you reach 11th level in this class and to four when you reach 20th level in this class."
+      ]
+    },
+    {
+      "name": "Martial Archetype feature",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "At 7th level, you gain a feature granted by your Martial Archetype."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 8,
+      "entries": [
+        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Tactical Master",
+      "source": "N1HB",
+      "page": 92,
+      "srd52": true,
+      "basicRules2024": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 9,
+      "entries": [
+        "When you attack with a weapon whose mastery property you can use, you can replace that property with the {@itemMastery Push|XPHB}, {@itemMastery Sap|XPHB}, or {@itemMastery Slow|XPHB} property for that attack."
+      ]
+    },
+    {
+      "name": "Martial Archetype feature",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "At 10th level, you gain a feature granted by your Martial Archetype."
+      ]
+    },
+    {
+      "name": "Extra Attack (2)",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 11,
+      "entries": [
+        "At 11th level, you can attack three times whenever you take the {@action Attack} action on your turn."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "When you reach 12th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Martial Archetype feature",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "At 15th level, you gain a feature granted by your Martial Archetype."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 16,
+      "entries": [
+        "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Action Surge (two uses)",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 17,
+      "entries": [
+        "At 17th level, you can use Action Surge twice before a rest, but only once on the same turn."
+      ]
+    },
+    {
+      "name": "Martial Archetype feature",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "At 18th level, you gain a feature granted by your Martial Archetype."
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "source": "N1HB",
+      "page": 94,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 19,
+      "entries": [
+        "When you reach 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature. However, if you are atleast 19th level, that maximum increases to 22.",
+        "If your DM allows the use of feats, you may instead take a {@5etools feat|feats.html}."
+      ]
+    },
+    {
+      "name": "Extra Attack (3)",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "level": 20,
+      "entries": [
+        "At 20th level, you can attack four times whenever you take the {@action Attack} action on your turn."
+      ]
+    }
+  ],
+  "subclassFeature": [
+    {
+      "name": "The Mysticshift Duelist",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Originating from the elite Cassius recon groups, Mysticshift Duelists blend emerging scientific insights and a deepening arcane understanding, born from a world where the weave of magic is unraveling. These pioneers of martial and mystical arts integrated newfound arcane knowledge into their combat techniques, crafting a refined martial art that harmonizes elemental forces with physical prowess. Over the years, their practices spread beyond Cassius, evolving into a distinguished discipline. Today, Mysticshift Duelists are renowned warriors who embody the art of transformation, leveraging elemental stances to dynamically adapt in combat. Their path demands a profound comprehension of both the elements and one's inner self, attracting those intrigued by the challenge of mastering such versatile and potent powers.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arms of the Mysticshift|Fighter|N1HB|Mysticshift Duelist|AGI|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Elemental Stance Initiation|Fighter|N1HB|Mysticshift Duelist|AGI|3"
+        }
+      ]
+    },
+    {
+      "name": "Arms of the Mysticshift",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Mysticshift Duelist feature}",
+        "Upon embarking on the path of the Mysticshift Duelist, you commit to mastering the art of combat through both traditional weaponry and the precise application of firearms. This unique synthesis of martial disciplines forms the foundation of your journey, preparing you for the eventual creation of your signature weapon—the Elemental Gunblade.",
+        "At 3rd level, you gain proficiency with one {@filter melee weapon|items|category=basic|type=melee weapon} and one {@filter firearm|items|category=basic|type=firearm;modern;renaissance} of your choice. These weapons become the focal point of your training, each representing one half of the duality you seek to master. Through rigorous practice, you learn to channel elemental energies into every strike and shot, laying the groundwork for the fusion of these disciplines.",
+        "Your dedication to mastering both the blade and the bullet grants you unique combat advantages. When wielding your chosen melee weapon or firearm, you gain a +1 bonus to attack rolls and the attacks count as magical for the purpose of overcomming resistance."
+      ]
+    },
+    {
+      "name": "Elemental Stance Initiation",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Mysticshift Duelist feature}",
+        "Starting at 3rd level, you gain the ability to adopt elemental stances, each offering unique enhancements to your attacks. When you make a weapon attack, you may choose one of your stances to activate it, adding the effects from the stance if it hits. Repeated attacks made with the same stance grants additional effects stacking based on the number of successful attacks made. Switching stances resets the stacks to 0.",
+        "The saving throw DC for stance effects is 8 + your proficiency bonus + your Strength or Dexterity modifier (whichever is higher).",
+        "Select two stances initially, you may choose an additional stance when you reach the 7th, 10th and 15th level in this class.",
+        {
+          "type": "table",
+          "caption": "Stances",
+          "colLabels": [
+            "Elemental Stance",
+            "1-2",
+            "3-4",
+            "5",
+            "6"
+          ],
+          "colStyles": [
+            "col-1 text-center",
+            "col-2",
+            "col-3",
+            "col-4",
+            "col-5"
+          ],
+          "rows": [
+            [
+              "Blaze Reprisal Stance",
+              "Add {@dice 1d8} fire damage to attacks.",
+              "Attacks ignite targets, dealing {@dice 1d8} ongoing fire damage for 1 turn.",
+              "Create a blaze around the target, dealing {@dice 2d8} fire damage to enemies within 10 feet.",
+              "Unleash a fiery explosion on hit, dealing {@dice 4d8} fire damage to all enemies within 30 feet. Requires a Dexterity saving throw."
+            ],
+            [
+              "Glacial Guard",
+              "Gain +1 AC and deal {@dice 1d4} cold damage to melee attackers.",
+              "Attacks slow the target, reducing their speed by 10 feet until your next turn.",
+              "Freeze the ground, making it difficult terrain in a 15-foot radius around the target.",
+              "Encase targets in ice on hit, {@condition stunned} for 1 turn. Requires a Constitution saving throw."
+            ],
+            [
+              "Tempest Fury",
+              "Increase movement speed by 10 feet and add {@dice 1d4} lightning damage to attacks.",
+              "Attacks push enemies back 10 feet.",
+              "Gain advantage on all Dexterity saving throws and skill checks.",
+              "Create a tempest on hit, dealing {@dice 2d8} lightning damage to the target and up to two additional enemies within 20 feet."
+            ],
+            [
+              "Stone Bulwark",
+              "Gain +2 to all saving throws and resistance to nonmagical bludgeoning, piercing, and slashing damage.",
+              "Attacks fortify you, granting temporary hit points equal to {@dice 1d6} + your Constitution modifier.",
+              "Attacks can cause the earth to grasp enemies, reducing their speed to 0 until the end of their next turn.",
+              "Trigger a localized earthquake, knocking enemies within 20 feet prone. Requires a Strength saving throw."
+            ],
+            [
+              "Void Embrace",
+              "Attacks deal an additional {@dice 1d6} necrotic damage, healing you for half the amount dealt.",
+              "Diminish enemy strength, reducing their damage output by {@dice 1d4} for 1 turn.",
+              "Silence enemies hit, preventing them from casting spells for 1 turn. Requires a Wisdom saving throw.",
+              "Consume life force, dealing {@dice 3d6} necrotic damage and gaining temporary hit points equal to the damage dealt. Affects all enemies within 15 feet."
+            ],
+            [
+              "Solar Flare",
+              "Add {@dice 1d6} radiant damage to attacks and dispel magical darkness in a 10-foot radius.",
+              "Illuminate targets, granting advantage on attacks against them and dealing {@dice 1d6} additional radiant damage.",
+              "Enemies hit are {@condition blinded} for 1 turn. Requires a Constitution saving throw.",
+              "A radiant burst expands from you, blinding all enemies within 20 feet and dealing {@dice 3d8} radiant damage. Requires a Constitution saving throw."
+            ],
+            [
+              "Aether Wind",
+              "Attacks extend your reach by 5 feet and add {@dice 1d4} force damage.",
+              "Generate an updraft with each hit, granting you the ability to ignore difficult terrain.",
+              "Gain a flying speed of 30 feet for 1 turn.",
+              "Create a vortex on hit, pulling up to three enemies within 30 feet towards the target. Requires a Strength saving throw."
+            ],
+            [
+              "Nature's Bind",
+              "Attacks deal an additional {@dice 1d6} poison damage and slow enemies by 10 feet.",
+              "Entangle enemies hit, reducing their speed to 0 until they succeed on a Strength saving throw.",
+              "Vines grapple the target, {@condition restraining} them for 1 turn. Requires a Strength saving throw.",
+              "A massive vine burst restrains all enemies within 20 feet, dealing {@dice 3d6} poison damage. Requires a Strength saving throw."
+            ]
+          ]
+        },
+        "Upon reaching 6 successful attacks in the same stance, unleash the specified effect. Stacks reset to 1 thereafter."
+      ]
+    },
+    {
+      "name": "Bond of Blade and Bullet",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 7,
+      "header": 1,
+      "entries": [
+        "{@i 7rd-level Mysticshift Duelist feature}",
+        "At 7th level, you gain the ability to combine your chosen melee weapon and firearm into a singular, powerful weapon: the Elemental Gunblade. This fusion requires a ritual that spans a day and a night, during which you must channel elemental energies into the weapons, binding them with your own spirit. The resulting Elemental Gunblade is a masterwork of craftsmanship and arcane power, unique to you and unusable by anyone else.",
+        " Upon completing the ritual, you gain proficiency with your Elemental Gunblade, which retains the properties of both the original melee weapon and firearm. The elemental gunblade also counts as one of your chosen weapons and benefits from the +1 bonus to attack rolls.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Elemental Reverb|Fighter|N1HB|Mysticshift Duelist|AGI|7"
+        }
+      ]
+    },
+    {
+      "name": "Elemental Reverb",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "At 7th level, you gain the ability to instantly channel the full force of an Elemental Stance through your Gunblade. Once per short rest, as part of an attack, you can apply one of your known stance's max stack effect on your target.",
+        "Additionally, when you switch stances from max stacks, the energy release emits a 15-foot radius elemental shockwave, dealing {@dice 2d8} force damage and pushing creatures of your choice back 5 feet on a failed Dexterity save."
+      ]
+    },
+    {
+      "name": "Stance Weaving",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 7,
+      "header": 1,
+      "entries": [
+        "{@i 7rd-level Mysticshift Duelist feature}",
+        "By 7th level, you have mastered the ability to shift between your known elemental stances in such rapid fluidity that they have begun to weave more effectively. ",
+        "As a bonus action on your turn, you enter a perfect weave state for 1 minute. If you have a stance active, you gain 5 stacks in it immediately. While in this state, when you switch to a new stance the effects from the previous one linger until the next switch. You must also switch stances every turn to keep perfect weave active. You lose perfect weave at the end of your turn if you have not switched stances atleast once.   ",
+        "You may enter this state as many times as your proficiency bonus and uses recharge on a short rest"
+      ]
+    },
+    {
+      "name": "Elemental Resilience",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 10,
+      "header": 1,
+      "entries": [
+        "{@i 10th-level Mysticshift Duelist feature}",
+        "Your mastery over the elemental forces not only empowers your attacks but also fortifies your resolve and vitality. This mastery manifests in two key ways:",
+        {
+          "type": "list",
+          "items": [
+            "Defensive Harmony: You gain a bonus to all saving throws equal to half the number of stacks (rounded down) you have in any stance. This bonus reflects your heightened elemental awareness, enhancing your ability to evade or withstand harmful effects.",
+            "Elemental Transference: When you switch stances, the accumulated elemental energy rejuvenates you, healing you for an amount equal to the number of stacks in the previous stance before the switch. This healing represents the restorative power of the elements flowing through you, a reward for your strategic mastery over the elemental stances."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elemental Gunblade Ascendance",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 15,
+      "header": 1,
+      "entries": [
+        "{@i 15th-level Mysticshift Duelist feature}",
+        "Your mastery of the elemental stances allows you to unleash a devastating Ascendant Attack, channeling the full might of your chosen element through your Elemental Gunblade.",
+        "Upon reaching the maximum stacks in an elemental stance twice in a row, you gain the ability to perform an Ascendant Attack associated with that stance for the next one minute. You may use this special ascendant attack in place of one of your extra attacks. These powerful attacks can be used once per long rest for each stance.",
+        "The Ascendant Attacks are as follows:",
+        {
+          "type": "list",
+          "items": [
+            "Inferno Vortex (Blaze Reprisal Stance): Create a 30-foot radius vortex of fire at a point you can see within 120 feet. Creatures in the area must make a Dexterity saving throw, taking {@dice 6d6} fire damage on a failed save, or half as much damage on a successful one. The area becomes difficult terrain, and creatures that fail the save are also {@condition blinded} by the intense flames for 1 minute. An affected creature at the end of each of its turns may repeat the saving throw to try and end the blindness.",
+            "Frost Sigil (Glacial Guard): Summon a sigil on the ground within a 60-foot radius. Creatures in the area must make a Constitution saving throw, taking {@dice 4d6} cold damage on a failed save and becoming {@condition slowed} for 1 minute on a failed save. The ground becomes difficult terrain. An affected creature at the end of each of its turns may repeat the saving throw to try and end the slowness.",
+            "Lightning Tempest (Tempest Fury): Target up to three creatures you can see within 150 feet. Each must make a Dexterity saving throw, taking {@dice 5d6} lightning damage on a failed save, or half as much damage on a successful one. Affected creatures are also {@condition stunned} until the end of your next turn.",
+            "Earthshaker Pulse (Stone Bulwark): Cause an earthquake in a 50-foot radius around you. Enemies must make a Strength saving throw or be {@condition knocked prone} and take {@dice 4d6} bludgeoning damage. The affected area becomes difficult terrain.",
+            "Abyssal Drain (Void Embrace): Release a 20-foot radius wave of dark energy. Enemies within range must make a Wisdom saving throw, taking {@dice 5d6} necrotic damage on a failed save, or half as much damage on a successful one. You gain temporary hit points equal to the highest damage dealt to one target.",
+            "Radiant Dawn (Solar Flare): Emit a 60-foot radius burst of radiant light. Enemies within the burst must make a Constitution saving throw or be {@condition blinded} for 1 minute and take {@dice 5d6} radiant damage. Allies in the area gain temporary hit points equal to your fighter level. An affected creature at the end of each of its turns may repeat the saving throw to try and end the blindness.",
+            "Galeforce Dash (Aether Wind): Transform into a gust of wind, moving up to 100 feet in a line that is 5 feet wide. Each creature in the line must make a Dexterity saving throw, taking {@dice 4d6} force damage on a failed save, and is {@condition pushed} 15 feet to the side of the line on a failed save.",
+            "Verdant Cataclysm (Nature's Bind): Cause a 40-foot radius of thorny vines to erupt. Creatures in the area must make a Strength saving throw or be {@condition restrained} and take {@dice 4d6} piercing damage at the start of each of their turns. On a success, the creature is no longer restrained and moves to the nearest unoccupied space outside the vines. The area becomes difficult terrain."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elemental Resonance",
+      "source": "AGI",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Mysticshift Duelist",
+      "subclassSource": "AGI",
+      "level": 18,
+      "header": 1,
+      "entries": [
+        "At 18th level, select an elemental stance at dawn; its base effect is always on. When you hit max stacks on your selected stance, you can activate Elemental Resonance for 1 minute, maximizing your chosen stance's effects without needing stacks on each attack. This power surge ends if you're incapacitated or prone.",
+        "Once Elemental resonance ends, you may use it again after a long rest."
+      ]
+    },
+    {
+      "name": "Ronin",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "The Ronin is a fighter who draws on a desire to win to fell his foes. A Ronin's wits help keep his breath and takes his enemies. Either they die fighting or he lives to see them dead.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Bonus Proficiency|Fighter|N1HB|Ronin|ARC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Dirty Fighting|Fighter|N1HB|Ronin|ARC|3"
+        }
+      ]
+    },
+    {
+      "name": "Bonus Proficiency",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you choose this archetype at 3rd level, you gain proficiency in one of the following skills of your choice: {@skill Stealth}, {@skill Survival}, {@skill Deception}, or {@skill Intimidation}. Alternatively, you learn one language of your choice."
+      ]
+    },
+    {
+      "name": "Dirty Fighting",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Starting at 3rd level, your determination for victory allows for tactics foul. As a bonus action on your turn, you can take the {@action hide} or {@action disengage} action. When you do so, you also deal 3 additional damage on the next weapon attack you land within a minute. The damage increases when you reach certain levels in this class, increasing to 6 at 10th level and 9 at 15th level.",
+        "Additionally, you retain the benefit of being hidden till the end of your turn or until you take an action that breaks it.",
+        "You can use this feature three times, and you regain all expended uses of it when you finish a long rest."
+      ]
+    },
+    {
+      "name": "Rougish Cunning",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "Starting at 7th level, your wits and cool allow you to keep calm during acts of deceit. Whenever you make a {@skill Deception} check, you gain a bonus to the check equal to your Wisdom modifier.",
+        "Your cunning also causes you to gain proficiency in Wisdom saving throws. If you already have this proficiency, you instead gain proficiency in Intelligence or Charisma saving throws (your choice)."
+      ]
+    },
+    {
+      "name": "No rest for the Wicked",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "Starting at 10th level, when you roll initiative and have no uses of Dirty Fighting remaining, you regain one use."
+      ]
+    },
+    {
+      "name": "Weapon Testing",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "Starting at 15th level, you learn to thoroughly exploit an enemy's weakness. If you make a weapon attack against a creature on your turn and have advantage on the attack roll, you gain advantage on the next weapon attack you make against the creature on the same turn. This effect can be repeated to chain advantages.",
+        "If this weapon attack you make has bonus damage from dirty fighting, it applies to each consecutive hit that turn but ends if you miss.",
+        "Additionally, you gain 10 feet of movement."
+      ]
+    },
+    {
+      "name": "Stubborn till the End",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Ronin",
+      "subclassSource": "ARC",
+      "level": 18,
+      "header": 2,
+      "entries": [
+        "Starting at 18th level, through sheer will, you use even your demise to your advantage. When you fall to 0 hitpoints and fall unconscious, you gain the benefit of being hidden as you feign death. On the start of your turn after this, you can take a turn as normal and you gain the benefit of your action surge feature. If on this turn you have 0 hit points, you ignore the effects of {@condition unconscious} but any damage done to you will still cause death saving throw failures and three death saving throw failures can still kill you.",
+        "Once you use this feature, you can't use it again until you finish a long rest."
+      ]
+    },
+    {
+      "name": "Man-o'-Arms",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "The Man-o'-Arms is a fanatic when it comes to weapons and their wielding. They are capable of holding using and exploiting multiple of them at the same time with a combination of preparation, smarts and finger-finesse.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Weapon Maintainance|Fighter|N1HB|Man-o'-Arms|ARC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Weapon Proficiency|Fighter|N1HB|Man-o'-Arms|ARC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Battle Ready|Fighter|N1HB|Man-o'-Arms|ARC|3"
+        }
+      ]
+    },
+    {
+      "name": "Weapon Maintainance",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you choose this archetype at 3rd level, you gain proficiency in two of the following tools of your choice: {@item smith's tools|phb}, {@item tinker's tools|phb}, {@item leatherworkers's tools|phb} or {@item woodcarver's tools|phb}."
+      ]
+    },
+    {
+      "name": "Weapon Proficiency",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "You gain proficiency in either Firearms or two Exotic weapons of your choice."
+      ]
+    },
+    {
+      "name": "Battle Ready",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Your dexterity with mastered weapons improves to accomodate two of them effectively in combat. While wielding a one-handed mastered weapon and a light mastered weapon, after you take the {@action Attack} you can make another attack with a bonus action.",
+        "You may load ammunition for a one-handed ranged mastered weapon without a free hand once per turn this way.",
+        "Additionally, being within 5 feet of a hostile creature doesn't impose disadvantage on your ranged attack rolls."
+      ]
+    },
+    {
+      "name": "Scabbards and Holsters",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "At the 7th level, in conjunction with your improved handling of weapons, you've devised a system of sheaths, quivers, bandoleers and other such quick-access storage around you such that you always have the weapon you need at the right time. You gain the following benefits:-",
+        {
+          "type": "list",
+          "items": [
+            "You can a bonus action attack after an {@action Attack} action if you are wielding two mastered weapons without the Two-Handed or Heavy properties.",
+            "Once per turn, as part of an attack, you can quickly sheath a mastered weapon you're holding, replace it with a different mastered weapon in your inventory and attack with it. If the weapon being swapped in has the Two-Handed property or if you want to use it's Versatile property, you must have a free hand to make an attack.",
+            "You ignore the Loading property of mastered weapons.",
+            "You no longer need a free hand to load ammunition into one-handed mastered weapons.",
+            "A number of weapons you carry equal to your proficiency bonus have their weight reduced by half."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Adept Adaptation",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "When you make a weapon attack, you can impart a weapon mastery property of a weapon used prior that turn. You must have mastered all weapons involved in this feature."
+      ]
+    },
+    {
+      "name": "Armed to the Teeth",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "At the 15th level, it seemingly doesn't matter where it is on your body. A weapon on it is effectively in your hand when you need it.",
+        "You can draw and withdraw upto two mastered weapons as part of each attack."
+      ]
+    },
+    {
+      "name": "One-Man-Army",
+      "source": "ARC",
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Man-o'-Arms",
+      "subclassSource": "ARC",
+      "level": 18,
+      "header": 2,
+      "entries": [
+        "Starting at the 18th level, when you use your Action surge. You get an additional bonus action."
+      ]
+    },
+    {
+      "name": "Champion",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Champion feature}",
+        "The archetypal Champion focuses on the development of raw physical power honed to deadly perfection. Those who model themselves on this archetype combine rigorous training with physical excellence to deal devastating blows.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Improved Critical|Fighter||Champion||3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Adaptable Victor|Fighter|N1HB|Champion|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Adaptable Victor",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "You've studied your friends and foes alike and learned that victory relies on adaptability.",
+        "Whenever you finish a Long Rest, you can gain proficiency in one skill from those available to the class at 1st level, as you remind yourself of past lessons. This proficiency lasts until the end of your next Long Rest."
+      ]
+    },
+    {
+      "name": "Heroic Warrior",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "{@i 7th-level Champion feature}",
+        "The thrill of battle drives you towards victory.",
+        "Once per combat, you can give yourself advantage on one attack roll, ability check or saving throw. You must declare the advantage before the roll, and the feature is only used if the roll succeeds."
+      ]
+    },
+    {
+      "name": "Additional Fighting Style",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "{@i 7th-level Champion feature}",
+        "You can choose a second option from the Fighting Style class feature."
+      ]
+    },
+    {
+      "name": "Superior Critical",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Champion feature}",
+        "Your weapon attacks score a critical hit on a roll of 18-20."
+      ]
+    },
+    {
+      "name": "Defy Death",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Champion feature}",
+        "You have advantage on Death saving throws. Moreover, when you roll an 18, 19 or 20 on a death  save, you gain the benefit of rolling a 20."
+      ]
+    },
+    {
+      "name": "Survivor",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "{@i 15th-level Champion feature}",
+        "You attain the pinnacle of resilience in battle. At the start of each of your turns, you regain hit points equal to 5 + your Constitution modifier if you have no more than half of your hit points left. You don't gain this benefit if you have 0 hit points."
+      ]
+    },
+    {
+      "name": "Supreme Warrior",
+      "source": "N1HB",
+      "page": 72,
+      "srd": true,
+      "basicRules": true,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Champion",
+      "subclassSource": "N1HB",
+      "level": 18,
+      "header": 2,
+      "entries": [
+        "{@i 18th-level Champion feature}",
+        "You excel at the fundamentals of battle. Whenever you land a critical hit, or rise from succeeding a death save, you gain an additional action. This action can only be used to take the {@action Attack} (one weapon attack only), {@action Dash}, {@action Disengage}, {@action Hide}, or {@action Use an Object} action.",
+        "If you have already gained an action through this feature on this round, you cannot gain another action until the start of the next round."
+      ]
+    },
+    {
+      "name": "Eldritch Knight",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "The archetypal Eldritch Knight combines the martial mastery common to all fighters with a careful study of magic. Eldritch Knights use magical techniques similar to those practiced by wizards. They focus their study on two of the eight schools of magic—abjuration and evocation. Abjuration spells grant an Eldritch Knight additional protection in battle, and evocation spells deal damage to many foes at once, extending the fighter's reach in combat. These knights learn a comparatively small number of spells, committing them to memory instead of keeping them in a spellbook.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Spellcasting|Fighter|N1HB|Eldritch Knight|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Weapon Bond|Fighter|N1HB|Eldritch Knight|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Spellcasting",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Eldritch Knight feature}",
+        "When you reach 3rd level, you augment your martial prowess with the ability to cast spells. See {@book chapter 10|PHB|10} for the general rules of spellcasting and {@book chapter 11|PHB|11} for the {@filter wizard spell list|spells|class=wizard}.",
+        {
+          "type": "entries",
+          "name": "Cantrips",
+          "entries": [
+            "You learn two cantrips of your choice from the {@filter wizard spell list|spells|class=wizard}. You learn an additional wizard cantrip of your choice at 10th level."
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Spell Slots",
+              "entries": [
+                "The Eldritch Knight Spellcasting table shows how many spell slots you have to cast your {@filter wizard spells|spells|class=wizard} of 1st level and higher. To cast one of these spells, you must expend a slot of the spell's level or higher. You regain all expended spell slots when you finish a long rest.",
+                "For example, if you know the 1st-level spell {@spell shield} and have a 1st-level and a 2nd-level spell slot available, you can cast {@spell shield} using either slot."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Spells Known of 1st-Level and Higher",
+              "entries": [
+                "You know three 1st-level wizard spells of your choice, two of which you must choose from the abjuration and evocation spells on the wizard spell list.",
+                "The Spells Known column of the Eldritch Knight Spellcasting table shows when you learn more wizard spells of 1st level or higher. Each of these spells must be of a level for which you have spell slots. For instance, when you reach 7th level in this class, you can learn one new spell of 1st or 2nd level.",
+                "Whenever you gain a level in this class, you can replace one of the wizard spells you know with another spell of your choice from the wizard spell list. The new spell must be of a level for which you have spell slots, and you must always have atleast two spells from the Abjuration or Evocation school of magic."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "entries",
+          "entries": [
+            {
+              "type": "entries",
+              "name": "Spellcasting Ability",
+              "entries": [
+                "Intelligence is your spellcasting ability for your wizard spells, since you learn your spells through study and memorization. You use your Intelligence whenever a spell refers to your spellcasting ability. In addition, you use your Intelligence modifier when setting the saving throw DC for a wizard spell you cast and when making an attack roll with one.",
+                {
+                  "type": "abilityDc",
+                  "name": "Spell",
+                  "attributes": [
+                    "int"
+                  ]
+                },
+                {
+                  "type": "abilityAttackMod",
+                  "name": "Spell",
+                  "attributes": [
+                    "int"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "War Magic",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "{@i 7th-level Eldritch Knight feature}",
+        "When you take the attack action on your turn, you can replace one of the attacks with a casting of one of your wizard cantrips that has a casting time of an action."
+      ]
+    },
+    {
+      "name": "Arcane Charge",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "{@i 7th-level Eldritch Knight feature}",
+        "You gain the ability to teleport up to 30 feet to an unoccupied space you can see when you use your Action Surge. You can teleport before or after the additional action."
+      ]
+    },
+    {
+      "name": "Weapon Bond",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Eldritch Knight feature}",
+        "You learn a ritual that creates a magical bond between yourself and one weapon. You perform the ritual over the course of 1 hour, which can be done during a short rest. The weapon must be within your reach throughout the ritual, at the conclusion of which you touch the weapon and forge the bond.",
+        "Once you have bonded a weapon to yourself, you can't be disarmed of that weapon unless you are {@condition incapacitated}. If it is on the same plane of existence, you can summon that weapon as a bonus action on your turn, causing it to teleport instantly to your hand.",
+        "You can have up to two bonded weapons, but can summon only one at a time with your bonus action. If you attempt to bond with a third weapon, you must break the bond with one of the other two.",
+        "You can use a bonded weapon as a spellcasting focus."
+      ]
+    },
+    {
+      "name": "Improved War Magic",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "{@i 15th-level Eldritch Knight feature}",
+        "When you take the attack action on your turn, you can replace two of the attacks with a casting of one of your wizard spells that has a casting time of one action."
+      ]
+    },
+    {
+      "name": "Master of Spell and Blade",
+      "source": "N1HB",
+      "page": 74,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Eldritch Knight",
+      "subclassSource": "N1HB",
+      "level": 18,
+      "header": 2,
+      "entries": [
+        "{@i 18th-level Eldritch Knight feature}",
+        "You weave in spells and attacks in tandum, increasing their potency.",
+        "If a creature fails a saving throw or gets hit by a leveled spell cast by you, any attack you make against it until the end of its next turn has a bonus to its damage equal to your Intelligence modifier.",
+        "If you land an attack against a creature, you have a bonus to equal to your Strength or Dexterity modifier (your choice) to the damage roll of the next spell you cast on that creature within the end  of your next turn."
+      ]
+    },
+    {
+      "name": "Purple Dragon Knight (Banneret)",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Purple Dragon Knights are warriors who hail from the kingdom of Cormyr. Pledged to protect the crown, they take the fight against evil beyond the kingdom's borders. They are tasked with wandering the land as knights errant, relying on their judgment, bravery, and fidelity to guide them in defeating evildoers.",
+        "A Purple Dragon Knight inspires greatness in others by committing brave deeds in battle. The mere presence of a knight in a hamlet is enough to cause some orcs and bandits to seek easier prey. A lone knight is a skilled warrior, but a knight leading a band of allies can transform even the most poorly equipped militia into a ferocious war band.",
+        "A knight prefers to lead through deeds, not words. As a knight spearheads an attack, the knight's actions can awaken reserves of courage and conviction in allies that they never suspected they had.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Restriction: Knighthood|Fighter||Purple Dragon Knight (Banneret)|SCAG|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Rallying Cry|Fighter|N1HB|Purple Dragon Knight (Banneret)|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Rallying Cry",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Eldritch Knight feature}",
+        "You learn how to inspire your allies to fight on past their injuries.",
+        "When you use your Second Wind feature, you can choose up to three creatures within 60 feet of you that are allied with you. Each one regains hit points equal to half your fighter level (rounded down) and gains an additional 10 ft of movement until the start of your next turn, provided that the creature can see or hear you."
+      ]
+    },
+    {
+      "name": "Royal Envoy",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 2,
+      "entries": [
+        "{@i 3rd-level Purple Dragon Knight feature}",
+        "A Purple Dragon Knight serves as an envoy of the Cormyrean crown. Knights of high standing are expected to conduct themselves with grace.",
+        "You gain proficiency in the {@skill Persuasion} skill. If you are already proficient in it, you gain proficiency in one of the following skills of your choice: {@skill Animal Handling}, {@skill Insight}, {@skill Intimidation}, or {@skill Performance}.",
+        "Your proficiency bonus is doubled for any ability check you make that uses {@skill Persuasion}. You receive this benefit regardless of the skill proficiency you gain from this feature."
+      ]
+    },
+    {
+      "name": "Rapid Response",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "{@i 7th-level Purple Dragon Knight feature}",
+        "You make the most out of any edge granted by your allies. If your attack has advantage through an ally (such as through flanking, or a condition such as {@condition restrained} imposed by an ally's spell), the attack deals an additional amount of damage equal to your proficiency bonus."
+      ]
+    },
+    {
+      "name": "Inspiring Surge",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Purple Dragon Knight feature}",
+        "When you use your Action Surge feature, you can choose up to two creatures within 60 feet of you that is allied with you. That creature can make one melee or ranged weapon attack with its reaction at advantage, provided that it can see or hear you."
+      ]
+    },
+    {
+      "name": "Bulwark",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "{@i 15th-level Purple Dragon Knight feature}",
+        "You can extend the benefit of your Indomitable feature to your allies. When you decide to use Indomitable to reroll a saving throw and you aren't {@condition incapacitated}, you can extend its benefits to upto to two of your allies within 60 feet of you that also failed its saving throw against the same effect. If that creature can see or hear you, it can reroll the saving throw with a bonus equal to your fighter level."
+      ]
+    },
+    {
+      "name": "Never Surrender",
+      "source": "N1HB",
+      "page": 128,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Purple Dragon Knight (Banneret)",
+      "subclassSource": "N1HB",
+      "level": 18,
+      "header": 2,
+      "entries": [
+        "{@i 18th-level Purple Dragon Knight feature}",
+        "Your pride and honour grants you Unparelleled tenacity. If an ally within 60 ft of you drop to 0 hitpoints, you can use your reaction to expend a use of Second Wind, healing them for the amount, and keeping them on the battlefield."
+      ]
+    },
+    {
+      "name": "Arcane Archer",
+      "source": "N1HB",
+      "page": 28,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Arcane Archer",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "An Arcane Archer studies a unique elven method of archery that weaves magic into attacks to produce supernatural effects. Arcane Archers are some of the most elite warriors among the elves. They stand watch over the fringes of elven domains, keeping a keen eye out for trespassers and using magic-infused arrows to defeat monsters and invaders before they can reach elven settlements. Over the centuries, the methods of these elf archers have been learned by members of other races who can also balance arcane aptitude with archery.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arcane Archer Lore|Fighter||Arcane Archer|XGE|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arcane Shot|Fighter|N1HB|Arcane Archer|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Arcane Shot Options|Fighter|N1HB|Arcane Archer|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Arcane Shot",
+      "source": "N1HB",
+      "page": 28,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Arcane Archer",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Arcane Archer feature}",
+        "You learn to unleash special magical effects with some of your shots. When you gain this feature, you learn two Arcane Shot options of your choice (see \"Arcane Shot Options\" below).",
+        "Once per turn when you fire an arrow from a shortbow or longbow as part of the {@action Attack} action, you can apply one of your Arcane Shot options to that arrow. You decide to use the option when the arrow hits a creature, unless the option doesn't involve an attack roll. You have three uses of this ability at 3rd level, and you regain all expended uses of it when you finish a short or long rest.",
+        "You gain additional Arcane Shot options and uses when you reach certain levels in this class, as shown in the table. The arcane shot options also improve when you reach 10th and 18th-level in this class."
+      ]
+    },
+    {
+      "name": "Arcane Shot Options",
+      "source": "N1HB",
+      "page": 28,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Arcane Archer",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "The Arcane Shot feature lets you choose options for it at certain levels. The options are presented here in alphabetical order. They are all magical effects, and each one is associated with one of the schools of magic.",
+        "If an option requires a saving throw, your Arcane Shot save DC is calculated as follows:",
+        {
+          "type": "abilityDc",
+          "name": "Arcane Shot",
+          "attributes": [
+            "int"
+          ]
+        },
+        {
+          "type": "options",
+          "count": 2,
+          "entries": [
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Banishing Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Beguiling Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Bursting Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Enfeebling Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Grasping Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Piercing Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Seeking Arrow|N1HB"
+            },
+            {
+              "type": "refOptionalfeature",
+              "optionalfeature": "Shadow Arrow|N1HB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Additional Arcane Shot Option",
+      "source": "N1HB",
+      "page": 28,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Arcane Archer",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Arcane Archer feature}",
+        "You gain an additional Arcane Shot option of your choice when you reach 10th level. You also gain an additional use of your arcane shots between rests."
+      ]
+    },
+    {
+      "name": "Ever-Ready Shot",
+      "source": "N1HB",
+      "page": 28,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Arcane Archer",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "{@i 15th-level Arcane Archer feature}",
+        "Starting at 15th level, your magical archery is available whenever battle starts. If you roll initiative and have no uses of Arcane Shot remaining, you regain two uses of it."
+      ]
+    },
+    {
+      "name": "Spirit of the Rider",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Cavalier",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "header": 2,
+      "entries": [
+        "{@i 7th-level Cavalier feature}",
+        "You form a noble bond with your steed. You learn the {@spell find steed} spell and you can cast it as a ritual once per long rest."
+      ]
+    },
+    {
+      "name": "Hold the Line",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Cavalier",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Cavalier feature}",
+        "You become a master of locking down your enemies. Creatures provoke an opportunity attack from you when they move 5 feet or more while within your reach, and if you hit a creature with an opportunity attack, the target's speed is reduced to 0 until the end of the current turn.",
+        "If you have already taken or take the Sentinel feat, you can increase your Strength or Constitution by 1, up to a maximum of 20."
+      ]
+    },
+    {
+      "name": "Vigilant Defender",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Cavalier",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "{@i 15th-level Cavalier feature}",
+        "You respond to danger with extraordinary vigilance. In combat, you get a special reaction that you can take once on every creature's turn, except your turn. You can use this special reaction only to make an opportunity attack, and you can't use it on the same turn that you take your normal reaction."
+      ]
+    },
+    {
+      "name": "Soul of the Rider",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Cavalier",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "header": 2,
+      "entries": [
+        "{@i 15th-level Cavalier feature}",
+        "Your bond with your steed is unwavering. You learn the {@spell find greater steed|XGE} spell and you can cast it as a ritual once per long rest."
+      ]
+    },
+    {
+      "name": "Ferocious Charger",
+      "source": "N1HB",
+      "page": 30,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Cavalier",
+      "subclassSource": "N1HB",
+      "level": 18,
+      "header": 2,
+      "entries": [
+        "{@i 18th-level Cavalier feature}",
+        "Your steed ignores difficult terrain, and has advantage against saving throws against being {@condition prone} or {@condition restrained}. While riding your mount, If you are both subjected to a saving throw from the same effect, only one of you need to succeed on the saving throw for both of you to save from the effect. Additionally, Whenever you use Second wind or Indomitable, you can extend the features benefits to your mount."
+      ]
+    },
+    {
+      "name": "Samurai",
+      "source": "N1HB",
+      "page": 31,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Samurai",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "The Samurai is a fighter who draws on an implacable fighting spirit to overcome enemies. A Samurai's resolve is nearly unbreakable, and the enemies in a Samurai's path have two choices: yield or die fighting.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Bonus Proficiency|Fighter||Samurai|XGE|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Fighting Spirit|Fighter|N1HB|Samurai|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Fighting Spirit",
+      "source": "N1HB",
+      "page": 31,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Samurai",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "{@i 3rd-level Samurai feature}",
+        "Your intensity in battle can shield you and help you strike true. As a bonus action on your turn, you can give yourself advantage on weapon attack rolls until the end of the current turn. When you do so, you also gain a number of temporary hitpoints equal to your fighter level.",
+        "You can use this feature three times, and you regain all expended uses of it when you finish a long rest. The number of uses increases to 4 and 5 when you reach 7th and 15th level in this class respectively."
+      ]
+    },
+    {
+      "name": "Tireless Spirit",
+      "source": "N1HB",
+      "page": 31,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Samurai",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Samurai feature}",
+        "You regain a use of Fighting Spirit whenever you use your Second Wind or Indomitable features."
+      ]
+    },
+    {
+      "name": "Guarded Mind",
+      "source": "N1HB",
+      "page": 42,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Psi Warrior",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "header": 2,
+      "entries": [
+        "{@i 10th-level Psi Warrior feature}",
+        "The psionic energy flowing through you has bolstered your mind. You have immunity to psychic damage. Moreover, if you start your turn {@condition charmed} or {@condition frightened}, you can expend a Psionic Energy die and end every effect on yourself subjecting you to those conditions. Additionally, you have advantage on saving throws against being {@condition stunned} or {@condition incapacitated}."
+      ]
+    },
+    {
+      "name": "Brawler",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Brawlers focus their training and study not on swordplay and battle tactics, but on the skills needed to turn a punch or a kick into a brutal strike and any innocuous object into a deadly weapon. Some brawlers thrive in tavern scuffles and street tumbles, while others excel in espionage, wielding ordinary objects with the deadliness of an assassin's knife.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Unarmed Expert|Fighter|N1HB|Brawler|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Improvised Expert|Fighter|N1HB|Brawler|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Unarmed Expert",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Brawler feature}",
+        "You can roll {@dice 1d6} plus your Strength modifier in place of the normal damage of your Unarmed Strike. If you aren't holding any weapons or a shield when you make the attack roll, the d6 becomes a d8."
+      ]
+    },
+    {
+      "name": "Improvised Expert",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level Brawler feature}",
+        "You are proficient with improvised weapons. Whenever you finish a long rest, choose one weapon property from the One-handed list and one from the Two-handed list:",
+        {
+          "type": "list",
+          "items": [
+            "{@b One-Handed:} Light or Thrown (range 20/60).",
+            "{@b Two-Handed:} Reach or Thrown (range 10/30)."
+          ]
+        },
+        "Until the end of your next Long rest, the One-handed choice applies to the One-handed weapons you wield, and the Two-handed choice applies to the two-handed ones.",
+        "In addition, whenever you attack with an improvised weapon, you can give it one of the following Mastery properties for that attack, depending on whether it can be wielded in one hand or two:",
+        {
+          "type": "list",
+          "items": [
+            "{@b One-Handed:} Sap, Slow or Vex.",
+            "{@b Two-Handed:} Cleave, Push or Topple."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Grappling Expert",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 7,
+      "entries": [
+        "{@i 7th-level Brawler feature}",
+        "You can make one Unarmed Strike as a Bonus Action. When you use Unarmed Strike in this way, you must choose the Grapple or Shove option.",
+        "In addition, at the start of each of your turns, you can deal {@dice 1d6} Bludgeoning damage to one creature {@condition grappled} by you."
+      ]
+    },
+    {
+      "name": "Dirty Fighting",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 10,
+      "entries": [
+        "{@i 10th-level Brawler feature}",
+        "You have Advantage on attack rolls made with Improvised weapons and Unarmed strikes against a creature {@condition grappled} by you."
+      ]
+    },
+    {
+      "name": "Improvised Specialist",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "{@i 15th-level Brawler feature}",
+        "You are a master at making the ordinary deadly. Whenever you hit a creature with an Improvised Weapon, you can add your Proficiency bonus to the damage roll, and the damage die of your Two-Handed improvised weapons become {@dice 1d12}.",
+        "In addition, whenever you attack with and Improvised Weapon, you can use two Mastery properties from Improvised Expert, instead of one."
+      ]
+    },
+    {
+      "name": "Unarmed Specialist",
+      "source": "N1HB",
+      "page": 58,
+      "className": "Fighter",
+      "classSource": "N1HB",
+      "subclassShortName": "Brawler",
+      "subclassSource": "N1HB",
+      "level": 18,
+      "entries": [
+        "{@i 18th-level Brawler feature}",
+        "Your Unarmed Strikes improve to a {@dice d8}. If you aren't holding any weapons or a shield when you make the attack roll, the d8 becomes a {@dice 1d10}."
+      ]
+    }
+  ]
+}

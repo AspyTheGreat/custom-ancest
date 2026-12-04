@@ -1,0 +1,411 @@
+/* ============================================================
+   NAT 1 COMPENDIUM â€” CUSTOM ANCESTRY THEME
+   Loaded after 5etools main.css; overrides with !important.
+   ============================================================ */
+
+@import url('https://fonts.cdnfonts.com/css/forgore');
+
+/* ---- palette ---- */
+:root,
+:root.ve-night-mode,
+html {
+  /* NAT 1 dark purple base */
+  --nat1-bg:        #020024;
+  --nat1-bg-alt:    #14002b;
+  --nat1-panel:     rgba(55, 55, 55, 0.65);
+  --nat1-panel-solid: #1a1a24;
+  --nat1-accent:    #6a5acd;   /* slate purple */
+  --nat1-accent-2:  #689FD9;   /* custom-ancestry blue */
+  --nat1-text:      #f0f0ff;
+  --nat1-text-dim:  #c0b8e0;
+  --nat1-heading:   #d6c6ff;
+  --nat1-gold:      #e8c97a;
+  --nat1-border:    #6a5acd;
+
+  /* 5etools core variables */
+  --rgb-font:             #f0f0ff !important;
+  --rgb-font--muted:      #c0b8e0 !important;
+  --rgb-name:             #689FD9 !important;
+  --rgb-bg:               #0b0b14 !important;
+  --rgb-bg--alt:          #14002b !important;
+  --rgb-border--statblock:#6a5acd !important;
+}
+
+/* ---- base ---- */
+html { background: var(--nat1-bg) !important; }
+
+body {
+  background:
+    radial-gradient(circle at 30% 30%, #2a1a4a, #0b0b0f),
+    linear-gradient(120deg, #1a0033, #000814) !important;
+  background-blend-mode: screen !important;
+  color: var(--nat1-text) !important;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  min-height: 100vh;
+}
+
+/* NAT1 backdrop watermark on every page */
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background-image: url("../../assets/nat1backdrop.png") !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: 340px auto !important;
+  opacity: 0.05 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+html.compendium-content-page {
+  background: var(--compendium-page-bg, #1B232E) !important;
+}
+
+body:not(.compendium-home) {
+  background: var(--compendium-page-bg, #1B232E) !important;
+}
+
+body:not(.compendium-home)::before {
+  display: none !important;
+}
+
+/* ---- typography ---- */
+h1, h2, h3, h4,
+.page__title, .page__subtitle,
+.home__lbl-page, .ve-stats__h-name, .rd__h,
+.ve-rd__h, .home__stripe-header {
+  font-family: 'Forgore', 'Segoe UI', sans-serif !important;
+  color: var(--nat1-heading) !important;
+  letter-spacing: 0.5px;
+}
+h1 { color: var(--nat1-heading) !important;}
+
+a { color: var(--nat1-accent-2) !important; }
+a:hover { color: var(--nat1-accent) !important; }
+
+/* 5etools rendered content accents */
+.ve-stats__h-name, .ve-rd__h--2, .ve-rd__h--3 { color: var(--nat1-accent-2) !important; }
+.ve-stats__sect-header-inner { color: var(--nat1-gold) !important; border-bottom-color: var(--nat1-gold) !important; }
+.ve-night-mode .ve-stats__sect-header-inner { color: var(--nat1-gold) !important; border-bottom-color: var(--nat1-gold) !important; }
+
+/* ---- navbar ---- */
+.page__header, .page__nav, .nav-pills, .ve-night-mode .page__header {
+  background: var(--nat1-panel) !important;
+  border-color: var(--nat1-border) !important;
+}
+.nav-pills > li > a, .nav-pills .nav-link { color: var(--nat1-text) !important; }
+.nav-pills > li.active > a, .nav-pills > li > a:hover, .nav-pills .nav-link:hover {
+  background: var(--nat1-accent) !important; color: #0b0b0f !important;
+}
+.dropdown-menu, .ve-dropdown-menu, .ve-night-mode .dropdown-menu {
+  background: var(--nat1-panel-solid) !important; border-color: var(--nat1-border) !important;
+}
+.dropdown-menu > li > a, .ve-dropdown-menu a { color: var(--nat1-text) !important; }
+.dropdown-menu > li > a:hover, .ve-dropdown-menu a:hover { background: var(--nat1-accent) !important; color: #0b0b0f !important; }
+
+/* ---- full-width compendium navigation ---- */
+.page__header { display: none !important; }
+
+#navigation.page__nav {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  background: var(--nat1-panel-solid) !important;
+  border-bottom: 1px solid var(--nat1-border);
+}
+
+#navbar.page__nav-inner {
+  display: grid;
+  grid-template-columns: repeat(6, max-content) minmax(max-content, 1fr);
+  grid-template-rows: minmax(40px, auto) minmax(40px, auto);
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--nat1-panel-solid) !important;
+}
+
+#navbar > li:nth-child(1) { grid-column: 1; grid-row: 1; }
+#navbar > li:nth-child(2) { grid-column: 1; grid-row: 2; }
+#navbar > li:nth-child(3) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+#navbar > li:nth-child(n+4) {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+#navbar > li,
+#navbar > li > a,
+#navbar .ve-dropdown-menu > li,
+#navbar .ve-dropdown-menu > li > a,
+#navigation .page__btn-toggle-nav,
+#navigation .ve-dropdown-menu {
+  background: var(--nat1-panel-solid) !important;
+}
+
+#navbar > li > a {
+  border: 1px solid var(--nat1-border) !important;
+}
+
+#navbar > li > a,
+#navigation .page__btn-toggle-nav {
+  color: var(--nat1-text) !important;
+}
+
+#navbar .page__nav-title {
+  padding: 10px 16px;
+  color: var(--nat1-heading);
+  font-family: 'Forgore', 'Segoe UI', sans-serif;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#navbar > li.navbar-theme-picker {
+  grid-column: 7;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nat1-text);
+}
+
+#navbar .navbar-theme-picker label {
+  margin: 0;
+  color: var(--nat1-text);
+}
+
+#navbar .navbar-theme-picker select {
+  max-width: 180px;
+  padding: 6px 10px;
+  border: 1px solid var(--nat1-border) !important;
+  border-radius: 4px;
+  background: var(--nat1-panel-solid) !important;
+  color: var(--nat1-text) !important;
+}
+
+#navbar .navbar-theme-picker option {
+  background: var(--nat1-panel-solid);
+  color: var(--nat1-text);
+}
+
+#navbar .page__nav-hidden-mobile { display: block !important; }
+#navigation .page__btn-toggle-nav { display: none !important; }
+
+@media screen and (max-width: 991px) {
+  #navbar.page__nav-inner {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  #navbar > li:nth-child(3) {
+    max-width: calc(100vw - 160px);
+    overflow-wrap: anywhere;
+  }
+
+  #navbar > li:nth-child(n+4) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+  }
+
+  #navbar > li.navbar-theme-picker {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: end;
+  }
+}
+
+/* ---- panels / cards / statblocks ---- */
+.ve-stats, .ve-night-mode .ve-stats,
+.wrp-stats-table, .ve-lst__row, .list, .sublist,
+.ve-ui-modal__inner, .ve-night-mode .ve-ui-modal__inner,
+.home__btn-page, .home__stripe {
+  background: var(--nat1-panel) !important;
+  border-color: var(--nat1-border) !important;
+  color: var(--nat1-text) !important;
+}
+.ve-night-mode .ve-stats { background: var(--nat1-panel-solid) !important; }
+.ve-stats__th-name, .ve-stats .ve-stats__th-name { color: var(--nat1-accent-2) !important; }
+.ve-tbl-border { border-color: var(--nat1-border) !important; background: var(--nat1-panel-solid) !important; }
+
+/* inputs / buttons */
+.ve-form-control, input, select, textarea, .ve-night-mode .ve-form-control {
+  background: rgba(42, 42, 42, 0.85) !important;
+  color: var(--nat1-text) !important;
+  border-color: #747474 !important;
+}
+.ve-btn-default, .ve-night-mode .ve-btn-default {
+  background: rgba(60, 60, 60, 0.8) !important; color: var(--nat1-text) !important; border-color: #747474 !important;
+}
+.ve-btn-default:hover, .ve-night-mode .ve-btn-default:hover {
+  background: var(--nat1-accent) !important; color: #0b0b0f !important;
+}
+.ve-btn-primary { background: var(--nat1-accent-2) !important; border-color: var(--nat1-accent-2) !important; }
+
+/* filter pills */
+.ve-fltr__pill { background: #222 !important; border-color: #555 !important; color: var(--nat1-text) !important; }
+.ve-fltr__pill[data-state="yes"] { background: var(--nat1-accent) !important; border-color: var(--nat1-accent) !important; }
+.ve-fltr__pill[data-state="no"]  { background: #8a1a1b !important; }
+
+/* lists */
+.ve-lst__row:hover, .ve-lst__row-border:hover, .list li:hover { background: rgba(106, 90, 205, 0.25) !important; }
+.ve-lst__row.active, .list .active { background: rgba(106, 90, 205, 0.4) !important; }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--nat1-accent); border-radius: 6px; }
+::-webkit-scrollbar-track { background: var(--nat1-bg-alt); }
+
+/* ============================================================
+   hide ads / homebrew / printer-view / removed-section chrome
+   ============================================================ */
+.cancer__wrp-sidebar, .cancer__wrp-leaderboard, .cancer__wrp-mobile-1,
+.cancer__footer-pad, .cancer__disp-cancer,
+[name="manage-content"], [name="manage-prerelease"], [name="manage-brew"],
+#btngroup-manager, #btn-book,
+.ve-rd__stats-name-brew-link, .ve-rd__wrp-loadbrew--ready,
+[data-ccpa-link], #consent-box { display: none !important; }
+
+/* ============================================================
+   COMPENDIUM HOME
+   ============================================================ */
+body.compendium-home {
+  background:
+    linear-gradient(rgba(18, 18, 18, 0.55), rgba(18, 18, 18, 0.55)),
+    url("../../assets/compendium.jpg") no-repeat center center fixed !important;
+  background-size: cover !important;
+}
+body.compendium-home::before { opacity: 0 !important; }
+
+.compendium-wrap { max-width: 1300px; margin: 0 auto; padding: 32px 24px 64px; }
+
+.compendium-hero { text-align: center; margin-bottom: 32px; }
+.compendium-hero h1 {
+  font-family: 'Forgore', sans-serif !important;
+  font-size: clamp(2.4rem, 6vw, 9rem); letter-spacing: 6px; margin: 0;
+  color: var(--nat1-heading) !important;
+}
+.compendium-hero .coming-sub {
+  margin-top: 10px; opacity: 0.8; letter-spacing: 2px; color: var(--nat1-text-dim);
+}
+.compendium-back {
+  display: inline-block; margin: 0 0 16px; padding: 8px 16px;
+  border: 1px solid #888; border-radius: 6px; color: var(--nat1-text) !important; text-decoration: none;
+}
+.compendium-back:hover { background: var(--nat1-accent); color: #0b0b0f !important; }
+
+.compendium-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.compendium-groups {
+  overflow: hidden;
+  border: 1px solid #6a5acd;
+  border-radius: 9px;
+}
+
+.compendium-section {
+  display: grid;
+  grid-template-columns: minmax(120px, 170px) minmax(0, 1fr);
+  align-items: center;
+  padding: 18px 22px;
+  background-color: #14002bc0;
+}
+.compendium-section:nth-child(even) { background-color: #211239; }
+.compendium-section h2,
+.compendium-credits h2,
+.compendium-import h2 {
+  margin: 0;
+  font-family: 'Forgore', sans-serif !important;
+  color: var(--nat1-heading) !important;
+  font-size: 30px;
+  letter-spacing: 1px;
+}
+
+.compendium-section .tile-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: flex-start;
+  align-items: center;
+  min-width: 0;
+}
+
+.compendium-credits {
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.7);
+  border: 1px solid #6a5acd;
+  border-radius: 9px;
+}
+.compendium-credits__subtitle { margin: 8px 0 20px; color: var(--nat1-text-dim); }
+.compendium-credits__list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.compendium-credits__list li { display: grid; gap: 3px; }
+.compendium-credits__list li span { color: var(--nat1-text-dim); font-size: 0.85rem; }
+.compendium-credits__list li strong { color: var(--nat1-text); }
+.compendium-credits .credit--nat1 { color: #DFC45B !important; font-weight: 900; }
+.compendium-credits .credit--n1hb { color: #988545 !important; font-weight: 900; }
+.compendium-credits .credit--drk { color: #11806a !important; font-weight: 900; }
+.compendium-credits .credit--dark-poison { color: #11806a !important; font-weight: 900; }
+.compendium-credits .credit--hec { color: #03fcdb !important; font-weight: 900; }
+.compendium-credits .credit--hunter { color: #03fcdb !important; font-weight: 900; }
+.compendium-credits .credit--arc { color: #7AEC9B !important; font-weight: 900; }
+.compendium-credits .credit--archimedes { color: #7AEC9B !important; font-weight: 900;}
+.compendium-credits .credit--tct { color: #c700d1 !important; font-weight: 900; }
+.compendium-credits .credit--solarwingz { color: #990000 !important; font-weight: 900; }
+.compendium-credits .credit--aspy { color: #1CC41C !important; font-weight: 900; }
+.compendium-credits .credit--agi { color: #1CC41C !important; font-weight: 900; }
+.compendium-credits .credit--dua { color: #D1381C !important; font-weight: 900; }
+
+.compendium-import {
+  margin-top: 24px;
+  background-color: rgba(0, 0, 0, 0.7);
+}
+.compendium-import__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.tile {
+  padding: 16px 28px; border: 1px solid var(--nat1-accent); background: rgba(106, 90, 205, 0.15);
+  border-radius: 8px; cursor: pointer; transition: 0.3s; color: var(--nat1-text) !important;
+  font-size: 13px;
+  text-decoration: none; font-weight: 600; letter-spacing: 0.5px;
+}
+.tile:hover { background: var(--nat1-accent); color: #0b0b0f !important; }
+
+@media screen and (max-width: 850px) {
+  .compendium-home-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media screen and (max-width: 600px) {
+  .compendium-wrap { padding: 24px 14px 48px; }
+  .compendium-section { grid-template-columns: 100px minmax(0, 1fr); padding: 14px; }
+  .compendium-section h2,
+  .compendium-credits h2,
+  .compendium-import h2 { font-size: 23px; }
+  .compendium-section .tile-container { gap: 10px; }
+  .compendium-section .tile { padding: 12px 14px; }
+}
+
+/* ---- attribution footer ---- */
+.compendium-footer {
+  margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--nat1-border);
+  text-align: center; font-size: 0.82rem; color: var(--nat1-text-dim);
+}
+.compendium-footer a { color: var(--nat1-accent-2) !important; }

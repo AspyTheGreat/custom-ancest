@@ -1,0 +1,202 @@
+/* =========================================================
+   THE BASTION / THE LODGE — grayish theme
+   (diverges from the purple styling used on other pages)
+   ========================================================= */
+
+body.bastion-page {
+  background: #181818;
+  color: #e4e4e4;
+}
+
+/* ---------- header ---------- */
+.bastion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 20px 32px;
+  border-bottom: 1px solid #333;
+  background: #141414;
+}
+
+.bastion-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bastion-title {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 1px;
+  color: #e8e8e8;
+}
+
+.bastion-act {
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: #8a8a8a;
+}
+
+.bastion-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* grayish button (light grey, like the campaign-page tile) */
+.bastion-button {
+  display: inline-block;
+  padding: 10px 18px;
+  border: 1px solid #999;
+  border-radius: 8px;
+  background: #d3d3d3;
+  color: #1a1a1a;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.bastion-button:hover,
+.bastion-button:focus {
+  background: #e6e6e6;
+  border-color: #bbb;
+  color: #1a1a1a;
+  outline: none;
+}
+
+/* ---------- layout: two adjacent boxes ---------- */
+.bastion-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 28px 32px;
+  max-width: 1400px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+@media (max-width: 800px) {
+  .bastion-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bastion-box {
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  background: #242424;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.box-title {
+  margin: 0 0 18px 0;
+  font-size: 1.25rem;
+  letter-spacing: 1px;
+  color: #d8d8d8;
+}
+
+/* ---------- settlement stats: progress bars ---------- */
+.stat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.stat-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.95rem;
+}
+
+.stat-name {
+  font-weight: 600;
+  color: #e4e4e4;
+}
+
+.stat-value {
+  color: #9a9a9a;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #777;
+  margin-top: 2px;
+}
+
+.bar-track {
+  position: relative;
+  height: 18px;
+  border-radius: 6px;
+  background: #2b2b2b;
+  border: 1px solid #3f3f3f;
+  overflow: visible;
+}
+
+.bar-fill {
+  height: 100%;
+  width: var(--value, 0%);
+  border-radius: 5px 0 0 5px;
+  background: var(--bar-color, #999);
+  transition: width 0.3s ease;
+}
+
+/* threshold marker lines drawn across the bar */
+.threshold {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.threshold--gold { background: #ffd700; }
+.threshold--silver { background: #c0c0c0; }
+
+.threshold.at-end {
+  transform: translateX(-100%);
+}
+
+/* ---------- image box ---------- */
+.image-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.bastion-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+/* ---------- empty content area on The Lodge ---------- */
+.lodge-content {
+  grid-column: 1 / -1;
+  color: #9a9a9a;
+  font-style: italic;
+}

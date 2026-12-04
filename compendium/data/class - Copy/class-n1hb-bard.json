@@ -1,0 +1,1662 @@
+{
+  "_meta": {},
+  "class": [
+    {
+      "name": "Bard",
+      "source": "N1HB",
+      "page": 51,
+      "srd": true,
+      "hd": {
+        "number": 1,
+        "faces": 8
+      },
+      "proficiency": [
+        "dex",
+        "cha"
+      ],
+      "spellcastingAbility": "cha",
+      "casterProgression": "full",
+      "cantripProgression": [
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "spellsKnownProgression": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        15,
+        16,
+        18,
+        19,
+        19,
+        20,
+        22,
+        22,
+        22
+      ],
+      "additionalSpells": [
+        {
+          "name": "Magical Secrets",
+          "known": {
+            "9": [
+              {
+                "choose": "level=0;1;2;3;4;5"
+              },
+              {
+                "choose": "level=0;1;2;3;4;5"
+              }
+            ],
+            "12": [
+              {
+                "choose": "level=0;1;2;3;4;5;6"
+              },
+              {
+                "choose": "level=0;1;2;3;4;5;6"
+              }
+            ],
+            "15": [
+              {
+                "choose": "level=0;1;2;3;4;5;6;7"
+              },
+              {
+                "choose": "level=0;1;2;3;4;5;6;7"
+              }
+            ],
+            "18": [
+              {
+                "choose": ""
+              },
+              {
+                "choose": ""
+              }
+            ]
+          }
+        }
+      ],
+      "startingProficiencies": {
+        "armor": [
+          "light"
+        ],
+        "weapons": [
+          "simple",
+          "{@item hand crossbow|ARC|hand crossbows}",
+          "{@item longsword|ARC|longswords}",
+          "{@item rapier|ARC|rapiers}",
+          "{@item shortsword|ARC|shortswords}"
+        ],
+        "tools": [
+          "three {@item musical instrument|PHB|musical instruments} of your choice"
+        ],
+        "toolProficiencies": [
+          {
+            "anyMusicalInstrument": 3
+          }
+        ],
+        "skills": [
+          {
+            "any": 3
+          }
+        ]
+      },
+      "startingEquipment": {
+        "additionalFromBackground": true,
+        "dN1HBult": [
+          "(a) a {@item rapier|phb}, (b) a {@item longsword|phb}, or (c) any {@filter simple weapon|items|source=ARC|category=basic|type=simple weapon}",
+          "(a) a {@item diplomat's pack|phb} or (b) an {@item entertainer's pack|phb}",
+          "(a) a {@item lute|phb} or (b) any other {@filter musical instrument|items|miscellaneous=mundane|type=instrument}",
+          "{@item Leather armor|phb}, and a {@item dagger|phb}"
+        ],
+        "goldAlternative": "{@dice 5d4 × 10|5d4 × 10|Starting Gold}",
+        "dN1HBultData": [
+          {
+            "a": [
+              "rapier|phb"
+            ],
+            "b": [
+              "longsword|phb"
+            ],
+            "c": [
+              {
+                "equipmentType": "weaponSimple"
+              }
+            ]
+          },
+          {
+            "a": [
+              "diplomat's pack|phb"
+            ],
+            "b": [
+              "entertainer's pack|phb"
+            ]
+          },
+          {
+            "a": [
+              "lute|phb"
+            ],
+            "b": [
+              {
+                "equipmentType": "instrumentMusical"
+              }
+            ]
+          },
+          {
+            "_": [
+              "Leather armor|phb",
+              "dagger|phb"
+            ]
+          }
+        ]
+      },
+      "multiclassing": {
+        "requirements": {
+          "cha": 13
+        },
+        "proficienciesGained": {
+          "armor": [
+            "light"
+          ],
+          "skills": [
+            {
+              "choose": {
+                "from": [
+                  "athletics",
+                  "acrobatics",
+                  "sleight of hand",
+                  "stealth",
+                  "arcana",
+                  "history",
+                  "investigation",
+                  "nature",
+                  "religion",
+                  "animal handling",
+                  "insight",
+                  "medicine",
+                  "perception",
+                  "survival",
+                  "deception",
+                  "intimidation",
+                  "performance",
+                  "persuasion"
+                ],
+                "count": 1
+              }
+            }
+          ],
+          "tools": [
+            "one {@item musical instrument|PHB} of your choice"
+          ],
+          "toolProficiencies": [
+            {
+              "anyMusicalInstrument": 1
+            }
+          ]
+        }
+      },
+      "classTableGroups": [
+        {
+          "colLabels": [
+            "{@filter Cantrips Known|spells|level=0|class=bard}",
+            "{@filter Spells Known|spells|class=bard}"
+          ],
+          "rows": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              4,
+              14
+            ],
+            [
+              4,
+              15
+            ],
+            [
+              4,
+              15
+            ],
+            [
+              4,
+              16
+            ],
+            [
+              4,
+              18
+            ],
+            [
+              4,
+              19
+            ],
+            [
+              4,
+              19
+            ],
+            [
+              4,
+              20
+            ],
+            [
+              4,
+              22
+            ],
+            [
+              4,
+              22
+            ],
+            [
+              4,
+              22
+            ]
+          ]
+        },
+        {
+          "title": "Spell Slots per Spell Level",
+          "colLabels": [
+            "{@filter 1st|spells|level=1|class=bard}",
+            "{@filter 2nd|spells|level=2|class=bard}",
+            "{@filter 3rd|spells|level=3|class=bard}",
+            "{@filter 4th|spells|level=4|class=bard}",
+            "{@filter 5th|spells|level=5|class=bard}",
+            "{@filter 6th|spells|level=6|class=bard}",
+            "{@filter 7th|spells|level=7|class=bard}",
+            "{@filter 8th|spells|level=8|class=bard}",
+            "{@filter 9th|spells|level=9|class=bard}"
+          ],
+          "rowsSpellProgression": [
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              2,
+              1,
+              1,
+              1
+            ],
+            [
+              4,
+              3,
+              3,
+              3,
+              3,
+              2,
+              2,
+              1,
+              1
+            ]
+          ]
+        }
+      ],
+      "classFeatures": [
+        "Bardic Inspiration|Bard|XPHB|1",
+        "Spellcasting|Bard||1",
+        "Jack of All Trades|Bard||2",
+        "Song of Rest (d6)|Bard||2",
+        "Magical Inspiration|Bard||2|TCE",
+        {
+          "classFeature": "Bard College|Bard||3",
+          "gainSubclassFeature": true
+        },
+        "Expertise|Bard||3",
+        "Ability Score Improvement|Rogue|N1HB|4",
+        "Bardic Versatility|Bard||4|TCE",
+        "Bardic Inspiration (d8)|Bard||5",
+        "Font of Inspiration|Bard|XPHB|5",
+        "Countercharm|Bard||6",
+        {
+          "classFeature": "Bard College feature|Bard||6",
+          "gainSubclassFeature": true
+        },
+        "Ability Score Improvement|Rogue|N1HB|8",
+        "Song of Rest (d8)|Bard||9",
+        "Magical Secrets|Bard|N1HB|9",
+        "Bardic Inspiration (d10)|Bard||10",
+        "Expertise|Bard||10",
+        "Ability Score Improvement|Rogue|N1HB|12",
+        "Magical Secrets|Bard|N1HB|12",
+        "Song of Rest (d10)|Bard||13",
+        {
+          "classFeature": "Bard College feature|Bard||14",
+          "gainSubclassFeature": true
+        },
+        "Wondrous inspiration|Bard|N1HB|15",
+        "Magical Secrets|Bard|N1HB|15",
+        "Ability Score Improvement|Rogue|N1HB|16",
+        "Song of Rest (d12)|Bard||17",
+        "Magical Secrets|Bard||18",
+        "Ability Score Improvement|Rogue|N1HB|19",
+        "Words of Creation|Bard|XPHB|20"
+      ],
+      "subclassTitle": "Bard College",
+      "fluff": [
+        {
+          "name": "Bard",
+          "type": "section",
+          "entries": [
+            "Humming as she traces her fingers over an ancient monument in a long-forgotten ruin, a half-elf in rugged leathers finds knowledge springing into her mind, conjured forth by the magic of her song—knowledge of the people who constructed the monument and the mythic saga it depicts.",
+            "A stern human warrior bangs his sword rhythmically against his scale mail, setting the tempo for his war chant and exhorting his companions to bravery and heroism. The magic of his song fortifies and emboldens them.",
+            "Laughing as she tunes her cittern, a gnome weaves her subtle magic over the assembled nobles, ensuring that her companions' words will be well received.",
+            "Whether scholar, skald, or scoundrel, a bard weaves magic through words and music to inspire allies, demoralize foes, manipulate minds, create illusions, and even heal wounds.",
+            {
+              "type": "entries",
+              "name": "Music and Magic",
+              "entries": [
+                "In the worlds of D&D, words and music are not just vibrations of air, but vocalizations with power all their own. The bard is a master of song, speech, and the magic they contain. Bards say that the multiverse was spoken into existence, that the words of the gods gave it shape, and that echoes of these primordial Words of Creation still resound throughout the cosmos. The music of bards is an attempt to snatch and harness those echoes, subtly woven into their spells and powers.",
+                "The greatest strength of bards is their sheer versatility. Many bards prefer to stick to the sidelines in combat, using their magic to inspire their allies and hinder their foes from a distance. But bards are capable of defending themselves in melee if necessary, using their magic to bolster their swords and armor. Their spells lean toward charms and illusions rather than blatantly destructive spells. They have a wide-ranging knowledge of many subjects and a natural aptitude that lets them do almost anything well. Bards become masters of the talents they set their minds to perfecting, from musical performance to esoteric knowledge."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Learning from Experience",
+              "entries": [
+                "True bards are not common in the world. Not every minstrel singing in a tavern or jester cavorting in a royal court is a bard. Discovering the magic hidden in music requires hard study and some measure of natural talent that most troubadours and jongleurs lack. It can be hard to spot the difference between these performers and true bards, though. A bard's life is spent wandering across the land gathering lore, telling stories, and living on the gratitude of audiences, much like any other entertainer. But a depth of knowledge, a level of musical skill, and a touch of magic set bards apart from their fellows.",
+                "Only rarely do bards settle in one place for long, and their natural desire to travel—to find new tales to tell, new skills to learn, and new discoveries beyond the horizon—makes an adventuring career a natural calling. Every adventure is an opportunity to learn, practice a variety of skills, enter long-forgotten tombs, discover lost works of magic, decipher old tomes, travel to strange places, or encounter exotic creatures. Bards love to accompany heroes to witness their deeds firsthand. A bard who can tell an awe-inspiring story from personal experience earns renown among other bards. Indeed, after telling so many stories about heroes accomplishing mighty deeds, many bards take these themes to heart and assume heroic roles themselves."
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Creating a Bard",
+              "entries": [
+                "Bards thrive on stories, whether those stories are true or not. Your character's background and motivations are not as important as the stories that he or she tells about them. Perhaps you had a secure and mundane childhood. There's no good story to be told about that, so you might paint yourself as an orphan raised by a hag in a dismal swamp. Or your childhood might be worthy of a story. Some bards acquire their magical music through extraordinary means, including the inspiration of fey or other supernatural creatures.",
+                "Did you serve an apprenticeship, studying under a master, following the more experienced bard until you were ready to strike out on your own? Or did you attend a college where you studied bardic lore and practiced your musical magic? Perhaps you were a young runaway or orphan, befriended by a wandering bard who became your mentor. Or you might have been a spoiled noble child tutored by a master. Perhaps you stumbled into the clutches of a hag, making a bargain for a musical gift in addition to your life and freedom, but at what cost?",
+                {
+                  "type": "entries",
+                  "name": "Quick Build",
+                  "entries": [
+                    "You can make a bard quickly by following these suggestions. First, Charisma should be your highest ability score, followed by Dexterity. Second, choose the {@background entertainer} background. Third, choose the {@spell dancing lights} and {@spell vicious mockery} cantrips, along with the following 1st-level spells: {@spell charm person}, {@spell detect magic}, {@spell healing word}, and {@spell thunderwave}."
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "PHB",
+          "page": 51
+        },
+        {
+          "type": "section",
+          "entries": [
+            {
+              "type": "quote",
+              "entries": [
+                "Music is the fruit of the divine tree that vibrates with the Words of Creation. But the question I ask you is, can a bard go to the root of this tree? Can one tap into the source of that power? Ah, then what manner of music they would bring to this world!"
+              ],
+              "by": "Fletcher Danairia, master bard"
+            },
+            "Bards bring levity during grave times; they impart wisdom to offset ignorance; and they make the ridiculous seem sublime. Bards are preservers of ancient history, their songs and tales perpetuating the memory of great events down through time—knowledge so important that it is memorized and passed along as oral history, to survive even when no written record remains.",
+            "It is also the bard's role to chronicle smaller and more contemporary events—the stories of today's heroes, including their feats of valor as well as their less than impressive failures.",
+            "Of course, the world has many people who can carry a tune or tell a good story, and there's much more to any adventuring bard than a glib tongue and a melodious voice. Yet what truly sets bards apart from others—and from one another—are the style and substance of their performances.",
+            "To grab and hold the attention of an audience, bards are typically flamboyant and outgoing when they perform. The most famous of them are essentially the D&D world's equivalent of pop stars. If you're playing a bard, consider using one of your favorite musicians as a role model for your character.",
+            "You can add some unique aspects to your bard character by considering the suggestions that follow.",
+            {
+              "type": "entries",
+              "name": "Defining Work",
+              "entries": [
+                "Every successful bard is renowned for at least one piece of performance art, typically a song or a poem that is popular with everyone who hears it. These performances are spoken about for years by those who view them, and some spectators have had their lives forever changed because of the experience.",
+                "If your character is just starting out, your ultimate defining work is likely in the future. But in order to make any sort of living at your profession, chances are you already have a piece or two in your repertoire that have proven to be audience pleasers.",
+                {
+                  "type": "table",
+                  "caption": "Defining Work",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Defining Work"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "\"The Three Flambinis,\" a ribald song concerning mistaken identities and unfettered desire"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "\"Waltz of the Myconids,\" an upbeat tune that children in particular enjoy"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "\"Asmodeus's Golden Arse,\" a dramatic poem you claim was inspired by your personal visit to Avernus"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "\"The Pirates of Luskan,\" your firsthand account of being kidnapped by sea reavers as a child"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "\"A Hoop, Two Pigeons, and a Hell Hound,\" a subtle parody of an incompetent noble"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "\"A Fool in the Abyss,\" a comedic poem about a jester's travels among demons"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Instrument",
+              "entries": [
+                "In a bard's quest for the ultimate performance and the highest acclaim, one's instrument is at least as important as one's vocal ability. The instrument's quality of manufacture is a critical factor, of course; the best ones make the best music, and some bards are continually on the lookout for an improvement. Perhaps just as important, though, is the instrument's own entertainment value; those that are bizarrely constructed or made of exotic materials are likely to leave a lasting impression on an audience.",
+                "You might have an \"off the rack\" instrument, perhaps because it's all you can afford right now. Or, if your first instrument was gifted to you, it might be of a more elaborate sort. Are you satisfied with the instrument you have, or do you aspire to replace it with something truly distinctive?",
+                {
+                  "type": "table",
+                  "caption": "Instrument",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Instrument"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "A masterfully crafted halfling fiddle"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "A mithral {@item horn|PHB} made by elves"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "A zither made with drow spider silk"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "An orcish {@item drum|PHB}"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "A wooden bullywug croak box"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "A tinker's harp of gnomish design"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "Embarrassment",
+              "entries": [
+                "Almost every bard has suffered at least one bad experience in front of an audience, and chances are you're no exception. No one becomes famous right away, after all; perhaps you had a few small difficulties early in your career, or maybe it took you a while to restore your reputation after one agonizing night when the fates conspired to bring about your theatrical ruin.",
+                "The ways that a performance can go wrong are as varied as the fish in the sea. No matter what sort of disaster might occur, however, a bard has the courage and the confidence to rebound from it—either pressing on with the show (if possible) or promising to come back tomorrow with a new performance that's guaranteed to please.",
+                {
+                  "type": "table",
+                  "caption": "Embarrassment",
+                  "colLabels": [
+                    "{@dice d6}",
+                    "Embarrassment"
+                  ],
+                  "colStyles": [
+                    "col-1 text-center",
+                    "col-11"
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 1
+                        }
+                      },
+                      "The time when your comedic song, \"Big Tom's Hijinks\"—which, by the way, you thought was brilliant—did not go over well with Big Tom"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 2
+                        }
+                      },
+                      "The matinee performance when a circus's owlbear got loose and terrorized the crowd"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 3
+                        }
+                      },
+                      "When your opening song was your enthusiastic but universally hated rendition of \"Song of the Froghemoth\""
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 4
+                        }
+                      },
+                      "The first and last public performance of \"Mirt, Man about Town\""
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 5
+                        }
+                      },
+                      "The time on stage when your wig caught fire and you threw it down—which set fire to the stage"
+                    ],
+                    [
+                      {
+                        "type": "cell",
+                        "roll": {
+                          "exact": 6
+                        }
+                      },
+                      "When you sat on your {@item lute|PHB} by mistake during the final stanza of \"Starlight Serenade\""
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "entries",
+              "name": "A Bard's Muse",
+              "entries": [
+                "Naturally, every bard has a repertoire of songs and stories. Some bards are generalists who can draw from a wide range of topics for each performance, and who take pride in their versatility. Others adopt a more personal approach to their art, driven by their attachment to a muse—a particular concept that inspires much of what those bards do in front of an audience.",
+                "A bard who follows a muse generally does so to gain a deeper understanding of what that muse represents and how to best convey that understanding to others through performance.",
+                "If your bard character has a muse, it could be one of the three described here, or one of your own devising.",
+                {
+                  "type": "entries",
+                  "entries": [
+                    {
+                      "type": "entries",
+                      "name": "Nature",
+                      "entries": [
+                        "You feel a kinship with the natural world, and its beauty and mystery inspire you. For you, a tree is deeply symbolic, its roots delving into the dark unknown to draw forth the power of the earth, while its branches reach toward the sun to nourish their flowers and fruit. Nature is the ancient witness who has seen every kingdom rise and fall, even those whose names have been forgotten and wait to be rediscovered. The gods of nature share their secrets with druids and sages, opening their hearts and minds to new ways of seeing, and as with those individuals, you find that your creativity blossoms while you wander in an open field of waving grass or walk in silent reverence through a grove of ancient oaks."
+                      ]
+                    },
+                    {
+                      "type": "entries",
+                      "name": "Love",
+                      "entries": [
+                        "You are on a quest to identify the essence of true love. Though you do not disdain the superficial love of flesh and form, the deeper form of love that can inspire thousands or bring joy to one's every moment is what you are interested in. Love of this sort takes on many forms, and you can see its presence everywhere—from the sparkling of a beautiful gem to the song of a simple fisher thanking the sea for its bounty. You are on the trail of love, that most precious and mysterious of emotions, and your search fills your stories and your songs with vitality and passion."
+                      ]
+                    },
+                    {
+                      "type": "entries",
+                      "name": "Conflict",
+                      "entries": [
+                        "Drama embodies conflict, and the best stories have conflict as a key element. From the morning-after tale of a tavern brawl to the saga of an epic battle, from a lover's spat to a rift between powerful dynasties, conflict is what inspires tale-tellers like you to create your best work. Conflict can bring out the best in some people, causing their heroic nature to shine forth and transform the world, but it can cause others to gravitate toward darkness and fall under the sway of evil. You strive to experience or witness all forms of conflict, great and small, so as to study this eternal aspect of life and immortalize it in your words and music."
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "XGE",
+          "page": 12
+        }
+      ]
+    }
+  ],
+  "subclass": [
+    {
+      "name": "College of Lullabies",
+      "shortName": "Lullabies",
+      "source": "ARC",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassFeatures": [
+        "College of Lullabies|Bard|N1HB|Lullabies|ARC|3",
+        "Rise and Shine|Bard|N1HB|Lullabies|ARC|6",
+        "Song of Eternal Rest|Bard|N1HB|Lullabies|ARC|14"
+      ]
+    },
+    {
+      "name": "College of Lore",
+      "shortName": "Lore",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 54,
+      "srd": true,
+      "additionalSpells": [
+        {
+          "name": "Additional Magical Secrets",
+          "known": {
+            "6": [
+              {
+                "choose": "level=0;1;2;3"
+              },
+              {
+                "choose": "level=0;1;2;3"
+              }
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "College of Lore|Bard||Lore||3",
+        "Additional Magical Secrets|Bard||Lore||6",
+        "Peerless Skill|Bard||Lore||14"
+      ]
+    },
+    {
+      "name": "College of Valor",
+      "shortName": "Valor",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 55,
+      "subclassFeatures": [
+        "College of Valor|Bard||Valor||3",
+        "Extra Attack|Bard|XPHB|Valor|XPHB|6",
+        "Battle Magic|Bard||Valor||14"
+      ]
+    },
+    {
+      "name": "College of Glamour",
+      "shortName": "Glamour",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 14,
+      "additionalSpells": [
+        {
+          "innate": {
+            "6": [
+              "command"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "College of Glamour|Bard|XPHB|Glamour|XPHB|3",
+        "Mantle of Majesty|Bard|XPHB|Glamour|XPHB|6",
+        "Unbreakable Majesty|Bard|XPHB|Glamour|XPHB|14"
+      ]
+    },
+    {
+      "name": "College of Swords",
+      "shortName": "Swords",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 15,
+      "optionalfeatureProgression": [
+        {
+          "name": "Fighting Style",
+          "featureType": [
+            "FS:B"
+          ],
+          "progression": {
+            "3": 1
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "College of Swords|Bard||Swords|XGE|3",
+        "Extra Attack|Bard||Swords|XGE|6",
+        "Master's Flourish|Bard||Swords|XGE|14"
+      ]
+    },
+    {
+      "name": "College of Whispers",
+      "shortName": "Whispers",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 16,
+      "subclassFeatures": [
+        "College of Whispers|Bard||Whispers|XGE|3",
+        "Mantle of Whispers|Bard||Whispers|XGE|6",
+        "Shadow Lore|Bard||Whispers|XGE|14"
+      ]
+    },
+    {
+      "name": "College of Creation",
+      "shortName": "Creation",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 28,
+      "subclassFeatures": [
+        "College of Creation|Bard||Creation|TCE|3",
+        "Animating Performance|Bard||Creation|TCE|6",
+        "Creative Crescendo|Bard||Creation|TCE|14"
+      ]
+    },
+    {
+      "name": "College of Eloquence",
+      "shortName": "Eloquence",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 29,
+      "otherSources": [
+        {
+          "source": "MOT",
+          "page": 28
+        }
+      ],
+      "subclassFeatures": [
+        "College of Eloquence|Bard||Eloquence|TCE|3",
+        "Unfailing Inspiration|Bard||Eloquence|TCE|6",
+        "Universal Speech|Bard||Eloquence|TCE|6",
+        "Infectious Inspiration|Bard||Eloquence|TCE|14"
+      ]
+    },
+    {
+      "name": "College of Spirits",
+      "shortName": "Spirits",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 28,
+      "additionalSpells": [
+        {
+          "known": {
+            "3": [
+              "guidance#c"
+            ]
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "College of Spirits|Bard|XPHB|Spirits|RHW|3",
+        "Empowered Channeling|Bard|XPHB|Spirits|RHW|6|RHW",
+        "Mystical Connection|Bard||Spirits|VRGR|14"
+      ]
+    },
+    {
+      "name": "College of Dance",
+      "shortName": "Dance",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 178,
+      "subclassFeatures": [
+        "College of Dance|Bard|N1HB|Dance|N1HB|3",
+        "Leading Evasion|Bard|N1HB|Dance|N1HB|6",
+        "Tandem Footwork|Bard|N1HB|Dance|N1HB|6",
+        "Irresistible Dance|Bard|N1HB|Dance|N1HB|14"
+      ]
+    },
+    {
+      "name": "College of the Moon",
+      "shortName": "Moon",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "edition": "one",
+      "additionalSpells": [
+        {
+          "innate": {
+            "3": [
+              {
+                "choose": "level=0|class=druid",
+                "count": 1
+              }
+            ]
+          },
+          "prepared": {
+            "6": {
+              "daily": {
+                "1e": [
+                  "moonbeam|xphb"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "subclassFeatures": [
+        "College of the Moon|Bard|N1HB|Moon|N1HB|3|N1HB",
+        "Blessing of Moonlight|Bard|N1HB|Moon|N1HB|6|N1HB",
+        "Eventide's Splendor|Bard|N1HB|Moon|N1HB|14|N1HB"
+      ],
+      "hasFluffImages": true
+    },
+    {
+      "name": "College of Dirge",
+      "shortName": "Dirge",
+      "source": "HEC",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 69,
+      "subclassFeatures": [
+        "College of Dirge|Bard|N1HB|Dirge|HEC|3",
+        "Tormentor's Emerald|Bard|N1HB|Dirge|HEC|6",
+        "Incisive Agony|Bard|N1HB|Dirge|HEC|14"
+      ]
+    },
+    {
+      "name": "College of Tragedy",
+      "shortName": "Tragedy",
+      "source": "TalDoreiCampaignSettingReborn",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "page": 167,
+      "edition": "classic",
+      "subclassFeatures": [
+        "College of Tragedy|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|3",
+        "Tale of Hubris|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|6",
+        "Impending Misfortune|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|6",
+        "Tale of Hubris (14th Level)|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|14",
+        "Nimbus of Pathos|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|14"
+      ]
+    }
+  ],
+  "classFeature": [
+    {
+      "name": "Magical Secrets",
+      "source": "N1HB",
+      "page": 51,
+      "srd": true,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "level": 9,
+      "entries": [
+        "At 9th level, choose two additional spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip.",
+        "The chosen spells count as bard spells for you and are not included in the number in the Spells Known column of the Bard table."
+      ]
+    },
+    {
+      "name": "Magical Secrets",
+      "source": "N1HB",
+      "page": 51,
+      "srd": true,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "level": 12,
+      "entries": [
+        "At 12th level, choose two additional spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip.",
+        "The chosen spells count as bard spells for you and are not included in the number in the Spells Known column of the Bard table."
+      ]
+    },
+    {
+      "name": "Magical Secrets",
+      "source": "N1HB",
+      "page": 51,
+      "srd": true,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "At 15th level, choose two additional spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip.",
+        "The chosen spells count as bard spells for you and are included in the number in the Spells Known column of the Bard table."
+      ]
+    },
+    {
+      "name": "Wondrous Inspiration",
+      "source": "N1HB",
+      "page": 51,
+      "srd": true,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "level": 15,
+      "entries": [
+        "Your mere presence inspires those around you. You gain the following benefits:",
+        {
+          "type": "list",
+          "items": [
+            "Your bardic inspiration die increases to a d12.",
+            "You can expend a use of inspiration to inspire a creature of your choice within range as part of casting a levelled spell. You can only inspire a creature like this once per round."
+          ]
+        }
+      ]
+    }
+  ],
+  "subclassFeature": [
+    {
+      "name": "College of Lullabies",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Lullabies",
+      "source": "ARC",
+      "subclassSource": "ARC",
+      "level": 3,
+      "entries": [
+        "A bard from the college of lullabies recognises the importance of sleep in life. Many of life's tougher troubles often resolve themselves in slumber and bards seek to guide those in achieving that period of restful bliss. Many are employed by stressed nobility, anxious merchants or even by the weary party to lighten their rest.",
+        "In knowing the inner workings of fatigue and weariness, a bard of this college even holds the power of exploiting it to induce the ultimate repose.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Improved Song of Rest|Bard|N1HB|Lullabies|ARC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Shepherd of the Count|Bard|N1HB|Lullabies|ARC|3"
+        }
+      ]
+    },
+    {
+      "name": "Improved Song of Rest",
+      "className": "Bard",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Lullabies",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "At 3rd level, when rolling extra health from your Song of Rest feature, you may roll a second die and add it to the total healing."
+      ]
+    },
+    {
+      "name": "Shepherd of the Count",
+      "className": "Bard",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Lullabies",
+      "subclassSource": "ARC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "As a bard of this college, you gain the following benefits to aid your somnifying efforts.",
+        {
+          "type": "list",
+          "items": [
+            "You do not need sleep, instead when you long rest, you may spend the time performing light activity. You are also immune to effects that magically put you to sleep or render you unconscious.",
+            "You learn the {@spell sleep}. It is always prepared for you and it doesn't count towards your spells known limit. You may cast it once per long rest at a level equal to half your bard level (rounded down) without expending a spell slot. Additionally, when you cast it, you roll d10s instead of the d8s in the spell."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rise and Shine",
+      "className": "Bard",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Lullabies",
+      "subclassSource": "ARC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "At 6th level, you learn to make the fullest of your party's rest. When you are resting choose 5 other people resting with you. At the end of a long rest, they gain a bardic inspiration die that lasts until your next long rest. Though if you are short resting, the inspiration only lasts an hour."
+      ]
+    },
+    {
+      "name": "Song of Eternal Rest",
+      "className": "Bard",
+      "source": "ARC",
+      "classSource": "N1HB",
+      "subclassShortName": "Lullabies",
+      "subclassSource": "ARC",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "At 14th level, you perform the most potent of lullabies. As an action, you begin singing a lulling melody for a minutes duration. For the duration of your song, you behave as though concentrating on a spell. Creatures of your choice within 30 feet of you who can hear you must make a Wisdom saving throw, failures suffer the effect of {@spell slow}. If they fail the saving throw again they fall {@condition unconscious}. An unconscious creature within range that hears the melody will remain in a magical coma without the need of food or water, requiring an action by a different creature to wake it up."
+      ]
+    },
+    {
+      "name": "College of Dance",
+      "source": "N1HB",
+      "page": 55,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dance",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "Bards of the college of Dance know that the Words of Creation can't be contained within speech or even song; they are uttered by the movements of celestial bodies and flow through the motions of even the smallest creatures. To these bards, dance is art freed from the constraints of a single point in space and time; it is meaning unconfined by narrow definitions of words and structures of grammar. The college of Dance practices a way of being in harmony with the ever-whirling cosmos, emphasizing agility, speed, and grace.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Dazzling Footwork|Bard|N1HB|Dance|N1HB|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Inspiring Movement|Bard|N1HB|Dance|N1HB|3"
+        }
+      ]
+    },
+    {
+      "name": "Dazzling Footwork",
+      "source": "N1HB",
+      "page": 55,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dance",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level College of Dance feature}",
+        "Your practice of dance gives you the ability to gracefully dodge and make agile strikes. While you aren't wearing armor or wielding a shield, you gain the following benefits:",
+        {
+          "type": "list",
+          "items": [
+            "{@b Unarmored Defense:} Your base armor class equals 10 + your Dexterity modifier + your Charisma modifier.",
+            "{@b Agile Strikes:} When you expend a use of your Bardic inspiration as part of an Action, a Bonus Action, or a Reaction, you can make one Unarmed Strike as part of that Action, Bonus Action, or Reaction.",
+            "{@b Bardic Damage:} You can use Dexterity instead of Strength for the attack rolls of your Unarmed Strikes, and when you deal damage with an Unarmed Strike, you can deal Bludgeoning damage equal to a roll of your Barding Inspiration die plus your Dexterity modifier. This roll doesn't expend the die."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inspiring Movement",
+      "source": "N1HB",
+      "page": 55,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dance",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i 3rd-level College of Dance feature}",
+        "When an enemy you can see ends its turn within 5 feet of an ally of yours who is within 60 feet of you, you can use your Reaction and expend one use of your Bardic Inspiration to move up to half your Speed. Then roll your Bardic Inspiration die, and the ally can move up to a number of feet equal to 5 times the numebr rolled. None of this feature's movement provokes Opportunity Attacks."
+      ]
+    },
+    {
+      "name": "Leading Evasion",
+      "source": "N1HB",
+      "page": 55,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dance",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "{@i 6th-level College of Dance feature}",
+        "When you are subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw, and you take only half damage if you fail. If any creatures within 5 feet of you are making the same Dexterity saving throw, you can share this benefit with them for that save.",
+        "You can't use this feature if you have the {@condition incapacitated} condition."
+      ]
+    },
+    {
+      "name": "Tandem Footwork",
+      "source": "N1HB",
+      "page": 55,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dance",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "entries": [
+        "{@i 6th-level College of Dance feature}",
+        "When you roll initiative, you can spend one use of your Bardic Inspiration if you don't have the {@condition incapacitated} condition. When you do so, roll your Bardic Inspiration die, and choose a number of creatures within 60 feet of yourself (you can choose yourself), up to a number equal to your Charisma modifier (minimum of one creature). Each of them gains a bonus to their Initiative equal to the number rolled."
+      ]
+    },
+    {
+      "name": "Irresistible Dance",
+      "source": "N1HB",
+      "page": 55,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dance",
+      "subclassSource": "N1HB",
+      "level": 14,
+      "entries": [
+        "{@i 14th-level College of Dance feature}",
+        "You always have the {@spell Otto's irresistible dance} spell prepared. You can cast it without expending a spell slot. Once you cast this spell in this way, you can't do so again until you finish a Long Rest. You can also restore your use of the feature by expending three uses of your bardic inspiration (no action required)."
+      ]
+    },
+    {
+      "name": "College of the Moon",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Moon",
+      "subclassSource": "N1HB",
+      "level": 3,
+      "entries": [
+        "{@i Inspire Allies with Primal Tales}",
+        "The College of the Moon traces its origins to the ancient druidic circles of the Moonshae Isles, who entrusted the first Bards of this tradition with chronicling the stories of the islands and their people. Bards of this college draw from the isles' fey magic and the primal power of the moonwells to bolster their allies, protect the natural world, and inspire their bardic works.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Moon's Inspiration|Bard|XPHB|Moon|FRHoF|3|FRHoF"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Primal Lore|Bard|XPHB|Moon|FRHoF|3|FRHoF"
+        }
+      ]
+    },
+    {
+      "name": "Blessing of Moonlight",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Moon",
+      "subclassSource": "N1HB",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "You always have the {@spell Moonbeam|XPHB} spell prepared.",
+        "When you cast {@spell Moonbeam|XPHB}, you can modify the spell so that you glow faintly while the spell is active. While glowing, you shed {@variantrule Dim Light|XPHB} out to 5 feet, and whenever a creature fails its saving throw against the effects of this Moonbeam, another creature of your choice that you can see within 60 feet of yourself regains {@dice 2d4} {@variantrule Hit Points|XPHB}.",
+        "Once you use this feature to modify a casting of Moonbeam, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
+      ]
+    },
+    {
+      "name": "Eventide's Splendor",
+      "source": "N1HB",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Moon",
+      "subclassSource": "N1HB",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "You become suffused with the might of the moon, improving your Moon's Inspiration in the following ways.",
+        {
+          "type": "entries",
+          "name": "Shadow of the New Moon",
+          "entries": [
+            "When you use Inspired Eclipse, the creature who received the Bardic Inspiration die can also have the {@condition Invisible|XPHB} condition and immediately take a {@variantrule Reaction|XPHB} to teleport up to 30 feet to an unoccupied space it can see. The creature remains {@condition Invisible|XPHB} until the start of its next turn."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Vibrance of the Full Moon",
+          "entries": [
+            "When you use Lunar Vitality, you can roll {@dice 1d6} and use the number rolled in place of expending a Bardic Inspiration die."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "College of Dirge",
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Dirge",
+      "source": "HEC",
+      "subclassSource": "HEC",
+      "level": 3,
+      "entries": [
+        "Bards of the College of Dirge are trained to utilise a deadly combo of concealable weapons and potent toxins. These bards usually work in a similar fashion to an assassin or a contract killer. However, unlike those commonly found in these professions, these bards actively infiltrate social circles and work together as a team to take down their targets, often disguising their deadly intentions behind friendly gestures.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Lifetaker's Arsenal|Bard|N1HB|Dirge|HEC|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Sibilant Blade|Bard|N1HB|Dirge|HEC|3"
+        }
+      ]
+    },
+    {
+      "name": "Lifetaker's Arsenal",
+      "className": "Bard",
+      "source": "HEC",
+      "classSource": "N1HB",
+      "subclassShortName": "Dirge",
+      "subclassSource": "HEC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "At 3rd level, you can add your Charisma modifier to your initiative rolls. You also gain proficiency with {@item Poisoner's Kit|XPHB} and {@item Blowgun|XPHB}.",
+        "In addition, you learn the {@spell Encoat|ARC} cantrip, which doesn't count against the number of bard cantrips you know. When you cast the spell, the number of attacks you can make that gain the additional poison damage is equal to your proficiency bonus."
+      ]
+    },
+    {
+      "name": "Sibilant Blade",
+      "className": "Bard",
+      "source": "HEC",
+      "classSource": "N1HB",
+      "subclassShortName": "Dirge",
+      "subclassSource": "HEC",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you inspire an ally with your Bardic Inspiration feature, you can immediately make one weapon attack as part of the same action. You can only use a {@item Blowgun|XPHB} or a weapon with the Light property for this attack, and you can use your Charisma modifier for the attack and damage rolls instead of your Strength or Dexterity."
+      ]
+    },
+    {
+      "name": "Tormentor's Emerald",
+      "className": "Bard",
+      "source": "HEC",
+      "classSource": "N1HB",
+      "subclassShortName": "Dirge",
+      "subclassSource": "HEC",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "At 6th level, when you make a damage roll that deals Poison damage, it ignores Resistance to Poison damage. You can apply poison on your weapon/ammunition using a bonus action, instead of an action. When you apply poison on your weapon/ammunition, it stays potent for upto 10 minutes now."
+      ]
+    },
+    {
+      "name": "Incisive Agony",
+      "className": "Bard",
+      "source": "HEC",
+      "classSource": "N1HB",
+      "subclassShortName": "Dirge",
+      "subclassSource": "HEC",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "When you make a damage roll that deals Poison damage, you treat Immunity to Poison damage as Resistance instead. You can use your Spell Save DC as the DC for any poison you use.",
+        "Once until the start of your next turn, when a creature takes Poison damage from you, you can inflict the {@condition Dazed|N1HB} condition on it until the end of your next turn. Alternatively, you can force it to roll a Wisdom saving throw against your Spell Save DC and inflict the {@condition Incapacitated} condition on it until the end of your next turn, only on a failure."
+      ]
+    },
+    {
+      "name": "College of Tragedy",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "entries": [
+        "Not all grand stories conclude in triumphant victory. Many tales end with death and despair, and bards of the College of Tragedy know that sorrow and pathos are emotions just as potent as joy and delight. These bards specialize in the power of tragic storytelling, weaving words and spells together to dramatic and devastating effect.",
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Poetry in Misery|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|3"
+        },
+        {
+          "type": "refSubclassFeature",
+          "subclassFeature": "Sorrowful Fate|Bard|N1HB|Tragedy|TalDoreiCampaignSettingReborn|3"
+        }
+      ]
+    },
+    {
+      "name": "Poetry in Misery",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "When you join the College of Tragedy at 3rd level, you learn to harness the beauty in failure, finding inspiration in even the direst twists of fate. Whenever you or an ally within 30 feet of you rolls a 1 on the {@dice d20} for an attack roll, an ability check, or a saving throw, you can use your reaction to soliloquize and regain one expended use of your Bardic Inspiration feature."
+      ]
+    },
+    {
+      "name": "Sorrowful Fate",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 3,
+      "header": 1,
+      "entries": [
+        "Starting at 3rd level, you exploit a foe's peril to instill deep feelings of sorrow and doom. When you or an ally you can see forces a creature to make a saving throw, you can expend one use of your Bardic Inspiration to change the type of saving throw to a Charisma save instead.",
+        "If the target fails this save, roll a Bardic Inspiration die. The target takes psychic damage equal to the result, and is plagued with regret for 1 minute. If the target is reduced to 0 hit points during this time and can speak, they are magically compelled to utter darkly poetic final words before succumbing to their injuries.",
+        "Once you use this feature, you can't use it again until you finish a short or long rest, or until you are reduced to 0 hit points."
+      ]
+    },
+    {
+      "name": "Impending Misfortune",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "Also at 6th level, your words can twist the power of fate to create triumph from the promise of future despair. When you make an attack roll or a saving throw, you can gain a +10 bonus to the roll, but the next attack roll or saving throw you make takes a −10 penalty. If not used, this penalty disappears when you finish a short or long rest.",
+        "You can't use this feature again until you finish a short or long rest, or until you are reduced to 0 hit points."
+      ]
+    },
+    {
+      "name": "Tale of Hubris",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 6,
+      "header": 2,
+      "entries": [
+        "At 6th level, you learn to weave a magical narrative that draws out the fatal arrogance of your foes. When a creature scores a critical hit against you or an ally within 60 feet of you that you can see, you can use your reaction and expend one use of your Bardic Inspiration to target the attacking creature and evoke the story of their downfall. For 1 minute or until the target suffers a critical hit, any weapon attack against the target scores a critical hit on a roll of 18–20."
+      ]
+    },
+    {
+      "name": "Nimbus of Pathos",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "Upon reaching 14th level, you can touch a willing creature as an action and empower it with tragic heroism. For 1 minute, the creature is surrounded by mournful music and ghostly singing, granting it the following benefits and drawbacks:",
+        {
+          "type": "list",
+          "items": [
+            "The creature has a +4 bonus to AC.",
+            "It has advantage on attack rolls and saving throws.",
+            "When the creature hits a target with a weapon attack or spell attack, that target takes an extra {@damage 1d10} radiant damage.",
+            "Any weapon attack against the creature scores a critical hit on a roll of 18–20."
+          ]
+        },
+        "When this effect ends, the creature immediately drops to 0 hit points and is dying. Once you use this feature, you can't use it again until you finish a short or long rest."
+      ]
+    },
+    {
+      "name": "Tale of Hubris (14th Level)",
+      "source": "TalDoreiCampaignSettingReborn",
+      "page": 167,
+      "className": "Bard",
+      "classSource": "N1HB",
+      "subclassShortName": "Tragedy",
+      "subclassSource": "TalDoreiCampaignSettingReborn",
+      "level": 14,
+      "header": 2,
+      "entries": [
+        "At 14th level, the critical hit range of this feature increases to 17–20."
+      ]
+    }
+  ]
+}
