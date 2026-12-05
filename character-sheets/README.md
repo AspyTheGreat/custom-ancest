@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com>
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # NAT1 character sheet experiment
 
 On Netlify, the homepage’s **Character Sheet (Test)** tile opens Aldric. **All character sheets** opens the standalone library, which includes a fighter, a wizard, and a second campaign for testing. For a local preview with the checked-out example JSON, run `python -m http.server 8000` from the root and open `http://localhost:8000`.

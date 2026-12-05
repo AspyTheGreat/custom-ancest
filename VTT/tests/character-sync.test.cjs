@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const test = require("node:test");
