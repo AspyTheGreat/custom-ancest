@@ -11,6 +11,7 @@ nat1-agpl3() {
   reuse annotate \
     --copyright="Contributors to nat1 (see AUTHORS) <https://github.com>" \
     --license="AGPL-3.0-or-later" \
+    --skip-existing \
     "$@"
 }
 
