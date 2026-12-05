@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Adding compendium entries to a character during creation.
 // Stores a reference (ContentRef), never copies compendium text; never modifies compendium.
 // Ineligible-anyway => appropriate flag stored in character JSON; never blocks.

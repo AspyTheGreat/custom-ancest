@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @nat1/sheet-core public API. No DOM, no framework, no website globals.
 export * from './schema.js';
 export * from './content-ref.js';

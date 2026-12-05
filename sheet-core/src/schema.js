@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Character document schema (schemaVersion 1).
 // Player inputs are stored; derived values are computed and NOT authoritative.
 // Compendium content is referenced, never embedded (except explicit snapshots/homebrew).

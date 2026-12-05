@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // ContentRef model. Compendium schemas are unchanged; we reference, never mutate.
 // Identity in this compendium is name + source (5etools). N1HB sources supported.
 
