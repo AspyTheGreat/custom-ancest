@@ -129,7 +129,7 @@ class OmnisearchUi {
 			],
 		})
 			.vee.hide()
-			.vee.insertAfter(eleSearchHost);
+			.vee.appendTo(wrpSearchInput);
 
 		const rdState = new this._RenderState({
 			iptSearch,

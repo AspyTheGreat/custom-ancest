@@ -180,7 +180,25 @@ a:hover { color: var(--nat1-accent) !important; }
   grid-column: 7;
   grid-row: 1 / span 2;
   align-self: center;
+  justify-self: center;
+  width: 60%;
+}
+
+#navbar .omni__wrp-input > .omni__wrp-output,
+.compendium-search .omni__wrp-input > .omni__wrp-output {
+  position: absolute;
+  top: 100%;
+  left: 0;
   width: 100%;
+  justify-content: center;
+}
+
+#navbar .omni__wrp-input > .omni__wrp-output {
+  top: calc(100% + 24px);
+}
+
+.omni__wrp-input > .omni__wrp-output .omni__output:not(.omni__output--scrolled) {
+  top: auto;
 }
 
 #navbar .navbar-theme-picker label {
@@ -260,6 +278,11 @@ a:hover { color: var(--nat1-accent) !important; }
   background: var(--nat1-accent) !important; color: #0b0b0f !important;
 }
 .ve-btn-primary { background: var(--nat1-accent-2) !important; border-color: var(--nat1-accent-2) !important; }
+#subclasstabs .ve-btn-default[class*="cls__btn-sc--active-"] {
+  background: var(--nat1-accent) !important;
+  color: #0b0b0f !important;
+  border-color: var(--nat1-accent) !important;
+}
 
 /* filter pills */
 .ve-fltr__pill { background: #222 !important; border-color: #555 !important; color: var(--nat1-text) !important; }
@@ -309,7 +332,7 @@ body.compendium-home::before { opacity: 0 !important; }
 }
 .compendium-search {
   position: relative;
-  max-width: 640px;
+  max-width: 384px;
   margin: 0 auto 32px;
 }
 .compendium-search .omni__wrp-input {

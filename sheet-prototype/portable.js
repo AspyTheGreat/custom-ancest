@@ -43,8 +43,129 @@ export function cancelSheet() {
   removePortable();
 }
 
-function hideDock() { const d = document.getElementById('nat1-portable-dock'); if (d) d.hidden = true; setTab(false); }
+function hideDock() {
+  const dock = document.getElementById('nat1-portable-dock');
+  if (dock) dock.classList.add('is-minimized');
+  setTab(false);
+}
 function setTab(on) { const t = document.getElementById('nat1-portable-tab'); if (t) { t.setAttribute('aria-expanded', on ? 'true' : 'false'); t.textContent = on ? '▶' : '◀'; } }
+function minimizeDock(dock) {
+  dock.classList.add('is-minimized');
+  setTab(false);
+  window.setTimeout(() => {
+    if (dock.classList.contains('is-minimized')) dock.hidden = true;
+  }, 200);
+}
+
+function bindDockDrag(dock, handle) {
+  let drag = null;
+
+  const constrainToViewport = () => {
+    if (dock.hidden) return;
+    const rect = dock.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - rect.width);
+    const maxTop = Math.max(0, window.innerHeight - rect.height);
+    dock.style.left = `${Math.min(Math.max(rect.left, 0), maxLeft)}px`;
+    dock.style.top = `${Math.min(Math.max(rect.top, 0), maxTop)}px`;
+  };
+
+  handle.addEventListener('pointerdown', (evt) => {
+    if (evt.button !== 0) return;
+    const rect = dock.getBoundingClientRect();
+    drag = {
+      pointerId: evt.pointerId,
+      startX: evt.clientX,
+      startY: evt.clientY,
+      left: rect.left,
+      top: rect.top,
+    };
+    handle.setPointerCapture(evt.pointerId);
+    evt.preventDefault();
+  });
+
+  handle.addEventListener('pointermove', (evt) => {
+    if (!drag || evt.pointerId !== drag.pointerId) return;
+    const rect = dock.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - rect.width);
+    const maxTop = Math.max(0, window.innerHeight - rect.height);
+    dock.style.left = `${Math.min(Math.max(drag.left + evt.clientX - drag.startX, 0), maxLeft)}px`;
+    dock.style.top = `${Math.min(Math.max(drag.top + evt.clientY - drag.startY, 0), maxTop)}px`;
+  });
+
+  const stopDragging = (evt) => {
+    if (drag?.pointerId !== evt.pointerId) return;
+    drag = null;
+  };
+
+  handle.addEventListener('pointerup', stopDragging);
+  handle.addEventListener('pointercancel', stopDragging);
+  dock.addEventListener('pointerup', constrainToViewport);
+  window.addEventListener('resize', constrainToViewport);
+}
+
+function bindDockResize(dock) {
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+  dock.querySelectorAll('.nat1-portable-resize-handle').forEach((handle) => {
+    let resize = null;
+
+    handle.addEventListener('pointerdown', (evt) => {
+      if (evt.button !== 0) return;
+      const rect = dock.getBoundingClientRect();
+      resize = {
+        pointerId: evt.pointerId,
+        edge: handle.dataset.edge,
+        startX: evt.clientX,
+        startY: evt.clientY,
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
+      handle.setPointerCapture(evt.pointerId);
+      evt.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', (evt) => {
+      if (!resize || evt.pointerId !== resize.pointerId) return;
+
+      const style = getComputedStyle(dock);
+      const minWidth = parseFloat(style.minWidth);
+      const minHeight = parseFloat(style.minHeight);
+      const maxWidth = parseFloat(style.maxWidth);
+      const maxHeight = parseFloat(style.maxHeight);
+      const dx = evt.clientX - resize.startX;
+      const dy = evt.clientY - resize.startY;
+      let {left, top, width, height} = resize;
+
+      if (resize.edge.includes('e')) width = clamp(resize.width + dx, minWidth, Math.min(maxWidth, window.innerWidth - resize.left));
+      if (resize.edge.includes('s')) height = clamp(resize.height + dy, minHeight, Math.min(maxHeight, window.innerHeight - resize.top));
+      if (resize.edge.includes('w')) {
+        width = clamp(resize.width - dx, minWidth, Math.min(maxWidth, resize.right));
+        left = resize.right - width;
+      }
+      if (resize.edge.includes('n')) {
+        height = clamp(resize.height - dy, minHeight, Math.min(maxHeight, resize.bottom));
+        top = resize.bottom - height;
+      }
+
+      dock.style.left = `${left}px`;
+      dock.style.top = `${top}px`;
+      dock.style.width = `${width}px`;
+      dock.style.height = `${height}px`;
+    });
+
+    const stopResizing = (evt) => {
+      if (resize?.pointerId !== evt.pointerId) return;
+      resize = null;
+    };
+
+    handle.addEventListener('pointerup', stopResizing);
+    handle.addEventListener('pointercancel', stopResizing);
+  });
+}
 
 const FLOPPY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h14l4 4v14H3V3zm2 2v14h14V9.83L14.17 5H5zm3 0h6v4H8V5zm0 8h8v6H8v-6z"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
@@ -74,7 +195,25 @@ export function initPortableSheet(opts = {}) {
 
   const dock = document.createElement('div');
   dock.id = 'nat1-portable-dock'; dock.className = 'nat1-portable-dock'; dock.hidden = true;
-  dock.innerHTML = `<iframe id="nat1-portable-iframe" class="nat1-portable-iframe" title="Character sheet" src="${src}"></iframe>`;
+  dock.classList.add('is-minimized');
+  dock.innerHTML = `<div class="nat1-portable-drag-handle" title="Drag to move the character sheet">Character Sheet</div>
+    <div class="nat1-portable-content"><iframe id="nat1-portable-iframe" class="nat1-portable-iframe" title="Character sheet" src="${src}"></iframe></div>
+    <div class="nat1-portable-resize-handle" data-edge="n" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="s" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="e" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="w" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="ne" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="nw" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="se" aria-hidden="true"></div>
+    <div class="nat1-portable-resize-handle" data-edge="sw" aria-hidden="true"></div>`;
+  const dragHandle = dock.querySelector('.nat1-portable-drag-handle');
+  dragHandle.title = 'Drag to move; double-click to minimize the character sheet';
+  bindDockDrag(dock, dragHandle);
+  bindDockResize(dock);
+  dragHandle.addEventListener('dblclick', (evt) => {
+    evt.preventDefault();
+    minimizeDock(dock);
+  });
 
   const save = document.createElement('button');
   save.id = 'nat1-portable-save'; save.type = 'button'; save.className = 'nat1-portable-btn nat1-portable-save';
@@ -84,7 +223,18 @@ export function initPortableSheet(opts = {}) {
   cancel.id = 'nat1-portable-cancel'; cancel.type = 'button'; cancel.className = 'nat1-portable-btn nat1-portable-cancel';
   cancel.title = 'Cancel character creation'; cancel.innerHTML = CROSS; cancel.addEventListener('click', cancelSheet);
 
-  tab.addEventListener('click', () => { const open = dock.hidden; dock.hidden = !open; setTab(open); });
+  tab.addEventListener('click', () => {
+    const isOpening = dock.classList.contains('is-minimized');
+    setTab(isOpening);
+
+    if (isOpening) {
+      dock.hidden = false;
+      requestAnimationFrame(() => dock.classList.remove('is-minimized'));
+      return;
+    }
+
+    minimizeDock(dock);
+  });
 
   document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel);
   setupLeaveWarning();
@@ -107,8 +257,8 @@ function setupLeaveWarning() {
       if (!a || !a.href || a.hasAttribute('download')) return;
       if (a.target && a.target !== '_self' && a.target !== '') return;
       if (isCompendiumUrl(a.href)) {
-        _allowInternalNavigation = true;
-        window.setTimeout(() => { _allowInternalNavigation = false; }, 0);
+        const url = new URL(a.href, location.href);
+        _allowInternalNavigation = url.pathname !== location.pathname || url.search !== location.search;
         return;
       }
       // leaving compendium
