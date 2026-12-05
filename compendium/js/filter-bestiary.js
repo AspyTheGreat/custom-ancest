@@ -1,6 +1,8 @@
 "use strict";
 
 class PageFilterBestiary extends PageFilterBase {
+	static IS_CONSOLIDATE_WOTC_SOURCES = false;
+
 	static _NEUT_ALIGNS = ["NX", "NY"];
 	static MISC_FILTER_SPELLCASTER = "Spellcaster, ";
 	static _RE_SPELL_TAG = /{@spell ([^}]+)}/g;
