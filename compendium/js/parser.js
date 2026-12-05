@@ -3339,6 +3339,9 @@ Parser.SRC_N1HB = "N1HB";
 Parser.SRC_ARC = "ARC";
 Parser.SRC_HEC = "HEC";
 Parser.SRC_AGI = "AGI";
+Parser.SRC_TCT = "tct";
+Parser.SRC_DRK = "DRK";
+Parser.SRC_TDCSR = "TalDoreiCampaignSettingReborn";
 Parser.SRC_WOTC = "WOTC";
 
 Parser.SRC_TD = "TD";
@@ -3559,6 +3562,9 @@ Parser.SOURCE_JSON_TO_FULL[Parser.SRC_N1HB] = "Nat1 Handbook";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_ARC] = "Analogues of Recursive Cosmology";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_HEC] = "Hunter's Epalux Catalogue";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_AGI] = "Aspy's Guide To Infinitum";
+Parser.SOURCE_JSON_TO_FULL[Parser.SRC_TCT] = "The Compendia Toleverica";
+Parser.SOURCE_JSON_TO_FULL[Parser.SRC_DRK] = "Dark's Dungeon Crafts";
+Parser.SOURCE_JSON_TO_FULL[Parser.SRC_TDCSR] = "Tal'Dorei Campaign Setting Reborn";
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_WOTC] = "Wizards of the Coast";
 
 Parser.SOURCE_JSON_TO_FULL[Parser.SRC_TD] = "Tarot Deck";
@@ -3754,6 +3760,9 @@ Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AUD] = "AUD";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_WoW] = "WoW";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_ICC] = "ICC";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AGI] = "AGI";
+Parser.SOURCE_JSON_TO_ABV[Parser.SRC_TCT] = "TCT";
+Parser.SOURCE_JSON_TO_ABV[Parser.SRC_DRK] = "DRK";
+Parser.SOURCE_JSON_TO_ABV[Parser.SRC_TDCSR] = "TDCSR";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_WOTC] = "WOTC";
 
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_TD] = "TD";
