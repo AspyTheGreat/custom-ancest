@@ -181,7 +181,7 @@ class NavBar {
 		pageTitle.style.marginLeft = "0";
 		if (window.innerWidth < 992) return;
 
-		const offset = Math.max(0, content.getBoundingClientRect().left - pageTitle.getBoundingClientRect().left);
+		const offset = Math.max(0, content.getBoundingClientRect().left - pageTitle.getBoundingClientRect().left - window.innerWidth * 0.25);
 		pageTitle.style.marginLeft = `${offset}px`;
 	}
 

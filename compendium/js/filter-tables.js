@@ -2,6 +2,8 @@
 
 class PageFilterTables extends PageFilterBase {
 	// region static
+	static _N1HB_SOURCE_GROUP = new Set(["DRK", "HEC", "TCT", "AGI", "ARC"]);
+
 	static sortTables (a, b, opts) {
 		opts = opts || {sortBy: "sortName"};
 		if (opts.sortBy === "sortName") return SortUtil._listSort_compareByValue(a, b, opts.sortBy);
@@ -9,12 +11,17 @@ class PageFilterTables extends PageFilterBase {
 		return SortUtil._listSort_compareByValue(a, b, opts.sortBy) || SortUtil._listSort_compareByValue(a, b, "sortName");
 	}
 
+	static getConsolidatedSource (it) {
+		const source = (it.source || "").toUpperCase();
+		return this._N1HB_SOURCE_GROUP.has(source) ? Parser.SRC_N1HB : Parser.SRC_WOTC;
+	}
+
 	static getSortName (name) {
 		return name.replace(/^\s*([\d,.]+)\s*gp/i, (...m) => m[1].replace(Parser._numberCleanRegexp, "").padStart(9, "0"));
 	}
 
 	static _sourceSelFn (val) {
-		return !SourceUtil.isNonstandardSource(val) && !SourceUtil.isAdventure(val);
+		return val === Parser.SRC_N1HB || (!SourceUtil.isNonstandardSource(val) && !SourceUtil.isAdventure(val));
 	}
 	// endregion
 
@@ -31,6 +38,7 @@ class PageFilterTables extends PageFilterBase {
 
 	static mutateForFilters (it) {
 		this._mutateForFilters_commonSources(it);
+		it._fSources = [this.getConsolidatedSource(it)];
 		this._mutateForFilters_commonMisc(it);
 
 		if (it.isNameGenerator) it._fMisc.push("Name Generator");
