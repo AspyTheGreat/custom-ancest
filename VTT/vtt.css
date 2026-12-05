@@ -31,48 +31,8 @@
   text-decoration: none;
 }
 
-.vtt-header .tile {
-  padding: 0.45rem 0.75rem;
-  font: inherit;
-}
-
-.vtt-header-account,
-.vtt-display-name {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
 .vtt-header-account {
   margin-inline-start: auto;
-}
-
-.vtt-display-name input {
-  box-sizing: border-box;
-  width: min(11rem, 100%);
-  padding: 0.45rem 0.6rem;
-  border: 1px solid #8174ba;
-  border-radius: 6px;
-  background: #120e2b;
-  color: inherit;
-  font: inherit;
-}
-
-.vtt-display-name .tile:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-
-#display-name-status {
-  flex-basis: 100%;
-  color: #d6c6ff;
-  font-size: 0.8rem;
-}
-
-#display-name-status:empty {
-  display: none;
 }
 
 .vtt-header h1 {
@@ -1020,8 +980,7 @@
 }
 
 .vtt-management .tile,
-.vtt-management-dialog .tile,
-.vtt-account-dialog .tile {
+.vtt-management-dialog .tile {
   padding: 0.45rem 0.75rem;
   font: inherit;
 }
@@ -1043,8 +1002,7 @@
 }
 
 .vtt-management-content h2,
-.vtt-management-dialog h2,
-.vtt-account-dialog h2 {
+.vtt-management-dialog h2 {
   margin: 0;
   font-size: 1.1rem;
 }
@@ -1144,8 +1102,7 @@
 }
 
 .vtt-grid-appearance,
-.vtt-management-dialog,
-.vtt-account-dialog {
+.vtt-management-dialog {
   box-sizing: border-box;
   padding: 1rem;
   border: 1px solid #8174ba;
@@ -1162,51 +1119,9 @@
   width: min(32rem, calc(100% - 2rem));
 }
 
-.vtt-account-dialog {
-  width: min(27rem, calc(100% - 2rem));
-  overflow-wrap: anywhere;
-}
-
 .vtt-grid-appearance::backdrop,
-.vtt-management-dialog::backdrop,
-.vtt-account-dialog::backdrop {
+.vtt-management-dialog::backdrop {
   background: #02002436;
-}
-
-.vtt-account-dialog p {
-  color: #d6c6ff;
-}
-
-.vtt-account-identity {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.vtt-account-identity p {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.vtt-account-identity img {
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.vtt-account-dialog p:empty {
-  display: none;
-}
-
-.vtt-account-dialog button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.vtt-account-dialog > button {
-  margin-block-start: 0.55rem;
 }
 
 .vtt-attachments {

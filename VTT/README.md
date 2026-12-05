@@ -26,7 +26,7 @@ window.VTT_SUPABASE = {
 };
 ```
 
-For a local test, run this from the repository root and open [the VTT](http://localhost:8000/VTT/).
+For a local test, run this from the repository root and open [the VTT](http://127.0.0.1:8000/VTT/).
 
 ```powershell
 python -m http.server 8000 --bind 127.0.0.1
@@ -44,13 +44,13 @@ Realtime keeps shared rooms current. The board checks the revision before fetchi
 ## Discord sign-in
 
 1. In **Supabase → Authentication → Sign In / Providers**, check that **Discord** and **Allow manual linking** are enabled. Copy the callback URL from the Discord provider settings into **Discord Developer Portal → OAuth2 → Redirects**. It usually ends in `/auth/v1/callback`. Store the Discord client secret in the Supabase provider settings. [Supabase Discord setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord)
-2. In **Supabase → Authentication → URL Configuration → Redirect URLs**, add the exact VTT directory URL including its trailing slash, for example `https://YOUR-NAME.github.io/YOUR-REPO/VTT/`. Add `http://127.0.0.1:8000/VTT/` if using the local server above. The app also uses the directory URL when opened through `VTT/index.html`. [Redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
+2. In **Supabase → Authentication → URL Configuration → Redirect URLs**, add the exact home and VTT directory URLs, including the trailing slashes. For example, add `https://YOUR-NAME.github.io/YOUR-REPO/` and `https://YOUR-NAME.github.io/YOUR-REPO/VTT/`. For the local server, use `http://127.0.0.1:8000/` and `http://127.0.0.1:8000/VTT/`. Use the same hostname in the browser and the allowlist. Both pages use their directory URL when opened through `index.html`. [Redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
 3. In the browser that owns your shared resources, choose **Link Discord account** on the lobby or in **Account**, and approve in Discord. Your existing user ID carries your rooms, maps, media ownership, and memberships. [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
 4. From another browser or device, choose **Sign in with Discord** and approve with the same Discord account. Your rooms appear under **My rooms**. Reopen a room to use your **Map library**. Invite links also work for guests.
 
-The browser restores your session when you revisit the same site. Complete Discord authorization in the tab that started it. The VTT uses PKCE to return you to the intended room, including its invite. If Discord is already linked to a different VTT account, sign into it from a separate profile or link a different Discord account to the current profile. [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+The archive home page and VTT share the same session. Complete Discord authorization in the tab that started it. PKCE returns you to the page you started from, including any VTT room invite. If Discord is already linked to another account, sign into it from a separate profile or link a different Discord account to the current profile. [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 
-For a smoke test, link Discord while viewing a guest-owned room with an uploaded map. Check that the same room opens with DM controls, then verify its library from another profile using Discord sign-in. Try cancelling authorization and opening a guest invite as well.
+For a smoke test, choose **Continue as guest** on the home page, save a display name, and verify it appears in the VTT. Create a shared room with an uploaded map, then link Discord from the home page. Check that the room still opens with DM controls. From a separate browser profile, sign in from the home page with the same Discord account and check the room and its map library. Try cancelling authorization and opening a guest invite as well.
 
 ### Display names
 

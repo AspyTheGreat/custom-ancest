@@ -5,124 +5,13 @@
 (() => {
   "use strict";
 
-  const config = window.VTT_SUPABASE;
-  const configured = Boolean(config?.url && config.publishableKey?.startsWith("sb_publishable_"));
+  const auth = window.Nat1Account;
+  const { configured, client: clientInstance, session, rpc: authenticatedRpc, value } = auth;
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const pollInterval = 10000;
   const liveChatCheckInterval = 30000;
-  const discord = window.VttDiscord;
-  const authListeners = new Set();
   const broadcastChannelRemovals = new Map();
-  let connection;
-  let signingInGuest;
-  let currentUser;
-  let authVersion = 0;
   let roomSequence = 0;
-  let discordResult;
-
-  function value(result) {
-    if (result.error) throw result.error;
-    return result.data;
-  }
-
-  async function connect() {
-    if (!configured) throw new Error("Shared rooms need Supabase setup.");
-    if (!window.supabase?.createClient) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-        script.onload = resolve;
-        script.onerror = () => {
-          script.remove();
-          reject(new Error("Could not load the shared room client."));
-        };
-        document.head.append(script);
-      });
-    }
-
-    const client = window.supabase.createClient(config.url, config.publishableKey, {
-      auth: { flowType: "pkce", detectSessionInUrl: false, persistSession: true, autoRefreshToken: true },
-    });
-    discordResult = await discord.complete(client, original => accountHasResources({
-      client, accessToken: original.access_token,
-    }));
-    client.auth.onAuthStateChange((event, session) => {
-      authVersion++;
-      publishUser(session?.user ?? null);
-    });
-    return client;
-  }
-
-  function clientInstance() {
-    connection ??= connect().catch((error) => {
-      connection = null;
-      throw error;
-    });
-    return connection;
-  }
-
-  function publishUser(user) {
-    const previous = currentUser;
-    currentUser = user;
-    const oldDiscord = discord.profile(previous);
-    const currentDiscord = discord.profile(user);
-    if (previous !== undefined && previous?.id === user?.id && previous?.is_anonymous === user?.is_anonymous &&
-        Boolean(oldDiscord) === Boolean(currentDiscord) && oldDiscord?.updatedAt === currentDiscord?.updatedAt &&
-        oldDiscord?.avatar === currentDiscord?.avatar) return;
-    // Run consumers after the SDK finishes updating its stored session.
-    window.setTimeout(() => {
-      for (const listener of authListeners) listener(user, previous);
-    }, 0);
-  }
-
-  async function readSession(client) {
-    const version = authVersion;
-    const { session } = value(await client.auth.getSession());
-    if (version === authVersion) publishUser(session?.user ?? null);
-    return session;
-  }
-
-  async function session(expectedId, openingRoom = false) {
-    const client = await clientInstance();
-    let active = await readSession(client);
-    if (expectedId && active?.user.id !== expectedId) throw new Error("Your account changed. Try again with the current account.");
-    if (!active) {
-      if (openingRoom && discordResult?.ok === false) {
-        throw new Error("Sign in from Account, or reopen the original player invite to join as a guest.");
-      }
-      signingInGuest ??= readSession(client).then(async restored => {
-        if (restored) return restored;
-        const { session } = value(await client.auth.signInAnonymously());
-        return session;
-      }).finally(() => { signingInGuest = null; });
-      active = await signingInGuest;
-    }
-    return { client, user: active.user, accessToken: active.access_token };
-  }
-
-  const auth = {
-    client: clientInstance,
-    async current() {
-      return (await readSession(await clientInstance()))?.user ?? null;
-    },
-    async playerIdentity(owner) {
-      return authenticatedRpc(await session(owner), "vtt_get_player_identity");
-    },
-    async saveDisplayName(owner, name) {
-      return authenticatedRpc(await session(owner), "vtt_set_player_name", { p_name: name });
-    },
-    async hasSharedResources(owner) {
-      return accountHasResources(await session(owner));
-    },
-    async discordNotice() {
-      await clientInstance();
-      return discordResult;
-    },
-    watch(listener) {
-      authListeners.add(listener);
-      if (currentUser !== undefined) listener(currentUser, undefined);
-    },
-  };
 
   function roomLink(id, invite) {
     const url = new URL(location.href);
@@ -140,7 +29,7 @@
   async function create(owner) {
     const active = await session(owner);
     const id = await authenticatedRpc(active, "vtt_create_room");
-    if ((await readSession(active.client))?.user.id !== active.user.id) {
+    if ((await auth.current())?.id !== active.user.id) {
       throw new Error("Your account changed. Check My rooms before creating another room.");
     }
     return id;
@@ -153,16 +42,6 @@
       .order("last_activity_at", { ascending: false, nullsFirst: false })
       .order("id")
       .setHeader("Authorization", `Bearer ${accessToken}`));
-  }
-
-  async function authenticatedRpc({ client, accessToken }, name, args) {
-    // Keep each write bound to the account that initiated it if another tab signs in.
-    return value(await client.rpc(name, args).setHeader("Authorization", `Bearer ${accessToken}`));
-  }
-
-  async function accountHasResources(active) {
-    const { rooms, maps, storage } = await authenticatedRpc(active, "vtt_management");
-    return Boolean(rooms.length || maps.length || storage.files);
   }
 
   async function removeMedia(paths, owner) {
@@ -224,7 +103,12 @@
     if (!validRoomLink(id, invite)) {
       throw new Error("Invalid room link.");
     }
-    const active = await session(expectedId, true);
+    const discordNotice = await auth.discordNotice();
+    const active = await session(expectedId, {
+      guestBlockedMessage: discordNotice?.ok === false
+        ? "Sign in from Account, or reopen the original player invite to join as a guest."
+        : undefined,
+    });
     const { client, user } = active;
     if (invite) await authenticatedRpc(active, "vtt_join_room", { p_room: id, p_invite: invite });
     const storage = client.storage.from("vtt-media");

@@ -5,17 +5,17 @@
 (() => {
   "use strict";
 
-  const sync = window.VttSync;
-  if (!sync.configured) return;
+  const auth = window.Nat1Account;
+  if (!auth.configured) return;
 
-  const { auth } = sync;
-  const discord = window.VttDiscord;
+  const discord = window.Nat1Discord;
   const opener = document.getElementById("open-account");
   const lobbyDiscord = document.getElementById("lobby-discord");
-  const dialog = document.getElementById("vtt-account");
+  const dialog = document.querySelector("[data-account-dialog]");
   const identity = document.getElementById("account-identity");
   const avatar = document.getElementById("account-avatar");
   const actions = document.getElementById("account-actions");
+  const continueAsGuest = document.getElementById("continue-as-guest");
   const linkDiscord = document.getElementById("link-discord");
   const signInDiscord = document.getElementById("sign-in-discord");
   const signOut = document.getElementById("sign-out-account");
@@ -50,9 +50,11 @@
     opener.textContent = user?.is_anonymous ? "Guest account" : "Account";
     opener.title = playerIdentity?.guestId ?? "";
     actions.hidden = user === undefined;
+    if (continueAsGuest) continueAsGuest.hidden = user !== null;
     signInDiscord.hidden = saved;
     linkDiscord.hidden = !user || Boolean(profile);
-    signOut.hidden = library.hidden = !saved;
+    signOut.hidden = !saved;
+    if (library) library.hidden = !saved;
     if (lobbyDiscord) {
       lobbyDiscord.hidden = user === undefined || Boolean(profile);
       lobbyDiscord.textContent = user ? "Link Discord account" : "Sign in with Discord";
@@ -67,8 +69,10 @@
       const detail = playerIdentity && playerIdentity.name !== playerIdentity.guestId
         ? playerIdentity.name + " · " + guestLabel
         : guestLabel;
-      identity.textContent = detail + ". Link Discord to open your shared rooms and maps on other devices.";
-    } else identity.textContent = user === undefined ? "Checking your account…" : "Sign in with Discord to open your shared rooms and maps.";
+      identity.textContent = detail + ". Link Discord to use this account on other devices.";
+    } else identity.textContent = user === undefined ? "Checking your account…" : continueAsGuest
+      ? "Continue as a guest in this browser, or sign in with Discord."
+      : "Sign in with Discord to open your shared rooms and maps.";
 
     const avatarUrl = saved ? profile?.avatar : undefined;
     if (avatarUrl !== displayedAvatar) {
@@ -78,8 +82,8 @@
       else avatar.removeAttribute("src");
     }
 
-    for (const control of [linkDiscord, signInDiscord, signOut, library, close]) {
-      control.disabled = busy;
+    for (const control of [continueAsGuest, linkDiscord, signInDiscord, signOut, library, close]) {
+      if (control) control.disabled = busy;
     }
     renderDisplayName();
   }
@@ -144,27 +148,10 @@
     }
   }
 
-  async function checkSignIn(active) {
-    if (!active) return;
-    if (!active.is_anonymous) throw new Error("Sign out before signing in to a different account.");
-    if (await auth.hasSharedResources(active.id)) {
-      throw new Error("This guest account owns shared rooms or media. Link Discord to this account to keep access to them, or use another browser profile to sign in separately.");
-    }
-    if ((await auth.current())?.id !== active.id) {
-      throw new Error("This browser’s account changed. Start again from Account.");
-    }
-  }
-
-  function openDiscord(action) {
+  function openDiscord(linking) {
     return perform(async () => {
-      const client = await auth.client();
-      const active = await auth.current();
-      if (action === "link") {
-        if (!active) throw new Error("Open a shared room or sign in to an account before linking Discord.");
-      } else {
-        await checkSignIn(active);
-      }
-      await discord.start(client, action, active?.id ?? null);
+      if (linking) await auth.linkDiscord(user?.id);
+      else await auth.signInWithDiscord();
       return "Opening Discord…";
     });
   }
@@ -186,19 +173,20 @@
   });
   lobbyDiscord?.addEventListener("click", () => {
     dialog.showModal();
-    openDiscord(user ? "link" : "signin");
+    openDiscord(Boolean(user));
   });
-  linkDiscord.addEventListener("click", () => openDiscord("link"));
-  signInDiscord.addEventListener("click", () => openDiscord("signin"));
+  continueAsGuest?.addEventListener("click", () => perform(async () => {
+    showUser(await auth.signInAsGuest());
+    return user.is_anonymous ? "Guest account ready." : "Your account is already signed in.";
+  }));
+  linkDiscord.addEventListener("click", () => openDiscord(true));
+  signInDiscord.addEventListener("click", () => openDiscord(false));
   avatar.addEventListener("error", () => { avatar.hidden = true; });
   signOut.addEventListener("click", () => perform(async () => {
-    const client = await auth.client();
-    const result = await client.auth.signOut({ scope: "local" });
-    showUser(await auth.current());
-    if (user && result.error) throw result.error;
+    showUser(await auth.signOut());
     return "Signed out on this browser.";
   }));
-  library.addEventListener("click", () => {
+  library?.addEventListener("click", () => {
     dialog.close();
     window.VttManagement.showLibrary();
   });

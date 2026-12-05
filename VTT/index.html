@@ -13,10 +13,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <link rel="icon" href="../assets/favicon.ico">
   <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/forgore">
   <link rel="stylesheet" href="../css/main_styles.css">
+  <link rel="stylesheet" href="../css/account.css">
   <link rel="stylesheet" href="vtt.css">
   <link rel="stylesheet" href="vtt-characters.css">
   <script src="supabase-config.js" defer></script>
-  <script src="vtt-discord.js" defer></script>
+  <script src="../Shared/account-discord.js" defer></script>
+  <script src="../Shared/account.js" defer></script>
   <script src="vtt-sync.js" defer></script>
   <script src="vtt-management.js" defer></script>
   <script src="vtt-lobby.js" defer></script>
@@ -42,16 +44,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-characters.js" defer></script>
   <script src="vtt-turn-tracker.js" defer></script>
   <script src="vtt.js" defer></script>
-  <script src="vtt-auth.js" defer></script>
+  <script src="../Shared/account-ui.js" defer></script>
 </head>
 <body class="vtt">
   <main class="vtt-layout">
     <header class="vtt-header">
       <a class="back" id="vtt-back" href="../index.html">Back to archive</a>
       <h1>Virtual Tabletop eh</h1>
-      <div class="vtt-header-account">
+      <div class="vtt-header-account account-controls">
         <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
-        <form class="vtt-display-name" id="display-name-form" hidden>
+        <form class="account-name" id="display-name-form" hidden>
           <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
           <button class="tile" id="save-display-name" type="submit" disabled>Save</button>
           <span id="display-name-status" role="status"></span>
@@ -98,13 +100,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       <p id="room-status" role="status"></p>
     </section>
 
-    <dialog class="vtt-account-dialog" id="vtt-account" aria-labelledby="account-title">
+    <dialog class="account-dialog" id="vtt-account" data-account-dialog aria-labelledby="account-title">
       <h2 id="account-title">Account</h2>
-      <div class="vtt-account-identity">
+      <div class="account-identity">
         <img id="account-avatar" alt="" referrerpolicy="no-referrer" hidden>
         <p id="account-identity"></p>
       </div>
-      <div class="vtt-management-actions" id="account-actions" hidden>
+      <div class="account-actions" id="account-actions" hidden>
         <button class="tile" id="link-discord" type="button" hidden>Link Discord account</button>
         <button class="tile" id="sign-in-discord" type="button">Sign in with Discord</button>
         <button class="tile" id="account-library" type="button" hidden>Manage rooms and storage</button>
@@ -397,7 +399,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </details>
       </div>
 
-      <dialog class="vtt-account-dialog vtt-attachment-dialog" id="attachment-dialog" aria-labelledby="attachment-title">
+      <dialog class="account-dialog vtt-attachment-dialog" id="attachment-dialog" aria-labelledby="attachment-title">
         <form id="attachment-form">
           <h2 id="attachment-title">Attach map</h2>
           <fieldset id="attachment-controls">
