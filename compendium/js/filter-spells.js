@@ -455,9 +455,10 @@ class PageFilterSpells extends PageFilterBase {
 		s._normalisedRange = PageFilterSpells.getNormalisedRange(s.range);
 
 		// used for filtering
-		// Consolidated spells all filter under their (WOTC) `source`; original source is shown in the table,
-		//   and `otherSources`/`referenceSources` do not add extra filter pills.
-		s._fSources = [s.source];
+		// Consolidated spells all filter under their `source` (or an explicit `filterSource`, e.g. N1HB for
+		//   triveni spells); separate `source` is shown in the table, and `otherSources`/`referenceSources`
+		//   do not add extra filter pills.
+		s._fSources = [s.filterSource || s.source];
 		PageFilterSpells._mutMetaFilterObj(s);
 		s._fClasses = Renderer.spell.getCombinedClasses(s, "fromClassList").map(c => {
 			return this._getClassFilterItem({

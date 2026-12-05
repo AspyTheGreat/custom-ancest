@@ -4690,7 +4690,7 @@ globalThis.MultiSourceUtil = class {
 			case "subclassFluff":
 				return this._getClassIndexKey(ent.className);
 			default:
-				return ent.source;
+				return ent.indexSource || ent.source;
 		}
 	}
 
