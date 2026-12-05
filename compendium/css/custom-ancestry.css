@@ -3,8 +3,6 @@
    Loaded after 5etools main.css; overrides with !important.
    ============================================================ */
 
-@import url('https://fonts.cdnfonts.com/css/forgore');
-
 /* ---- palette ---- */
 :root,
 :root.ve-night-mode,
@@ -40,7 +38,7 @@ body {
     linear-gradient(120deg, #1a0033, #000814) !important;
   background-blend-mode: screen !important;
   color: var(--nat1-text) !important;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  font-family: Roboto, sans-serif !important;
   min-height: 100vh;
 }
 
@@ -75,7 +73,7 @@ h1, h2, h3, h4,
 .page__title, .page__subtitle,
 .home__lbl-page, .ve-stats__h-name, .rd__h,
 .ve-rd__h, .home__stripe-header {
-  font-family: 'Forgore', 'Segoe UI', sans-serif !important;
+  font-family: Roboto, sans-serif !important;
   color: var(--nat1-heading) !important;
   letter-spacing: 0.5px;
 }
@@ -161,7 +159,7 @@ a:hover { color: var(--nat1-accent) !important; }
 #navbar .page__nav-title {
   padding: 10px 16px;
   color: var(--nat1-heading);
-  font-family: 'Forgore', 'Segoe UI', sans-serif;
+  font-family: Roboto, sans-serif;
   font-size: 3rem;
   font-weight: 700;
   line-height: 1;
@@ -290,7 +288,7 @@ body.compendium-home::before { opacity: 0 !important; }
 
 .compendium-hero { text-align: center; margin-bottom: 32px; }
 .compendium-hero h1 {
-  font-family: 'Forgore', sans-serif !important;
+  font-family: Roboto, sans-serif !important;
   font-size: clamp(2.4rem, 6vw, 9rem); letter-spacing: 6px; margin: 0;
   color: var(--nat1-heading) !important;
 }
@@ -328,7 +326,7 @@ body.compendium-home::before { opacity: 0 !important; }
 .compendium-credits h2,
 .compendium-import h2 {
   margin: 0;
-  font-family: 'Forgore', sans-serif !important;
+  font-family: Roboto, sans-serif !important;
   color: var(--nat1-heading) !important;
   font-size: 30px;
   letter-spacing: 1px;

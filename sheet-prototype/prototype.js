@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Prototype shell. NOT the product. sheet-core = data; this file = presentation.
 // Layout per requirements:
 //  Page 1 (Stats): 3 equal vertical columns.
@@ -32,6 +35,7 @@ const PAGES = [
 
 let character = null;
 let page = 1;
+let healthSettingsOpen = false;
 const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
 // Keyed by array index (no reorder/delete in this phase); entries stay in order.
@@ -57,11 +61,15 @@ async function init() {
   character.proficiencies = character.proficiencies || {};
   character.proficiencies.skills = character.proficiencies.skills || [];
   character.proficiencies.saves = character.proficiencies.saves || [];
+  character.proficiencies.saveExpertise = character.proficiencies.saveExpertise || [];
   character.proficiencies.tools = character.proficiencies.tools || [];
   character.proficiencies.customSkills = character.proficiencies.customSkills || [];
   character.proficiencies.skillAbilityOverrides = character.proficiencies.skillAbilityOverrides || {};
+  character.hp = character.hp || {};
+  character.movement = character.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
   character.resources = Array.isArray(character.resources) ? character.resources : [];
   character.derivedOverrides = character.derivedOverrides || {};
+  if (capCurrentHp(character)) await storage.save(character);
   render();
 }
 
@@ -75,12 +83,21 @@ async function buildSampleCharacter() {
   c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB', mode: 'reference', appended: [] }, subclass: null, level: 3, appended: [], notes: '' }];
   c.proficiencies.skills = ['Athletics', 'Perception'];
   c.proficiencies.saves = ['str', 'con'];
-  c.hp = { maxOverride: 28, current: 28, temp: 0 };
+  c.hp = { maxOverride: 28, bonusMax: 0, current: 28, temp: 0 };
   c.proficiencies.armor = ['light', 'medium', 'heavy', 'shield'];
   c.proficiencies.weapons = ['simple', 'martial'];
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
   return c;
+}
+
+function capCurrentHp(c) {
+  if (!c.hp || c.hp.current == null) return false;
+  const max = derive(c).hp.max;
+  const current = Number(c.hp.current);
+  if (max == null || !Number.isFinite(Number(max)) || !Number.isFinite(current) || current <= Number(max)) return false;
+  c.hp.current = Number(max);
+  return true;
 }
 
 
@@ -99,6 +116,62 @@ function numField(label, value, path, extra = '') {
 }
 function check(label, checked, path, extra = '') {
   return `<label class="c ${extra}"><input type="checkbox" data-path="${path}" ${checked ? 'checked' : ''}><span>${label}</span></label>`;
+}
+function stateCircle(state, dataAttribute, key, label) {
+  const checked = state === 'white' ? 'false' : (state === 'green' ? 'mixed' : 'true');
+  return `<button type="button" class="prof-circle prof-${state}" role="checkbox" aria-checked="${checked}"
+    data-${dataAttribute}="${esc(key)}" title="White → Green → Blue" aria-label="${esc(label)}: ${state}"></button>`;
+}
+function proficiencyState(proficient, expertise) { return expertise ? 'blue' : (proficient ? 'green' : 'white'); }
+function movementValues(c, derivedSpeed) {
+  const movement = c.movement || {};
+  const read = (key, fallback) => {
+    if (movement[key] == null || movement[key] === '') return fallback;
+    const value = Number(movement[key]);
+    return Number.isFinite(value) ? value : fallback;
+  };
+  const bonusRaw = Number(movement.bonusSpeed);
+  const bonusSpeed = Number.isFinite(bonusRaw) ? bonusRaw : 0;
+  const multiplier = movement.doubleSpeed ? 2 : 1;
+  const speed = read('speed', derivedSpeed) + bonusSpeed;
+  const halfSpeed = Math.floor(speed / 10) * 5;
+  return {
+    speed: speed * multiplier,
+    climb: read('climb', halfSpeed) * multiplier,
+    swim: read('swim', halfSpeed) * multiplier,
+    fly: read('fly', 0) * multiplier,
+    burrow: read('burrow', 0) * multiplier,
+  };
+}
+function healthStatusClass(hp) {
+  const max = Number(hp.max);
+  if (hp.max == null || !Number.isFinite(max) || max <= 0) return '';
+  const current = hp.current == null ? 0 : Number(hp.current);
+  const ratio = (Number.isFinite(current) ? current : 0) / max;
+  if (ratio < 0.25) return 'hp--critical';
+  if (ratio <= 0.5) return 'hp--orange';
+  if (ratio <= 0.75) return 'hp--yellow';
+  return '';
+}
+function healthBarMarkup(hp) {
+  const max = Number(hp.max);
+  const hasMax = hp.max != null && Number.isFinite(max) && max > 0;
+  const current = hp.current == null ? 0 : Number(hp.current);
+  const currentValue = Number.isFinite(current) ? current : 0;
+  const temp = hp.temp == null ? 0 : Number(hp.temp);
+  const tempValue = Number.isFinite(temp) ? temp : 0;
+  const percent = hasMax ? Math.max(0, Math.min(100, currentValue / max * 100)) : 0;
+  const tempPercent = hasMax ? Math.max(0, tempValue / max * 100) : 0;
+  const thresholdLabels = character.hp.showConditionLabels
+    ? ['spicy', 'bloodied', 'winded']
+    : ['25%', '50%', '75%'];
+  const thresholds = [25, 50, 75];
+  return `<div class="hp__bar" role="${hasMax ? 'progressbar' : 'img'}" aria-label="Health${hasMax ? '' : ' thresholds; maximum HP not set'}"${hasMax ? ` aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0, Math.min(max, currentValue))}" aria-valuetext="${currentValue} current HP, ${tempValue} temporary HP"` : ''}>
+      <div class="hp__bar-fill" style="width:${percent}%"></div>
+      <div class="hp__bar-temp" style="width:${tempPercent}%"></div>
+      ${thresholds.map((value) => `<span class="hp__threshold" style="left:${value}%"></span>`).join('')}
+    </div>
+    <div class="hp__bar-labels">${thresholds.map((value, i) => `<span style="left:${value}%">${thresholdLabels[i]}</span>`).join('')}</div>`;
 }
 function area(label, value, path, extra = '') {
   return `<label class="f f--area"><span class="f__label">${label}</span><textarea class="f__input" data-path="${path}" ${extra}>${esc(value ?? '')}</textarea></label>`;
@@ -159,10 +232,14 @@ function page1(d) {
       <div class="ability__mod">${fmtMod(d.mods[a])}</div>
       <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${d.scores[a]}" min="1" max="30">
     </div>`).join('');
+  const saveOptions = `
+    <label class="save-bonus"><span class="f__label">BONUS MODIFIER TO SAVING THROWS</span>
+      <input type="number" data-path="proficiencies.saveBonus" value="${esc(character.proficiencies.saveBonus ?? 0)}" step="1">
+    </label>`;
 
   const saves = ABILITIES.map((a) => `
     <div class="save">
-      ${check('', d.savingThrows[a].proficient, `__save__${a}`)}
+      ${stateCircle(proficiencyState(d.savingThrows[a].proficient, d.savingThrows[a].expertise), 'save-circle', a, `${ABILITY_NAME[a]} saving throw`)}
       <span class="save__name">${ABILITY_NAME[a]}</span>
       <span class="save__mod">${fmtMod(d.savingThrows[a].mod)}</span>
     </div>`).join('');
@@ -171,7 +248,7 @@ function page1(d) {
     const sk = d.skills.find((x) => x.id === s.id);
     return `
     <div class="skill">
-      ${check('', sk.proficient, `__skill__${s.id}`)}
+      ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
       <span class="skill__name">${s.name}</span>
       ${abilityDropdown(sk)}
       <span class="skill__mod">${fmtMod(sk.mod)}</span>
@@ -180,7 +257,7 @@ function page1(d) {
 
   const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => `
     <div class="skill custom-skill">
-      ${check('', !!cs.proficient, `__customskillprof__${i}`)}
+      ${stateCircle(proficiencyState(!!cs.proficient, !!cs.expertise), 'custom-skill-circle', i, cs.name || 'Custom skill')}
       <input class="skill__name custom-name" type="text" data-path="proficiencies.customSkills.${i}.name" value="${esc(cs.name || '')}" placeholder="custom skill">
       <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability">
         ${ABILITIES.map((a) => `<option value="${a}" ${cs.ability === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
@@ -188,6 +265,14 @@ function page1(d) {
       <span class="skill__mod">${fmtMod(customSkillMod(cs, d))}</span>
       <button type="button" class="rm" data-remove-custom="${i}" title="remove">x</button>
     </div>`).join('');
+  const skillOptions = `
+    <div class="skill-options">
+      ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
+      ${check('Guidance', !!character.proficiencies.guidance, 'proficiencies.guidance')}
+      <label class="skill-bonus"><span class="f__label">BONUS MODIFIER TO SKILL</span>
+        <input type="number" data-path="proficiencies.skillBonus" value="${esc(character.proficiencies.skillBonus ?? 0)}" step="1">
+      </label>
+    </div>`;
 
   const resources = d.resources.map((r, i) => `
     <div class="resource">
@@ -198,8 +283,17 @@ function page1(d) {
         <input type="number" data-path="resources.${i}.max" value="${esc(r.max ?? '')}" placeholder="max" class="num">
       </div>
     </div>`).join('');
+  const movement = movementValues(character, d.speed);
+  const movementFields = [
+    ['speed', 'Speed'], ['climb', 'Climb'], ['swim', 'Swim'], ['fly', 'Fly'], ['burrow', 'Burrow'],
+  ].map(([key, label]) => `
+    <label class="movement-item">
+      <input type="number" min="0" data-path="movement.${key}" value="${esc(movement[key])}" aria-label="${label}">
+      <span class="f__label">${label}</span>
+    </label>`).join('');
+  const movementBonus = character.movement.bonusSpeed ?? 0;
 
-
+  const healthClass = healthStatusClass(d.hp);
   const flags = d.flags.length ? `<ul class="flags">${d.flags.map((f) => `<li class="flag flag--${f.severity}"><button class="flag__ignore" data-ignore="${f.id}">ignore</button>${esc(f.message)}</li>`).join('')}</ul>` : '';
 
   return el(`
@@ -227,8 +321,8 @@ function page1(d) {
             <div class="col1-right box">
               <div class="insp">${inspirationsList(d)}</div>
               <div class="prof-bonus box"><span class="f__label">PROFICIENCY BONUS</span><div class="big">${fmtMod(d.proficiencyBonus)}</div></div>
-              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}</div>
-              <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div></div>
+              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}</div>
+              <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div>${skillOptions}</div>
             </div>
           </div>
         </div>
@@ -239,7 +333,6 @@ function page1(d) {
             ${proficienciesSection(d)}
             <div class="custom-skills">
               ${customSkills}
-              <button type="button" class="add-custom" data-add-custom>+ custom skill</button>
             </div>
           </div>
         </div>
@@ -250,14 +343,29 @@ function page1(d) {
         <div class="box combat combat--row">
           <div class="combat__item"><span class="f__label">ARMOR CLASS</span>${numField('', d.ac.value, 'derivedOverrides.ac', `class="ac-in" placeholder="${10 + d.mods.dex}"`)}</div>
           <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}</div>
-          <div class="combat__item"><span class="f__label">SPEED</span>${numField('', d.speed, 'derivedOverrides.speed', `class="ac-in" placeholder="30"`)}</div>
           <div class="combat__item combat__item--passive"><span class="f__label">PASSIVE PERCEPTION</span><div class="combat__num">${d.passivePerception}</div></div>
         </div>
+        <div class="box speeds-section">
+          <div class="movement-row">${movementFields}</div>
+          <div class="movement-controls">
+            <label class="movement-double"><input type="checkbox" data-path="movement.doubleSpeed" ${character.movement.doubleSpeed ? 'checked' : ''}><span>Double speed</span></label>
+            <label class="movement-bonus"><span>Bonus speed</span><input type="number" min="0" step="1" data-path="movement.bonusSpeed" value="${esc(movementBonus)}" aria-label="Bonus speed"></label>
+          </div>
+        </div>
 
-        <div class="box hp">
+        <div class="box hp ${healthClass}">
           <div class="hp__title-row">
-            <div class="section-title">HIT POINTS</div>
-            <input class="hp__max" type="number" data-path="hp.maxOverride" value="${d.hp.max ?? ''}" placeholder="Max" aria-label="Max hit points">
+            <div class="section-title">Health</div>
+            <button type="button" class="hp-settings" data-health-settings aria-expanded="${healthSettingsOpen ? 'true' : 'false'}">Settings</button>
+          </div>
+          ${healthBarMarkup(d.hp)}
+          <div class="hp__settings" ${healthSettingsOpen ? '' : 'hidden'}>
+            <label>Max HP<input type="number" min="0" data-path="hp.maxOverride" value="${d.hp.maxBase ?? ''}"></label>
+            <label>Bonus Max HP<input type="number" min="0" data-path="hp.bonusMax" value="${d.hp.bonusMax ?? 0}"></label>
+            <label class="hp__condition-setting" title="Show health conditions at HP thresholds">
+              <input type="checkbox" data-path="hp.showConditionLabels" ${character.hp.showConditionLabels ? 'checked' : ''} aria-label="Show health condition labels">
+              <span aria-hidden="true">🌶️</span>
+            </label>
           </div>
           <div class="hp__ct">
             <label class="hp__field"><input class="hp__big" type="number" data-path="hp.current" value="${d.hp.current ?? ''}" aria-label="Current hit points"><span class="f__label hp__under">current</span></label>
@@ -315,7 +423,11 @@ function abilityDropdown(sk) {
 function customSkillMod(cs, d) {
   const ab = cs.ability || 'str';
   const base = d.mods[ab] ?? 0;
-  return base + (cs.proficient ? d.proficiencyBonus : 0) + (cs.expertise ? d.proficiencyBonus : 0);
+  const proficient = !!cs.proficient || !!cs.expertise;
+  const proficiency = cs.expertise ? 2 * d.proficiencyBonus : (proficient ? d.proficiencyBonus : (character.proficiencies.jackOfAllTrades ? Math.floor(d.proficiencyBonus / 2) : 0));
+  const bonusRaw = Number(character.proficiencies.skillBonus);
+  const bonus = Number.isFinite(bonusRaw) ? bonusRaw : 0;
+  return base + proficiency + bonus;
 }
 
 // ================= PAGE 2 (Background) =================
@@ -412,7 +524,14 @@ function bindInputs(root) {
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
+      const movementField = path.match(/^movement\.(speed|climb|swim|fly|burrow)$/);
+      if (movementField && val != null) {
+        const multiplier = character.movement.doubleSpeed ? 2 : 1;
+        val /= multiplier;
+        if (movementField[1] === 'speed') val -= Number(character.movement.bonusSpeed) || 0;
+      }
       setPath(character, path, val);
+      capCurrentHp(character);
       // ensure arrays
       if (path.startsWith('inspirations.') && !Array.isArray(character.inspirations)) character.inspirations = [];
       if (path.startsWith('resources.') && !Array.isArray(character.resources)) character.resources = [];
@@ -431,24 +550,35 @@ function bindInputs(root) {
     });
   });
 
-  // saving-throw + skill proficiency synthetic checkboxes
-  root.querySelectorAll('[data-path^="__save__"]').forEach((cb) => cb.addEventListener('change', () => {
-    toggle(character.proficiencies.saves, cb.dataset.path.slice('__save__'.length), cb.checked); persist(); render();
+  root.querySelectorAll('[data-save-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const ability = btn.dataset.saveCircle;
+    const current = derive(character).savingThrows[ability];
+    const state = nextProfState(proficiencyState(current.proficient, current.expertise));
+    setListState(character.proficiencies.saves, [ability], ability, state !== 'white');
+    setListState(character.proficiencies.saveExpertise, [ability], ability, state === 'blue');
+    character.updatedAt = new Date().toISOString(); persist(); render();
   }));
-  root.querySelectorAll('[data-path^="__skill__"]').forEach((cb) => cb.addEventListener('change', () => {
-    toggle(character.proficiencies.skills, cb.dataset.path.slice('__skill__'.length), cb.checked); persist(); render();
+  root.querySelectorAll('[data-skill-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const id = btn.dataset.skillCircle;
+    const skill = SKILLS.find((entry) => entry.id === id);
+    if (!skill) return;
+    const current = derive(character).skills.find((entry) => entry.id === id);
+    const state = nextProfState(proficiencyState(current.proficient, current.expertise));
+    const variants = [skill.id, skill.name];
+    setListState(character.proficiencies.skills, variants, skill.id, state !== 'white');
+    setListState(character.proficiencies.expertise, variants, skill.id, state === 'blue');
+    character.updatedAt = new Date().toISOString(); persist(); render();
   }));
-  root.querySelectorAll('[data-path^="__customskillprof__"]').forEach((cb) => cb.addEventListener('change', () => {
-    const i = +cb.dataset.path.slice('__customskillprof__'.length);
-    if (character.proficiencies.customSkills[i]) { character.proficiencies.customSkills[i].proficient = cb.checked; persist(); render(); }
+  root.querySelectorAll('[data-custom-skill-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const skill = character.proficiencies.customSkills[+btn.dataset.customSkillCircle];
+    if (!skill) return;
+    const state = nextProfState(proficiencyState(!!skill.proficient, !!skill.expertise));
+    skill.proficient = state !== 'white';
+    skill.expertise = state === 'blue';
+    character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
   // custom skills add/remove
-  const addCustom = root.querySelector('[data-add-custom]');
-  if (addCustom) addCustom.addEventListener('click', () => {
-    character.proficiencies.customSkills.push({ id: 'cs_' + Date.now().toString(36), name: '', ability: 'str', proficient: false, expertise: false, notes: '' });
-    persist(); render();
-  });
   root.querySelectorAll('[data-remove-custom]').forEach((btn) => btn.addEventListener('click', () => {
     character.proficiencies.customSkills.splice(+btn.dataset.removeCustom, 1); persist(); render();
   }));
@@ -553,6 +683,8 @@ function bindInputs(root) {
   // ---- Hit Points adjustment: amount box + Heal / Harm / Resist / Undo ----
   const hpAmountInput = root.querySelector('[data-hp-amount]');
   if (hpAmountInput) hpAmountInput.addEventListener('input', () => { hpAdjustAmount = hpAmountInput.value; });
+  const hpSettings = root.querySelector('[data-health-settings]');
+  if (hpSettings) hpSettings.addEventListener('click', () => { healthSettingsOpen = !healthSettingsOpen; render(); });
   root.querySelectorAll('[data-hp-action]').forEach((btn) => btn.addEventListener('click', () => {
     const amount = hpAmountInput ? hpAmountInput.value : hpAdjustAmount;
     applyHpAction(btn.dataset.hpAction, amount);
@@ -603,16 +735,18 @@ async function persist() { await storage.save(character); }
 // heal/harm/resist only act when `rawAmount` is a number ("when there is a number in this field")
 function applyHpAction(action, rawAmount) {
   character.hp = character.hp || {};
+  capCurrentHp(character);
   const d = derive(character);
   const curRaw = Number(d.hp.current);
   const cur = Number.isFinite(curRaw) ? curRaw : 0;
   const maxRaw = Number(d.hp.max);
-  const hasMax = Number.isFinite(maxRaw);
+  const hasMax = d.hp.max != null && Number.isFinite(maxRaw);
 
   if (action === 'undo') {
     if (!hpUndoStack.length) return;
     const prev = hpUndoStack.pop();
     character.hp.current = prev;
+    capCurrentHp(character);
     character.updatedAt = new Date().toISOString();
     persist(); render();
     return;
@@ -637,6 +771,7 @@ function applyHpAction(action, rawAmount) {
   hpUndoStack.push(cur);
   if (hpUndoStack.length > HP_UNDO_MAX) hpUndoStack.shift();
   character.hp.current = next;
+  capCurrentHp(character);
   character.updatedAt = new Date().toISOString();
   persist(); render();
 }
@@ -666,6 +801,13 @@ function confirmDelete(title, message, onConfirm) {
 }
 
 function toggle(arr, v, on) { const i = arr.indexOf(v); if (on && i < 0) arr.push(v); if (!on && i >= 0) arr.splice(i, 1); }
+function setListState(list, variants, canonical, enabled) {
+  const keys = new Set(variants.map((value) => String(value).toLowerCase()));
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (keys.has(String(list[i]).toLowerCase())) list.splice(i, 1);
+  }
+  if (enabled) list.push(canonical);
+}
 function toggleSet(set, v) { if (set.has(v)) set.delete(v); else set.add(v); }
 // re-index a string-keyed Set after removing index `removed`
 function reindexSet(set, removed) {
@@ -790,18 +932,17 @@ function inventoryString(d) { return (d.inventory || []).map((i) => `${i.quantit
 function proficienciesString(d) { return [...(d.proficiencies.armor || []), ...(d.proficiencies.weapons || []), ...(d.proficiencies.languages || [])].join(', '); }
 
 // ================= OTHER PROFICIENCIES (reworked bottom proficiency section) =================
-// One titled section "Other proficiencies". Tabs: Weapons / Languages / Armor / Tools / Vehicles.
-// Per-tab entries; each entry has a circular checkbox toggling white -> yellow -> red.
+// One titled section "Other proficiencies". Entries cycle white -> green -> blue.
 // sheet-core string arrays (proficiencies.armor/weapons/languages/tools[/vehicles]) are preserved;
-// display data lives in `proficiencies.lists[category]` = [{ id, name, state }] (state: 'white'|'yellow'|'red').
-const PROF_CATS = ['weapons', 'languages', 'armor', 'tools', 'vehicles'];
-const PROF_LABELS = { weapons: 'Weapons', languages: 'Languages', armor: 'Armor', tools: 'Tools', vehicles: 'Vehicles' };
-const PROF_STATES = ['white', 'yellow', 'red'];
+// display data lives in `proficiencies.lists[category]` = [{ id, name, state }].
+const PROF_CATS = ['weapons', 'languages', 'armor', 'tools', 'vehicles', 'other'];
+const PROF_LABELS = { weapons: 'Weapons', languages: 'Languages', armor: 'Armor', tools: 'Tools', vehicles: 'Vehicles', other: 'Other' };
+const PROF_STATES = ['white', 'green', 'blue'];
 let profTab = 'weapons';   // active tab (UI state; not persisted)
 
 function profId() { return 'pf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
 function nextProfState(s) { const i = PROF_STATES.indexOf(s); return PROF_STATES[(i + 1) % PROF_STATES.length] || 'white'; }
-function profStateAria(s) { return s === 'red' ? 'true' : (s === 'yellow' ? 'mixed' : 'false'); }
+function profStateAria(s) { return s === 'blue' ? 'true' : (s === 'green' ? 'mixed' : 'false'); }
 
 // Seed lists once from existing sheet-core proficiency strings; never remove user data.
 function ensureProfLists(c) {
@@ -809,7 +950,7 @@ function ensureProfLists(c) {
   p.lists = p.lists || {};
   for (const cat of PROF_CATS) if (!Array.isArray(p.lists[cat])) p.lists[cat] = [];
   if (!p.listsSeeded) {
-    const seeds = { weapons: p.weapons, armor: p.armor, languages: p.languages, tools: p.tools, vehicles: p.vehicles };
+    const seeds = { weapons: p.weapons, armor: p.armor, languages: p.languages, tools: p.tools, vehicles: p.vehicles, other: p.other };
     for (const cat of PROF_CATS) {
       const arr = p.lists[cat];
       const have = new Set(arr.map((e) => String((e && e.name) || '').toLowerCase()));
@@ -826,11 +967,16 @@ function ensureProfLists(c) {
   }
   // normalize entries (stable ids; valid tri-state)
   for (const cat of PROF_CATS) {
-    p.lists[cat] = p.lists[cat].map((e) => ({
-      id: (e && e.id) || profId(),
-      name: (e && e.name) || '',
-      state: PROF_STATES.includes(e && e.state) ? e.state : 'white',
-    }));
+    p.lists[cat] = p.lists[cat].map((e) => {
+      const state = e && e.state === 'yellow' ? 'green' : (e && e.state === 'red' ? 'blue' : e && e.state);
+      const normalized = {
+        id: (e && e.id) || profId(),
+        name: (e && e.name) || '',
+        state: PROF_STATES.includes(state) ? state : 'white',
+      };
+      if (cat === 'tools') normalized.ability = ABILITIES.includes(e && e.ability) ? e.ability : 'int';
+      return normalized;
+    });
   }
   return p.lists;
 }
@@ -841,7 +987,7 @@ function proficienciesSection(d) {
   const tabs = PROF_CATS.map((c) => `<button type="button" role="tab" class="prof-tab ${c === cat ? 'is-active' : ''}" aria-selected="${c === cat ? 'true' : 'false'}" data-prof-tab="${c}">${PROF_LABELS[c]}</button>`).join('');
   const list = lists[cat] || [];
   const rows = list.length
-    ? list.map((e, i) => profEntryRow(cat, e, i)).join('')
+    ? list.map((e, i) => profEntryRow(cat, e, i, d)).join('')
     : `<div class="prof-empty muted">No ${esc(PROF_LABELS[cat].toLowerCase())} added.</div>`;
   return `<div class="prof-tabs" role="tablist">${tabs}</div>
     <div class="prof-panel" role="tabpanel" data-prof-panel="${cat}">
@@ -853,13 +999,21 @@ function proficienciesSection(d) {
     </div>`;
 }
 
-function profEntryRow(cat, e, i) {
+function profEntryRow(cat, e, i, d) {
   const state = PROF_STATES.includes(e.state) ? e.state : 'white';
   const key = `${cat}.${e.id}`;
+  const toolAbility = ABILITIES.includes(e.ability) ? e.ability : 'int';
+  const toolBonus = state === 'blue' ? 2 * d.proficiencyBonus : (state === 'green' ? d.proficiencyBonus : 0);
+  const toolFields = cat === 'tools' ? `
+    <select class="ability-select tool-ability" data-path="proficiencies.lists.tools.${i}.ability" aria-label="${esc(e.name || 'Tool')} ability">
+      ${ABILITIES.map((a) => `<option value="${a}" ${toolAbility === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
+    </select>
+    <span class="prof-mod">${fmtMod((d.mods[toolAbility] || 0) + toolBonus)}</span>` : '';
   return `<div class="prof-entry" data-prof-entry="${esc(key)}">
     <button type="button" class="prof-circle prof-${state}" role="checkbox" aria-checked="${profStateAria(state)}"
-      data-prof-circle="${esc(key)}" title="${state} (click to change: white → yellow → red)" aria-label="${esc(e.name || 'entry')}: ${state}"></button>
+      data-prof-circle="${esc(key)}" title="${state} (click to change: white → green → blue)" aria-label="${esc(e.name || 'entry')}: ${state}"></button>
     <input class="prof-name" type="text" data-path="proficiencies.lists.${cat}.${i}.name" value="${esc(e.name || '')}" aria-label="Entry name" placeholder="name">
+    ${toolFields}
   </div>`;
 }
 function toolsString(d) { return (d.proficiencies.tools || []).join(', '); }

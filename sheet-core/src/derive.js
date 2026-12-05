@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Derivation engine. Pure. Conservative: applies only unambiguous data;
 // anything uncertain is FLAGGED, never blocking. User derivedOverrides win.
 // Full rules-validation engine is a later phase (cl.6).
@@ -67,15 +70,19 @@ export function derive(character, resolved = {}) {
 
   // --- saving throws: proficiency from class.proficiency + character + appended
   const saveProf = new Set((character.proficiencies && character.proficiencies.saves || []).map((s) => s.toLowerCase()));
+  const saveExpertise = new Set((character.proficiencies && character.proficiencies.saveExpertise || []).map((s) => s.toLowerCase()));
   for (const c of resolved.classes || []) {
     const ent = c.entity || c.class || null;
     if (ent && Array.isArray(ent.proficiency)) ent.proficiency.forEach((p) => saveProf.add(String(p).toLowerCase()));
     else if (c.ref && !ent) flags.push(flag('unresolved-class', `class ${c.ref.name || ''} unresolved; derived stats may be incomplete`));
   }
+  const saveBonusRaw = Number(character.proficiencies && character.proficiencies.saveBonus);
+  const saveBonus = Number.isFinite(saveBonusRaw) ? saveBonusRaw : 0;
   const savingThrows = {};
   for (const a of ABILITIES) {
-    const isProf = saveProf.has(a);
-    savingThrows[a] = { mod: mods[a] + (isProf ? prof : 0), proficient: isProf };
+    const expertise = saveExpertise.has(a);
+    const proficient = saveProf.has(a) || expertise;
+    savingThrows[a] = { mod: mods[a] + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus, proficient, expertise };
   }
 
   // --- skills
@@ -83,6 +90,9 @@ export function derive(character, resolved = {}) {
   const expertise = new Set();
   for (const s of (character.proficiencies && character.proficiencies.skills) || []) skillProf.add(normSkill(s));
   for (const s of (character.proficiencies && character.proficiencies.expertise) || []) expertise.add(normSkill(s));
+  const jackOfAllTrades = !!(character.proficiencies && character.proficiencies.jackOfAllTrades);
+  const skillBonusRaw = Number(character.proficiencies && character.proficiencies.skillBonus);
+  const skillBonus = Number.isFinite(skillBonusRaw) ? skillBonusRaw : 0;
   // class starting proficiencies + background/species appended are conservatively included when explicitly listed
   for (const c of resolved.classes || []) {
     const ent = c.entity || null;
@@ -94,11 +104,12 @@ export function derive(character, resolved = {}) {
   }
   const abilityOverrides = (character.proficiencies && character.proficiencies.skillAbilityOverrides) || {};
   const skills = SKILLS.map((s) => {
-    const proficient = skillProf.has(s.id);
     const exp = expertise.has(s.id);
+    const proficient = skillProf.has(s.id) || exp;
     const originalAbility = s.ability; // default governing ability (rendered bold in dropdown)
     const ability = (abilityOverrides[s.id] && ABILITIES.includes(abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
-    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0);
+    const jackBonus = jackOfAllTrades && !proficient ? Math.floor(prof / 2) : 0;
+    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus;
     return { ...s, ability, originalAbility, proficient, expertise: exp, mod: bonus };
   });
 
@@ -192,10 +203,15 @@ function deriveHP(character, mods, resolved, flags) {
     if (ok) maxComputed = Math.max(1, total);
     else flags.push(flag('hp-incomplete', 'hit dice incomplete for some classes; HP max not fully derived'));
   }
-  const max = (character.hp && character.hp.maxOverride != null) ? character.hp.maxOverride : maxComputed;
-  const current = (character.hp && character.hp.current != null) ? character.hp.current : max;
-  const temp = (character.hp && character.hp.temp) || 0;
-  return { max, current, temp, computed: maxComputed, hitDiceTotal: classes.reduce((n, c) => n + (Number(c.level) || 0), 0) };
+  const hp = character.hp || {};
+  const override = hp.maxOverride == null ? null : Number(hp.maxOverride);
+  const maxBase = Number.isFinite(override) ? override : maxComputed;
+  const bonusRaw = Number(hp.bonusMax);
+  const bonusMax = Number.isFinite(bonusRaw) ? Math.max(0, bonusRaw) : 0;
+  const max = maxBase == null ? (bonusMax ? bonusMax : null) : maxBase + bonusMax;
+  const current = hp.current != null ? hp.current : max;
+  const temp = hp.temp || 0;
+  return { max, maxBase, bonusMax, current, temp, computed: maxComputed, hitDiceTotal: classes.reduce((n, c) => n + (Number(c.level) || 0), 0) };
 }
 
 function deriveSpellcasting(character, mods, prof, resolved, overrides, flags) {

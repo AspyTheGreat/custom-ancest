@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Character document schema (schemaVersion 1).
 // Player inputs are stored; derived values are computed and NOT authoritative.
 // Compendium content is referenced, never embedded (except explicit snapshots/homebrew).
@@ -74,9 +77,10 @@ export function createCharacter(overrides = {}) {
       appendedBonuses: [], // player-defined modifications
     },
     proficiencies: {
-      skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
+      skills: [], saves: [], saveExpertise: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
       customSkills: [], // user-defined skills: [{ id, name, ability, proficient, expertise, notes }]
       skillAbilityOverrides: {}, // per-skill governing-ability override: { skillId: 'str'|... }
+      jackOfAllTrades: false, guidance: false, skillBonus: 0, saveBonus: 0,
     },
     features: [], // [{ ref|null, snapshot|null, grantedBy, level, name, appended, notes }]
     feats: [],
@@ -88,7 +92,8 @@ export function createCharacter(overrides = {}) {
       slots: {}, // { "1": { total, used }, ... } player-tracked; engine can compute totals
       notes: '',
     },
-    hp: { maxOverride: null, current: null, temp: 0, hitDiceSpent: {} },
+    hp: { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {} },
+    movement: { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 },
     deathSaves: { successes: 0, failures: 0 },
     resources: [], // trackables (up to 6 rendered); [{ id, name, current, max, notes }]; rules engine reserved
     derivedOverrides: {}, // user overrides always win; flagged, never block
@@ -116,7 +121,7 @@ export function migrate(doc) {
   };
   out.proficiencies = {
     skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
-    customSkills: [], skillAbilityOverrides: {},
+    customSkills: [], skillAbilityOverrides: {}, saveBonus: 0,
     ...(doc.proficiencies || {}),
   };
   if (!Array.isArray(out.proficiencies.customSkills)) out.proficiencies.customSkills = [];
@@ -126,7 +131,8 @@ export function migrate(doc) {
   out.feats = Array.isArray(doc.feats) ? doc.feats : [];
   out.inventory = Array.isArray(doc.inventory) ? doc.inventory : [];
   out.spells = { known: [], prepared: [], alwaysPrepared: [], slots: {}, ...(doc.spells || {}) };
-  out.hp = { maxOverride: null, current: null, temp: 0, hitDiceSpent: {}, ...(doc.hp || {}) };
+  out.hp = { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {}, ...(doc.hp || {}) };
+  out.movement = { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0, ...(doc.movement || {}) };
   out.deathSaves = { successes: 0, failures: 0, ...(doc.deathSaves || {}) };
   out.currency = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, ...(doc.currency || {}) };
   out.resources = Array.isArray(doc.resources) ? doc.resources : [];

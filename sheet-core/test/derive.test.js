@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter, derive, proficiencyBonus, FULL_CASTER_SLOTS } from '../src/index.js';
@@ -42,6 +45,37 @@ test('skills reflect proficiency + expertise', () => {
   assert.equal(d.passivePerception, 10 + d.skills.find((s) => s.id === 'perception').mod);
 });
 
+test('Jack of All Trades and a skill bonus affect only the intended modifiers', () => {
+  const c = level3Fighter();
+  c.proficiencies.skills = ['Athletics'];
+  c.proficiencies.expertise = ['Athletics'];
+  c.proficiencies.jackOfAllTrades = true;
+  c.proficiencies.skillBonus = 1;
+  const d = derive(c);
+  const acrobatics = d.skills.find((s) => s.id === 'acrobatics');
+  const athletics = d.skills.find((s) => s.id === 'athletics');
+  assert.equal(acrobatics.mod, d.mods.dex + Math.floor(d.proficiencyBonus / 2) + 1);
+  assert.equal(athletics.mod, d.mods.str + 2 * d.proficiencyBonus + 1);
+});
+
+test('saving throw expertise adds double proficiency bonus', () => {
+  const c = level3Fighter();
+  c.proficiencies.saveExpertise = ['dex'];
+  const d = derive(c);
+  assert.equal(d.savingThrows.dex.proficient, true);
+  assert.equal(d.savingThrows.dex.expertise, true);
+  assert.equal(d.savingThrows.dex.mod, d.mods.dex + 2 * d.proficiencyBonus);
+});
+
+test('saving throw bonus modifier applies to all saves', () => {
+  const c = level3Fighter();
+  c.proficiencies.saves = ['str'];
+  c.proficiencies.saveBonus = 2;
+  const d = derive(c);
+  assert.equal(d.savingThrows.str.mod, d.mods.str + d.proficiencyBonus + 2);
+  assert.equal(d.savingThrows.dex.mod, d.mods.dex + 2);
+});
+
 test('AC unarmored 10+dex; derivedOverrides win and are flagged', () => {
   const c = level3Fighter();
   let d = derive(c, {});
@@ -59,6 +93,10 @@ test('HP derived from hit dice + CON; maxOverride wins', () => {
   assert.equal(d.hp.max, 28);
   c.hp.maxOverride = 50;
   assert.equal(derive(c, { classes: [{ entity: n1Fighter, level: 3 }] }).hp.max, 50);
+  c.hp.bonusMax = 10;
+  const withBonus = derive(c, { classes: [{ entity: n1Fighter, level: 3 }] }).hp;
+  assert.equal(withBonus.maxBase, 50);
+  assert.equal(withBonus.max, 60);
 });
 
 test('unresolved class is flagged, never blocks', () => {

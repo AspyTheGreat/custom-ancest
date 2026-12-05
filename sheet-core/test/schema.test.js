@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter, migrate, validate, abilityMod, ABILITIES, SCHEMA_VERSION } from '../src/index.js';
@@ -11,6 +14,7 @@ test('createCharacter has schemaVersion, id, 2024 defaults, N1HB baseline', () =
   assert.deepEqual(Object.keys(c.abilities.scores).sort(), [...ABILITIES].sort());
   assert.ok(c.contentSources.includes('XPHB'));
   assert.ok(c.contentSources.includes('N1HB'));
+  assert.deepEqual(c.movement, { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 });
 });
 
 test('no presentation fields in character data', () => {
@@ -29,13 +33,14 @@ test('abilityMod floor((n-10)/2)', () => {
 });
 
 test('migrate backfills containers and preserves user data', () => {
-  const partial = { id: 'x', name: 'Rogue', classes: [{ level: 3 }], abilities: { scores: { str: 14 } }, unknownFutureField: 42 };
+  const partial = { id: 'x', name: 'Rogue', classes: [{ level: 3 }], abilities: { scores: { str: 14 } }, movement: { speed: 30 }, unknownFutureField: 42 };
   const c = migrate(partial);
   assert.equal(c.id, 'x');
   assert.equal(c.name, 'Rogue');
   assert.equal(c.abilities.scores.str, 14);
   assert.equal(c.abilities.scores.dex, 10);
   assert.equal(c.classes.length, 1);
+  assert.deepEqual(c.movement, { speed: 30, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 });
   assert.equal(c.schemaVersion, SCHEMA_VERSION);
   assert.equal(c.unknownFutureField, 42); // non-destructive
 });
