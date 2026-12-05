@@ -28,3 +28,27 @@
 
 /* embed mode inside compartment */
 .sheet--embed{margin:0;box-shadow:none;border:none;}
+/* Portable sticky square buttons + slide-out compartment. Sheet-internal; not sheet-core. */
+.nat1-portable-tab{
+  position:fixed;left:0;bottom:120px;z-index:10000;
+  width:34px;height:34px;border:1px solid #333;border-left:none;border-radius:0 6px 6px 0;
+  background:#1a1a24;color:#fff;cursor:pointer;font-size:14px;line-height:1;
+}
+.nat1-portable-dock{ /* enlarged compartment; iframe viewport wide enough to keep 3-col layout */
+  position:fixed;left:34px;bottom:0;top:60px;z-index:9999;
+  width:min(1200px,96vw);background:#fff;border:1px solid #333;border-radius:0 8px 0 0;
+  box-shadow:6px 0 24px rgba(0,0,0,.3);overflow:hidden;
+}
+.nat1-portable-dock[hidden]{display:none;}
+.nat1-portable-iframe{width:100%;height:100%;border:none;}
+.nat1-portable-btn{
+  position:fixed;left:8px;z-index:10001;width:44px;height:44px;border-radius:6px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;border:none;
+}
+.nat1-portable-save{bottom:60px;background:#16a34a;color:#fff;}
+.nat1-portable-cancel{bottom:8px;background:#dc2626;color:#fff;}
+.nat1-portable-save:hover{filter:brightness(1.1);}
+.nat1-portable-cancel:hover{filter:brightness(1.1);}
+
+/* embed mode inside compartment */
+.sheet--embed{margin:0;box-shadow:none;border:none;}

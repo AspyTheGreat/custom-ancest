@@ -1241,7 +1241,7 @@ class TimeTrackerRoot_Clock_Weather extends TimeTrackerComponent {
 		this._parent = parent;
 		const {getTimeInfo} = parent;
 
-		const btnRandomise = veT`<button class="ve-btn ve-btn-xxs ve-btn-default dm-time__btn-random-weather" title="Roll Weather (SHIFT to Reroll Using Previous Settings)"><span class="fal fa-dice"></span></button>`
+		const btnRandomise = veT`<button class="ve-btn ve-btn-xxs ve-btn-default dm-time__btn-random-weather" title="Roll Weather (SHIFT to Reroll Using Previous Settings)"><span class="fas fa-dice"></span></button>`
 			.vee.onn("click", async evt => {
 				const randomState = await TimeTrackerRoot_Clock_RandomWeather.pGetUserInput(
 					{
@@ -1270,7 +1270,7 @@ class TimeTrackerRoot_Clock_Weather extends TimeTrackerComponent {
 						return {
 							name: it.uppercaseFirst(),
 							buttonClassesActive: meta.class ? [meta.class, "ve-active"] : null,
-							iconClass: `fal ${meta.icon}`,
+							iconClass: `fas ${meta.icon}`,
 						};
 					}),
 					title: "Temperature",
@@ -1285,7 +1285,7 @@ class TimeTrackerRoot_Clock_Weather extends TimeTrackerComponent {
 			if (!~ix) ix = 0;
 			const meta = TimeTrackerRoot_Clock_Weather._TEMPERATURE_META[ix];
 			btnTemperature.vee.addClass(meta.class);
-			btnTemperature.vee.tooltip(this._state.temperature.uppercaseFirst()).vee.html(`<div class="fal ${meta.icon}"></div>`);
+			btnTemperature.vee.tooltip(this._state.temperature.uppercaseFirst()).vee.html(`<div class="fas ${meta.icon}"></div>`);
 		};
 		this._addHookBase("temperature", hookTemperature);
 		hookTemperature();
@@ -1306,7 +1306,7 @@ class TimeTrackerRoot_Clock_Weather extends TimeTrackerComponent {
 						const meta = TimeTrackerRoot_Clock_Weather._PRECIPICATION_META[i];
 						return {
 							name: TimeTrackerUtil.revSlugToText(it),
-							iconClass: `fal ${useNightIcon && meta.iconNight ? meta.iconNight : meta.icon}`,
+							iconClass: `fas ${useNightIcon && meta.iconNight ? meta.iconNight : meta.icon}`,
 							buttonClass: `ve-btn-default`,
 						};
 					}),
@@ -1332,7 +1332,7 @@ class TimeTrackerRoot_Clock_Weather extends TimeTrackerComponent {
 			let ix = TimeTrackerRoot_Clock_Weather._PRECIPICATION.indexOf(this._state.precipitation);
 			if (!~ix) ix = 0;
 			const meta = TimeTrackerRoot_Clock_Weather._PRECIPICATION_META[ix];
-			btnPrecipitation.vee.tooltip(TimeTrackerUtil.revSlugToText(this._state.precipitation)).vee.html(`<div class="fal ${useNightIcon && meta.iconNight ? meta.iconNight : meta.icon}"></div>`);
+			btnPrecipitation.vee.tooltip(TimeTrackerUtil.revSlugToText(this._state.precipitation)).vee.html(`<div class="fas ${useNightIcon && meta.iconNight ? meta.iconNight : meta.icon}"></div>`);
 		};
 		this._addHookBase("precipitation", hookPrecipitation);
 		this._parent.addHook("time", hookPrecipitation);
@@ -1348,9 +1348,8 @@ class TimeTrackerRoot_Clock_Weather extends TimeTrackerComponent {
 			if (!~ixCur) ixCur = 0;
 
 			if (ixCur) {
-				const speedClass = ixCur >= 5 ? "fas" : ixCur >= 3 ? "far" : "fal";
-				btnWindDirection.vee.html(`<div class="${speedClass} fa-arrow-up" style="transform: rotate(${this._state.windDirection}deg);"></div>`);
-			} else btnWindDirection.vee.html(`<div class="fal fa-ellipsis"></div>`);
+				btnWindDirection.vee.html(`<div class="fas fa-arrow-up" style="transform: rotate(${this._state.windDirection}deg);"></div>`);
+			} else btnWindDirection.vee.html(`<div class="fas fa-ellipsis"></div>`);
 		};
 		this._addHookBase("windDirection", hookWindDirection);
 		this._addHookBase("windSpeed", hookWindDirection);
@@ -1496,21 +1495,21 @@ TimeTrackerRoot_Clock_Weather._DEFAULT_STATE = {
 	windSpeed: TimeTrackerRoot_Clock_Weather._WIND_SPEEDS[0],
 };
 TimeTrackerRoot_Clock_Weather._TEMPERATURE_META = [
-	{icon: "fa-temperature-snow", class: "ve-btn-primary"},
+	{icon: "fa-temperature-low", class: "ve-btn-primary"},
 	{icon: "fa-temperature-quarter", class: "ve-btn-info"},
 	{icon: "fa-temperature-half"},
 	{icon: "fa-temperature-three-quarters", class: "ve-btn-warning"},
-	{icon: "fa-temperature-sun", class: "ve-btn-danger"},
+	{icon: "fa-temperature-high", class: "ve-btn-danger"},
 ];
 TimeTrackerRoot_Clock_Weather._PRECIPICATION_META = [
 	{icon: "fa-sun", iconNight: "fa-moon"},
-	{icon: "fa-clouds-sun", iconNight: "fa-clouds-moon"},
-	{icon: "fa-cloud-fog"},
-	{icon: "fa-cloud-drizzle"},
+	{icon: "fa-cloud-sun", iconNight: "fa-cloud-moon"},
+	{icon: "fa-smog"},
+	{icon: "fa-cloud-rain"},
 	{icon: "fa-cloud-showers-heavy"},
 	{icon: "fa-cloud-bolt"},
-	{icon: "fa-cloud-hail"},
-	{icon: "fa-cloud-snow"},
+	{icon: "fa-cloud-rain"},
+	{icon: "fa-snowflake"},
 ];
 TimeTrackerRoot_Clock_Weather._WIND_SPEEDS_META = [ // (Beaufort scale equivalent)
 	{mph: "<1", kmph: "<2"}, // 0-2
@@ -1541,7 +1540,7 @@ class TimeTrackerRoot_Clock_RandomWeather extends BaseComponent {
 					temperature: it,
 					name: it.uppercaseFirst(),
 					buttonClass: meta.class,
-					iconClass: `fal ${meta.icon}`,
+					iconClass: `fas ${meta.icon}`,
 				};
 			})
 			.map(v => {
@@ -1574,7 +1573,7 @@ class TimeTrackerRoot_Clock_RandomWeather extends BaseComponent {
 				return {
 					precipitation: it,
 					name: TimeTrackerUtil.revSlugToText(it),
-					iconClass: `fal ${meta.icon}`,
+					iconClass: `fas ${meta.icon}`,
 				};
 			})
 			.map(v => {
@@ -1600,7 +1599,7 @@ class TimeTrackerRoot_Clock_RandomWeather extends BaseComponent {
 				if (bearing != null) this._state.prevailingWindDirection = bearing;
 			});
 		const hookWindDirection = () => {
-			btnWindDirection.vee.html(`<div class="far fa-arrow-up" style="transform: rotate(${this._state.prevailingWindDirection}deg);"></div>`);
+			btnWindDirection.vee.html(`<div class="fas fa-arrow-up" style="transform: rotate(${this._state.prevailingWindDirection}deg);"></div>`);
 		};
 		this._addHookBase("prevailingWindDirection", hookWindDirection);
 		hookWindDirection();
