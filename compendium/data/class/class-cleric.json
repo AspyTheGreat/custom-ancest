@@ -84,11 +84,11 @@
 			"startingEquipment": {
 				"additionalFromBackground": true,
 				"default": [
-					"(a) a {@item mace|phb} or (b) a {@item warhammer|phb} (if proficient)",
-					"(a) {@item scale mail|phb}, (b) {@item leather armor|phb}, or (c) {@item chain mail|phb} (if proficient)",
-					"(a) a {@item light crossbow|phb} and {@item Crossbow Bolts (20)|phb|20 bolts} or (b) any {@filter simple weapon|items|source=phb|category=basic|type=simple weapon}",
-					"(a) a {@item priest's pack|phb} or (b) an {@item explorer's pack|phb}",
-					"A {@item shield|phb} and a {@item holy symbol|phb}"
+					"(a) a {@item mace|WOTC} or (b) a {@item warhammer|WOTC} (if proficient)",
+					"(a) {@item scale mail|WOTC}, (b) {@item leather armor|WOTC}, or (c) {@item chain mail|WOTC} (if proficient)",
+					"(a) a {@item light crossbow|WOTC} and {@item Crossbow Bolts (20)|WOTC|20 bolts} or (b) any {@filter simple weapon|items|source=phb|category=basic|type=simple weapon}",
+					"(a) a {@item priest's pack|WOTC} or (b) an {@item explorer's pack|WOTC}",
+					"A {@item shield|WOTC} and a {@item holy symbol|WOTC}"
 				],
 				"goldAlternative": "{@dice 5d4 × 10|5d4 × 10|Starting Gold}",
 				"defaultData": [
@@ -658,7 +658,7 @@
 					}
 				],
 				"entries": [
-					"{@i Choose A or B:} (A) {@item Chain Shirt|XPHB}, {@item Shield|XPHB}, {@item Mace|XPHB}, {@item Holy Symbol|XPHB}, {@item Priest's Pack|XPHB}, 7 GP; or (B) 110 GP"
+					"{@i Choose A or B:} (A) {@item Chain Shirt|WOTC}, {@item Shield|WOTC}, {@item Mace|WOTC}, {@item Holy Symbol|WOTC}, {@item Priest's Pack|WOTC}, 7 GP; or (B) 110 GP"
 				]
 			},
 			"multiclassing": {
@@ -1060,7 +1060,7 @@
 		{
 			"name": "Knowledge Domain",
 			"shortName": "Knowledge",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 59,
@@ -1095,18 +1095,18 @@
 				}
 			],
 			"subclassFeatures": [
-				"Knowledge Domain|Cleric||Knowledge||1",
-				"Channel Divinity: Knowledge of the Ages|Cleric||Knowledge||2",
-				"Channel Divinity: Read Thoughts|Cleric||Knowledge||6",
-				"Potent Spellcasting|Cleric||Knowledge||8",
-				"Blessed Strikes|Cleric||Knowledge||8|TCE",
-				"Visions of the Past|Cleric||Knowledge||17"
+				"Knowledge Domain|Cleric||Knowledge|WOTC|1",
+				"Channel Divinity: Knowledge of the Ages|Cleric||Knowledge|WOTC|2",
+				"Channel Divinity: Read Thoughts|Cleric||Knowledge|WOTC|6",
+				"Potent Spellcasting|Cleric||Knowledge|WOTC|8",
+				"Blessed Strikes|Cleric||Knowledge|WOTC|8|WOTC",
+				"Visions of the Past|Cleric||Knowledge|WOTC|17"
 			]
 		},
 		{
 			"name": "Knowledge Domain",
 			"shortName": "Knowledge",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"reprintedAs": [
@@ -1114,7 +1114,7 @@
 			],
 			"_copy": {
 				"name": "Knowledge Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "Knowledge",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1128,16 +1128,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"Knowledge Domain|Cleric|XPHB|Knowledge||3",
-				"Channel Divinity: Knowledge of the Ages|Cleric|XPHB|Knowledge||3",
-				"Channel Divinity: Read Thoughts|Cleric||Knowledge||6",
-				"Visions of the Past|Cleric||Knowledge||17"
+				"Knowledge Domain|Cleric|XPHB|Knowledge|WOTC|3",
+				"Channel Divinity: Knowledge of the Ages|Cleric|XPHB|Knowledge|WOTC|3",
+				"Channel Divinity: Read Thoughts|Cleric||Knowledge|WOTC|6",
+				"Visions of the Past|Cleric||Knowledge|WOTC|17"
 			]
 		},
 		{
 			"name": "Life Domain",
 			"shortName": "Life",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 60,
@@ -1174,23 +1174,23 @@
 				}
 			],
 			"subclassFeatures": [
-				"Life Domain|Cleric||Life||1",
-				"Channel Divinity: Preserve Life|Cleric||Life||2",
-				"Blessed Healer|Cleric||Life||6",
-				"Divine Strike|Cleric||Life||8",
-				"Blessed Strikes|Cleric||Life||8|TCE",
-				"Supreme Healing|Cleric||Life||17"
+				"Life Domain|Cleric||Life|WOTC|1",
+				"Channel Divinity: Preserve Life|Cleric||Life|WOTC|2",
+				"Blessed Healer|Cleric||Life|WOTC|6",
+				"Divine Strike|Cleric||Life|WOTC|8",
+				"Blessed Strikes|Cleric||Life|WOTC|8|WOTC",
+				"Supreme Healing|Cleric||Life|WOTC|17"
 			]
 		},
 		{
 			"name": "Life Domain",
 			"shortName": "Life",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Life Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "Life",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1204,16 +1204,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"Life Domain|Cleric|XPHB|Life||3",
-				"Channel Divinity: Preserve Life|Cleric|XPHB|Life||3",
-				"Blessed Healer|Cleric||Life||6",
-				"Supreme Healing|Cleric||Life||17"
+				"Life Domain|Cleric|XPHB|Life|WOTC|3",
+				"Channel Divinity: Preserve Life|Cleric|XPHB|Life|WOTC|3",
+				"Blessed Healer|Cleric||Life|WOTC|6",
+				"Supreme Healing|Cleric||Life|WOTC|17"
 			]
 		},
 		{
 			"name": "Light Domain",
 			"shortName": "Light",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 60,
@@ -1253,23 +1253,23 @@
 				}
 			],
 			"subclassFeatures": [
-				"Light Domain|Cleric||Light||1",
-				"Channel Divinity: Radiance of the Dawn|Cleric||Light||2",
-				"Improved Flare|Cleric||Light||6",
-				"Potent Spellcasting|Cleric||Light||8",
-				"Blessed Strikes|Cleric||Light||8|TCE",
-				"Corona of Light|Cleric||Light||17"
+				"Light Domain|Cleric||Light|WOTC|1",
+				"Channel Divinity: Radiance of the Dawn|Cleric||Light|WOTC|2",
+				"Improved Flare|Cleric||Light|WOTC|6",
+				"Potent Spellcasting|Cleric||Light|WOTC|8",
+				"Blessed Strikes|Cleric||Light|WOTC|8|WOTC",
+				"Corona of Light|Cleric||Light|WOTC|17"
 			]
 		},
 		{
 			"name": "Light Domain",
 			"shortName": "Light",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Light Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "Light",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1283,16 +1283,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"Light Domain|Cleric|XPHB|Light||3",
-				"Channel Divinity: Radiance of the Dawn|Cleric|XPHB|Light||3",
-				"Improved Flare|Cleric||Light||6",
-				"Corona of Light|Cleric||Light||17"
+				"Light Domain|Cleric|XPHB|Light|WOTC|3",
+				"Channel Divinity: Radiance of the Dawn|Cleric|XPHB|Light|WOTC|3",
+				"Improved Flare|Cleric||Light|WOTC|6",
+				"Corona of Light|Cleric||Light|WOTC|17"
 			]
 		},
 		{
 			"name": "Nature Domain",
 			"shortName": "Nature",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 61,
@@ -1333,23 +1333,23 @@
 				}
 			],
 			"subclassFeatures": [
-				"Nature Domain|Cleric||Nature||1",
-				"Channel Divinity: Charm Animals and Plants|Cleric||Nature||2",
-				"Dampen Elements|Cleric||Nature||6",
-				"Divine Strike|Cleric||Nature||8",
-				"Blessed Strikes|Cleric||Nature||8|TCE",
-				"Master of Nature|Cleric||Nature||17"
+				"Nature Domain|Cleric||Nature|WOTC|1",
+				"Channel Divinity: Charm Animals and Plants|Cleric||Nature|WOTC|2",
+				"Dampen Elements|Cleric||Nature|WOTC|6",
+				"Divine Strike|Cleric||Nature|WOTC|8",
+				"Blessed Strikes|Cleric||Nature|WOTC|8|WOTC",
+				"Master of Nature|Cleric||Nature|WOTC|17"
 			]
 		},
 		{
 			"name": "Nature Domain",
 			"shortName": "Nature",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Nature Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "Nature",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1363,16 +1363,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"Nature Domain|Cleric|XPHB|Nature||3",
-				"Channel Divinity: Charm Animals and Plants|Cleric|XPHB|Nature||3",
-				"Dampen Elements|Cleric||Nature||6",
-				"Master of Nature|Cleric||Nature||17"
+				"Nature Domain|Cleric|XPHB|Nature|WOTC|3",
+				"Channel Divinity: Charm Animals and Plants|Cleric|XPHB|Nature|WOTC|3",
+				"Dampen Elements|Cleric||Nature|WOTC|6",
+				"Master of Nature|Cleric||Nature|WOTC|17"
 			]
 		},
 		{
 			"name": "Tempest Domain",
 			"shortName": "Tempest",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 62,
@@ -1404,23 +1404,23 @@
 				}
 			],
 			"subclassFeatures": [
-				"Tempest Domain|Cleric||Tempest||1",
-				"Channel Divinity: Destructive Wrath|Cleric||Tempest||2",
-				"Thunderbolt Strike|Cleric||Tempest||6",
-				"Divine Strike|Cleric||Tempest||8",
-				"Blessed Strikes|Cleric||Tempest||8|TCE",
-				"Stormborn|Cleric||Tempest||17"
+				"Tempest Domain|Cleric||Tempest|WOTC|1",
+				"Channel Divinity: Destructive Wrath|Cleric||Tempest|WOTC|2",
+				"Thunderbolt Strike|Cleric||Tempest|WOTC|6",
+				"Divine Strike|Cleric||Tempest|WOTC|8",
+				"Blessed Strikes|Cleric||Tempest|WOTC|8|WOTC",
+				"Stormborn|Cleric||Tempest|WOTC|17"
 			]
 		},
 		{
 			"name": "Tempest Domain",
 			"shortName": "Tempest",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Tempest Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "Tempest",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1434,16 +1434,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"Tempest Domain|Cleric|XPHB|Tempest||3",
-				"Channel Divinity: Destructive Wrath|Cleric|XPHB|Tempest||3",
-				"Thunderbolt Strike|Cleric||Tempest||6",
-				"Stormborn|Cleric||Tempest||17"
+				"Tempest Domain|Cleric|XPHB|Tempest|WOTC|3",
+				"Channel Divinity: Destructive Wrath|Cleric|XPHB|Tempest|WOTC|3",
+				"Thunderbolt Strike|Cleric||Tempest|WOTC|6",
+				"Stormborn|Cleric||Tempest|WOTC|17"
 			]
 		},
 		{
 			"name": "Trickery Domain",
 			"shortName": "Trickery",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 62,
@@ -1478,23 +1478,23 @@
 				}
 			],
 			"subclassFeatures": [
-				"Trickery Domain|Cleric||Trickery||1",
-				"Channel Divinity: Invoke Duplicity|Cleric||Trickery||2",
-				"Channel Divinity: Cloak of Shadows|Cleric||Trickery||6",
-				"Divine Strike|Cleric||Trickery||8",
-				"Blessed Strikes|Cleric||Trickery||8|TCE",
-				"Improved Duplicity|Cleric||Trickery||17"
+				"Trickery Domain|Cleric||Trickery|WOTC|1",
+				"Channel Divinity: Invoke Duplicity|Cleric||Trickery|WOTC|2",
+				"Channel Divinity: Cloak of Shadows|Cleric||Trickery|WOTC|6",
+				"Divine Strike|Cleric||Trickery|WOTC|8",
+				"Blessed Strikes|Cleric||Trickery|WOTC|8|WOTC",
+				"Improved Duplicity|Cleric||Trickery|WOTC|17"
 			]
 		},
 		{
 			"name": "Trickery Domain",
 			"shortName": "Trickery",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Trickery Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "Trickery",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1508,16 +1508,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"Trickery Domain|Cleric|XPHB|Trickery||3",
-				"Channel Divinity: Invoke Duplicity|Cleric|XPHB|Trickery||3",
-				"Channel Divinity: Cloak of Shadows|Cleric||Trickery||6",
-				"Improved Duplicity|Cleric||Trickery||17"
+				"Trickery Domain|Cleric|XPHB|Trickery|WOTC|3",
+				"Channel Divinity: Invoke Duplicity|Cleric|XPHB|Trickery|WOTC|3",
+				"Channel Divinity: Cloak of Shadows|Cleric||Trickery|WOTC|6",
+				"Improved Duplicity|Cleric||Trickery|WOTC|17"
 			]
 		},
 		{
 			"name": "War Domain",
 			"shortName": "War",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 63,
@@ -1552,23 +1552,23 @@
 				}
 			],
 			"subclassFeatures": [
-				"War Domain|Cleric||War||1",
-				"Channel Divinity: Guided Strike|Cleric||War||2",
-				"Channel Divinity: War God's Blessing|Cleric||War||6",
-				"Divine Strike|Cleric||War||8",
-				"Blessed Strikes|Cleric||War||8|TCE",
-				"Avatar of Battle|Cleric||War||17"
+				"War Domain|Cleric||War|WOTC|1",
+				"Channel Divinity: Guided Strike|Cleric||War|WOTC|2",
+				"Channel Divinity: War God's Blessing|Cleric||War|WOTC|6",
+				"Divine Strike|Cleric||War|WOTC|8",
+				"Blessed Strikes|Cleric||War|WOTC|8|WOTC",
+				"Avatar of Battle|Cleric||War|WOTC|17"
 			]
 		},
 		{
 			"name": "War Domain",
 			"shortName": "War",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "War Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"shortName": "War",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1582,16 +1582,16 @@
 				}
 			},
 			"subclassFeatures": [
-				"War Domain|Cleric|XPHB|War||3",
-				"Channel Divinity: Guided Strike|Cleric|XPHB|War||3",
-				"Channel Divinity: War God's Blessing|Cleric||War||6",
-				"Avatar of Battle|Cleric||War||17"
+				"War Domain|Cleric|XPHB|War|WOTC|3",
+				"Channel Divinity: Guided Strike|Cleric|XPHB|War|WOTC|3",
+				"Channel Divinity: War God's Blessing|Cleric||War|WOTC|6",
+				"Avatar of Battle|Cleric||War|WOTC|17"
 			]
 		},
 		{
 			"name": "Death Domain",
 			"shortName": "Death",
-			"source": "DMG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 96,
@@ -1633,24 +1633,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Death Domain|Cleric||Death|DMG|1",
-				"Channel Divinity: Touch of Death|Cleric||Death|DMG|2",
-				"Inescapable Destruction|Cleric||Death|DMG|6",
-				"Divine Strike|Cleric||Death|DMG|8",
-				"Blessed Strikes|Cleric||Death|DMG|8|TCE",
-				"Improved Reaper|Cleric||Death|DMG|17"
+				"Death Domain|Cleric||Death|WOTC|1",
+				"Channel Divinity: Touch of Death|Cleric||Death|WOTC|2",
+				"Inescapable Destruction|Cleric||Death|WOTC|6",
+				"Divine Strike|Cleric||Death|WOTC|8",
+				"Blessed Strikes|Cleric||Death|WOTC|8|WOTC",
+				"Improved Reaper|Cleric||Death|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Death Domain",
 			"shortName": "Death",
-			"source": "DMG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Death Domain",
-				"source": "DMG",
+				"source": "WOTC",
 				"shortName": "Death",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1664,10 +1664,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Death Domain|Cleric|XPHB|Death|DMG|3",
-				"Channel Divinity: Touch of Death|Cleric|XPHB|Death|DMG|3",
-				"Inescapable Destruction|Cleric||Death|DMG|6",
-				"Improved Reaper|Cleric||Death|DMG|17"
+				"Death Domain|Cleric|XPHB|Death|WOTC|3",
+				"Channel Divinity: Touch of Death|Cleric|XPHB|Death|WOTC|3",
+				"Inescapable Destruction|Cleric||Death|WOTC|6",
+				"Improved Reaper|Cleric||Death|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -1682,7 +1682,7 @@
 		{
 			"name": "Arcana Domain",
 			"shortName": "Arcana",
-			"source": "SCAG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 125,
@@ -1741,19 +1741,19 @@
 				}
 			],
 			"subclassFeatures": [
-				"Arcana Domain|Cleric||Arcana|SCAG|1",
-				"Channel Divinity: Arcane Abjuration|Cleric||Arcana|SCAG|2",
-				"Spell Breaker|Cleric||Arcana|SCAG|6",
-				"Potent Spellcasting|Cleric||Arcana|SCAG|8",
-				"Blessed Strikes|Cleric||Arcana|SCAG|8|TCE",
-				"Arcane Mastery|Cleric||Arcana|SCAG|17"
+				"Arcana Domain|Cleric||Arcana|WOTC|1",
+				"Channel Divinity: Arcane Abjuration|Cleric||Arcana|WOTC|2",
+				"Spell Breaker|Cleric||Arcana|WOTC|6",
+				"Potent Spellcasting|Cleric||Arcana|WOTC|8",
+				"Blessed Strikes|Cleric||Arcana|WOTC|8|WOTC",
+				"Arcane Mastery|Cleric||Arcana|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Arcana Domain",
 			"shortName": "Arcana",
-			"source": "SCAG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"reprintedAs": [
@@ -1761,7 +1761,7 @@
 			],
 			"_copy": {
 				"name": "Arcana Domain",
-				"source": "SCAG",
+				"source": "WOTC",
 				"shortName": "Arcana",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1775,10 +1775,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Arcana Domain|Cleric|XPHB|Arcana|SCAG|3",
-				"Channel Divinity: Arcane Abjuration|Cleric|XPHB|Arcana|SCAG|3",
-				"Spell Breaker|Cleric||Arcana|SCAG|6",
-				"Arcane Mastery|Cleric||Arcana|SCAG|17"
+				"Arcana Domain|Cleric|XPHB|Arcana|WOTC|3",
+				"Channel Divinity: Arcane Abjuration|Cleric|XPHB|Arcana|WOTC|3",
+				"Spell Breaker|Cleric||Arcana|WOTC|6",
+				"Arcane Mastery|Cleric||Arcana|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -1793,7 +1793,7 @@
 		{
 			"name": "Ambition Domain (PSA)",
 			"shortName": "Ambition (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 27,
@@ -1825,24 +1825,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Ambition Domain (PSA)|Cleric||Ambition (PSA)|PSA|1",
-				"Channel Divinity: Invoke Duplicity|Cleric||Ambition (PSA)|PSA|2",
-				"Channel Divinity: Cloak of Shadows|Cleric||Ambition (PSA)|PSA|6",
-				"Potent Spellcasting|Cleric||Ambition (PSA)|PSA|8",
-				"Blessed Strikes|Cleric||Ambition (PSA)|PSA|8|TCE",
-				"Improved Duplicity|Cleric||Ambition (PSA)|PSA|17"
+				"Ambition Domain (PSA)|Cleric||Ambition (PSA)|WOTC|1",
+				"Channel Divinity: Invoke Duplicity|Cleric||Ambition (PSA)|WOTC|2",
+				"Channel Divinity: Cloak of Shadows|Cleric||Ambition (PSA)|WOTC|6",
+				"Potent Spellcasting|Cleric||Ambition (PSA)|WOTC|8",
+				"Blessed Strikes|Cleric||Ambition (PSA)|WOTC|8|WOTC",
+				"Improved Duplicity|Cleric||Ambition (PSA)|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Ambition Domain (PSA)",
 			"shortName": "Ambition (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Ambition Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"shortName": "Ambition (PSA)",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1856,10 +1856,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Ambition Domain (PSA)|Cleric|XPHB|Ambition (PSA)|PSA|3",
-				"Channel Divinity: Invoke Duplicity|Cleric|XPHB|Ambition (PSA)|PSA|3",
-				"Channel Divinity: Cloak of Shadows|Cleric||Ambition (PSA)|PSA|6",
-				"Improved Duplicity|Cleric||Ambition (PSA)|PSA|17"
+				"Ambition Domain (PSA)|Cleric|XPHB|Ambition (PSA)|WOTC|3",
+				"Channel Divinity: Invoke Duplicity|Cleric|XPHB|Ambition (PSA)|WOTC|3",
+				"Channel Divinity: Cloak of Shadows|Cleric||Ambition (PSA)|WOTC|6",
+				"Improved Duplicity|Cleric||Ambition (PSA)|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -1874,7 +1874,7 @@
 		{
 			"name": "Knowledge Domain (PSA)",
 			"shortName": "Knowledge (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 25,
@@ -1907,24 +1907,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Knowledge Domain (PSA)|Cleric||Knowledge (PSA)|PSA|1",
-				"Channel Divinity: Knowledge of the Ages|Cleric||Knowledge||2",
-				"Channel Divinity: Read Thoughts|Cleric||Knowledge||6",
-				"Potent Spellcasting|Cleric||Knowledge||8",
-				"Blessed Strikes|Cleric||Knowledge||8|TCE",
-				"Visions of the Past|Cleric||Knowledge||17"
+				"Knowledge Domain (PSA)|Cleric||Knowledge (PSA)|WOTC|1",
+				"Channel Divinity: Knowledge of the Ages|Cleric||Knowledge|WOTC|2",
+				"Channel Divinity: Read Thoughts|Cleric||Knowledge|WOTC|6",
+				"Potent Spellcasting|Cleric||Knowledge|WOTC|8",
+				"Blessed Strikes|Cleric||Knowledge|WOTC|8|WOTC",
+				"Visions of the Past|Cleric||Knowledge|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Knowledge Domain (PSA)",
 			"shortName": "Knowledge (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Knowledge Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"shortName": "Knowledge (PSA)",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -1938,10 +1938,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Knowledge Domain (PSA)|Cleric|XPHB|Knowledge (PSA)|PSA|3",
-				"Channel Divinity: Knowledge of the Ages|Cleric|XPHB|Knowledge||3",
-				"Channel Divinity: Read Thoughts|Cleric||Knowledge||6",
-				"Visions of the Past|Cleric||Knowledge||17"
+				"Knowledge Domain (PSA)|Cleric|XPHB|Knowledge (PSA)|WOTC|3",
+				"Channel Divinity: Knowledge of the Ages|Cleric|XPHB|Knowledge|WOTC|3",
+				"Channel Divinity: Read Thoughts|Cleric||Knowledge|WOTC|6",
+				"Visions of the Past|Cleric||Knowledge|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -1956,7 +1956,7 @@
 		{
 			"name": "Solidarity Domain (PSA)",
 			"shortName": "Solidarity (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 24,
@@ -1988,24 +1988,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Solidarity Domain (PSA)|Cleric||Solidarity (PSA)|PSA|1",
-				"Channel Divinity: Preserve Life|Cleric||Solidarity (PSA)|PSA|2",
-				"Oketra's Blessing|Cleric||Solidarity (PSA)|PSA|6",
-				"Divine Strike|Cleric||Solidarity (PSA)|PSA|8",
-				"Blessed Strikes|Cleric||Solidarity (PSA)|PSA|8|TCE",
-				"Supreme Healing|Cleric||Solidarity (PSA)|PSA|17"
+				"Solidarity Domain (PSA)|Cleric||Solidarity (PSA)|WOTC|1",
+				"Channel Divinity: Preserve Life|Cleric||Solidarity (PSA)|WOTC|2",
+				"Oketra's Blessing|Cleric||Solidarity (PSA)|WOTC|6",
+				"Divine Strike|Cleric||Solidarity (PSA)|WOTC|8",
+				"Blessed Strikes|Cleric||Solidarity (PSA)|WOTC|8|WOTC",
+				"Supreme Healing|Cleric||Solidarity (PSA)|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Solidarity Domain (PSA)",
 			"shortName": "Solidarity (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Solidarity Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"shortName": "Solidarity (PSA)",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2019,10 +2019,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Solidarity Domain (PSA)|Cleric|XPHB|Solidarity (PSA)|PSA|3",
-				"Channel Divinity: Preserve Life|Cleric|XPHB|Solidarity (PSA)|PSA|3",
-				"Oketra's Blessing|Cleric||Solidarity (PSA)|PSA|6",
-				"Supreme Healing|Cleric||Solidarity (PSA)|PSA|17"
+				"Solidarity Domain (PSA)|Cleric|XPHB|Solidarity (PSA)|WOTC|3",
+				"Channel Divinity: Preserve Life|Cleric|XPHB|Solidarity (PSA)|WOTC|3",
+				"Oketra's Blessing|Cleric||Solidarity (PSA)|WOTC|6",
+				"Supreme Healing|Cleric||Solidarity (PSA)|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2037,7 +2037,7 @@
 		{
 			"name": "Strength Domain (PSA)",
 			"shortName": "Strength (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 26,
@@ -2078,24 +2078,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Strength Domain (PSA)|Cleric||Strength (PSA)|PSA|1",
-				"Channel Divinity: Feat of Strength|Cleric||Strength (PSA)|PSA|2",
-				"Rhonas's Blessing|Cleric||Strength (PSA)|PSA|6",
-				"Divine Strike|Cleric||Strength (PSA)|PSA|8",
-				"Blessed Strikes|Cleric||Strength (PSA)|PSA|8|TCE",
-				"Avatar of Battle|Cleric||Strength (PSA)|PSA|17"
+				"Strength Domain (PSA)|Cleric||Strength (PSA)|WOTC|1",
+				"Channel Divinity: Feat of Strength|Cleric||Strength (PSA)|WOTC|2",
+				"Rhonas's Blessing|Cleric||Strength (PSA)|WOTC|6",
+				"Divine Strike|Cleric||Strength (PSA)|WOTC|8",
+				"Blessed Strikes|Cleric||Strength (PSA)|WOTC|8|WOTC",
+				"Avatar of Battle|Cleric||Strength (PSA)|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Strength Domain (PSA)",
 			"shortName": "Strength (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Strength Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"shortName": "Strength (PSA)",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2109,10 +2109,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Strength Domain (PSA)|Cleric|XPHB|Strength (PSA)|PSA|3",
-				"Channel Divinity: Feat of Strength|Cleric|XPHB|Strength (PSA)|PSA|3",
-				"Rhonas's Blessing|Cleric||Strength (PSA)|PSA|6",
-				"Avatar of Battle|Cleric||Strength (PSA)|PSA|17"
+				"Strength Domain (PSA)|Cleric|XPHB|Strength (PSA)|WOTC|3",
+				"Channel Divinity: Feat of Strength|Cleric|XPHB|Strength (PSA)|WOTC|3",
+				"Rhonas's Blessing|Cleric||Strength (PSA)|WOTC|6",
+				"Avatar of Battle|Cleric||Strength (PSA)|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2127,7 +2127,7 @@
 		{
 			"name": "Zeal Domain (PSA)",
 			"shortName": "Zeal (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 28,
@@ -2159,24 +2159,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Zeal Domain (PSA)|Cleric||Zeal (PSA)|PSA|1",
-				"Channel Divinity: Consuming Fervor|Cleric||Zeal (PSA)|PSA|2",
-				"Resounding Strike|Cleric||Zeal (PSA)|PSA|6",
-				"Divine Strike|Cleric||Zeal (PSA)|PSA|8",
-				"Blessed Strikes|Cleric||Zeal (PSA)|PSA|8|TCE",
-				"Blaze of Glory|Cleric||Zeal (PSA)|PSA|17"
+				"Zeal Domain (PSA)|Cleric||Zeal (PSA)|WOTC|1",
+				"Channel Divinity: Consuming Fervor|Cleric||Zeal (PSA)|WOTC|2",
+				"Resounding Strike|Cleric||Zeal (PSA)|WOTC|6",
+				"Divine Strike|Cleric||Zeal (PSA)|WOTC|8",
+				"Blessed Strikes|Cleric||Zeal (PSA)|WOTC|8|WOTC",
+				"Blaze of Glory|Cleric||Zeal (PSA)|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Zeal Domain (PSA)",
 			"shortName": "Zeal (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Zeal Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"shortName": "Zeal (PSA)",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2190,10 +2190,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Zeal Domain (PSA)|Cleric|XPHB|Zeal (PSA)|PSA|3",
-				"Channel Divinity: Consuming Fervor|Cleric|XPHB|Zeal (PSA)|PSA|3",
-				"Resounding Strike|Cleric||Zeal (PSA)|PSA|6",
-				"Blaze of Glory|Cleric||Zeal (PSA)|PSA|17"
+				"Zeal Domain (PSA)|Cleric|XPHB|Zeal (PSA)|WOTC|3",
+				"Channel Divinity: Consuming Fervor|Cleric|XPHB|Zeal (PSA)|WOTC|3",
+				"Resounding Strike|Cleric||Zeal (PSA)|WOTC|6",
+				"Blaze of Glory|Cleric||Zeal (PSA)|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2208,7 +2208,7 @@
 		{
 			"name": "Forge Domain",
 			"shortName": "Forge",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 18,
@@ -2240,12 +2240,12 @@
 				}
 			],
 			"subclassFeatures": [
-				"Forge Domain|Cleric||Forge|XGE|1",
-				"Channel Divinity: Artisan's Blessing|Cleric||Forge|XGE|2",
-				"Soul of the Forge|Cleric||Forge|XGE|6",
-				"Divine Strike|Cleric||Forge|XGE|8",
-				"Blessed Strikes|Cleric||Forge|XGE|8|TCE",
-				"Saint of Forge and Fire|Cleric||Forge|XGE|17"
+				"Forge Domain|Cleric||Forge|WOTC|1",
+				"Channel Divinity: Artisan's Blessing|Cleric||Forge|WOTC|2",
+				"Soul of the Forge|Cleric||Forge|WOTC|6",
+				"Divine Strike|Cleric||Forge|WOTC|8",
+				"Blessed Strikes|Cleric||Forge|WOTC|8|WOTC",
+				"Saint of Forge and Fire|Cleric||Forge|WOTC|17"
 			],
 			"hasFluff": true,
 			"hasFluffImages": true
@@ -2253,12 +2253,12 @@
 		{
 			"name": "Forge Domain",
 			"shortName": "Forge",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Forge Domain",
-				"source": "XGE",
+				"source": "WOTC",
 				"shortName": "Forge",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2272,10 +2272,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Forge Domain|Cleric|XPHB|Forge|XGE|3",
-				"Channel Divinity: Artisan's Blessing|Cleric|XPHB|Forge|XGE|3",
-				"Soul of the Forge|Cleric||Forge|XGE|6",
-				"Saint of Forge and Fire|Cleric||Forge|XGE|17"
+				"Forge Domain|Cleric|XPHB|Forge|WOTC|3",
+				"Channel Divinity: Artisan's Blessing|Cleric|XPHB|Forge|WOTC|3",
+				"Soul of the Forge|Cleric||Forge|WOTC|6",
+				"Saint of Forge and Fire|Cleric||Forge|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2290,7 +2290,7 @@
 		{
 			"name": "Grave Domain",
 			"shortName": "Grave",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 19,
@@ -2330,12 +2330,12 @@
 				}
 			],
 			"subclassFeatures": [
-				"Grave Domain|Cleric||Grave|XGE|1",
-				"Channel Divinity: Path to the Grave|Cleric||Grave|XGE|2",
-				"Sentinel at Death's Door|Cleric||Grave|XGE|6",
-				"Potent Spellcasting|Cleric||Grave|XGE|8",
-				"Blessed Strikes|Cleric||Grave|XGE|8|TCE",
-				"Keeper of Souls|Cleric||Grave|XGE|17"
+				"Grave Domain|Cleric||Grave|WOTC|1",
+				"Channel Divinity: Path to the Grave|Cleric||Grave|WOTC|2",
+				"Sentinel at Death's Door|Cleric||Grave|WOTC|6",
+				"Potent Spellcasting|Cleric||Grave|WOTC|8",
+				"Blessed Strikes|Cleric||Grave|WOTC|8|WOTC",
+				"Keeper of Souls|Cleric||Grave|WOTC|17"
 			],
 			"hasFluff": true,
 			"hasFluffImages": true
@@ -2343,7 +2343,7 @@
 		{
 			"name": "Grave Domain",
 			"shortName": "Grave",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"reprintedAs": [
@@ -2351,7 +2351,7 @@
 			],
 			"_copy": {
 				"name": "Grave Domain",
-				"source": "XGE",
+				"source": "WOTC",
 				"shortName": "Grave",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2365,10 +2365,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Grave Domain|Cleric|XPHB|Grave|XGE|3",
-				"Channel Divinity: Path to the Grave|Cleric|XPHB|Grave|XGE|3",
-				"Sentinel at Death's Door|Cleric||Grave|XGE|6",
-				"Keeper of Souls|Cleric||Grave|XGE|17"
+				"Grave Domain|Cleric|XPHB|Grave|WOTC|3",
+				"Channel Divinity: Path to the Grave|Cleric|XPHB|Grave|WOTC|3",
+				"Sentinel at Death's Door|Cleric||Grave|WOTC|6",
+				"Keeper of Souls|Cleric||Grave|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2383,16 +2383,10 @@
 		{
 			"name": "Order Domain",
 			"shortName": "Order",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 31,
-			"otherSources": [
-				{
-					"source": "GGR",
-					"page": 25
-				}
-			],
 			"edition": "classic",
 			"additionalSpells": [
 				{
@@ -2421,24 +2415,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Order Domain|Cleric||Order|TCE|1",
-				"Channel Divinity: Order's Demand|Cleric||Order|TCE|2",
-				"Embodiment of the Law|Cleric||Order|TCE|6",
-				"Divine Strike|Cleric||Order|TCE|8",
-				"Blessed Strikes|Cleric||Order|TCE|8|TCE",
-				"Order's Wrath|Cleric||Order|TCE|17"
+				"Order Domain|Cleric||Order|WOTC|1",
+				"Channel Divinity: Order's Demand|Cleric||Order|WOTC|2",
+				"Embodiment of the Law|Cleric||Order|WOTC|6",
+				"Divine Strike|Cleric||Order|WOTC|8",
+				"Blessed Strikes|Cleric||Order|WOTC|8|WOTC",
+				"Order's Wrath|Cleric||Order|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Order Domain",
 			"shortName": "Order",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Order Domain",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Order",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2452,10 +2446,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Order Domain|Cleric|XPHB|Order|TCE|3",
-				"Channel Divinity: Order's Demand|Cleric|XPHB|Order|TCE|3",
-				"Embodiment of the Law|Cleric||Order|TCE|6",
-				"Order's Wrath|Cleric||Order|TCE|17"
+				"Order Domain|Cleric|XPHB|Order|WOTC|3",
+				"Channel Divinity: Order's Demand|Cleric|XPHB|Order|WOTC|3",
+				"Embodiment of the Law|Cleric||Order|WOTC|6",
+				"Order's Wrath|Cleric||Order|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2470,7 +2464,7 @@
 		{
 			"name": "Peace Domain",
 			"shortName": "Peace",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 32,
@@ -2502,24 +2496,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Peace Domain|Cleric||Peace|TCE|1",
-				"Channel Divinity: Balm of Peace|Cleric||Peace|TCE|2",
-				"Protective Bond|Cleric||Peace|TCE|6",
-				"Potent Spellcasting|Cleric||Peace|TCE|8",
-				"Blessed Strikes|Cleric||Peace|TCE|8|TCE",
-				"Expansive Bond|Cleric||Peace|TCE|17"
+				"Peace Domain|Cleric||Peace|WOTC|1",
+				"Channel Divinity: Balm of Peace|Cleric||Peace|WOTC|2",
+				"Protective Bond|Cleric||Peace|WOTC|6",
+				"Potent Spellcasting|Cleric||Peace|WOTC|8",
+				"Blessed Strikes|Cleric||Peace|WOTC|8|WOTC",
+				"Expansive Bond|Cleric||Peace|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Peace Domain",
 			"shortName": "Peace",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Peace Domain",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Peace",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2533,10 +2527,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Peace Domain|Cleric|XPHB|Peace|TCE|3",
-				"Channel Divinity: Balm of Peace|Cleric|XPHB|Peace|TCE|3",
-				"Protective Bond|Cleric||Peace|TCE|6",
-				"Expansive Bond|Cleric||Peace|TCE|17"
+				"Peace Domain|Cleric|XPHB|Peace|WOTC|3",
+				"Channel Divinity: Balm of Peace|Cleric|XPHB|Peace|WOTC|3",
+				"Protective Bond|Cleric||Peace|WOTC|6",
+				"Expansive Bond|Cleric||Peace|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2551,7 +2545,7 @@
 		{
 			"name": "Twilight Domain",
 			"shortName": "Twilight",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "PHB",
 			"page": 34,
@@ -2583,24 +2577,24 @@
 				}
 			],
 			"subclassFeatures": [
-				"Twilight Domain|Cleric||Twilight|TCE|1",
-				"Channel Divinity: Twilight Sanctuary|Cleric||Twilight|TCE|2",
-				"Steps of Night|Cleric||Twilight|TCE|6",
-				"Divine Strike|Cleric||Twilight|TCE|8",
-				"Blessed Strikes|Cleric||Twilight|TCE|8|TCE",
-				"Twilight Shroud|Cleric||Twilight|TCE|17"
+				"Twilight Domain|Cleric||Twilight|WOTC|1",
+				"Channel Divinity: Twilight Sanctuary|Cleric||Twilight|WOTC|2",
+				"Steps of Night|Cleric||Twilight|WOTC|6",
+				"Divine Strike|Cleric||Twilight|WOTC|8",
+				"Blessed Strikes|Cleric||Twilight|WOTC|8|WOTC",
+				"Twilight Shroud|Cleric||Twilight|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Twilight Domain",
 			"shortName": "Twilight",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"_copy": {
 				"name": "Twilight Domain",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Twilight",
 				"className": "Cleric",
 				"classSource": "PHB",
@@ -2614,10 +2608,10 @@
 				}
 			},
 			"subclassFeatures": [
-				"Twilight Domain|Cleric|XPHB|Twilight|TCE|3",
-				"Channel Divinity: Twilight Sanctuary|Cleric|XPHB|Twilight|TCE|3",
-				"Steps of Night|Cleric||Twilight|TCE|6",
-				"Twilight Shroud|Cleric||Twilight|TCE|17"
+				"Twilight Domain|Cleric|XPHB|Twilight|WOTC|3",
+				"Channel Divinity: Twilight Sanctuary|Cleric|XPHB|Twilight|WOTC|3",
+				"Steps of Night|Cleric||Twilight|WOTC|6",
+				"Twilight Shroud|Cleric||Twilight|WOTC|17"
 			],
 			"fluff": {
 				"_subclassFluff": {
@@ -2632,7 +2626,7 @@
 		{
 			"name": "Life Domain",
 			"shortName": "Life",
-			"source": "XPHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"page": 73,
@@ -2643,37 +2637,37 @@
 				{
 					"prepared": {
 						"3": [
-							"aid|xphb",
-							"bless|xphb",
-							"cure wounds|xphb",
-							"lesser restoration|xphb"
+							"aid|WOTC",
+							"bless|WOTC",
+							"cure wounds|WOTC",
+							"lesser restoration|WOTC"
 						],
 						"5": [
-							"mass healing word|xphb",
-							"revivify|xphb"
+							"mass healing word|WOTC",
+							"revivify|WOTC"
 						],
 						"7": [
-							"aura of life|xphb",
-							"death ward|xphb"
+							"aura of life|WOTC",
+							"death ward|WOTC"
 						],
 						"9": [
-							"greater restoration|xphb",
-							"mass cure wounds|xphb"
+							"greater restoration|WOTC",
+							"mass cure wounds|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Life Domain|Cleric|XPHB|Life|XPHB|3",
-				"Blessed Healer|Cleric|XPHB|Life|XPHB|6",
-				"Supreme Healing|Cleric|XPHB|Life|XPHB|17"
+				"Life Domain|Cleric|XPHB|Life|WOTC|3",
+				"Blessed Healer|Cleric|XPHB|Life|WOTC|6",
+				"Supreme Healing|Cleric|XPHB|Life|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Light Domain",
 			"shortName": "Light",
-			"source": "XPHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"page": 74,
@@ -2682,37 +2676,37 @@
 				{
 					"prepared": {
 						"3": [
-							"burning hands|xphb",
-							"faerie fire|xphb",
-							"scorching ray|xphb",
-							"see invisibility|xphb"
+							"burning hands|WOTC",
+							"faerie fire|WOTC",
+							"scorching ray|WOTC",
+							"see invisibility|WOTC"
 						],
 						"5": [
-							"daylight|xphb",
-							"fireball|xphb"
+							"daylight|WOTC",
+							"fireball|WOTC"
 						],
 						"7": [
-							"arcane eye|xphb",
-							"wall of fire|xphb"
+							"arcane eye|WOTC",
+							"wall of fire|WOTC"
 						],
 						"9": [
-							"flame strike|xphb",
-							"scrying|xphb"
+							"flame strike|WOTC",
+							"scrying|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Light Domain|Cleric|XPHB|Light|XPHB|3",
-				"Improved Warding Flare|Cleric|XPHB|Light|XPHB|6",
-				"Corona of Light|Cleric|XPHB|Light|XPHB|17"
+				"Light Domain|Cleric|XPHB|Light|WOTC|3",
+				"Improved Warding Flare|Cleric|XPHB|Light|WOTC|6",
+				"Corona of Light|Cleric|XPHB|Light|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Trickery Domain",
 			"shortName": "Trickery",
-			"source": "XPHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"page": 75,
@@ -2721,37 +2715,37 @@
 				{
 					"prepared": {
 						"3": [
-							"charm person|xphb",
-							"disguise self|xphb",
-							"invisibility|xphb",
-							"pass without trace|xphb"
+							"charm person|WOTC",
+							"disguise self|WOTC",
+							"invisibility|WOTC",
+							"pass without trace|WOTC"
 						],
 						"5": [
-							"hypnotic pattern|xphb",
-							"nondetection|xphb"
+							"hypnotic pattern|WOTC",
+							"nondetection|WOTC"
 						],
 						"7": [
-							"confusion|xphb",
-							"dimension door|xphb"
+							"confusion|WOTC",
+							"dimension door|WOTC"
 						],
 						"9": [
-							"dominate person|xphb",
-							"modify memory|xphb"
+							"dominate person|WOTC",
+							"modify memory|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Trickery Domain|Cleric|XPHB|Trickery|XPHB|3",
-				"Trickster's Transposition|Cleric|XPHB|Trickery|XPHB|6",
-				"Improved Duplicity|Cleric|XPHB|Trickery|XPHB|17"
+				"Trickery Domain|Cleric|XPHB|Trickery|WOTC|3",
+				"Trickster's Transposition|Cleric|XPHB|Trickery|WOTC|6",
+				"Improved Duplicity|Cleric|XPHB|Trickery|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "War Domain",
 			"shortName": "War",
-			"source": "XPHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"page": 76,
@@ -2760,37 +2754,37 @@
 				{
 					"prepared": {
 						"3": [
-							"guiding bolt|xphb",
-							"magic weapon|xphb",
-							"shield of faith|xphb",
-							"spiritual weapon|xphb"
+							"guiding bolt|WOTC",
+							"magic weapon|WOTC",
+							"shield of faith|WOTC",
+							"spiritual weapon|WOTC"
 						],
 						"5": [
-							"crusader's mantle|xphb",
-							"spirit guardians|xphb"
+							"crusader's mantle|WOTC",
+							"spirit guardians|WOTC"
 						],
 						"7": [
-							"fire shield|xphb",
-							"freedom of movement|xphb"
+							"fire shield|WOTC",
+							"freedom of movement|WOTC"
 						],
 						"9": [
-							"hold monster|xphb",
-							"steel wind strike|xphb"
+							"hold monster|WOTC",
+							"steel wind strike|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"War Domain|Cleric|XPHB|War|XPHB|3",
-				"War God's Blessing|Cleric|XPHB|War|XPHB|6",
-				"Avatar of Battle|Cleric|XPHB|War|XPHB|17"
+				"War Domain|Cleric|XPHB|War|WOTC|3",
+				"War God's Blessing|Cleric|XPHB|War|WOTC|6",
+				"Avatar of Battle|Cleric|XPHB|War|WOTC|17"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Knowledge Domain",
 			"shortName": "Knowledge",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"page": 18,
@@ -2799,42 +2793,42 @@
 				{
 					"prepared": {
 						"3": [
-							"command|xphb",
-							"comprehend languages|xphb",
-							"detect magic|xphb",
-							"detect thoughts|xphb",
-							"identify|xphb",
-							"mind spike|xphb"
+							"command|WOTC",
+							"comprehend languages|WOTC",
+							"detect magic|WOTC",
+							"detect thoughts|WOTC",
+							"identify|WOTC",
+							"mind spike|WOTC"
 						],
 						"5": [
-							"dispel magic|xphb",
-							"nondetection|xphb",
-							"tongues|xphb"
+							"dispel magic|WOTC",
+							"nondetection|WOTC",
+							"tongues|WOTC"
 						],
 						"7": [
-							"arcane eye|xphb",
-							"banishment|xphb",
-							"confusion|xphb"
+							"arcane eye|WOTC",
+							"banishment|WOTC",
+							"confusion|WOTC"
 						],
 						"9": [
-							"legend lore|xphb",
-							"scrying|xphb",
-							"synaptic static|xphb"
+							"legend lore|WOTC",
+							"scrying|WOTC",
+							"synaptic static|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Knowledge Domain|Cleric|XPHB|Knowledge|FRHoF|3|FRHoF",
-				"Unfettered Mind|Cleric|XPHB|Knowledge|FRHoF|6|FRHoF",
-				"Divine Foreknowledge|Cleric|XPHB|Knowledge|FRHoF|17|FRHoF"
+				"Knowledge Domain|Cleric|XPHB|Knowledge|WOTC|3|WOTC",
+				"Unfettered Mind|Cleric|XPHB|Knowledge|WOTC|6|WOTC",
+				"Divine Foreknowledge|Cleric|XPHB|Knowledge|WOTC|17|WOTC"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Grave Domain",
 			"shortName": "Grave",
-			"source": "RHW",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"page": 19,
@@ -2843,31 +2837,31 @@
 				{
 					"prepared": {
 						"3": [
-							"detect evil and good|xphb",
-							"false life|xphb",
-							"gentle repose|xphb",
-							"ray of enfeeblement|xphb",
-							"spare the dying|xphb"
+							"detect evil and good|WOTC",
+							"false life|WOTC",
+							"gentle repose|WOTC",
+							"ray of enfeeblement|WOTC",
+							"spare the dying|WOTC"
 						],
 						"5": [
-							"revivify|xphb",
-							"vampiric touch|xphb"
+							"revivify|WOTC",
+							"vampiric touch|WOTC"
 						],
 						"7": [
-							"blight|xphb",
-							"death ward|xphb"
+							"blight|WOTC",
+							"death ward|WOTC"
 						],
 						"9": [
-							"dispel evil and good|xphb",
-							"raise dead|xphb"
+							"dispel evil and good|WOTC",
+							"raise dead|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Grave Domain|Cleric|XPHB|Grave|RHW|3|RHW",
-				"Sentinel at Death's Door|Cleric|XPHB|Grave|RHW|6|RHW",
-				"Divine Reaper|Cleric|XPHB|Grave|RHW|17|RHW"
+				"Grave Domain|Cleric|XPHB|Grave|WOTC|3|WOTC",
+				"Sentinel at Death's Door|Cleric|XPHB|Grave|WOTC|6|WOTC",
+				"Divine Reaper|Cleric|XPHB|Grave|WOTC|17|WOTC"
 			],
 			"hasFluffImages": true
 		},
@@ -2891,22 +2885,22 @@
 					},
 					"prepared": {
 						"3": [
-							"detect magic|xphb",
-							"magic missile|xphb",
-							"magic weapon|xphb",
-							"nystul's magic aura|xphb"
+							"detect magic|WOTC",
+							"magic missile|WOTC",
+							"magic weapon|WOTC",
+							"nystul's magic aura|WOTC"
 						],
 						"5": [
-							"counterspell|xphb",
-							"dispel magic|xphb"
+							"counterspell|WOTC",
+							"dispel magic|WOTC"
 						],
 						"7": [
-							"arcane eye|xphb",
-							"leomund's secret chest|xphb"
+							"arcane eye|WOTC",
+							"leomund's secret chest|WOTC"
 						],
 						"9": [
-							"bigby's hand|xphb",
-							"teleportation circle|xphb"
+							"bigby's hand|WOTC",
+							"teleportation circle|WOTC"
 						],
 						"17": [
 							{
@@ -2946,22 +2940,22 @@
 					"ability": "wis",
 					"prepared": {
 						"3": [
-							"arcane vigor|xphb",
-							"guiding bolt|xphb",
-							"magic weapon|xphb",
-							"shield of faith|xphb"
+							"arcane vigor|WOTC",
+							"guiding bolt|WOTC",
+							"magic weapon|WOTC",
+							"shield of faith|WOTC"
 						],
 						"5": [
 							"prayer of mending|wow",
-							"protection from energy|xphb"
+							"protection from energy|WOTC"
 						],
 						"7": [
-							"guardian of faith|xphb",
-							"stoneskin|xphb"
+							"guardian of faith|WOTC",
+							"stoneskin|WOTC"
 						],
 						"9": [
-							"circle of power|xphb",
-							"destructive wave|xphb"
+							"circle of power|WOTC",
+							"destructive wave|WOTC"
 						]
 					}
 				}
@@ -2985,21 +2979,21 @@
 					"ability": "wis",
 					"prepared": {
 						"3": [
-							"crown of madness|xphb",
-							"dissonant whispers|xphb",
-							"mind spike|xphb",
+							"crown of madness|WOTC",
+							"dissonant whispers|WOTC",
+							"mind spike|WOTC",
 							"shadow word: pain|wow"
 						],
 						"5": [
-							"summon undead|xphb",
-							"vampiric touch|xphb"
+							"summon undead|WOTC",
+							"vampiric touch|WOTC"
 						],
 						"7": [
-							"evard's black tentacles|xphb",
+							"evard's black tentacles|WOTC",
 							"psychic horror|wow"
 						],
 						"9": [
-							"dominate person|xphb",
+							"dominate person|WOTC",
 							"void eruption|wow"
 						]
 					}
@@ -3028,7 +3022,7 @@
 					"type": "entries",
 					"name": "Domain Spells",
 					"entries": [
-						"Each domain has a list of spells\u2014its domain spells\u2014that you gain at the cleric levels noted in the domain description. Once you gain a domain spell, you always have it prepared, and it doesn't count against the number of spells you can prepare each day.",
+						"Each domain has a list of spells—its domain spells—that you gain at the cleric levels noted in the domain description. Once you gain a domain spell, you always have it prepared, and it doesn't count against the number of spells you can prepare each day.",
 						"If you have a domain spell that doesn't appear on the cleric spell list, the spell is nonetheless a cleric spell for you."
 					]
 				}
@@ -3094,7 +3088,7 @@
 					"type": "entries",
 					"name": "Spellcasting Focus",
 					"entries": [
-						"You can use a {@item holy symbol|phb} as a spellcasting focus for your cleric spells."
+						"You can use a {@item holy symbol|WOTC} as a spellcasting focus for your cleric spells."
 					]
 				}
 			]
@@ -3470,7 +3464,7 @@
 							"type": "entries",
 							"name": "Cantrips",
 							"entries": [
-								"You know three cantrips of your choice from the {@filter Cleric spell list|spells|class=Cleric}. {@spell Guidance|XPHB}, {@spell Sacred Flame|XPHB}, and {@spell Thaumaturgy|XPHB} are recommended.",
+								"You know three cantrips of your choice from the {@filter Cleric spell list|spells|class=Cleric}. {@spell Guidance|WOTC}, {@spell Sacred Flame|WOTC}, and {@spell Thaumaturgy|WOTC} are recommended.",
 								"Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the {@filter Cleric spell list|spells|class=Cleric}.",
 								"When you reach Cleric levels 4 and 10, you learn another cantrip of your choice from the {@filter Cleric spell list|spells|class=Cleric}, as shown in the Cantrips column of the Cleric Features table."
 							]
@@ -3486,7 +3480,7 @@
 							"type": "entries",
 							"name": "Prepared Spells of Level 1+",
 							"entries": [
-								"You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose four level 1 spells from the {@filter Cleric spell list|spells|class=Cleric}. {@spell Bless|XPHB}, {@spell Cure Wounds|XPHB}, {@spell Guiding Bolt|XPHB}, and {@spell Shield of Faith|XPHB} are recommended.",
+								"You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose four level 1 spells from the {@filter Cleric spell list|spells|class=Cleric}. {@spell Bless|WOTC}, {@spell Cure Wounds|WOTC}, {@spell Guiding Bolt|WOTC}, and {@spell Shield of Faith|WOTC} are recommended.",
 								"The number of spells on your list increases as you gain Cleric levels, as shown in the Prepared Spells column of the Cleric Features table. Whenever that number increases, choose additional spells from the {@filter Cleric spell list|spells|class=Cleric} until the number of spells on your list matches the number on the table. The chosen spells must be of a level for which you have spell slots. For example, if you're a level 3 Cleric, your list of prepared spells can include six spells of levels 1 and 2 in any combination.",
 								"If another Cleric feature gives you spells that you always have prepared, those spells don't count against the number of spells you can prepare with this feature, but those spells otherwise count as Cleric spells for you."
 							]
@@ -3509,7 +3503,7 @@
 							"type": "entries",
 							"name": "Spellcasting Focus",
 							"entries": [
-								"You can use a {@item Holy Symbol|XPHB} as a {@variantrule Spellcasting Focus|XPHB} for your Cleric spells."
+								"You can use a {@item Holy Symbol|WOTC} as a {@variantrule Spellcasting Focus|XPHB} for your Cleric spells."
 							]
 						}
 					]
@@ -3571,7 +3565,7 @@
 				"name": "Channel Divinity"
 			},
 			"entries": [
-				"As a {@action Magic|XPHB} action, you point your {@item Holy Symbol|XPHB} at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll {@dice 1d8} and add your Wisdom modifier. You either restore {@variantrule Hit Points|XPHB} to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).",
+				"As a {@action Magic|XPHB} action, you point your {@item Holy Symbol|WOTC} at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll {@dice 1d8} and add your Wisdom modifier. You either restore {@variantrule Hit Points|XPHB} to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).",
 				"You roll an additional {@dice d8} when you reach Cleric levels 7 ({@dice 2d8}), 13 ({@dice 3d8}), and 18 ({@dice 4d8})."
 			]
 		},
@@ -3589,7 +3583,7 @@
 				"name": "Channel Divinity"
 			},
 			"entries": [
-				"As a {@action Magic|XPHB} action, you present your {@item Holy Symbol|XPHB} and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the {@condition Frightened|XPHB} and {@condition Incapacitated|XPHB} conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the {@condition Incapacitated|XPHB} condition, or if you die."
+				"As a {@action Magic|XPHB} action, you present your {@item Holy Symbol|WOTC} and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the {@condition Frightened|XPHB} and {@condition Incapacitated|XPHB} conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the {@condition Incapacitated|XPHB} condition, or if you die."
 			]
 		},
 		{
@@ -3824,19 +3818,19 @@
 			"classSource": "XPHB",
 			"level": 20,
 			"entries": [
-				"You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose {@spell Wish|XPHB} when you select a spell. If you do so, you can't use Divine Intervention again until you finish {@dice 2d4} Long Rests."
+				"You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose {@spell Wish|WOTC} when you select a spell. If you do so, you can't use Divine Intervention again until you finish {@dice 2d4} Long Rests."
 			]
 		}
 	],
 	"subclassFeature": [
 		{
 			"name": "Death Domain",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"The Death domain is concerned with the forces that cause death, as well as the negative energy that gives rise to undead creatures. Deities such as {@deity Chemosh|Dragonlance}, {@deity Myrkul}, and {@deity Wee Jas|Greyhawk} are patrons of necromancers, death knights, liches, mummy lords, and vampires. Gods of the Death domain also embody murder ({@deity Anubis|Egyptian}, {@deity Bhaal}, and Pyremius), pain ({@deity Iuz|Greyhawk} or {@deity Loviatar}), disease or poison ({@deity Incabulos|Greyhawk}, {@deity Talona}, or {@deity Morgion|Dragonlance}), and the underworld ({@deity Hades|Greek} and {@deity Hel|Norse}).",
@@ -3877,22 +3871,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiency|Cleric||Death|DMG|1"
+					"subclassFeature": "Bonus Proficiency|Cleric||Death|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Reaper|Cleric||Death|DMG|1"
+					"subclassFeature": "Reaper|Cleric||Death|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiency",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -3901,12 +3895,12 @@
 		},
 		{
 			"name": "Reaper",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -3915,12 +3909,12 @@
 		},
 		{
 			"name": "Channel Divinity: Touch of Death",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -3933,12 +3927,12 @@
 		},
 		{
 			"name": "Inescapable Destruction",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -3947,12 +3941,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -3963,12 +3957,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -3977,12 +3971,12 @@
 		},
 		{
 			"name": "Improved Reaper",
-			"source": "DMG",
+			"source": "WOTC",
 			"page": 96,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -3991,15 +3985,15 @@
 		},
 		{
 			"name": "Knowledge Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 59,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
-				"The gods of knowledge\u2014including {@deity Oghma}, {@deity Boccob|Greyhawk}, {@deity Gilean|Dragonlance}, {@deity Aureon|Eberron}, and {@deity Thoth|Egyptian}\u2014value learning and understanding above all. Some teach that knowledge is to be gathered and shared in libraries and universities, or promote the practical knowledge of craft and invention. Some deities hoard knowledge and keep its secrets to themselves. And some promise their followers that they will gain tremendous power if they unlock the secrets of the multiverse. Followers of these gods study esoteric lore, collect old tomes, delve into the secret places of the earth, and learn all they can. Some gods of knowledge promote the practical knowledge of craft and invention, including smith deities like {@deity Gond}, {@deity Reorx|Dragonlance}, {@deity Onatar|Eberron}, {@deity Moradin|Nonhuman}, {@deity Hephaestus|Greek}, and {@deity Goibhniu|Celtic}.",
+				"The gods of knowledge—including {@deity Oghma}, {@deity Boccob|Greyhawk}, {@deity Gilean|Dragonlance}, {@deity Aureon|Eberron}, and {@deity Thoth|Egyptian}—value learning and understanding above all. Some teach that knowledge is to be gathered and shared in libraries and universities, or promote the practical knowledge of craft and invention. Some deities hoard knowledge and keep its secrets to themselves. And some promise their followers that they will gain tremendous power if they unlock the secrets of the multiverse. Followers of these gods study esoteric lore, collect old tomes, delve into the secret places of the earth, and learn all they can. Some gods of knowledge promote the practical knowledge of craft and invention, including smith deities like {@deity Gond}, {@deity Reorx|Dragonlance}, {@deity Onatar|Eberron}, {@deity Moradin|Nonhuman}, {@deity Hephaestus|Greek}, and {@deity Goibhniu|Celtic}.",
 				"At each indicated cleric level, you add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -4037,18 +4031,18 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Blessings of Knowledge|Cleric||Knowledge||1"
+					"subclassFeature": "Blessings of Knowledge|Cleric||Knowledge|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Blessings of Knowledge",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 59,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4058,12 +4052,12 @@
 		},
 		{
 			"name": "Channel Divinity: Knowledge of the Ages",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 59,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -4075,12 +4069,12 @@
 		},
 		{
 			"name": "Channel Divinity: Read Thoughts",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 59,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"consumes": {
@@ -4095,12 +4089,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -4111,12 +4105,12 @@
 		},
 		{
 			"name": "Potent Spellcasting",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 59,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -4125,12 +4119,12 @@
 		},
 		{
 			"name": "Visions of the Past",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 59,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -4164,17 +4158,17 @@
 		},
 		{
 			"name": "Life Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
-				"The Life domain focuses on the vibrant positive energy\u2014one of the fundamental forces of the universe\u2014that sustains all life. The gods of life promote vitality and health through healing the sick and wounded, caring for those in need, and driving away the forces of death and undeath. Almost any non-evil deity can claim influence over this domain, particularly agricultural deities (such as {@deity Chauntea}, {@deity Arawai|Eberron}, and {@deity Demeter|Greek}), sun gods (such as {@deity Lathander}, {@deity Pelor|Greyhawk}, and {@deity Re-Horakhty|Egyptian}), gods of healing or endurance (such as {@deity Ilmater}, {@deity Mishakal|Dragonlance}, {@deity Apollo|Greek}, and {@deity Diancecht|Celtic}), and gods of home and community (such as {@deity Hestia|Greek}, {@deity Hathor|Egyptian}, and {@deity Boldrei|Eberron}).",
+				"The Life domain focuses on the vibrant positive energy—one of the fundamental forces of the universe—that sustains all life. The gods of life promote vitality and health through healing the sick and wounded, caring for those in need, and driving away the forces of death and undeath. Almost any non-evil deity can claim influence over this domain, particularly agricultural deities (such as {@deity Chauntea}, {@deity Arawai|Eberron}, and {@deity Demeter|Greek}), sun gods (such as {@deity Lathander}, {@deity Pelor|Greyhawk}, and {@deity Re-Horakhty|Egyptian}), gods of healing or endurance (such as {@deity Ilmater}, {@deity Mishakal|Dragonlance}, {@deity Apollo|Greek}, and {@deity Diancecht|Celtic}), and gods of home and community (such as {@deity Hestia|Greek}, {@deity Hathor|Egyptian}, and {@deity Boldrei|Eberron}).",
 				"At each indicated cleric level, you add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -4212,24 +4206,24 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiency|Cleric||Life||1"
+					"subclassFeature": "Bonus Proficiency|Cleric||Life|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Disciple of Life|Cleric||Life||1"
+					"subclassFeature": "Disciple of Life|Cleric||Life|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiency",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4238,14 +4232,14 @@
 		},
 		{
 			"name": "Disciple of Life",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4254,14 +4248,14 @@
 		},
 		{
 			"name": "Channel Divinity: Preserve Life",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -4274,14 +4268,14 @@
 		},
 		{
 			"name": "Blessed Healer",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -4290,12 +4284,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -4306,14 +4300,14 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -4322,14 +4316,14 @@
 		},
 		{
 			"name": "Supreme Healing",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"srd": true,
 			"basicRules": true,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -4338,15 +4332,15 @@
 		},
 		{
 			"name": "Light Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
-				"Gods of light\u2014including {@deity Helm}, {@deity Lathander}, {@deity Pholtus|Greyhawk}, {@deity Branchala|Dragonlance}, {@deity the Silver Flame|Eberron}, {@deity Belenus|Celtic}, {@deity Apollo|Greek}, and {@deity Re-Horakhty|Egyptian}\u2014promote the ideals of rebirth and renewal, truth, vigilance, and beauty, often using the symbol of the sun. Some of these gods are portrayed as the sun itself or as a charioteer who guides the sun across the sky. Others are tireless sentinels whose eyes pierce every shadow and see through every deception. Some are deities of beauty and artistry, who teach that art is a vehicle for the soul's improvement. Clerics of a god of light are enlightened souls infused with radiance and the power of their gods' discerning vision, charged with chasing away lies and burning away darkness.",
+				"Gods of light—including {@deity Helm}, {@deity Lathander}, {@deity Pholtus|Greyhawk}, {@deity Branchala|Dragonlance}, {@deity the Silver Flame|Eberron}, {@deity Belenus|Celtic}, {@deity Apollo|Greek}, and {@deity Re-Horakhty|Egyptian}—promote the ideals of rebirth and renewal, truth, vigilance, and beauty, often using the symbol of the sun. Some of these gods are portrayed as the sun itself or as a charioteer who guides the sun across the sky. Others are tireless sentinels whose eyes pierce every shadow and see through every deception. Some are deities of beauty and artistry, who teach that art is a vehicle for the soul's improvement. Clerics of a god of light are enlightened souls infused with radiance and the power of their gods' discerning vision, charged with chasing away lies and burning away darkness.",
 				"At each indicated cleric level, you add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -4384,22 +4378,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Cantrip|Cleric||Light||1"
+					"subclassFeature": "Bonus Cantrip|Cleric||Light|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Warding Flare|Cleric||Light||1"
+					"subclassFeature": "Warding Flare|Cleric||Light|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Cantrip",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4408,12 +4402,12 @@
 		},
 		{
 			"name": "Warding Flare",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4423,12 +4417,12 @@
 		},
 		{
 			"name": "Channel Divinity: Radiance of the Dawn",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -4441,12 +4435,12 @@
 		},
 		{
 			"name": "Improved Flare",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -4455,12 +4449,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -4471,12 +4465,12 @@
 		},
 		{
 			"name": "Potent Spellcasting",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -4485,12 +4479,12 @@
 		},
 		{
 			"name": "Corona of Light",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 60,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -4499,12 +4493,12 @@
 		},
 		{
 			"name": "Nature Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"Gods of nature are as varied as the natural world itself, from inscrutable gods of the deep forests (such as {@deity Silvanus}, {@deity Obad-Hai|Greyhawk}, {@deity Chislev|Dragonlance}, {@deity Balinor|Eberron}, and {@deity Pan|Greek}) to friendly deities associated with particular springs and groves (such as {@deity Eldath}). Druids revere nature as a whole and might serve one of these deities, practicing mysterious rites and reciting all-but-forgotten prayers in their own secret tongue. But many of these gods have clerics as well, champions who take a more active role in advancing the interests of a particular nature god. These clerics might hunt the evil monstrosities that despoil the woodlands, bless the harvest of the faithful, or wither the crops of those who anger their gods.",
@@ -4545,22 +4539,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Acolyte of Nature|Cleric||Nature||1"
+					"subclassFeature": "Acolyte of Nature|Cleric||Nature|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiency|Cleric||Nature||1"
+					"subclassFeature": "Bonus Proficiency|Cleric||Nature|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Acolyte of Nature",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4569,12 +4563,12 @@
 		},
 		{
 			"name": "Bonus Proficiency",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4583,12 +4577,12 @@
 		},
 		{
 			"name": "Channel Divinity: Charm Animals and Plants",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -4601,12 +4595,12 @@
 		},
 		{
 			"name": "Dampen Elements",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -4615,12 +4609,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -4631,12 +4625,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -4645,12 +4639,12 @@
 		},
 		{
 			"name": "Master of Nature",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 61,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -4659,15 +4653,15 @@
 		},
 		{
 			"name": "Tempest Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
-				"Gods whose portfolios include the Tempest domain\u2014including {@deity Talos}, {@deity Umberlee}, {@deity Kord|Greyhawk}, {@deity Zeboim|Dragonlance}, {@deity the Devourer|Eberron}, {@deity Zeus|Greek}, and {@deity Thor|Norse}\u2014govern storms, sea, and sky. They include gods of lightning and thunder, gods of earthquakes, some fire gods, and certain gods of violence, physical strength, and courage. In some pantheons, a god of this domain rules over other deities and is known for swift justice delivered by thunderbolts. In the pantheons of seafaring people, gods of this domain are ocean deities and the patrons of sailors. Tempest gods send their clerics to inspire fear in the common folk, either to keep those folk on the path of righteousness or to encourage them to offer sacrifices of propitiation to ward off divine wrath.",
+				"Gods whose portfolios include the Tempest domain—including {@deity Talos}, {@deity Umberlee}, {@deity Kord|Greyhawk}, {@deity Zeboim|Dragonlance}, {@deity the Devourer|Eberron}, {@deity Zeus|Greek}, and {@deity Thor|Norse}—govern storms, sea, and sky. They include gods of lightning and thunder, gods of earthquakes, some fire gods, and certain gods of violence, physical strength, and courage. In some pantheons, a god of this domain rules over other deities and is known for swift justice delivered by thunderbolts. In the pantheons of seafaring people, gods of this domain are ocean deities and the patrons of sailors. Tempest gods send their clerics to inspire fear in the common folk, either to keep those folk on the path of righteousness or to encourage them to offer sacrifices of propitiation to ward off divine wrath.",
 				"At each indicated cleric level, you add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -4705,22 +4699,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiencies|Cleric||Tempest||1"
+					"subclassFeature": "Bonus Proficiencies|Cleric||Tempest|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Wrath of the Storm|Cleric||Tempest||1"
+					"subclassFeature": "Wrath of the Storm|Cleric||Tempest|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiencies",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4729,12 +4723,12 @@
 		},
 		{
 			"name": "Wrath of the Storm",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4744,12 +4738,12 @@
 		},
 		{
 			"name": "Channel Divinity: Destructive Wrath",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -4762,12 +4756,12 @@
 		},
 		{
 			"name": "Thunderbolt Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -4776,12 +4770,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -4792,12 +4786,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -4806,12 +4800,12 @@
 		},
 		{
 			"name": "Stormborn",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -4820,15 +4814,15 @@
 		},
 		{
 			"name": "Trickery Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
-				"Gods of trickery\u2014such as {@deity Tymora}, {@deity Beshaba}, {@deity Olidammara|Greyhawk}, {@deity the Traveler|Eberron}, {@deity Garl Glittergold|Nonhuman}, and {@deity Loki|Norse}\u2014are mischief-makers and instigators who stand as a constant challenge to the accepted order among both gods and mortals. They're patrons of thieves, scoundrels, gamblers, rebels, and liberators. Their clerics are a disruptive force in the world, puncturing pride, mocking tyrants, stealing from the rich, freeing captives, and flouting hollow traditions. They prefer subterfuge, pranks, deception, and theft rather than direct confrontation.",
+				"Gods of trickery—such as {@deity Tymora}, {@deity Beshaba}, {@deity Olidammara|Greyhawk}, {@deity the Traveler|Eberron}, {@deity Garl Glittergold|Nonhuman}, and {@deity Loki|Norse}—are mischief-makers and instigators who stand as a constant challenge to the accepted order among both gods and mortals. They're patrons of thieves, scoundrels, gamblers, rebels, and liberators. Their clerics are a disruptive force in the world, puncturing pride, mocking tyrants, stealing from the rich, freeing captives, and flouting hollow traditions. They prefer subterfuge, pranks, deception, and theft rather than direct confrontation.",
 				"At each indicated cleric level, you add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -4866,18 +4860,18 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Blessing of the Trickster|Cleric||Trickery||1"
+					"subclassFeature": "Blessing of the Trickster|Cleric||Trickery|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Blessing of the Trickster",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -4886,12 +4880,12 @@
 		},
 		{
 			"name": "Channel Divinity: Invoke Duplicity",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -4905,12 +4899,12 @@
 		},
 		{
 			"name": "Channel Divinity: Cloak of Shadows",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"consumes": {
@@ -4923,12 +4917,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -4939,26 +4933,26 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
-				"At 8th level, you gain the ability to infuse your weapon strikes with poison\u2014a gift from your deity. Once on each of your turns when you hit a creature with a weapon attack, you can cause the attack to deal an extra {@damage 1d8} poison damage to the target. When you reach 14th level, the extra damage increases to {@damage 2d8}."
+				"At 8th level, you gain the ability to infuse your weapon strikes with poison—a gift from your deity. Once on each of your turns when you hit a creature with a weapon attack, you can cause the attack to deal an extra {@damage 1d8} poison damage to the target. When you reach 14th level, the extra damage increases to {@damage 2d8}."
 			]
 		},
 		{
 			"name": "Improved Duplicity",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 62,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -4967,12 +4961,12 @@
 		},
 		{
 			"name": "War Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"War has many manifestations. It can make heroes of ordinary people. It can be desperate and horrific, with acts of cruelty and cowardice eclipsing instances of excellence and courage. In either case, the gods of war watch over warriors and reward them for their great deeds. The clerics of such gods excel in battle, inspiring others to fight the good fight or offering acts of violence as prayers. Gods of war include champions of honor and chivalry (such as {@deity Torm}, {@deity Heironeous|Greyhawk}, and {@deity Kiri-Jolith|Dragonlance}) as well as gods of destruction and pillage (such as {@deity Erythnul|Greyhawk}, {@deity the Fury|Eberron}, {@deity Gruumsh|Nonhuman}, and {@deity Ares|Greek}) and gods of conquest and domination (such as {@deity Bane}, {@deity Hextor|Greyhawk}, and {@deity Maglubiyet|Nonhuman}). Other war gods (such as {@deity Tempus}, {@deity Nike|Greek}, and {@deity Nuada|Celtic}) take a more neutral stance, promoting war in all its manifestations and supporting warriors in any circumstance.",
@@ -5013,22 +5007,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiencies|Cleric||War||1"
+					"subclassFeature": "Bonus Proficiencies|Cleric||War|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "War Priest|Cleric||War||1"
+					"subclassFeature": "War Priest|Cleric||War|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiencies",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5037,12 +5031,12 @@
 		},
 		{
 			"name": "War Priest",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5051,12 +5045,12 @@
 		},
 		{
 			"name": "Channel Divinity: Guided Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -5068,12 +5062,12 @@
 		},
 		{
 			"name": "Channel Divinity: War God's Blessing",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"consumes": {
@@ -5085,12 +5079,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -5101,12 +5095,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -5115,12 +5109,12 @@
 		},
 		{
 			"name": "Avatar of Battle",
-			"source": "PHB",
+			"source": "WOTC",
 			"page": 63,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -5129,21 +5123,21 @@
 		},
 		{
 			"name": "Ambition Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 27,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				{
 					"type": "quote",
 					"entries": [
-						"The worthy shall strive for greatness\u2014supremacy in life leads to supremacy in the afterlife."
+						"The worthy shall strive for greatness—supremacy in life leads to supremacy in the afterlife."
 					]
 				},
-				"Bontu has fully embraced this dictum, and though she expends little effort in teaching it, she surely leads by example. Her viziers subtly plant the seeds that flower into the ambition the God-Pharaoh desires. Through insinuation, they remind acolytes and initiates alike that achieving one's place in the afterlife at the expense of others is not shameful, but is proof of the initiate's determination and drive. Nothing is more important than that drive, they suggest\u2014not the bonds of a crop, not friendship or love. Not even devotion to a deity.",
+				"Bontu has fully embraced this dictum, and though she expends little effort in teaching it, she surely leads by example. Her viziers subtly plant the seeds that flower into the ambition the God-Pharaoh desires. Through insinuation, they remind acolytes and initiates alike that achieving one's place in the afterlife at the expense of others is not shameful, but is proof of the initiate's determination and drive. Nothing is more important than that drive, they suggest—not the bonds of a crop, not friendship or love. Not even devotion to a deity.",
 				"At each indicated cleric level, add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -5181,18 +5175,18 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Warding Flare|Cleric||Ambition (PSA)|PSA|1"
+					"subclassFeature": "Warding Flare|Cleric||Ambition (PSA)|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Warding Flare",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 27,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5202,12 +5196,12 @@
 		},
 		{
 			"name": "Channel Divinity: Invoke Duplicity",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 27,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -5221,12 +5215,12 @@
 		},
 		{
 			"name": "Channel Divinity: Cloak of Shadows",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 27,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"consumes": {
@@ -5238,12 +5232,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -5254,12 +5248,12 @@
 		},
 		{
 			"name": "Potent Spellcasting",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 27,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -5268,12 +5262,12 @@
 		},
 		{
 			"name": "Improved Duplicity",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 27,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -5282,12 +5276,12 @@
 		},
 		{
 			"name": "Knowledge Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 25,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Knowledge (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				{
@@ -5300,18 +5294,18 @@
 				"Kefnet's domain is identical to the {@class Cleric|PHB|Knowledge domain in the Player's Handbook|Knowledge|PHB}.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Knowledge Domain|Cleric||Knowledge||1"
+					"subclassFeature": "Knowledge Domain|Cleric||Knowledge|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Solidarity Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				{
@@ -5358,22 +5352,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiency|Cleric||Solidarity (PSA)|PSA|1"
+					"subclassFeature": "Bonus Proficiency|Cleric||Solidarity (PSA)|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Solidarity's Action|Cleric||Solidarity (PSA)|PSA|1"
+					"subclassFeature": "Solidarity's Action|Cleric||Solidarity (PSA)|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiency",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5382,12 +5376,12 @@
 		},
 		{
 			"name": "Solidarity's Action",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5396,12 +5390,12 @@
 		},
 		{
 			"name": "Channel Divinity: Preserve Life",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -5414,12 +5408,12 @@
 		},
 		{
 			"name": "Oketra's Blessing",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -5428,12 +5422,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -5444,12 +5438,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -5458,12 +5452,12 @@
 		},
 		{
 			"name": "Supreme Healing",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 24,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -5472,12 +5466,12 @@
 		},
 		{
 			"name": "Strength Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				{
@@ -5486,7 +5480,7 @@
 						"The worthy shall hone a strong body that can withstand the boundless energies of the afterlife."
 					]
 				},
-				"It falls to Rhonas to instill this teaching in those who would enter the afterlife\u2014but to his mind, the words themselves don't matter. Strength can't be taught. It must be built through practice and training. Rhonas demonstrates his teachings by his example, rather than by giving his students any kind of academic instruction. He welcomes the people of Naktamun to stand by the Hekma and watch him as he storms into the desert to battle the greatest horrors. He encourages them to observe his indomitable strength, for though they will never equal it, they can aspire to mimicry. He invites them to scrutinize every move and practice what they see.",
+				"It falls to Rhonas to instill this teaching in those who would enter the afterlife—but to his mind, the words themselves don't matter. Strength can't be taught. It must be built through practice and training. Rhonas demonstrates his teachings by his example, rather than by giving his students any kind of academic instruction. He welcomes the people of Naktamun to stand by the Hekma and watch him as he storms into the desert to battle the greatest horrors. He encourages them to observe his indomitable strength, for though they will never equal it, they can aspire to mimicry. He invites them to scrutinize every move and practice what they see.",
 				"At each indicated cleric level, add the listed spells to your spells prepared.",
 				{
 					"type": "table",
@@ -5524,22 +5518,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Acolyte of Strength|Cleric||Strength (PSA)|PSA|1"
+					"subclassFeature": "Acolyte of Strength|Cleric||Strength (PSA)|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiency|Cleric||Strength (PSA)|PSA|1"
+					"subclassFeature": "Bonus Proficiency|Cleric||Strength (PSA)|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Acolyte of Strength",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5548,12 +5542,12 @@
 		},
 		{
 			"name": "Bonus Proficiency",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5562,12 +5556,12 @@
 		},
 		{
 			"name": "Channel Divinity: Feat of Strength",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -5579,12 +5573,12 @@
 		},
 		{
 			"name": "Rhonas's Blessing",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -5593,12 +5587,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -5609,12 +5603,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -5623,12 +5617,12 @@
 		},
 		{
 			"name": "Avatar of Battle",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 26,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -5637,12 +5631,12 @@
 		},
 		{
 			"name": "Zeal Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				{
@@ -5689,22 +5683,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiencies|Cleric||Zeal (PSA)|PSA|1"
+					"subclassFeature": "Bonus Proficiencies|Cleric||Zeal (PSA)|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Priest of Zeal|Cleric||Zeal (PSA)|PSA|1"
+					"subclassFeature": "Priest of Zeal|Cleric||Zeal (PSA)|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiencies",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5713,12 +5707,12 @@
 		},
 		{
 			"name": "Priest of Zeal",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5728,12 +5722,12 @@
 		},
 		{
 			"name": "Channel Divinity: Consuming Fervor",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -5746,12 +5740,12 @@
 		},
 		{
 			"name": "Resounding Strike",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -5760,12 +5754,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -5776,12 +5770,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -5790,12 +5784,12 @@
 		},
 		{
 			"name": "Blaze of Glory",
-			"source": "PSA",
+			"source": "WOTC",
 			"page": 28,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -5806,12 +5800,12 @@
 		},
 		{
 			"name": "Arcana Domain",
-			"source": "SCAG",
+			"source": "WOTC",
 			"page": 125,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"Magic is an energy that suffuses the multiverse and that fuels both destruction and creation. Gods of the Arcana domain know the secrets and potential of magic intimately. For some of these gods, magical knowledge is a great responsibility that comes with a special understanding of the nature of reality. Other gods of Arcana see magic as pure power, to be used as its wielder sees fit.",
@@ -5853,18 +5847,18 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Arcane Initiate|Cleric||Arcana|SCAG|1"
+					"subclassFeature": "Arcane Initiate|Cleric||Arcana|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Arcane Initiate",
-			"source": "SCAG",
+			"source": "WOTC",
 			"page": 125,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -5873,12 +5867,12 @@
 		},
 		{
 			"name": "Channel Divinity: Arcane Abjuration",
-			"source": "SCAG",
+			"source": "WOTC",
 			"page": 125,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -5927,12 +5921,12 @@
 		},
 		{
 			"name": "Spell Breaker",
-			"source": "SCAG",
+			"source": "WOTC",
 			"page": 125,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -5941,12 +5935,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -5957,12 +5951,12 @@
 		},
 		{
 			"name": "Potent Spellcasting",
-			"source": "SCAG",
+			"source": "WOTC",
 			"page": 125,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -5971,12 +5965,12 @@
 		},
 		{
 			"name": "Arcane Mastery",
-			"source": "SCAG",
+			"source": "WOTC",
 			"page": 125,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -5985,7 +5979,7 @@
 		},
 		{
 			"name": "Order Domain",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -5996,7 +5990,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"The Order Domain represents discipline, as well as devotion to a society or an institution and strict obedience to the laws governing it. On Ravnica, the domain is favored by clerics of the Azorius Senate, who use it to maintain and enforce the law, and of the Orzhov Syndicate, who exploit law and order for their personal gain. On other worlds, gods who grant access to this domain include {@deity Bane}, {@deity Tyr}, {@deity Majere|Dragonlance}, {@deity Erathis|Dawn War|DMG}, {@deity Pholtus|Greyhawk}, {@deity Wee Jas|Greyhawk}, {@deity Aureon|Eberron}, {@deity Maglubiyet|Nonhuman}, {@deity Nuada|Celtic}, {@deity Athena|Greek}, {@deity Anubis|Egyptian}, {@deity Forseti|Norse}, and {@deity Asmodeus|Dawn War|DMG}.",
@@ -6039,17 +6033,17 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiencies|Cleric||Order|TCE|1"
+					"subclassFeature": "Bonus Proficiencies|Cleric||Order|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Voice of Authority|Cleric||Order|TCE|1"
+					"subclassFeature": "Voice of Authority|Cleric||Order|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiencies",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -6060,7 +6054,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6069,7 +6063,7 @@
 		},
 		{
 			"name": "Voice of Authority",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -6080,7 +6074,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6090,7 +6084,7 @@
 		},
 		{
 			"name": "Channel Divinity: Order's Demand",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -6101,7 +6095,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -6114,7 +6108,7 @@
 		},
 		{
 			"name": "Embodiment of the Law",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -6125,7 +6119,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -6136,12 +6130,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -6152,7 +6146,7 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -6163,7 +6157,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -6172,7 +6166,7 @@
 		},
 		{
 			"name": "Order's Wrath",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 31,
 			"otherSources": [
 				{
@@ -6183,7 +6177,7 @@
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -6192,12 +6186,12 @@
 		},
 		{
 			"name": "Peace Domain",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"The balm of peace thrives at the heart of healthy communities, between friendly nations, and in the souls of the kindhearted. The gods of peace inspire people of all sorts to resolve conflict and to stand up against those forces that try to prevent peace from flourishing. See the Peace Deities table for a list of some of the gods associated with this domain.",
@@ -6292,22 +6286,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Implement of Peace|Cleric||Peace|TCE|1"
+					"subclassFeature": "Implement of Peace|Cleric||Peace|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Emboldening Bond|Cleric||Peace|TCE|1"
+					"subclassFeature": "Emboldening Bond|Cleric||Peace|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Emboldening Bond",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6318,12 +6312,12 @@
 		},
 		{
 			"name": "Implement of Peace",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6333,12 +6327,12 @@
 		},
 		{
 			"name": "Channel Divinity: Balm of Peace",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -6351,12 +6345,12 @@
 		},
 		{
 			"name": "Protective Bond",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -6366,12 +6360,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -6382,12 +6376,12 @@
 		},
 		{
 			"name": "Potent Spellcasting",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -6397,12 +6391,12 @@
 		},
 		{
 			"name": "Expansive Bond",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 32,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -6412,12 +6406,12 @@
 		},
 		{
 			"name": "Twilight Domain",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"The twilit transition from light into darkness often brings calm and even joy, as the day's labors end and the hours of rest begin. The darkness can also bring terrors, but the gods of twilight guard against the horrors of the night.",
@@ -6512,26 +6506,26 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiencies|Cleric||Twilight|TCE|1"
+					"subclassFeature": "Bonus Proficiencies|Cleric||Twilight|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Eyes of Night|Cleric||Twilight|TCE|1"
+					"subclassFeature": "Eyes of Night|Cleric||Twilight|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Vigilant Blessing|Cleric||Twilight|TCE|1"
+					"subclassFeature": "Vigilant Blessing|Cleric||Twilight|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Bonus Proficiencies",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6541,12 +6535,12 @@
 		},
 		{
 			"name": "Eyes of Night",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6557,12 +6551,12 @@
 		},
 		{
 			"name": "Vigilant Blessing",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6572,12 +6566,12 @@
 		},
 		{
 			"name": "Channel Divinity: Twilight Sanctuary",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -6598,12 +6592,12 @@
 		},
 		{
 			"name": "Steps of Night",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -6613,12 +6607,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -6629,12 +6623,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -6644,12 +6638,12 @@
 		},
 		{
 			"name": "Twilight Shroud",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 34,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -6659,12 +6653,12 @@
 		},
 		{
 			"name": "Forge Domain",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"The gods of the forge are patrons of artisans who work with metal, from a humble blacksmith who keeps a village in horseshoes and plow blades to the mighty elf artisan whose diamond-tipped arrows of mithral have felled demon lords. The gods of the forge teach that, with patience and hard work, even the most intractable metal can be transformed from a lump of ore to a beautifully wrought object. Clerics of these deities search for objects lost to the forces of darkness, liberate mines overrun by orcs, and uncover rare and wondrous materials necessary to create potent magic items. Followers of these gods take great pride in their work, and they are willing to craft and use heavy armor and powerful weapons to protect them. Deities of this domain include {@deity Gond}, {@deity Reorx|Dragonlance}, {@deity Onatar|Eberron}, {@deity Moradin|Nonhuman}, {@deity Hephaestus|Greek}, and {@deity Goibhniu|Celtic}.",
@@ -6705,22 +6699,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Bonus Proficiency|Cleric||Forge|XGE|1"
+					"subclassFeature": "Bonus Proficiency|Cleric||Forge|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Blessing of the Forge|Cleric||Forge|XGE|1"
+					"subclassFeature": "Blessing of the Forge|Cleric||Forge|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Blessing of the Forge",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6730,26 +6724,26 @@
 		},
 		{
 			"name": "Bonus Proficiency",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
-				"When you choose this domain at 1st level, you gain proficiency with heavy armor and {@item smith's tools|phb}."
+				"When you choose this domain at 1st level, you gain proficiency with heavy armor and {@item smith's tools|WOTC}."
 			]
 		},
 		{
 			"name": "Channel Divinity: Artisan's Blessing",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -6763,12 +6757,12 @@
 		},
 		{
 			"name": "Soul of the Forge",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -6784,12 +6778,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -6800,12 +6794,12 @@
 		},
 		{
 			"name": "Divine Strike",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -6814,12 +6808,12 @@
 		},
 		{
 			"name": "Saint of Forge and Fire",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -6835,12 +6829,12 @@
 		},
 		{
 			"name": "Grave Domain",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"entries": [
 				"Gods of the grave watch over the line between life and death. To these deities, death and the afterlife are a foundational part of the multiverse. To desecrate the peace of the dead is an abomination. Deities of the grave include {@deity Kelemvor}, {@deity Wee Jas|Greyhawk}, the ancestral spirits of {@deity the Undying Court|Eberron}, {@deity Hades|Greek}, {@deity Anubis|Egyptian}, and {@deity Osiris|Egyptian}. Followers of these deities seek to put wandering spirits to rest, destroy the undead, and ease the suffering of the dying. Their magic also allows them to stave off death for a time, particularly for a person who still has some great work to accomplish in the world. This is a delay of death, not a denial of it, for death will eventually get its due.",
@@ -6880,22 +6874,22 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Circle of Mortality|Cleric||Grave|XGE|1"
+					"subclassFeature": "Circle of Mortality|Cleric||Grave|WOTC|1"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Eyes of the Grave|Cleric||Grave|XGE|1"
+					"subclassFeature": "Eyes of the Grave|Cleric||Grave|WOTC|1"
 				}
 			]
 		},
 		{
 			"name": "Circle of Mortality",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6905,12 +6899,12 @@
 		},
 		{
 			"name": "Eyes of the Grave",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 1,
 			"header": 1,
 			"entries": [
@@ -6920,12 +6914,12 @@
 		},
 		{
 			"name": "Channel Divinity: Path to the Grave",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 2,
 			"header": 2,
 			"consumes": {
@@ -6938,12 +6932,12 @@
 		},
 		{
 			"name": "Sentinel at Death's Door",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -6953,12 +6947,12 @@
 		},
 		{
 			"name": "Blessed Strikes",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 30,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"isClassFeatureVariant": true,
 			"header": 2,
@@ -6969,12 +6963,12 @@
 		},
 		{
 			"name": "Potent Spellcasting",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 8,
 			"header": 2,
 			"entries": [
@@ -6983,12 +6977,12 @@
 		},
 		{
 			"name": "Keeper of Souls",
-			"source": "XGE",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "PHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -7049,19 +7043,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Detect Magic|XPHB}, {@spell Magic Missile|XPHB}, {@spell Magic Weapon|XPHB}, {@spell Nystul's Magic Aura|XPHB}"
+							"{@spell Detect Magic|WOTC}, {@spell Magic Missile|WOTC}, {@spell Magic Weapon|WOTC}, {@spell Nystul's Magic Aura|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Counterspell|XPHB}, {@spell Dispel Magic|XPHB}"
+							"{@spell Counterspell|WOTC}, {@spell Dispel Magic|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Arcane Eye|XPHB}, {@spell Leomund's Secret Chest|XPHB}"
+							"{@spell Arcane Eye|WOTC}, {@spell Leomund's Secret Chest|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Bigby's Hand|XPHB}, {@spell Teleportation Circle|XPHB}"
+							"{@spell Bigby's Hand|WOTC}, {@spell Teleportation Circle|WOTC}"
 						]
 					]
 				}
@@ -7166,7 +7160,7 @@
 			"level": 6,
 			"header": 2,
 			"entries": [
-				"Immediately after you cast a spell with a spell slot that restores {@variantrule Hit Points|XPHB} to a creature or ends a condition on a creature, you can cast {@spell Dispel Magic|XPHB} as part of that action, {@variantrule Bonus Action|XPHB}, or {@variantrule Reaction|XPHB}, and without expending a spell slot.",
+				"Immediately after you cast a spell with a spell slot that restores {@variantrule Hit Points|XPHB} to a creature or ends a condition on a creature, you can cast {@spell Dispel Magic|WOTC} as part of that action, {@variantrule Bonus Action|XPHB}, or {@variantrule Reaction|XPHB}, and without expending a spell slot.",
 				"Once you use this feature, you can't use it again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}. You also restore your use of it by expending one use of Channel Divinity (no action required)."
 			]
 		},
@@ -7186,19 +7180,19 @@
 		},
 		{
 			"name": "Channel Divinity: Touch of Death",
-			"source": "DMG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Touch of Death",
-				"source": "DMG",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Death",
-				"subclassSource": "DMG",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7207,19 +7201,19 @@
 		},
 		{
 			"name": "Death Domain",
-			"source": "DMG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Death",
-			"subclassSource": "DMG",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Death Domain",
-				"source": "DMG",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Death",
-				"subclassSource": "DMG",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7228,25 +7222,25 @@
 		},
 		{
 			"name": "Blessings of Knowledge",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "FRHoF",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
-				"You gain proficiency with one type of {@item Artisan's Tools|XPHB} of your choice and in two of the following skills of your choice: {@skill Arcana|XPHB}, {@skill History|XPHB}, {@skill Nature|XPHB}, or {@skill Religion|XPHB}. You have {@variantrule Expertise|XPHB} in those two skills."
+				"You gain proficiency with one type of {@item Artisan's Tools|WOTC} of your choice and in two of the following skills of your choice: {@skill Arcana|XPHB}, {@skill History|XPHB}, {@skill Nature|XPHB}, or {@skill Religion|XPHB}. You have {@variantrule Expertise|XPHB} in those two skills."
 			]
 		},
 		{
 			"name": "Knowledge Domain",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "FRHoF",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Unearth Secrets and Master the Mind}",
@@ -7254,26 +7248,26 @@
 				"Gods of knowledge vary from masters of arcane magic to patrons of craft and invention. In Faerûn, Clerics of the Knowledge Domain worship deities of learning and ingenuity such as {@deity Oghma|Faerûnian|FRHoF} and {@deity Gond|Faerûnian|FRHoF}, among many others.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Blessings of Knowledge|Cleric|XPHB|Knowledge|FRHoF|3|FRHoF"
+					"subclassFeature": "Blessings of Knowledge|Cleric|XPHB|Knowledge|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Knowledge Domain Spells|Cleric|XPHB|Knowledge|FRHoF|3|FRHoF"
+					"subclassFeature": "Knowledge Domain Spells|Cleric|XPHB|Knowledge|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Mind Magic|Cleric|XPHB|Knowledge|FRHoF|3|FRHoF"
+					"subclassFeature": "Mind Magic|Cleric|XPHB|Knowledge|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Knowledge Domain Spells",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"page": 2,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "FRHoF",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach a Cleric level specified in the Knowledge Domain Spells table, you thereafter always have the listed spells prepared.",
@@ -7290,19 +7284,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Command|XPHB}, {@spell Comprehend Languages|XPHB}*, {@spell Detect Magic|XPHB}*, {@spell Detect Thoughts|XPHB}*, {@spell Identify|XPHB}*, {@spell Mind Spike|XPHB}*"
+							"{@spell Command|WOTC}, {@spell Comprehend Languages|WOTC}*, {@spell Detect Magic|WOTC}*, {@spell Detect Thoughts|WOTC}*, {@spell Identify|WOTC}*, {@spell Mind Spike|WOTC}*"
 						],
 						[
 							"5",
-							"{@spell Dispel Magic|XPHB}, {@spell Nondetection|XPHB}, {@spell Tongues|XPHB}*"
+							"{@spell Dispel Magic|WOTC}, {@spell Nondetection|WOTC}, {@spell Tongues|WOTC}*"
 						],
 						[
 							"7",
-							"{@spell Arcane Eye|XPHB}*, {@spell Banishment|XPHB}, {@spell Confusion|XPHB}"
+							"{@spell Arcane Eye|WOTC}*, {@spell Banishment|WOTC}, {@spell Confusion|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Legend Lore|XPHB}*, {@spell Scrying|XPHB}*, {@spell Synaptic Static|XPHB}"
+							"{@spell Legend Lore|WOTC}*, {@spell Scrying|WOTC}*, {@spell Synaptic Static|WOTC}"
 						]
 					],
 					"footnotes": [
@@ -7313,12 +7307,12 @@
 		},
 		{
 			"name": "Mind Magic",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "FRHoF",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"consumes": {
 				"name": "Channel Divinity",
@@ -7330,12 +7324,12 @@
 		},
 		{
 			"name": "Unfettered Mind",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "FRHoF",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -7345,12 +7339,12 @@
 		},
 		{
 			"name": "Divine Foreknowledge",
-			"source": "FRHoF",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "FRHoF",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -7359,19 +7353,19 @@
 		},
 		{
 			"name": "Channel Divinity: Knowledge of the Ages",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Knowledge of the Ages",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Knowledge",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7380,19 +7374,19 @@
 		},
 		{
 			"name": "Knowledge Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Knowledge Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Knowledge",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7401,19 +7395,19 @@
 		},
 		{
 			"name": "Channel Divinity: Preserve Life",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Preserve Life",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Life",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true,
@@ -7424,19 +7418,19 @@
 		},
 		{
 			"name": "Life Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Life Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Life",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true,
@@ -7447,19 +7441,19 @@
 		},
 		{
 			"name": "Channel Divinity: Radiance of the Dawn",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Radiance of the Dawn",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Light",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7468,19 +7462,19 @@
 		},
 		{
 			"name": "Light Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Light Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Light",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7489,19 +7483,19 @@
 		},
 		{
 			"name": "Channel Divinity: Charm Animals and Plants",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Charm Animals and Plants",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Nature",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7510,19 +7504,19 @@
 		},
 		{
 			"name": "Nature Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Nature",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Nature Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Nature",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7531,19 +7525,19 @@
 		},
 		{
 			"name": "Channel Divinity: Destructive Wrath",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Destructive Wrath",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Tempest",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7552,19 +7546,19 @@
 		},
 		{
 			"name": "Tempest Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Tempest",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Tempest Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Tempest",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7573,19 +7567,19 @@
 		},
 		{
 			"name": "Channel Divinity: Invoke Duplicity",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Invoke Duplicity",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Trickery",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7594,19 +7588,19 @@
 		},
 		{
 			"name": "Trickery Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Trickery Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Trickery",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7615,19 +7609,19 @@
 		},
 		{
 			"name": "Channel Divinity: Guided Strike",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Guided Strike",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "War",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7636,19 +7630,19 @@
 		},
 		{
 			"name": "War Domain",
-			"source": "PHB",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "PHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "War Domain",
-				"source": "PHB",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "War",
-				"subclassSource": "PHB",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7657,19 +7651,19 @@
 		},
 		{
 			"name": "Ambition Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Ambition Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Ambition (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7678,19 +7672,19 @@
 		},
 		{
 			"name": "Channel Divinity: Invoke Duplicity",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Ambition (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Invoke Duplicity",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Ambition (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7699,19 +7693,19 @@
 		},
 		{
 			"name": "Knowledge Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Knowledge (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Knowledge Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Knowledge (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7720,19 +7714,19 @@
 		},
 		{
 			"name": "Channel Divinity: Preserve Life",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Preserve Life",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Solidarity (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7741,19 +7735,19 @@
 		},
 		{
 			"name": "Solidarity Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Solidarity (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Solidarity Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Solidarity (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7762,19 +7756,19 @@
 		},
 		{
 			"name": "Channel Divinity: Feat of Strength",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Feat of Strength",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Strength (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7783,19 +7777,19 @@
 		},
 		{
 			"name": "Strength Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Strength (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Strength Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Strength (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7804,19 +7798,19 @@
 		},
 		{
 			"name": "Channel Divinity: Consuming Fervor",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Consuming Fervor",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Zeal (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -7825,19 +7819,19 @@
 		},
 		{
 			"name": "Zeal Domain (PSA)",
-			"source": "PSA",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Zeal (PSA)",
-			"subclassSource": "PSA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Zeal Domain (PSA)",
-				"source": "PSA",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Zeal (PSA)",
-				"subclassSource": "PSA",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -7846,12 +7840,12 @@
 		},
 		{
 			"name": "Circle of Mortality",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You can manipulate the balance between life and death, granting you the following benefits.",
@@ -7866,7 +7860,7 @@
 					"type": "entries",
 					"name": "Return to Life",
 					"entries": [
-						"You can cast {@spell Spare the Dying|XPHB} as a {@variantrule Bonus Action|XPHB}.",
+						"You can cast {@spell Spare the Dying|WOTC} as a {@variantrule Bonus Action|XPHB}.",
 						"Additionally, when you would normally roll one or more dice to restore {@variantrule Hit Points|XPHB} to a creature at 0 {@variantrule Hit Points|XPHB} with a spell or Channel Divinity, don't roll those dice for the healing; instead, use the highest number possible for each die. For example, instead of restoring {@dice 2d4} {@variantrule Hit Points|XPHB} to a creature at 0 {@variantrule Hit Points|XPHB} with a spell, you restore 8."
 					]
 				}
@@ -7874,12 +7868,12 @@
 		},
 		{
 			"name": "Grave Domain",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Embody Deific Forces of Death}",
@@ -7887,26 +7881,26 @@
 				"The magic of this domain also allows these Clerics to stave off death for a time. But this is merely a delay of death, not a denial of it, for the grave will always claim its due.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Grave Domain Spells|Cleric|XPHB|Grave|RHW|3|RHW"
+					"subclassFeature": "Grave Domain Spells|Cleric|XPHB|Grave|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Circle of Mortality|Cleric|XPHB|Grave|RHW|3|RHW"
+					"subclassFeature": "Circle of Mortality|Cleric|XPHB|Grave|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Path to the Grave|Cleric|XPHB|Grave|RHW|3|RHW"
+					"subclassFeature": "Path to the Grave|Cleric|XPHB|Grave|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Grave Domain Spells",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"Your connection to this divine domain ensures you always have certain spells ready. When you reach a Cleric level specified in the Grave Domain Spells table, you thereafter always have the listed spells prepared.",
@@ -7924,19 +7918,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Detect Evil and Good|XPHB}, {@spell False Life|XPHB}, {@spell Gentle Repose|XPHB}, {@spell Ray of Enfeeblement|XPHB}, {@spell Spare the Dying|XPHB}"
+							"{@spell Detect Evil and Good|WOTC}, {@spell False Life|WOTC}, {@spell Gentle Repose|WOTC}, {@spell Ray of Enfeeblement|WOTC}, {@spell Spare the Dying|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Revivify|XPHB}, {@spell Vampiric Touch|XPHB}"
+							"{@spell Revivify|WOTC}, {@spell Vampiric Touch|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Blight|XPHB}, {@spell Death Ward|XPHB}"
+							"{@spell Blight|WOTC}, {@spell Death Ward|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Dispel Evil and Good|XPHB}, {@spell Raise Dead|XPHB}"
+							"{@spell Dispel Evil and Good|WOTC}, {@spell Raise Dead|WOTC}"
 						]
 					]
 				}
@@ -7944,12 +7938,12 @@
 		},
 		{
 			"name": "Path to the Grave",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"consumes": {
 				"name": "Channel Divinity",
@@ -7962,12 +7956,12 @@
 		},
 		{
 			"name": "Sentinel at Death's Door",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 20,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -7977,12 +7971,12 @@
 		},
 		{
 			"name": "Divine Reaper",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 20,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -8005,19 +7999,19 @@
 		},
 		{
 			"name": "Arcana Domain",
-			"source": "SCAG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Arcana Domain",
-				"source": "SCAG",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Arcana",
-				"subclassSource": "SCAG",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -8026,19 +8020,19 @@
 		},
 		{
 			"name": "Channel Divinity: Arcane Abjuration",
-			"source": "SCAG",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Arcana",
-			"subclassSource": "SCAG",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Arcane Abjuration",
-				"source": "SCAG",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Arcana",
-				"subclassSource": "SCAG",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -8047,19 +8041,19 @@
 		},
 		{
 			"name": "Channel Divinity: Order's Demand",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Order's Demand",
-				"source": "TCE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Order",
-				"subclassSource": "TCE",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -8068,19 +8062,19 @@
 		},
 		{
 			"name": "Order Domain",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Order",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Order Domain",
-				"source": "TCE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Order",
-				"subclassSource": "TCE",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -8089,19 +8083,19 @@
 		},
 		{
 			"name": "Channel Divinity: Balm of Peace",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Balm of Peace",
-				"source": "TCE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Peace",
-				"subclassSource": "TCE",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -8110,19 +8104,19 @@
 		},
 		{
 			"name": "Peace Domain",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Peace",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Peace Domain",
-				"source": "TCE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Peace",
-				"subclassSource": "TCE",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -8131,19 +8125,19 @@
 		},
 		{
 			"name": "Channel Divinity: Twilight Sanctuary",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Twilight Sanctuary",
-				"source": "TCE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Twilight",
-				"subclassSource": "TCE",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -8152,19 +8146,19 @@
 		},
 		{
 			"name": "Twilight Domain",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Twilight",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Twilight Domain",
-				"source": "TCE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Twilight",
-				"subclassSource": "TCE",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -8232,19 +8226,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Arcane Vigor|XPHB}, {@spell Guiding Bolt|XPHB}, {@spell Magic Weapon|XPHB}, {@spell Shield of Faith|XPHB}"
+							"{@spell Arcane Vigor|WOTC}, {@spell Guiding Bolt|WOTC}, {@spell Magic Weapon|WOTC}, {@spell Shield of Faith|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Prayer of Mending|WoW}, {@spell Protection from Energy|XPHB}"
+							"{@spell Prayer of Mending|WoW}, {@spell Protection from Energy|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Guardian of Faith|XPHB}, {@spell Stoneskin|XPHB}"
+							"{@spell Guardian of Faith|WOTC}, {@spell Stoneskin|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Circle of Power|XPHB}, {@spell Destructive Wave|XPHB}"
+							"{@spell Circle of Power|WOTC}, {@spell Destructive Wave|WOTC}"
 						]
 					]
 				}
@@ -8262,7 +8256,7 @@
 				"name": "Channel Divinity"
 			},
 			"entries": [
-				"As a {@variantrule Bonus Action|XPHB}, you present your {@item Holy Symbol|XPHB} and expend a use of your {@classFeature Channel Divinity|Cleric|XPHB|2|XPHB} to make a ranged spell attack, hurling a bolt of holy energy targeting one creature within 60 feet of yourself. On a hit, the target takes Radiant damage equal to {@damage 2d10} plus your Wisdom modifier, and you can choose a creature you can see within 60 feet of yourself to regain {@variantrule Hit Points|XPHB} equal to {@dice 1d10} plus your Wisdom modifier."
+				"As a {@variantrule Bonus Action|XPHB}, you present your {@item Holy Symbol|WOTC} and expend a use of your {@classFeature Channel Divinity|Cleric|XPHB|2|XPHB} to make a ranged spell attack, hurling a bolt of holy energy targeting one creature within 60 feet of yourself. On a hit, the target takes Radiant damage equal to {@damage 2d10} plus your Wisdom modifier, and you can choose a creature you can see within 60 feet of yourself to regain {@variantrule Hit Points|XPHB} equal to {@dice 1d10} plus your Wisdom modifier."
 			]
 		},
 		{
@@ -8331,7 +8325,7 @@
 			"level": 3,
 			"entries": [
 				"{@i Draw on the Debilitating Power of the Void}",
-				"The Shadow Domain deals with the powers of shadow and the Void\u2014a sinister mirror of the life-giving powers of the Light. Clerics who embrace these powers can wither their enemies' flesh and debilitate their minds.",
+				"The Shadow Domain deals with the powers of shadow and the Void—a sinister mirror of the life-giving powers of the Light. Clerics who embrace these powers can wither their enemies' flesh and debilitate their minds.",
 				{
 					"type": "refSubclassFeature",
 					"subclassFeature": "Shadow Spells|Cleric|XPHB|Shadow|WoW|3"
@@ -8370,19 +8364,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Crown of Madness|XPHB}, {@spell Dissonant Whispers|XPHB}, {@spell Mind Spike|XPHB}, {@spell Shadow Word: Pain|WoW}"
+							"{@spell Crown of Madness|WOTC}, {@spell Dissonant Whispers|WOTC}, {@spell Mind Spike|WOTC}, {@spell Shadow Word: Pain|WoW}"
 						],
 						[
 							"5",
-							"{@spell Summon Undead|XPHB}, {@spell Vampiric Touch|XPHB}"
+							"{@spell Summon Undead|WOTC}, {@spell Vampiric Touch|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Evard's Black Tentacles|XPHB}, {@spell Psychic Horror|WoW}"
+							"{@spell Evard's Black Tentacles|WOTC}, {@spell Psychic Horror|WoW}"
 						],
 						[
 							"9",
-							"{@spell Dominate Person|XPHB}, {@spell Void Eruption|WoW}"
+							"{@spell Dominate Person|WOTC}, {@spell Void Eruption|WoW}"
 						]
 					]
 				}
@@ -8449,19 +8443,19 @@
 		},
 		{
 			"name": "Channel Divinity: Artisan's Blessing",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Artisan's Blessing",
-				"source": "XGE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Forge",
-				"subclassSource": "XGE",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -8470,19 +8464,19 @@
 		},
 		{
 			"name": "Forge Domain",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Forge",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Forge Domain",
-				"source": "XGE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Forge",
-				"subclassSource": "XGE",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -8491,19 +8485,19 @@
 		},
 		{
 			"name": "Channel Divinity: Path to the Grave",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Channel Divinity: Path to the Grave",
-				"source": "XGE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Grave",
-				"subclassSource": "XGE",
+				"subclassSource": "WOTC",
 				"level": 2,
 				"_preserve": {
 					"page": true
@@ -8512,19 +8506,19 @@
 		},
 		{
 			"name": "Grave Domain",
-			"source": "XGE",
+			"source": "WOTC",
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Grave",
-			"subclassSource": "XGE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"_copy": {
 				"name": "Grave Domain",
-				"source": "XGE",
+				"source": "WOTC",
 				"className": "Cleric",
 				"classSource": "PHB",
 				"subclassShortName": "Grave",
-				"subclassSource": "XGE",
+				"subclassSource": "WOTC",
 				"level": 1,
 				"_preserve": {
 					"page": true
@@ -8533,14 +8527,14 @@
 		},
 		{
 			"name": "Life Domain",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 73,
 			"srd52": true,
 			"basicRules2024": true,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Soothe the Hurts of the World}",
@@ -8548,28 +8542,28 @@
 				"Existence itself relies on the positive energy associated with this domain, so a Cleric of almost any religious tradition might choose it. This domain is particularly associated with agricultural deities, gods of healing or endurance, and gods of home and community. Religious orders of healing also seek the magic of this domain.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Life Domain Spells|Cleric|XPHB|Life|XPHB|3"
+					"subclassFeature": "Life Domain Spells|Cleric|XPHB|Life|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Disciple of Life|Cleric|XPHB|Life|XPHB|3"
+					"subclassFeature": "Disciple of Life|Cleric|XPHB|Life|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Preserve Life|Cleric|XPHB|Life|XPHB|3"
+					"subclassFeature": "Preserve Life|Cleric|XPHB|Life|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Disciple of Life",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 73,
 			"srd52": true,
 			"basicRules2024": true,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -8578,14 +8572,14 @@
 		},
 		{
 			"name": "Life Domain Spells",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 73,
 			"srd52": true,
 			"basicRules2024": true,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -8604,19 +8598,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Aid|XPHB}, {@spell Bless|XPHB}, {@spell Cure Wounds|XPHB}, {@spell Lesser Restoration|XPHB}"
+							"{@spell Aid|WOTC}, {@spell Bless|WOTC}, {@spell Cure Wounds|WOTC}, {@spell Lesser Restoration|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Mass Healing Word|XPHB}, {@spell Revivify|XPHB}"
+							"{@spell Mass Healing Word|WOTC}, {@spell Revivify|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Aura of Life|XPHB}, {@spell Death Ward|XPHB}"
+							"{@spell Aura of Life|WOTC}, {@spell Death Ward|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Greater Restoration|XPHB}, {@spell Mass Cure Wounds|XPHB}"
+							"{@spell Greater Restoration|WOTC}, {@spell Mass Cure Wounds|WOTC}"
 						]
 					]
 				}
@@ -8624,33 +8618,33 @@
 		},
 		{
 			"name": "Preserve Life",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 73,
 			"srd52": true,
 			"basicRules2024": true,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 2,
 			"consumes": {
 				"name": "Channel Divinity"
 			},
 			"entries": [
-				"As a {@action Magic|XPHB} action, you present your {@item Holy Symbol|XPHB} and expend a use of your Channel Divinity to evoke healing energy that can restore a number of {@variantrule Hit Points|XPHB} equal to five times your Cleric level. Choose {@status Bloodied|XPHB} creatures within 30 feet of yourself (which can include you), and divide those {@variantrule Hit Points|XPHB} among them. This feature can restore a creature to no more than half its {@variantrule Hit Points|XPHB|Hit Point} maximum."
+				"As a {@action Magic|XPHB} action, you present your {@item Holy Symbol|WOTC} and expend a use of your Channel Divinity to evoke healing energy that can restore a number of {@variantrule Hit Points|XPHB} equal to five times your Cleric level. Choose {@status Bloodied|XPHB} creatures within 30 feet of yourself (which can include you), and divide those {@variantrule Hit Points|XPHB} among them. This feature can restore a creature to no more than half its {@variantrule Hit Points|XPHB|Hit Point} maximum."
 			]
 		},
 		{
 			"name": "Blessed Healer",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 74,
 			"srd52": true,
 			"basicRules2024": true,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -8659,14 +8653,14 @@
 		},
 		{
 			"name": "Supreme Healing",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 74,
 			"srd52": true,
 			"basicRules2024": true,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Life",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -8675,12 +8669,12 @@
 		},
 		{
 			"name": "Light Domain",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 74,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Bring Light to Banish Darkness}",
@@ -8688,26 +8682,26 @@
 				"The Light Domain is associated with gods of truth, vigilance, beauty, insight, and renewal. Some of these gods are identified with the sun or as charioteers who guide the sun across the sky. Others are sentinels who pierce deception. Some are deities of beauty and artistry who teach that art is a vehicle for the soul's improvement.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Light Domain Spells|Cleric|XPHB|Light|XPHB|3"
+					"subclassFeature": "Light Domain Spells|Cleric|XPHB|Light|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Radiance of the Dawn|Cleric|XPHB|Light|XPHB|3"
+					"subclassFeature": "Radiance of the Dawn|Cleric|XPHB|Light|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Warding Flare|Cleric|XPHB|Light|XPHB|3"
+					"subclassFeature": "Warding Flare|Cleric|XPHB|Light|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Light Domain Spells",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 74,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -8726,19 +8720,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Burning Hands|XPHB}, {@spell Faerie Fire|XPHB}, {@spell Scorching Ray|XPHB}, {@spell See Invisibility|XPHB}"
+							"{@spell Burning Hands|WOTC}, {@spell Faerie Fire|WOTC}, {@spell Scorching Ray|WOTC}, {@spell See Invisibility|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Daylight|XPHB}, {@spell Fireball|XPHB}"
+							"{@spell Daylight|WOTC}, {@spell Fireball|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Arcane Eye|XPHB}, {@spell Wall of Fire|XPHB}"
+							"{@spell Arcane Eye|WOTC}, {@spell Wall of Fire|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Flame Strike|XPHB}, {@spell Scrying|XPHB}"
+							"{@spell Flame Strike|WOTC}, {@spell Scrying|WOTC}"
 						]
 					]
 				}
@@ -8746,29 +8740,29 @@
 		},
 		{
 			"name": "Radiance of the Dawn",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 74,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"consumes": {
 				"name": "Channel Divinity"
 			},
 			"entries": [
-				"As a {@action Magic|XPHB} action, you present your {@item Holy Symbol|XPHB} and expend a use of your Channel Divinity to emit a flash of light in a 30-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} originating from yourself. Any magical {@variantrule Darkness|XPHB}\u2014such as that created by the {@spell Darkness|XPHB} spell\u2014in that area is dispelled. Additionally, each creature of your choice in that area must make a Constitution saving throw, taking Radiant damage equal to {@damage 2d10} plus your Cleric level on a failed save or half as much damage on a successful one."
+				"As a {@action Magic|XPHB} action, you present your {@item Holy Symbol|WOTC} and expend a use of your Channel Divinity to emit a flash of light in a 30-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} originating from yourself. Any magical {@variantrule Darkness|XPHB}—such as that created by the {@spell Darkness|WOTC} spell—in that area is dispelled. Additionally, each creature of your choice in that area must make a Constitution saving throw, taking Radiant damage equal to {@damage 2d10} plus your Cleric level on a failed save or half as much damage on a successful one."
 			]
 		},
 		{
 			"name": "Warding Flare",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 74,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -8778,12 +8772,12 @@
 		},
 		{
 			"name": "Improved Warding Flare",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 75,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -8793,12 +8787,12 @@
 		},
 		{
 			"name": "Corona of Light",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 75,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Light",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -8808,12 +8802,12 @@
 		},
 		{
 			"name": "Trickery Domain",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 75,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Make Mischief and Challenge Authority}",
@@ -8821,26 +8815,26 @@
 				"Gods of trickery are mischief-makers and instigators who stand as a constant challenge to the accepted order among both gods and mortals. They embody the forces of change and social upheaval, and they're patrons of thieves, scoundrels, gamblers, rebels, and liberators. Religious orders that operate in secret, especially those that seek to undermine oppressive governments or hierarchies, also draw on the power of the Trickery Domain.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Trickery Domain Spells|Cleric|XPHB|Trickery|XPHB|3"
+					"subclassFeature": "Trickery Domain Spells|Cleric|XPHB|Trickery|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Blessing of the Trickster|Cleric|XPHB|Trickery|XPHB|3"
+					"subclassFeature": "Blessing of the Trickster|Cleric|XPHB|Trickery|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Invoke Duplicity|Cleric|XPHB|Trickery|XPHB|3"
+					"subclassFeature": "Invoke Duplicity|Cleric|XPHB|Trickery|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Blessing of the Trickster",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 75,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 2,
 			"entries": [
@@ -8849,12 +8843,12 @@
 		},
 		{
 			"name": "Invoke Duplicity",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 75,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 2,
 			"consumes": {
@@ -8887,12 +8881,12 @@
 		},
 		{
 			"name": "Trickery Domain Spells",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 76,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 2,
 			"entries": [
@@ -8911,19 +8905,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Charm Person|XPHB}, {@spell Disguise Self|XPHB}, {@spell Invisibility|XPHB}, {@spell Pass without Trace|XPHB}"
+							"{@spell Charm Person|WOTC}, {@spell Disguise Self|WOTC}, {@spell Invisibility|WOTC}, {@spell Pass without Trace|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Hypnotic Pattern|XPHB}, {@spell Nondetection|XPHB}"
+							"{@spell Hypnotic Pattern|WOTC}, {@spell Nondetection|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Confusion|XPHB}, {@spell Dimension Door|XPHB}"
+							"{@spell Confusion|WOTC}, {@spell Dimension Door|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Dominate Person|XPHB}, {@spell Modify Memory|XPHB}"
+							"{@spell Dominate Person|WOTC}, {@spell Modify Memory|WOTC}"
 						]
 					]
 				}
@@ -8931,12 +8925,12 @@
 		},
 		{
 			"name": "Trickster's Transposition",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 76,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -8945,12 +8939,12 @@
 		},
 		{
 			"name": "Improved Duplicity",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 76,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "Trickery",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -8978,12 +8972,12 @@
 		},
 		{
 			"name": "War Domain",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 76,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Inspire Valor and Smite Foes}",
@@ -8991,26 +8985,26 @@
 				"Gods of the War Domain watch over warriors and reward them for their great deeds. They include champions of honor and chivalry as well as gods of destruction and pillage. Other war gods take a more neutral stance, promoting war in all its manifestations and supporting warriors in any circumstance.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "War Domain Spells|Cleric|XPHB|War|XPHB|3"
+					"subclassFeature": "War Domain Spells|Cleric|XPHB|War|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "War Priest|Cleric|XPHB|War|XPHB|3"
+					"subclassFeature": "War Priest|Cleric|XPHB|War|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Guided Strike|Cleric|XPHB|War|XPHB|3"
+					"subclassFeature": "Guided Strike|Cleric|XPHB|War|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Guided Strike",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 77,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"consumes": {
@@ -9022,12 +9016,12 @@
 		},
 		{
 			"name": "War Domain Spells",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 77,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -9046,19 +9040,19 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Guiding Bolt|XPHB}, {@spell Magic Weapon|XPHB}, {@spell Shield of Faith|XPHB}, {@spell Spiritual Weapon|XPHB}"
+							"{@spell Guiding Bolt|WOTC}, {@spell Magic Weapon|WOTC}, {@spell Shield of Faith|WOTC}, {@spell Spiritual Weapon|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Crusader's Mantle|XPHB}, {@spell Spirit Guardians|XPHB}"
+							"{@spell Crusader's Mantle|WOTC}, {@spell Spirit Guardians|WOTC}"
 						],
 						[
 							"7",
-							"{@spell Fire Shield|XPHB}, {@spell Freedom of Movement|XPHB}"
+							"{@spell Fire Shield|WOTC}, {@spell Freedom of Movement|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Hold Monster|XPHB}, {@spell Steel Wind Strike|XPHB}"
+							"{@spell Hold Monster|WOTC}, {@spell Steel Wind Strike|WOTC}"
 						]
 					]
 				}
@@ -9066,12 +9060,12 @@
 		},
 		{
 			"name": "War Priest",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 77,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -9080,29 +9074,29 @@
 		},
 		{
 			"name": "War God's Blessing",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 77,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 6,
 			"header": 2,
 			"consumes": {
 				"name": "Channel Divinity"
 			},
 			"entries": [
-				"You can expend a use of your Channel Divinity to cast {@spell Shield of Faith|XPHB} or {@spell Spiritual Weapon|XPHB} rather than expending a spell slot. When you cast either spell in this way, the spell doesn't require {@status Concentration|XPHB}. Instead the spell lasts for 1 minute, but it ends early if you cast that spell again, have the {@condition Incapacitated|XPHB} condition, or die."
+				"You can expend a use of your Channel Divinity to cast {@spell Shield of Faith|WOTC} or {@spell Spiritual Weapon|WOTC} rather than expending a spell slot. When you cast either spell in this way, the spell doesn't require {@status Concentration|XPHB}. Instead the spell lasts for 1 minute, but it ends early if you cast that spell again, have the {@condition Incapacitated|XPHB} condition, or die."
 			]
 		},
 		{
 			"name": "Avatar of Battle",
-			"source": "XPHB",
+			"source": "WOTC",
 			"page": 77,
 			"className": "Cleric",
 			"classSource": "XPHB",
 			"subclassShortName": "War",
-			"subclassSource": "XPHB",
+			"subclassSource": "WOTC",
 			"level": 17,
 			"header": 2,
 			"entries": [

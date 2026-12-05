@@ -455,7 +455,9 @@ class PageFilterSpells extends PageFilterBase {
 		s._normalisedRange = PageFilterSpells.getNormalisedRange(s.range);
 
 		// used for filtering
-		this._mutateForFilters_commonSources(s);
+		// Consolidated spells all filter under their (WOTC) `source`; original source is shown in the table,
+		//   and `otherSources`/`referenceSources` do not add extra filter pills.
+		s._fSources = [s.source];
 		PageFilterSpells._mutMetaFilterObj(s);
 		s._fClasses = Renderer.spell.getCombinedClasses(s, "fromClassList").map(c => {
 			return this._getClassFilterItem({
@@ -658,7 +660,7 @@ class ModalFilterSpells extends ModalFilterBase {
 		eleRow.className = "ve-px-0 ve-w-100 ve-flex-col ve-no-shrink";
 
 		const hash = UrlUtil.URL_TO_HASH_BUILDER[UrlUtil.PG_SPELLS](spell);
-		const source = Parser.sourceJsonToAbv(spell.source);
+		const source = Parser.sourceJsonToAbv(spell.originalSource || spell.source);
 		const levelText = PageFilterSpells.getTblLevelStr(spell);
 		const time = PageFilterSpells.getTblTimeStr(spell.time[0]);
 		const school = Parser.spSchoolAndSubschoolsAbvsShort(spell.school, spell.subschools);

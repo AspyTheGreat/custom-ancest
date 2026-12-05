@@ -653,6 +653,40 @@ globalThis.SourceUtil = class {
 			|| Parser.SOURCES_NON_STANDARD_WOTC.has(source);
 	}
 
+	// WotC books which are presented as a single "Wizards of the Coast" option in the source filter. The underlying
+	//   source codes are preserved, so citations, links, and per-source data loading continue to work.
+	static WOTC_CONSOLIDATED_SOURCES = new Set([
+		Parser.SRC_WOTC,
+		Parser.SRC_PHB,
+		Parser.SRC_XPHB,
+		Parser.SRC_DMG,
+		Parser.SRC_XDMG,
+		Parser.SRC_MM,
+		Parser.SRC_XMM,
+		Parser.SRC_VGM,
+		Parser.SRC_XGE,
+		Parser.SRC_MTF,
+		Parser.SRC_AI,
+		Parser.SRC_TCE,
+		Parser.SRC_FTD,
+		Parser.SRC_MPMM,
+		Parser.SRC_BGG,
+		Parser.SRC_SCAG,
+		Parser.SRC_ERLW,
+		Parser.SRC_EGW,
+		Parser.SRC_MOT,
+		Parser.SRC_VRGR,
+		"TDCSR",
+		Parser.SRC_AAG,
+	]);
+	static WOTC_CONSOLIDATED_FULL = "Wizards of the Coast";
+	static WOTC_CONSOLIDATED_ABV = "WotC";
+
+	static isConsolidatedWotcSource (source) {
+		if (source != null && typeof source === "object") source = source.item;
+		return this.WOTC_CONSOLIDATED_SOURCES.has(source);
+	}
+
 	static _CLASSIC_THRESHOLD_TIMESTAMP = null;
 
 	static isClassicSource (source) {

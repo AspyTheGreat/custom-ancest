@@ -1,6 +1,6 @@
 import {FilterItem, FilterItemBase, FilterItemRegistry} from "../filter-item.js";
 import {Filter} from "./filter-filter-generic.js";
-import {MISC_FILTER_VALUE__BASIC_RULES_2014, MISC_FILTER_VALUE__BASIC_RULES_2024, MISC_FILTER_VALUE__SRD_5_1, MISC_FILTER_VALUE__SRD_5_2, PILL_STATE__IGNORE, PILL_STATE__NO, PILL_STATE__YES, SOURCE_HEADER} from "../filter-constants.js";
+import {getPillStateDisplayClass, MISC_FILTER_VALUE__BASIC_RULES_2014, MISC_FILTER_VALUE__BASIC_RULES_2024, MISC_FILTER_VALUE__SRD_5_1, MISC_FILTER_VALUE__SRD_5_2, PILL_STATE__IGNORE, PILL_STATE__NO, PILL_STATE__YES, PILL_STATES, SOURCE_HEADER} from "../filter-constants.js";
 import {PageFilterBase} from "../filter-page-filter-base.js";
 
 export class SourceFilterItem extends FilterItem {
@@ -36,14 +36,18 @@ export class SourceFilterItem extends FilterItem {
 
 export class SourceFilter extends Filter {
 	static _SORT_ITEMS (a, b) {
-		return SortUtil.ascSortLowerPropNumeric("itemFull", a, b);
+		const getSortTarget = item => item?._consolidatedMembers
+			? (item._consolidatedSortTarget ||= {itemFull: SourceUtil.WOTC_CONSOLIDATED_FULL})
+			: item;
+		return SortUtil.ascSortLowerPropNumeric("itemFull", getSortTarget(a), getSortTarget(b));
 	}
 
 	static _SORT_ITEMS_MINI (a, b) {
+		const getAbv = item => item?._consolidatedMembers ? SourceUtil.WOTC_CONSOLIDATED_ABV : Parser.sourceJsonToAbv(item.item);
 		const valA = SourceUtil.getFilterGroup(a.item);
 		const valB = SourceUtil.getFilterGroup(b.item);
 		return SortUtil.ascSort(valA, valB)
-			|| SortUtil.ascSortLower(Parser.sourceJsonToAbv(a.item), Parser.sourceJsonToAbv(b.item))
+			|| SortUtil.ascSortLower(getAbv(a), getAbv(b))
 			|| SourceFilter._SORT_ITEMS(a, b);
 	}
 
@@ -80,6 +84,8 @@ export class SourceFilter extends Filter {
 
 		super(opts);
 
+		this._isConsolidateWotcSources = opts.isConsolidateWotcSources ?? false;
+
 		this.__tmpState = {ixAdded: 0};
 		this._tmpState = this._getProxy("tmpState", this.__tmpState);
 	}
@@ -112,6 +118,241 @@ export class SourceFilter extends Filter {
 
 		this._proxyAssignSimple("state", nxtState, true);
 	}
+
+	/* -------------------------------------------- */
+	// region WotC consolidation
+
+	_getConsolidatedSourceItems () {
+		if (!this._isConsolidateWotcSources) return null;
+
+		const members = this._items.filter(it => SourceUtil.isConsolidatedWotcSource(it));
+		if (!members.length) return null;
+
+		// Use a "Standard" source as the visible representative where possible, so the pill is rendered in the
+		//   standard-source group with the expected icon.
+		const representative = members.find(it => SourceUtil.getFilterGroup(it.item) === SourceUtil.FILTER_GROUP_STANDARD) || members[0];
+		members.sort((a, b) => a === representative ? -1 : b === representative ? 1 : 0);
+
+		members.forEach(it => it._consolidatedMembers = it === representative ? members : null);
+
+		return members;
+	}
+
+	_isConsolidatedRepresentative (item) {
+		if (!item || !this._isConsolidateWotcSources) return false;
+
+		const members = this._getConsolidatedSourceItems();
+		return !!members && members[0] === item;
+	}
+
+	_getConsolidatedSourceState (item, state = this._state) {
+		const members = item._consolidatedMembers || [];
+		if (!members.length) return PILL_STATE__IGNORE;
+
+		const states = members.map(member => state[member.item] || PILL_STATE__IGNORE);
+		if (states.every(state => state === PILL_STATE__YES)) return PILL_STATE__YES;
+		if (states.every(state => state === PILL_STATE__NO)) return PILL_STATE__NO;
+		return PILL_STATE__IGNORE;
+	}
+
+	_setConsolidatedSourceState (item, state) {
+		this._proxyAssignSimple(
+			"state",
+			(item._consolidatedMembers || []).mergeMap(member => ({[member.item]: state})),
+		);
+	}
+
+	_getConsolidatedSearchText (item) {
+		const parts = [SourceUtil.WOTC_CONSOLIDATED_ABV, SourceUtil.WOTC_CONSOLIDATED_FULL];
+
+		(item._consolidatedMembers || []).forEach(member => {
+			parts.push(Parser.sourceJsonToAbv(member.item), Parser.sourceJsonToFull(member.item));
+		});
+
+		return parts.join(" -- ").toLowerCase();
+	}
+
+	_getRenderItems () {
+		const members = this._getConsolidatedSourceItems();
+		if (!members) return this._items;
+
+		const memberSet = new Set(members);
+		return this._items.filter(it => !memberSet.has(it)).concat([members[0]]);
+	}
+
+	_getMiniPillRenderItems () {
+		const members = this._getConsolidatedSourceItems();
+		if (!members) return this._items;
+
+		const memberSet = new Set(members);
+		return this._items.filter(it => !memberSet.has(it)).concat([members[0]]);
+	}
+
+	_getMiniPillIsHidden (item) {
+		if (this._isConsolidatedRepresentative(item)) return this._getConsolidatedSourceState(item) === PILL_STATE__IGNORE;
+
+		return super._getMiniPillIsHidden(item);
+	}
+
+	_getSearchVisibleItems ({searchTerm}) {
+		if (!this._isConsolidateWotcSources) return super._getSearchVisibleItems({searchTerm});
+
+		const isHeaderMatch = this._getHeaderDisplayName().toLowerCase().includes(searchTerm);
+		if (isHeaderMatch) return {itemsVisible: this._items, itemsNotVisible: []};
+
+		const members = this._getConsolidatedSourceItems();
+		if (!members) return super._getSearchVisibleItems({searchTerm});
+
+		const representative = members[0];
+		const memberSet = new Set(members);
+
+		const [renderItemsVisible, renderItemsNotVisible] = this._items
+			.filter(it => !memberSet.has(it) || it === representative)
+			.segregate(it => (it === representative ? this._getConsolidatedSearchText(it) : (it.searchText || "")).includes(searchTerm));
+
+		const expand = items => items.flatMap(it => it === representative ? members : [it]);
+
+		return {
+			itemsVisible: expand(renderItemsVisible),
+			itemsNotVisible: expand(renderItemsNotVisible),
+		};
+	}
+
+	_getDisplayText (item) {
+		if (this._isConsolidatedRepresentative(item)) return SourceUtil.WOTC_CONSOLIDATED_FULL;
+
+		return super._getDisplayText(item);
+	}
+
+	_getDisplayStateParts ({nxtState = null, isIgnoreSnapshot = false, isPlainText = false} = {}) {
+		if (!this._isConsolidateWotcSources) return super._getDisplayStateParts({nxtState, isIgnoreSnapshot, isPlainText});
+
+		const areNotDefaultState = this._getStateNotDefault({nxtState, isIgnoreSnapshot});
+		if (!areNotDefaultState.length) return [];
+
+		const members = this._getConsolidatedSourceItems();
+		if (!members) return super._getDisplayStateParts({nxtState, isIgnoreSnapshot, isPlainText});
+
+		const state = nxtState?.[this.header]?.state || this.__state;
+		const memberStates = members.map(member => state[member.item] || PILL_STATE__IGNORE);
+		if (!memberStates.every(it => it === memberStates[0])) return super._getDisplayStateParts({nxtState, isIgnoreSnapshot, isPlainText});
+
+		const representative = members[0];
+		const memberSet = new Set(members);
+
+		const ptState = this._items
+			.filter(it => !memberSet.has(it) || it === representative)
+			.map(it => {
+				const v = it === representative ? memberStates[0] : (state[it.item] || PILL_STATE__IGNORE);
+				const dispItem = it === representative ? SourceUtil.WOTC_CONSOLIDATED_FULL : (this._displayFn ? this._displayFn(it.item, it) : it.item);
+				return {v, dispItem};
+			})
+			.filter(({v}) => v)
+			.sort(SortUtil.ascSortLowerProp.bind(SortUtil, "dispItem"))
+			.map(({v, dispItem}) => {
+				if (isPlainText) return `${v === PILL_STATE__NO ? "not " : ""}${dispItem}`;
+
+				return `<span class="ve-fltr__disp-state ${getPillStateDisplayClass(v)}">${dispItem}</span>`;
+			})
+			.join(", ");
+
+		if (!ptState) {
+			if (isPlainText) return [`${this._getHeaderDisplayName()}: (cleared)`];
+			return [
+				`${this._getDisplayStatePart_getHeader({isPlainText})}<span class="ve-italic ve-fltr__disp-state ve-fltr__disp-state--ignore">(cleared)</span>`,
+			];
+		}
+
+		return [
+			`${this._getDisplayStatePart_getHeader({isPlainText})}${ptState}`,
+		];
+	}
+
+	_getDisplayTextMini (item) {
+		if (this._isConsolidatedRepresentative(item)) return `${SourceFilter._getDisplayHtmlMini_icon(item)} ${SourceUtil.WOTC_CONSOLIDATED_ABV}`;
+
+		return super._getDisplayTextMini(item);
+	}
+
+	_getPill_handleClick ({evt, item}) {
+		if (!this._isConsolidatedRepresentative(item)) return super._getPill_handleClick({evt, item});
+
+		if (evt.shiftKey) this._doSetPillsClear();
+
+		let nextState = this._getConsolidatedSourceState(item) + 1;
+		if (nextState > PILL_STATE__NO) nextState = PILL_STATE__IGNORE;
+		this._setConsolidatedSourceState(item, nextState);
+	}
+
+	_getPill_handleContextmenu ({evt, item}) {
+		if (!this._isConsolidatedRepresentative(item)) return super._getPill_handleContextmenu({evt, item});
+
+		if (evt.shiftKey) this._doSetPillsClear();
+
+		let nextState = this._getConsolidatedSourceState(item) - 1;
+		if (nextState < PILL_STATE__IGNORE) nextState = PILL_STATE__NO;
+		this._setConsolidatedSourceState(item, nextState);
+	}
+
+	_getPill_bindHookState ({btnPill, item}) {
+		if (!this._isConsolidatedRepresentative(item)) return super._getPill_bindHookState({btnPill, item});
+
+		const updateState = () => {
+			const val = PILL_STATES[this._getConsolidatedSourceState(item)];
+			btnPill.vee.attr("data-state", val);
+		};
+
+		(item._consolidatedMembers || []).forEach(member => this._addHook("state", member.item, updateState));
+		updateState();
+	}
+
+	_doRenderMiniPills_doBindHookState (item) {
+		if (!this._isConsolidatedRepresentative(item)) return super._doRenderMiniPills_doBindHookState(item);
+
+		const updateState = () => {
+			const val = PILL_STATES[this._getConsolidatedSourceState(item)];
+			if (!item.btnMini && val !== PILL_STATES[PILL_STATE__IGNORE]) this._doRenderMiniPills_queueRender();
+			item.btnMini?.vee.attr("data-state", val);
+		};
+
+		(item._consolidatedMembers || []).forEach(member => {
+			if (this._miniPillItemsHooked.has(member.item)) return;
+			this._miniPillItemsHooked.add(member.item);
+
+			this._addHook("state", member.item, () => {
+				const val = PILL_STATES[this._state[member.item] || 0];
+				if (this._pFnOnChange) this._pFnOnChange(member.item, val);
+				updateState();
+			});
+		});
+
+		updateState();
+	}
+
+	_getBtnMini (item) {
+		if (!this._isConsolidatedRepresentative(item)) return super._getBtnMini(item);
+
+		const toDisplay = this._getDisplayTextMini(item);
+
+		const btnMini = veE({
+			tag: "div",
+			clazz: `ve-fltr__mini-pill ${this._filterBox.isMinisHidden(this.header) ? "ve-hidden" : ""} ${this._deselFn && this._deselFn(item.item) ? "ve-fltr__mini-pill--default-desel" : ""} ${this._selFn && this._selFn(item.item) ? "ve-fltr__mini-pill--default-sel" : ""}`,
+			html: toDisplay,
+			title: `${SourceUtil.WOTC_CONSOLIDATED_FULL} (Filter: ${this._getHeaderDisplayName()})`,
+			click: () => {
+				this._setConsolidatedSourceState(item, PILL_STATE__IGNORE);
+				this._filterBox.fireChangeEvent();
+			},
+		}).vee.attr("data-state", PILL_STATES[this._getConsolidatedSourceState(item)]);
+
+		const hideHook = () => btnMini.vee.toggleClass("ve-hidden", this._filterBox.isMinisHidden(this.header));
+		this._filterBox.registerMinisHiddenHook(this.header, hideHook);
+
+		return btnMini;
+	}
+
+	// endregion
+	/* -------------------------------------------- */
 
 	static _TITLE_CONTEXT_SOURCE_SET = `SHIFT to add to existing selection; ALT to intersect; CTRL to exclude others.`;
 
@@ -673,7 +914,9 @@ export class SourceFilter extends Filter {
 			dispName.vee.toggle(this._uiMeta.pillDisplayMode !== SourceFilter._PILL_DISPLAY_MODE__AS_ABVS);
 		})();
 
-		item.searchText = `${Parser.sourceJsonToAbv(item.item || item).toLowerCase()} -- ${displayText.toLowerCase()}`;
+		item.searchText = this._isConsolidatedRepresentative(item)
+			? this._getConsolidatedSearchText(item)
+			: `${Parser.sourceJsonToAbv(item.item || item).toLowerCase()} -- ${displayText.toLowerCase()}`;
 
 		return btnPill;
 	}
