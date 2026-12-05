@@ -2,7 +2,8 @@
    Page 1 = 3 equal vertical columns. Col1 two pieces (break ~2/3). Col1 piece1: thin abilities + right col. */
 :root { --ink:#111; --line:#333; --paper:#fff; --bg:#e9e9ec; --accent:#7a1f1f; --muted:#555; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI", Tahoma, sans-serif; }
+@font-face { font-family:Roboto; src:url("../compendium/fonts/Roboto-Regular.woff2") format("woff2"); }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:Roboto, sans-serif; }
 .toolbar { display:flex; align-items:center; gap:12px; padding:8px 14px; background:#1a1a24; color:#f0f0ff; }
 .toolbar__title { font-weight:700; }
 .toolbar__right { margin-left:auto; display:flex; gap:6px; }
@@ -63,8 +64,8 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .ability { border:1px solid var(--line); border-radius:3px; text-align:center; padding:4px; background:#fff; }
 /* ability scores: 3-letter name, slightly larger but still inside the box; numbers untouched */
 .ability__name { font-size:.55rem; font-weight:800; text-transform:uppercase; letter-spacing:0; }
-.ability__score { width:48px; text-align:center; margin:3px auto; font-size:1rem; border-top:1px solid var(--line); padding-top:3px; }
-.ability__mod { font-weight:700; font-size:.85rem; }
+.ability__score { width:36px; text-align:center; margin:3px auto; font-size:.78rem; border-top:1px solid var(--line); padding-top:3px; }
+.ability__mod { font-weight:800; font-size:1.05rem; }
 
 .col1-right { font-size:.82rem; }
 .insp { padding:4px 0; }
@@ -87,6 +88,8 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .save { display:flex; align-items:center; gap:6px; padding:2px 0; font-size:.8rem; }
 .save__name { margin-right:auto; }
 .save__mod { font-weight:700; }
+.save-bonus { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px; padding-top:4px; border-top:1px solid #eee; font-size:.65rem; }
+.save-bonus input { width:48px; text-align:center; }
 
 /* skills + per-skill ability dropdown */
 .skills { }
@@ -96,26 +99,59 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .ability-select option.orig { font-weight:800; }
 .skill__mod { min-width:26px; text-align:right; font-weight:700; }
 .skill.custom-skill { }
+.skill-options { display:grid; gap:3px; margin-top:5px; border-top:1px solid #eee; padding-top:4px; }
+.skill-options .c { font-size:.72rem; }
+.skill-bonus { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:.65rem; }
+.skill-bonus input { width:48px; text-align:center; }
 .custom-name { flex:1; min-width:60px; font-size:.75rem; }
 .add-custom { font-size:.68rem; cursor:pointer; border:1px dashed var(--line); background:#fff; border-radius:3px; padding:2px 6px; margin-top:4px; }
 .rm { font-size:.65rem; cursor:pointer; border:1px solid #999; background:#fff; border-radius:3px; padding:0 5px; }
 .custom-skills { margin-top:5px; }
 
 /* Column 2 */
-.combat--row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; }   /* requirement 5: 4-up; passive perception beside speed */
+.combat--row { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
 .combat__item { border:1px solid var(--line); border-radius:3px; padding:6px; text-align:center; min-height:64px;   /* taller */
   display:flex; flex-direction:column; justify-content:center; }
 .combat__item .f__label { font-size:.6rem; color:#111; font-weight:800; }        /* requirement 5: black + bold labels */
 .ac-in { width:64px; margin:4px auto 0; font-size:1.05rem; font-weight:700; }     /* bigger + bold numbers */
 .combat__num { font-size:1.2rem; font-weight:800; margin-top:4px; color:#111; }   /* requirement 5: passive perception number */
+.movement-row { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; }
+.speeds-section .movement-controls { margin:8px 0 0; padding-top:6px; border-top:1px solid #eee; }
+.movement-item { display:flex; min-width:0; flex-direction:column; align-items:center; gap:3px; }
+.movement-item input { width:100%; min-width:0; text-align:center; font-size:.9rem; font-weight:700; }
+.movement-item .f__label { font-size:.58rem; }
+.movement-controls { display:flex; align-items:center; justify-content:center; gap:12px; margin:4px 0 6px; }
+.movement-double, .movement-bonus { display:flex; align-items:center; gap:4px; font-size:.65rem; font-weight:700; }
+.movement-bonus input { width:48px; text-align:center; font-size:.75rem; }
 .hp .section-title { color:#111; font-weight:800; text-align:center; border-bottom:1px solid var(--line); } /* requirement 4 */
 .hp__row { display:flex; align-items:center; gap:6px; margin:4px 0; font-size:.8rem; }
 .hp__row input { width:60px; }
 .hd { font-weight:700; }
-/* requirement 5: max alongside HIT POINTS (placeholder 'Max', no 'Max' label); larger current/temp with under-labels */
-.hp__title-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.hp__title-row .section-title { flex:1; border-bottom:none; margin-bottom:0; padding-bottom:3px; border-bottom:1px solid var(--line); }
-.hp__max { width:64px; flex:0 0 auto; }
+/* Health */
+.hp { border:2px solid var(--line); transition:border-color .15s ease; }
+.hp--yellow { border-color:#eab308; }
+.hp--orange { border-color:#f97316; }
+.hp--critical { border-color:#7f1d1d; }
+.hp__title-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; }
+.hp__title-row .section-title { grid-column:2; margin-bottom:0; padding-bottom:3px; border-bottom:none; white-space:nowrap; }
+.hp-settings { flex:0 0 auto; padding:3px 7px; cursor:pointer; font:inherit; font-size:.65rem; border:1px solid var(--line); border-radius:3px; background:#fff; }
+.hp__title-row .hp-settings { grid-column:3; justify-self:end; }
+.hp-settings:hover { border-color:var(--accent); color:var(--accent); }
+.hp__settings { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:5px 0; }
+.hp__settings[hidden] { display:none !important; }
+.hp__settings label { display:grid; gap:2px; font-size:.65rem; font-weight:700; }
+.hp__settings input { width:100%; text-align:center; }
+.hp__settings .hp__condition-setting { grid-column:1; display:flex; align-items:center; gap:5px; }
+.hp__settings .hp__condition-setting input { width:auto; }
+.hp__bar { position:relative; overflow:hidden; height:18px; margin:7px 2px 0; border:1px solid var(--line); border-radius:3px; background:#eee; }
+.hp__bar-fill { height:100%; background:#22c55e; transition:width .15s ease; }
+.hp__bar-temp { position:absolute; bottom:0; left:0; z-index:1; height:50%; background:#3b82f6; transition:width .15s ease; }
+.hp--yellow .hp__bar-fill { background:#eab308; }
+.hp--orange .hp__bar-fill { background:#f97316; }
+.hp--critical .hp__bar-fill { background:#7f1d1d; }
+.hp__threshold { position:absolute; top:0; bottom:0; z-index:2; width:2px; background:#111; opacity:.8; }
+.hp__bar-labels { position:relative; height:15px; margin:0 2px 3px; font-size:.55rem; }
+.hp__bar-labels span { position:absolute; transform:translateX(-50%); }
 .hp__ct { display:flex; gap:12px; justify-content:center; margin:6px 0; }
 .hp__field { display:flex; flex-direction:column; align-items:center; gap:3px; }
 .hp__big { width:72px; font-size:1.1rem; font-weight:700; padding:6px; }     /* larger boxes */
@@ -228,9 +264,9 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 
 /* ===== Other proficiencies: tabs + per-entry tri-state circular checkbox ===== */
 .prof-title { text-transform:none; }                                            /* title: "Other proficiencies" */
-.prof-tabs { display:flex; flex-wrap:wrap; gap:4px; border-bottom:1px solid var(--line); margin:4px 0 6px; }
-.prof-tab { font:inherit; font-size:.7rem; font-weight:700; cursor:pointer; border:1px solid var(--line); border-bottom:none;
-  border-radius:4px 4px 0 0; background:#f4f4f6; color:#111; padding:4px 9px; }
+.prof-tabs { display:flex; flex-wrap:nowrap; gap:2px; border-bottom:1px solid var(--line); margin:4px 0 6px; }
+.prof-tab { flex:1 1 auto; min-width:0; white-space:nowrap; text-align:center; font:inherit; font-size:.6rem; font-weight:700; cursor:pointer; border:1px solid var(--line); border-bottom:none;
+  border-radius:4px 4px 0 0; background:#f4f4f6; color:#111; padding:3px 4px; }
 .prof-tab.is-active { background:#fff; border-color:var(--line); color:var(--accent); border-bottom:1px solid #fff; margin-bottom:-1px; }
 .prof-panel { }
 .prof-entries { display:flex; flex-direction:column; }
@@ -239,17 +275,21 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .prof-circle { flex:0 0 auto; width:16px; height:16px; border-radius:50%; padding:0; cursor:pointer;
   border:1.5px solid #333; background:#fff; }
 .prof-circle.prof-white { background:#fff; border-color:#333; }
-.prof-circle.prof-yellow { background:#eab308; border-color:#eab308; }            /* yellow */
-.prof-circle.prof-red { background:#c0392b; border-color:#c0392b; }               /* red */
+.prof-circle.prof-green { background:#22c55e; border-color:#16a34a; }
+.prof-circle.prof-blue { background:#3b82f6; border-color:#2563eb; }
 .prof-circle:focus { outline:2px solid var(--accent); outline-offset:1px; }
 .prof-name { flex:1; min-width:0; font-size:.78rem; border:1px solid transparent; border-radius:3px; padding:2px 5px; background:transparent; }
 .prof-name:hover { border-color:#ddd; }
 .prof-name:focus { border-color:var(--line); background:#fff; }
+.tool-ability { flex:0 0 42px; margin-left:0; }
+.prof-mod { flex:0 0 28px; text-align:right; font-size:.72rem; font-weight:700; }
 .prof-add { display:flex; gap:5px; align-items:center; margin-top:6px; }
 .prof-add-name { flex:1; min-width:0; font-size:.78rem; }
 .prof-add-btn { font:inherit; font-size:.68rem; cursor:pointer; border:1px dashed var(--line); background:#fff; border-radius:3px; padding:2px 7px; }
 .prof-add-btn:hover { border-color:var(--accent); color:var(--accent); }
 .prof-empty { font-size:.75rem; padding:4px 2px; }
+.sheet--embed .prof-tabs { gap:1px; }
+.sheet--embed .prof-tab { font-size:.52rem; padding:2px 2px; }
 
 /* page 2 */
 .tall textarea { min-height:130px; }
