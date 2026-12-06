@@ -1,0 +1,125 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+#home {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 100vh;
+  padding-block: 1rem;
+}
+
+.home-account {
+  align-self: flex-end;
+  justify-content: flex-end;
+  margin-inline: 1rem;
+  text-align: start;
+}
+
+.account-controls,
+.account-name,
+.account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.account-controls [hidden],
+.account-dialog [hidden] {
+  display: none;
+}
+
+.account-controls .tile,
+.account-dialog .tile {
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+.account-controls :is(button, input):focus-visible,
+.account-dialog button:focus-visible {
+  outline: 2px solid #d6c6ff;
+  outline-offset: 3px;
+}
+
+.account-name input {
+  box-sizing: border-box;
+  width: min(11rem, 100%);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #8174ba;
+  border-radius: 6px;
+  background: #120e2b;
+  color: inherit;
+  font: inherit;
+}
+
+.account-name .tile:disabled,
+.account-dialog button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+#display-name-status {
+  flex-basis: 100%;
+  color: #d6c6ff;
+  font-size: 0.8rem;
+}
+
+#display-name-status:empty,
+.account-dialog p:empty {
+  display: none;
+}
+
+.account-dialog {
+  box-sizing: border-box;
+  width: min(27rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid #8174ba;
+  border-radius: 8px;
+  background: #171133;
+  color: inherit;
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+}
+
+.account-dialog::backdrop {
+  background: #02002436;
+}
+
+.account-dialog h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.account-dialog p {
+  color: #d6c6ff;
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.account-identity p {
+  min-width: 0;
+}
+
+.account-identity img {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-actions {
+  gap: 0.5rem;
+}
+
+.account-dialog > button {
+  margin-block-start: 0.55rem;
+}

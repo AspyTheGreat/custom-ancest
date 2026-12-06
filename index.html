@@ -14,14 +14,27 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <link href="https://fonts.cdnfonts.com/css/forgore" rel="stylesheet">
 <link rel="icon" type="image/png" href="assets/favicon.ico">
 <link rel="stylesheet" href="css/main_styles.css">
+<link rel="stylesheet" href="css/account.css">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jacquard+24&display=swap" rel="stylesheet">
+<script src="VTT/supabase-config.js" defer></script>
+<script src="Shared/account-discord.js" defer></script>
+<script src="Shared/account.js" defer></script>
+<script src="Shared/account-ui.js" defer></script>
 </head>
 
 <body>
 <div id="home" class="hero">
+  <div class="home-account account-controls">
+    <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
+    <form class="account-name" id="display-name-form" hidden>
+      <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
+      <button class="tile" id="save-display-name" type="submit" disabled>Save</button>
+      <span id="display-name-status" role="status"></span>
+    </form>
+  </div>
   <h1 class="nat-one">Nat 1</h1>
   <div class="coming-soon"><i>Coming soon...</i></div>
   
@@ -32,11 +45,24 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <div class="tile" onclick="window.location.href='custom_ancest.html'">Custom Ancestry</div>
     <div class="tile" onclick="window.location.href='compendium/index.html'">Compendium</div>
     <a class="tile" href="VTT/index.html">VTT (WIP)</a>
+    <a class="tile" href="character-sheets/renderer/index.html?campaign=iron-harbor&amp;character=aldric">Character Sheet (Test)</a>
   </div>
 </div>
 
-<script src="js/main_scripts.js"></script>
-
-
+<dialog class="account-dialog" id="home-account" data-account-dialog aria-labelledby="account-title">
+  <h2 id="account-title">Account</h2>
+  <div class="account-identity">
+    <img id="account-avatar" alt="" referrerpolicy="no-referrer" hidden>
+    <p id="account-identity"></p>
+  </div>
+  <div class="account-actions" id="account-actions" hidden>
+    <button class="tile" id="continue-as-guest" type="button" hidden>Continue as guest</button>
+    <button class="tile" id="link-discord" type="button" hidden>Link Discord account</button>
+    <button class="tile" id="sign-in-discord" type="button">Sign in with Discord</button>
+    <button class="tile" id="sign-out-account" type="button" hidden>Sign out</button>
+  </div>
+  <p id="account-status" role="status"></p>
+  <button class="tile" id="account-close" type="button">Close</button>
+</dialog>
 </body>
 </html>

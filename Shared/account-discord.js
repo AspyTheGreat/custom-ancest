@@ -55,14 +55,14 @@
     try {
       window.sessionStorage.removeItem(flowKey);
     } catch {
-      // Guest room invites can still work without tab storage.
+      // Guest sessions can still work without tab storage.
     }
   }
 
   const pending = returning ? readFlow() : null;
-  const roomUrl = returning ? pending?.route ?? stripCallback(initialUrl) : initialUrl;
-  // Restore the room and invite before the board script reads the URL. Keep the code in memory only.
-  if (returning) history.replaceState(history.state, "", roomUrl.href);
+  const returnUrl = returning ? pending?.route ?? stripCallback(initialUrl) : initialUrl;
+  // Restore the route and any VTT invite before page scripts read the URL. Keep the code in memory only.
+  if (returning) history.replaceState(history.state, "", returnUrl.href);
 
   function value(result) {
     if (result.error) throw result.error;
@@ -72,7 +72,7 @@
   function messageFor(code) {
     if (code === "access_denied") return cancelled;
     if (["identity_already_exists", "email_exists", "user_already_exists"].includes(code)) {
-      return "This Discord identity is already linked to a VTT account. Choose a different Discord account, or sign in separately to the account that already uses it.";
+      return "This Discord identity is already linked to an account. Choose a different Discord account, or sign in separately to the account that already uses it.";
     }
     if (code === "manual_linking_disabled") return "Enable Allow manual linking in Supabase to link Discord to this account.";
     if (code === "provider_disabled") return "Enable the Discord provider in Supabase to use Discord sign-in.";
@@ -138,8 +138,8 @@
   async function start(client, action, owner) {
     if (readFlow()) throw new Error("A Discord request is already open in this tab. Reload to start again.");
     const route = stripCallback(location.href);
-    const invite = new URLSearchParams(roomUrl.hash.slice(1)).get("invite");
-    if (invite && route.searchParams.get("room") === roomUrl.searchParams.get("room") && !route.hash) {
+    const invite = new URLSearchParams(returnUrl.hash.slice(1)).get("invite");
+    if (invite && route.searchParams.get("room") === returnUrl.searchParams.get("room") && !route.hash) {
       route.hash = new URLSearchParams({ invite }).toString();
     }
     const credentials = { provider: "discord", options: { redirectTo: callback.href, skipBrowserRedirect: true } };
@@ -164,12 +164,11 @@
   function profile(user) {
     const identity = user?.identities?.find(entry => entry.provider === "discord");
     if (!identity) return null;
-    const { global_name, full_name, name, picture, avatar_url } = identity.identity_data ?? {};
-    const displayName = [global_name, full_name, name].find(value => typeof value === "string" && value.trim());
+    const { picture, avatar_url } = identity.identity_data ?? {};
     // Supabase supplies Discord's avatar CDN URLs. Keep provider data out of permission checks.
     const avatar = [picture, avatar_url].find(value => typeof value === "string" && value.startsWith("https://cdn.discordapp.com/"));
-    return { name: displayName ?? "Discord account", avatar };
+    return { avatar, updatedAt: identity.updated_at };
   }
 
-  window.VttDiscord = { complete, start, cancelPending, profile };
+  window.Nat1Discord = { complete, start, cancelPending, profile };
 })();
