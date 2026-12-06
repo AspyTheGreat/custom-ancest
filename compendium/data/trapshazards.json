@@ -68,7 +68,7 @@
 				"A creature that steps on the bear trap triggers it."
 			],
 			"countermeasures": [
-				"A successful {@dc 10} Wisdom ({@skill Perception}) check reveals the trap. A successful {@dc 10} Dexterity check using {@item thieves' tools|phb} disables it."
+				"A successful {@dc 10} Wisdom ({@skill Perception}) check reveals the trap. A successful {@dc 10} Dexterity check using {@item thieves' tools|WOTC} disables it."
 			],
 			"entries": [
 				"A bear trap resembles a set of iron jaws that springs shut when stepped on, clamping down on a creature's leg. The trap is spiked in the ground, leaving the victim immobilized."
@@ -85,7 +85,7 @@
 			"trapHazType": "MECH",
 			"entries": [
 				"This trap uses a trip wire to collapse the supports keeping an unstable section of a ceiling in place.",
-				"The trip wire is 3 inches off the ground and stretches between two support beams. The DC to spot the trip wire is 10. A successful {@dc 15} Dexterity check using {@item thieves' tools|phb} disables the trip wire harmlessly. A character without {@item thieves' tools|phb} can attempt this check with disadvantage using any edged weapon or edged tool. On a failed check, the trap triggers.",
+				"The trip wire is 3 inches off the ground and stretches between two support beams. The DC to spot the trip wire is 10. A successful {@dc 15} Dexterity check using {@item thieves' tools|WOTC} disables the trip wire harmlessly. A character without {@item thieves' tools|WOTC} can attempt this check with disadvantage using any edged weapon or edged tool. On a failed check, the trap triggers.",
 				"Anyone who inspects the beams can easily determine that they are merely wedged in place. As an action, a character can knock over a beam, causing the trap to trigger.",
 				"The ceiling above the trip wire is in bad repair, and anyone who can see it can tell that it's in danger of collapse.",
 				"When the trap is triggered, the unstable ceiling collapses. Any creature in the area beneath the unstable section must succeed on a {@dc 15} Dexterity saving throw, taking 22 ({@damage 4d10}) bludgeoning damage on a failed save, or half as much damage on a successful one. Once the trap is triggered, the floor of the area is filled with rubble and becomes {@quickref difficult terrain||3}."
@@ -178,7 +178,7 @@
 				"A creature that walks through the trip wire triggers the trap."
 			],
 			"countermeasures": [
-				"A successful {@dc 15} Wisdom ({@skill Perception}) check reveals the trip wire. A successful {@dc 15} Dexterity check using {@item thieves' tools|phb} disables the trip wire, and a check with a total of 5 or lower triggers the trap."
+				"A successful {@dc 15} Wisdom ({@skill Perception}) check reveals the trip wire. A successful {@dc 15} Dexterity check using {@item thieves' tools|WOTC} disables the trip wire, and a check with a total of 5 or lower triggers the trap."
 			],
 			"entries": [
 				"The crossbow trap is a favorite of kobolds and other creatures that rely on traps to defend their lairs. It consists of a trip wire strung across a hallway and connected to a pair of hidden heavy crossbows. The crossbows are aimed to fire down the hallway at anyone who disturbs the trip wire."
@@ -268,7 +268,7 @@
 				}
 			],
 			"entries": [
-				"A falling net trap uses a trip wire to release a weighted, 10-foot-square {@item Net|XPHB} suspended from the ceiling. The trip wire is 3 inches off the ground and stretches between two columns or trees.",
+				"A falling net trap uses a trip wire to release a weighted, 10-foot-square {@item Net|WOTC} suspended from the ceiling. The trip wire is 3 inches off the ground and stretches between two columns or trees.",
 				"The first creature that crosses the trip wire causes the Net to fall on it. The target must succeed on a {@dc 10} Dexterity saving throw or have the {@condition Restrained|XPHB} condition until it escapes. The target succeeds automatically if it's Huge or larger. A creature can take an action to make a {@dc 10} Strength ({@skill Athletics|XPHB}) check, freeing itself or another creature within its reach from the Net on a successful check.",
 				{
 					"type": "entries",
@@ -281,14 +281,14 @@
 					"type": "entries",
 					"name": "Destroy the Net",
 					"entries": [
-						"Reducing the Net to 0 Hit Points frees any creature trapped in it (see the {@book Player's Handbook|XPHB} for the {@item Net|XPHB|Net's} statistics)."
+						"Reducing the Net to 0 Hit Points frees any creature trapped in it (see the {@book Player's Handbook|XPHB} for the {@item Net|WOTC|Net's} statistics)."
 					]
 				},
 				{
 					"type": "entries",
 					"name": "Set the Trap",
 					"entries": [
-						"A creature that has {@item Thieves' Tools|XPHB} and all the trap's components (including a Net) can try to set a falling net trap, doing so with a successful {@dc 13} Dexterity ({@skill Sleight of Hand|XPHB}) check. Each attempt to set this trap takes 10 minutes."
+						"A creature that has {@item Thieves' Tools|WOTC} and all the trap's components (including a Net) can try to set a falling net trap, doing so with a successful {@dc 13} Dexterity ({@skill Sleight of Hand|XPHB}) check. Each attempt to set this trap takes 10 minutes."
 					]
 				},
 				{
@@ -318,7 +318,7 @@
 				"A creature that steps on the pressure plate triggers the trap."
 			],
 			"countermeasures": [
-				"A successful {@dc 20} Wisdom ({@skill Perception}) check reveals the pressure plate. A successful {@dc 20} Dexterity check using {@item thieves' tools|phb} disables it, and a check with a total of 5 or lower triggers the trap."
+				"A successful {@dc 20} Wisdom ({@skill Perception}) check reveals the pressure plate. A successful {@dc 20} Dexterity check using {@item thieves' tools|WOTC} disables it, and a check with a total of 5 or lower triggers the trap."
 			],
 			"entries": [
 				"Some folk who build dungeons, such as mad wizards in search of new victims, have no intention of allowing their visitors to make an easy escape. A falling portcullis trap can be especially devious if it causes a portcullis to drop some distance away from the pressure plate that activates the trap. Although the trap is deep in the dungeon, the portcullis closes off the dungeon entrance, which is hundreds of feet away, meaning that adventurers don't know they are trapped until they decide to head for the exit."
@@ -390,8 +390,8 @@
 					"type": "entries",
 					"name": "Detect and Disarm",
 					"entries": [
-						"A {@spell Detect Magic|XPHB} spell reveals an aura of Evocation magic around the statue. As a {@action Search|XPHB} action, a creature within 5 feet of the statue can examine it and make a {@dc 10} Wisdom ({@skill Perception|XPHB}) check, detecting a tiny glyph on the statue on a successful check. Once the glyph is found, a character can take a {@action Study|XPHB} action to examine it and make a {@dc 15} Intelligence ({@skill Arcana|XPHB}) check, ascertaining that the glyph means \"fire\" on a successful check. As an action, a character can use a sharp tool to deface the glyph, which disarms the trap.",
-						"As a {@action Search|XPHB} action, a creature can examine the section of floor that forms the pressure plate and make a {@dc 15} Wisdom ({@skill Perception|XPHB}) check, detecting the pressure plate on a successful check. Wedging an {@item Iron Spikes|XPHB|Iron Spike} or similar object under the pressure plate prevents the trap from triggering."
+						"A {@spell Detect Magic|WOTC} spell reveals an aura of Evocation magic around the statue. As a {@action Search|XPHB} action, a creature within 5 feet of the statue can examine it and make a {@dc 10} Wisdom ({@skill Perception|XPHB}) check, detecting a tiny glyph on the statue on a successful check. Once the glyph is found, a character can take a {@action Study|XPHB} action to examine it and make a {@dc 15} Intelligence ({@skill Arcana|XPHB}) check, ascertaining that the glyph means \"fire\" on a successful check. As an action, a character can use a sharp tool to deface the glyph, which disarms the trap.",
+						"As a {@action Search|XPHB} action, a creature can examine the section of floor that forms the pressure plate and make a {@dc 15} Wisdom ({@skill Perception|XPHB}) check, detecting the pressure plate on a successful check. Wedging an {@item Iron Spikes|WOTC|Iron Spike} or similar object under the pressure plate prevents the trap from triggering."
 					]
 				},
 				{
@@ -460,14 +460,14 @@
 					"type": "entries",
 					"name": "Detect and Disarm",
 					"entries": [
-						"As a {@action Study|XPHB} action, a creature can examine the section of floor that forms the pit's lid and make a {@dc 15} Intelligence ({@skill Investigation|XPHB}) check, detecting the pit on a successful check. Once the pit is detected, an Iron Spike or a similar object can be wedged between the pit's lid and the surrounding floor to prevent the lid from opening, thereby making it safe to cross. The cover can also be held shut using {@spell Arcane Lock|XPHB} or similar magic."
+						"As a {@action Study|XPHB} action, a creature can examine the section of floor that forms the pit's lid and make a {@dc 15} Intelligence ({@skill Investigation|XPHB}) check, detecting the pit on a successful check. Once the pit is detected, an Iron Spike or a similar object can be wedged between the pit's lid and the surrounding floor to prevent the lid from opening, thereby making it safe to cross. The cover can also be held shut using {@spell Arcane Lock|WOTC} or similar magic."
 					]
 				},
 				{
 					"type": "entries",
 					"name": "Escape",
 					"entries": [
-						"A creature needs a Climb Speed, climbing gear, or magic such as {@spell Spider Climb|XPHB} to scale the pit's smooth walls. (You can make the pit easier to escape by adding cracks in the walls big enough to serve as handholds and footholds.)"
+						"A creature needs a Climb Speed, climbing gear, or magic such as {@spell Spider Climb|WOTC} to scale the pit's smooth walls. (You can make the pit easier to escape by adding cracks in the walls big enough to serve as handholds and footholds.)"
 					]
 				},
 				{
@@ -636,7 +636,7 @@
 						{
 							"type": "itemSub",
 							"name": "Shut off the main power cable",
-							"entry": "On the wall near the power matrix is a mizzium-reinforced metal casing that holds the main power breaker for the matrix. It can be spotted with a successful {@dc 10} Wisdom ({@skill Perception}) check if someone is looking for something else notable in the lab. This is securely locked, requiring two successful {@dc 20} Dexterity checks with {@item thieves' tools|phb}, two successful {@dc 16} Intelligence ({@skill Arcana}) checks, or 20 points of damage with a magic weapon to break open. Once opened, a switch can be thrown to shut down the matrix, disabling all elements of the trap."
+							"entry": "On the wall near the power matrix is a mizzium-reinforced metal casing that holds the main power breaker for the matrix. It can be spotted with a successful {@dc 10} Wisdom ({@skill Perception}) check if someone is looking for something else notable in the lab. This is securely locked, requiring two successful {@dc 20} Dexterity checks with {@item thieves' tools|WOTC}, two successful {@dc 16} Intelligence ({@skill Arcana}) checks, or 20 points of damage with a magic weapon to break open. Once opened, a switch can be thrown to shut down the matrix, disabling all elements of the trap."
 						}
 					]
 				}
@@ -676,7 +676,7 @@
 				"A trip wire strung across a hallway is rigged to a large net. If the trip wire is broken, the net falls on intruders. An iron bell is also rigged to the trip wire. It rings when the trap activates, alerting nearby guards."
 			],
 			"countermeasures": [
-				"A successful {@dc 15} Wisdom ({@skill Perception}) check reveals the trip wire and the net. A successful {@dc 15} Dexterity check using {@item thieves' tools|phb} disables the trip wire without causing the net to drop or the bell to ring; failing the check causes the trap to activate."
+				"A successful {@dc 15} Wisdom ({@skill Perception}) check reveals the trip wire and the net. A successful {@dc 15} Dexterity check using {@item thieves' tools|WOTC} disables the trip wire without causing the net to drop or the bell to ring; failing the check causes the trap to activate."
 			],
 			"entries": [
 				"Goblins, with their propensity to enslave their enemies, prefer traps that leave intruders intact so the victims can be put to work in the mines or elsewhere."
@@ -783,7 +783,7 @@
 						{
 							"type": "itemSub",
 							"name": "Dexterity check using thieves' tools, {@dc 15}",
-							"entry": "Creatures can use {@item thieves' tools|phb} in the area attacked by the blades to foil their mechanism. A successful check reduces the Whirling Blades attack bonus by 2."
+							"entry": "Creatures can use {@item thieves' tools|WOTC} in the area attacked by the blades to foil their mechanism. A successful check reduces the Whirling Blades attack bonus by 2."
 						},
 						{
 							"type": "item",
@@ -903,7 +903,7 @@
 				"A poisoned needle is hidden within a treasure chest's lock, or in something else that a creature might open. Opening the chest without the proper key causes the needle to spring out, delivering a dose of poison.",
 				"When the trap is triggered, the needle extends 3 inches straight out from the lock. A creature within range takes 1 piercing damage and 11 ({@damage 2d10}) poison damage, and must succeed on a {@dc 15} Constitution saving throw or be {@condition poisoned} for 1 hour.",
 				"A successful {@dc 20} Intelligence ({@skill Investigation}) check allows a character to deduce the trap's presence from alterations made to the lock to accommodate the needle.",
-				"A successful {@dc 15} Dexterity check using {@item thieves' tools|phb} disarms the trap, removing the needle from the lock. Unsuccessfully attempting to pick the lock triggers the trap."
+				"A successful {@dc 15} Dexterity check using {@item thieves' tools|WOTC} disarms the trap, removing the needle from the lock. Unsuccessfully attempting to pick the lock triggers the trap."
 			]
 		},
 		{
@@ -927,7 +927,7 @@
 				"Anyone attempting to pick or open the lock triggers the trap."
 			],
 			"countermeasures": [
-				"A successful {@dc 20} Wisdom ({@skill Perception}) check reveals the needle, but only if a character inspects the lock. A successful {@dc 20} Dexterity check using {@item thieves' tools|phb} disables the needle, and a check with a total of 10 or lower triggers the trap."
+				"A successful {@dc 20} Wisdom ({@skill Perception}) check reveals the needle, but only if a character inspects the lock. A successful {@dc 20} Dexterity check using {@item thieves' tools|WOTC} disables the needle, and a check with a total of 10 or lower triggers the trap."
 			],
 			"entries": [
 				"A tiny, poisoned needle hidden in a lock is a good way to discourage thieves from plundering a hoard. Such a trap is usually put in a chest or in the door to a treasure chamber."
@@ -961,7 +961,7 @@
 					"name": "Detect and Disarm",
 					"entries": [
 						"As a {@action Search|XPHB} action, a creature can examine the walls and make a {@dc 15} Wisdom ({@skill Perception|XPHB}) check, detecting the holes on a successful check. Plugging all the holes with wax, cloth, or detritus prevents the darts from firing.",
-						"As a {@action Search|XPHB} action, a creature can examine the section of floor that forms the pressure plate and make a {@dc 15} Wisdom ({@skill Perception|XPHB}) check, detecting the pressure plate on a successful check. Wedging an {@item Iron Spikes|XPHB|Iron Spike} or a similar object under the pressure plate prevents the trap from triggering."
+						"As a {@action Search|XPHB} action, a creature can examine the section of floor that forms the pressure plate and make a {@dc 15} Wisdom ({@skill Perception|XPHB}) check, detecting the pressure plate on a successful check. Wedging an {@item Iron Spikes|WOTC|Iron Spike} or a similar object under the pressure plate prevents the trap from triggering."
 					]
 				},
 				{
@@ -1000,7 +1000,7 @@
 					"type": "entries",
 					"name": "Avoid",
 					"entries": [
-						"The trap doesn't trigger if the lock is opened using a {@spell Knock|XPHB} spell or similar magic."
+						"The trap doesn't trigger if the lock is opened using a {@spell Knock|WOTC} spell or similar magic."
 					]
 				},
 				{
@@ -1254,7 +1254,7 @@
 				"When the lever is pulled, the trap activates."
 			],
 			"countermeasures": [
-				"The lever isn't hidden. A successful {@dc 15} Wisdom ({@skill Perception}) check involving the surfaces in the trap's area of effect reveals scrape marks and bloodstains on the walls and floor. A successful {@dc 15} Dexterity check using {@item thieves' tools|phb} disables the lever."
+				"The lever isn't hidden. A successful {@dc 15} Wisdom ({@skill Perception}) check involving the surfaces in the trap's area of effect reveals scrape marks and bloodstains on the walls and floor. A successful {@dc 15} Dexterity check using {@item thieves' tools|WOTC} disables the lever."
 			],
 			"entries": [
 				"This trap uses moving blades that sweep down through a chamber, threatening anyone nearby. Typically, a scything blade trap is activated by manipulating a lever or some other simple device. Kobolds especially like this kind of trap, since it can take down bigger creatures."
@@ -1394,14 +1394,14 @@
 					"type": "entries",
 					"name": "Detect and Disarm",
 					"entries": [
-						"As a {@action Study|XPHB} action, a creature can examine the section of floor that forms the pit's lid and make a {@dc 15} Intelligence ({@skill Investigation|XPHB}) check, detecting the pit on a successful check. Once the hidden pit is detected, an Iron Spike or a similar object can be wedged between the pit's lid and the surrounding floor to prevent the lid from opening, thereby making it safe to cross. The cover can also be held shut using an {@spell Arcane Lock|XPHB} spell or similar magic."
+						"As a {@action Study|XPHB} action, a creature can examine the section of floor that forms the pit's lid and make a {@dc 15} Intelligence ({@skill Investigation|XPHB}) check, detecting the pit on a successful check. Once the hidden pit is detected, an Iron Spike or a similar object can be wedged between the pit's lid and the surrounding floor to prevent the lid from opening, thereby making it safe to cross. The cover can also be held shut using an {@spell Arcane Lock|WOTC} spell or similar magic."
 					]
 				},
 				{
 					"type": "entries",
 					"name": "Escape",
 					"entries": [
-						"A creature needs a Climb Speed, climbing gear, or magic such as a {@spell Spider Climb|XPHB} spell to scale the pit's smooth walls. You can make the pit easier to escape by adding cracks in the walls big enough to serve as handholds and footholds."
+						"A creature needs a Climb Speed, climbing gear, or magic such as a {@spell Spider Climb|WOTC} spell to scale the pit's smooth walls. You can make the pit easier to escape by adding cracks in the walls big enough to serve as handholds and footholds."
 					]
 				},
 				{
@@ -1577,7 +1577,7 @@
 			"entries": [
 				"Spoiled potions, broken magic items, or runoff from magical workshops can pollute waterways, creating a sludge called arcane effluence. While many Low Netherese individuals recognize the effluence's peculiar violet sheen, careless High Netherese mages usually don't even know such pollution exists.",
 				"One patch of arcane effluence covers a 5-foot square, and creatures within 30 feet of it can smell its acrid, unnatural scent. A creature that comes into contact with arcane effluence takes 3 ({@damage 1d6}) Acid damage. The creature takes the damage again at the start of each of its turns until the effluence is scraped off (requiring an action) or destroyed.",
-				"The {@spell Dispel Magic|XPHB} spell or a similar effect destroys arcane effluence."
+				"The {@spell Dispel Magic|WOTC} spell or a similar effect destroys arcane effluence."
 			]
 		},
 		{
@@ -1698,7 +1698,7 @@
 			"page": 68,
 			"trapHazType": "ENV",
 			"entries": [
-				"A dead magic zone is an area where the fabric of magic is torn. The effect is the same as the {@spell Antimagic Field|XPHB} spell, except that it is permanent and typically covers an area no more than 300 feet in diameter."
+				"A dead magic zone is an area where the fabric of magic is torn. The effect is the same as the {@spell Antimagic Field|WOTC} spell, except that it is permanent and typically covers an area no more than 300 feet in diameter."
 			]
 		},
 		{
@@ -1877,7 +1877,7 @@
 			"entries": [
 				"Some cemeteries and catacombs are imbued with the unseen traces of ancient evil. An area of desecrated ground can be any size, and a {@spell detect evil and good} spell cast within range reveals its presence.",
 				"Undead standing on desecrated ground have advantage on all saving throws.",
-				"A vial of {@item holy water (flask)|phb|holy water} purifies a 10-foot-square area of desecrated ground when sprinkled on it, and a {@spell hallow} spell purifies desecrated ground within its area."
+				"A vial of {@item holy water (flask)|WOTC|holy water} purifies a 10-foot-square area of desecrated ground when sprinkled on it, and a {@spell hallow} spell purifies desecrated ground within its area."
 			]
 		},
 		{
@@ -2026,7 +2026,7 @@
 			],
 			"entries": [
 				"A fireball fungus is a Small, inanimate mushroom that can grow anywhere fungi are found in abundance. Its luminous, orange cap sheds {@variantrule Bright Light|XPHB} in a 15-foot radius and {@variantrule Dim Light|XPHB} for an additional 15 feet.",
-				"A fireball fungus has AC 10, HP 6, and {@variantrule Immunity|XPHB} to Psychic damage. When it drops to 0 Hit Points, the fungus explodes as if a {@spell Fireball|XPHB} spell (save {@dc 15}) had been centered on it.",
+				"A fireball fungus has AC 10, HP 6, and {@variantrule Immunity|XPHB} to Psychic damage. When it drops to 0 Hit Points, the fungus explodes as if a {@spell Fireball|WOTC} spell (save {@dc 15}) had been centered on it.",
 				{
 					"type": "entries",
 					"name": "At Higher Levels",
@@ -2548,7 +2548,7 @@
 					"type": "entries",
 					"name": "Blessed Beneficence",
 					"entries": [
-						"On the plane of {@book Mount Celestia|XDMG|5|Mount Celestia} and in regions where its influence is felt, creatures are blessed by the pervasive beneficence of the plane. Creatures other than Fiends and Undead gain the benefit of the {@spell Bless|XPHB} spell as long as they remain in an area of blessed beneficence. In addition, such a creature that finishes a Long Rest in the area gains the benefit of a {@spell Lesser Restoration|XPHB} spell."
+						"On the plane of {@book Mount Celestia|XDMG|5|Mount Celestia} and in regions where its influence is felt, creatures are blessed by the pervasive beneficence of the plane. Creatures other than Fiends and Undead gain the benefit of the {@spell Bless|WOTC} spell as long as they remain in an area of blessed beneficence. In addition, such a creature that finishes a Long Rest in the area gains the benefit of a {@spell Lesser Restoration|WOTC} spell."
 					]
 				},
 				{
@@ -2752,7 +2752,7 @@
 			"entries": [
 				"The {@book River Styx|XDMG|5|River Styx} courses through the Lower Planes. Tasting or touching its waters can shatter a creature's intellect and personality, as well as strip away its memories. Certain Fiends are immune to the river's effects.",
 				"Unless immune to the river's effects, a creature that drinks from the Styx, enters the river, or starts its turn in the river makes a {@dc 20} Intelligence saving throw. On a failed save, the creature takes 19 ({@damage 3d12}) Psychic damage and can't cast spells or take the {@action Magic|XPHB} action for 30 days. An affected creature can drink from the Styx and swim in its waters without suffering any additional effects.",
-				"The effect can be ended only by the {@spell Greater Restoration|XPHB}, {@spell Heal|XPHB}, or {@spell Wish|XPHB} spell. If the effect isn't ended after 30 days, the effect becomes permanent and the creature loses all its memories. At that point, nothing short of a {@spell Wish|XPHB} spell or divine intervention can undo the effect.",
+				"The effect can be ended only by the {@spell Greater Restoration|WOTC}, {@spell Heal|WOTC}, or {@spell Wish|WOTC} spell. If the effect isn't ended after 30 days, the effect becomes permanent and the creature loses all its memories. At that point, nothing short of a {@spell Wish|WOTC} spell or divine intervention can undo the effect.",
 				"Water taken from the River Styx loses its potency after 24 hours, becoming a harmless, foul-tasting liquid. Arcanaloths, night hags, and other fell creatures might know rituals that can prolong the water's potency, at your discretion."
 			]
 		},
@@ -3065,7 +3065,7 @@
 			"entries": [
 				"Vicious vines are animated by magic. They often cling to doorways, archways, walls, and statuary. Until a vicious vine moves, there's nothing to distinguish it from an inanimate vine.",
 				"Each vicious vine has AC 11; HP 16; and Immunity to Bludgeoning, Piercing, and Psychic damage. When a creature enters a space within 5 feet of the vine for the first time on a turn or starts its turn there, the vine tries to coil around that creature. The target must succeed on a {@dc 12} Dexterity saving throw or have the {@condition Grappled|XPHB} condition (escape {@dc 12}). While Grappled in this way, the target takes 5 ({@damage 1d10}) Necrotic damage from the vine's life-draining thorns at the start of each of the target's turns. The vine can grapple only one creature at a time.",
-				"As an {@action Influence|XPHB} action, a character under the effect of a {@spell Speak with Plants|XPHB} spell or similar magic can try to persuade the vine to release its victim, doing so with a successful {@dc 10} Charisma ({@skill Persuasion|XPHB}) check. A creature released by the vine in this way won't be attacked by that vine again for the next 24 hours.",
+				"As an {@action Influence|XPHB} action, a character under the effect of a {@spell Speak with Plants|WOTC} spell or similar magic can try to persuade the vine to release its victim, doing so with a successful {@dc 10} Charisma ({@skill Persuasion|XPHB}) check. A creature released by the vine in this way won't be attacked by that vine again for the next 24 hours.",
 				{
 					"type": "entries",
 					"name": "At Higher Levels",

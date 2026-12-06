@@ -23,9 +23,16 @@ export class PageFilterBase {
 		return val === "Reprinted";
 	}
 
+	// Whether the non-bestiary source filter should present the WotC source set as a single "Wizards of the Coast"
+	//   entry. Bestiary overrides this to keep per-book source filtering.
+	static IS_CONSOLIDATE_WOTC_SOURCES = true;
+
 	constructor (opts = null) {
 		opts ||= {};
-		this._sourceFilter = new SourceFilter(opts.sourceFilterOpts);
+		this._sourceFilter = new SourceFilter({
+			...opts.sourceFilterOpts,
+			isConsolidateWotcSources: this.constructor.IS_CONSOLIDATE_WOTC_SOURCES,
+		});
 		this._filterBox = null;
 		this._miscFilter = null;
 	}

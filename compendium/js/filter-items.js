@@ -112,8 +112,30 @@ class PageFilterEquipment extends PageFilterBase {
 			.map(it => it.toLowerCase().split("#")[0].split("|")[0]);
 	}
 
-	static mutateForFilters (item) {
+	// Sources which should remain individually selectable in the item source filter. Every other item source is
+	//   consolidated under "WOTC" in the filter, while the item's real `source` is preserved for display.
+	static _FILTER_SOURCES_KEEP_SEPARATE = new Set(["TCT", "AGI", "HEC", "DRK", "AU", "SCC", "ARC"]);
+
+	static _mutateForFilters_consolidateSources (item) {
 		this._mutateForFilters_commonSources(item, {isIncludeBaseSource: true});
+
+		if (item.filterSource) {
+			item._fSources = [item.filterSource];
+			return;
+		}
+
+		const rawSources = item._fSources ?? (item.source ? [item.source] : []);
+		const sources = (Array.isArray(rawSources) ? rawSources : [rawSources])
+			.map(src => (src && typeof src === "object") ? src.item : src)
+			.filter(Boolean);
+
+		item._fSources = [...new Set(sources.map(source => {
+			return this._FILTER_SOURCES_KEEP_SEPARATE.has(String(source).toUpperCase()) ? source : "WOTC";
+		}))];
+	}
+
+	static mutateForFilters (item) {
+		this._mutateForFilters_consolidateSources(item);
 
 		item._fProperties = item.property ? item.property.map(p => Renderer.item.getProperty(p?.uid || p)?.name).filter(Boolean) : null;
 
@@ -612,7 +634,7 @@ class ModalFilterItems extends ModalFilterBase {
 		eleRow.className = "ve-px-0 ve-w-100 ve-flex-col ve-no-shrink";
 
 		const hash = UrlUtil.URL_TO_HASH_BUILDER[UrlUtil.PG_ITEMS](item);
-		const source = Parser.sourceJsonToAbv(item.source);
+		const source = Parser.sourceJsonToAbv(item.originalSource || item.source);
 		const type = item._textTypes.join(", ");
 
 		eleRow.innerHTML = `<div class="ve-w-100 ve-flex-vh-center ve-lst__row-border veapp__list-row ve-no-select ve-lst__wrp-cells">

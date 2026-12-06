@@ -108,9 +108,9 @@
 					}
 				],
 				"tools": [
-					"{@item thieves' tools|PHB}",
-					"{@item tinker's tools|PHB}",
-					"one type of {@item artisan's tools|PHB} of your choice"
+					"{@item thieves' tools|WOTC}",
+					"{@item tinker's tools|WOTC}",
+					"one type of {@item artisan's tools|WOTC} of your choice"
 				],
 				"toolProficiencies": [
 					{
@@ -136,9 +136,9 @@
 				"additionalFromBackground": true,
 				"default": [
 					"any two {@filter simple weapons|items|source=phb|category=basic|type=simple weapon} of your choice",
-					"a {@item light crossbow|phb} and {@item crossbow bolts (20)|phb|20 bolts}",
-					"(a) {@item studded leather armor|phb} or (b) {@item scale mail|phb}",
-					"{@item thieves' tools|phb} and a {@item dungeoneer's pack|phb}"
+					"a {@item light crossbow|WOTC} and {@item crossbow bolts (20)|WOTC|20 bolts}",
+					"(a) {@item studded leather armor|WOTC} or (b) {@item scale mail|WOTC}",
+					"{@item thieves' tools|WOTC} and a {@item dungeoneer's pack|WOTC}"
 				],
 				"goldAlternative": "{@dice 5d4 × 10|5d4 × 10|Starting Gold}",
 				"defaultData": [
@@ -178,8 +178,8 @@
 				},
 				"proficienciesGained": {
 					"tools": [
-						"{@item thieves' tools|PHB}",
-						"{@item tinker's tools|PHB}"
+						"{@item thieves' tools|WOTC}",
+						"{@item tinker's tools|WOTC}"
 					],
 					"toolProficiencies": [
 						{
@@ -572,7 +572,7 @@
 				{
 					"innate": {
 						"1": [
-							"mending|xphb#c"
+							"mending|WOTC"
 						]
 					}
 				}
@@ -609,9 +609,9 @@
 					"simple"
 				],
 				"tools": [
-					"{@item Thieves' Tools|XPHB}",
-					"{@item Tinker's Tools|XPHB}",
-					"one type of {@item Artisan's Tools|XPHB} of your choice"
+					"{@item Thieves' Tools|WOTC}",
+					"{@item Tinker's Tools|WOTC}",
+					"one type of {@item Artisan's Tools|WOTC} of your choice"
 				],
 				"toolProficiencies": [
 					{
@@ -665,7 +665,7 @@
 					}
 				],
 				"entries": [
-					"{@i Choose A or B:} (A) {@item Studded Leather Armor|XPHB}, {@item Dagger|XPHB}, {@item Thieves' Tools|XPHB}, {@item Tinker's Tools|XPHB}, {@item Dungeoneer's Pack|XPHB}, and 16 GP; or (B) 150 GP"
+					"{@i Choose A or B:} (A) {@item Studded Leather Armor|WOTC}, {@item Dagger|WOTC}, {@item Thieves' Tools|WOTC}, {@item Tinker's Tools|WOTC}, {@item Dungeoneer's Pack|WOTC}, and 16 GP; or (B) 150 GP"
 				]
 			},
 			"multiclassing": {
@@ -687,7 +687,7 @@
 						}
 					],
 					"tools": [
-						"{@item Tinker's Tools|XPHB}"
+						"{@item Tinker's Tools|WOTC}"
 					],
 					"toolProficiencies": [
 						{
@@ -718,8 +718,8 @@
 					],
 					"rows": [
 						[
-							"\u2014",
-							"\u2014",
+							"—",
+							"—",
 							2,
 							2
 						],
@@ -1034,16 +1034,10 @@
 		{
 			"name": "Alchemist",
 			"shortName": "Alchemist",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "TCE",
 			"page": 14,
-			"otherSources": [
-				{
-					"source": "ERLW",
-					"page": 58
-				}
-			],
 			"reprintedAs": [
 				"Alchemist|Artificer|EFA|EFA"
 			],
@@ -1075,22 +1069,22 @@
 				}
 			],
 			"subclassFeatures": [
-				"Alchemist|Artificer|TCE|Alchemist|TCE|3",
-				"Alchemical Savant|Artificer|TCE|Alchemist|TCE|5",
-				"Restorative Reagents|Artificer|TCE|Alchemist|TCE|9",
-				"Chemical Mastery|Artificer|TCE|Alchemist|TCE|15"
+				"Alchemist|Artificer|TCE|Alchemist|WOTC|3",
+				"Alchemical Savant|Artificer|TCE|Alchemist|WOTC|5",
+				"Restorative Reagents|Artificer|TCE|Alchemist|WOTC|9",
+				"Chemical Mastery|Artificer|TCE|Alchemist|WOTC|15"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Alchemist",
 			"shortName": "Alchemist",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"_copy": {
 				"name": "Alchemist",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Alchemist",
 				"className": "Artificer",
 				"classSource": "TCE",
@@ -1107,7 +1101,7 @@
 		{
 			"name": "Armorer",
 			"shortName": "Armorer",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "TCE",
 			"page": 15,
@@ -1142,22 +1136,22 @@
 				}
 			],
 			"subclassFeatures": [
-				"Armorer|Artificer|TCE|Armorer|TCE|3",
-				"Extra Attack|Artificer|TCE|Armorer|TCE|5",
-				"Armor Modifications|Artificer|TCE|Armorer|TCE|9",
-				"Perfected Armor|Artificer|TCE|Armorer|TCE|15"
+				"Armorer|Artificer|TCE|Armorer|WOTC|3",
+				"Extra Attack|Artificer|TCE|Armorer|WOTC|5",
+				"Armor Modifications|Artificer|TCE|Armorer|WOTC|9",
+				"Perfected Armor|Artificer|TCE|Armorer|WOTC|15"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Armorer",
 			"shortName": "Armorer",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"_copy": {
 				"name": "Armorer",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Armorer",
 				"className": "Artificer",
 				"classSource": "TCE",
@@ -1174,16 +1168,10 @@
 		{
 			"name": "Artillerist",
 			"shortName": "Artillerist",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "TCE",
 			"page": 17,
-			"otherSources": [
-				{
-					"source": "ERLW",
-					"page": 59
-				}
-			],
 			"reprintedAs": [
 				"Artillerist|Artificer|EFA|EFA"
 			],
@@ -1215,22 +1203,22 @@
 				}
 			],
 			"subclassFeatures": [
-				"Artillerist|Artificer|TCE|Artillerist|TCE|3",
-				"Arcane Firearm|Artificer|TCE|Artillerist|TCE|5",
-				"Explosive Cannon|Artificer|TCE|Artillerist|TCE|9",
-				"Fortified Position|Artificer|TCE|Artillerist|TCE|15"
+				"Artillerist|Artificer|TCE|Artillerist|WOTC|3",
+				"Arcane Firearm|Artificer|TCE|Artillerist|WOTC|5",
+				"Explosive Cannon|Artificer|TCE|Artillerist|WOTC|9",
+				"Fortified Position|Artificer|TCE|Artillerist|WOTC|15"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Artillerist",
 			"shortName": "Artillerist",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"_copy": {
 				"name": "Artillerist",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Artillerist",
 				"className": "Artificer",
 				"classSource": "TCE",
@@ -1247,16 +1235,10 @@
 		{
 			"name": "Battle Smith",
 			"shortName": "Battle Smith",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "TCE",
 			"page": 18,
-			"otherSources": [
-				{
-					"source": "ERLW",
-					"page": 60
-				}
-			],
 			"reprintedAs": [
 				"Battle Smith|Artificer|EFA|EFA"
 			],
@@ -1288,22 +1270,22 @@
 				}
 			],
 			"subclassFeatures": [
-				"Battle Smith|Artificer|TCE|Battle Smith|TCE|3",
-				"Extra Attack|Artificer|TCE|Battle Smith|TCE|5",
-				"Arcane Jolt|Artificer|TCE|Battle Smith|TCE|9",
-				"Improved Defender|Artificer|TCE|Battle Smith|TCE|15"
+				"Battle Smith|Artificer|TCE|Battle Smith|WOTC|3",
+				"Extra Attack|Artificer|TCE|Battle Smith|WOTC|5",
+				"Arcane Jolt|Artificer|TCE|Battle Smith|WOTC|9",
+				"Improved Defender|Artificer|TCE|Battle Smith|WOTC|15"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Battle Smith",
 			"shortName": "Battle Smith",
-			"source": "TCE",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"_copy": {
 				"name": "Battle Smith",
-				"source": "TCE",
+				"source": "WOTC",
 				"shortName": "Battle Smith",
 				"className": "Artificer",
 				"classSource": "TCE",
@@ -1320,7 +1302,7 @@
 		{
 			"name": "Alchemist",
 			"shortName": "Alchemist",
-			"source": "EFA",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"page": 12,
@@ -1328,38 +1310,38 @@
 				{
 					"prepared": {
 						"3": [
-							"healing word|xphb",
-							"ray of sickness|xphb"
+							"healing word|WOTC",
+							"ray of sickness|WOTC"
 						],
 						"5": [
-							"flaming sphere|xphb",
-							"melf's acid arrow|xphb"
+							"flaming sphere|WOTC",
+							"melf's acid arrow|WOTC"
 						],
 						"9": [
-							"gaseous form|xphb",
-							"mass healing word|xphb"
+							"gaseous form|WOTC",
+							"mass healing word|WOTC"
 						],
 						"13": [
-							"death ward|xphb",
-							"vitriolic sphere|xphb"
+							"death ward|WOTC",
+							"vitriolic sphere|WOTC"
 						],
 						"17": [
-							"cloudkill|xphb",
-							"raise dead|xphb"
+							"cloudkill|WOTC",
+							"raise dead|WOTC"
 						]
 					},
 					"innate": {
 						"9": {
 							"daily": {
 								"int": [
-									"lesser restoration|xphb"
+									"lesser restoration|WOTC"
 								]
 							}
 						},
 						"15": {
 							"daily": {
 								"1": [
-									"tasha's bubbling cauldron|xphb"
+									"tasha's bubbling cauldron|WOTC"
 								]
 							}
 						}
@@ -1367,17 +1349,17 @@
 				}
 			],
 			"subclassFeatures": [
-				"Alchemist|Artificer|EFA|Alchemist|EFA|3|EFA",
-				"Alchemical Savant|Artificer|EFA|Alchemist|EFA|5|EFA",
-				"Restorative Reagents|Artificer|EFA|Alchemist|EFA|9|EFA",
-				"Chemical Mastery|Artificer|EFA|Alchemist|EFA|15|EFA"
+				"Alchemist|Artificer|EFA|Alchemist|WOTC|3|WOTC",
+				"Alchemical Savant|Artificer|EFA|Alchemist|WOTC|5|WOTC",
+				"Restorative Reagents|Artificer|EFA|Alchemist|WOTC|9|WOTC",
+				"Chemical Mastery|Artificer|EFA|Alchemist|WOTC|15|WOTC"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Armorer",
 			"shortName": "Armorer",
-			"source": "EFA",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"page": 14,
@@ -1385,40 +1367,40 @@
 				{
 					"prepared": {
 						"3": [
-							"magic missile|xphb",
-							"thunderwave|xphb"
+							"magic missile|WOTC",
+							"thunderwave|WOTC"
 						],
 						"5": [
-							"mirror image|xphb",
-							"shatter|xphb"
+							"mirror image|WOTC",
+							"shatter|WOTC"
 						],
 						"9": [
-							"hypnotic pattern|xphb",
-							"lightning bolt|xphb"
+							"hypnotic pattern|WOTC",
+							"lightning bolt|WOTC"
 						],
 						"13": [
-							"fire shield|xphb",
-							"greater invisibility|xphb"
+							"fire shield|WOTC",
+							"greater invisibility|WOTC"
 						],
 						"17": [
-							"passwall|xphb",
-							"wall of force|xphb"
+							"passwall|WOTC",
+							"wall of force|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Armorer|Artificer|EFA|Armorer|EFA|3|EFA",
-				"Extra Attack|Artificer|EFA|Armorer|EFA|5|EFA",
-				"Improved Armorer|Artificer|EFA|Armorer|EFA|9|EFA",
-				"Perfected Armor|Artificer|EFA|Armorer|EFA|15|EFA"
+				"Armorer|Artificer|EFA|Armorer|WOTC|3|WOTC",
+				"Extra Attack|Artificer|EFA|Armorer|WOTC|5|WOTC",
+				"Improved Armorer|Artificer|EFA|Armorer|WOTC|9|WOTC",
+				"Perfected Armor|Artificer|EFA|Armorer|WOTC|15|WOTC"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Artillerist",
 			"shortName": "Artillerist",
-			"source": "EFA",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"page": 16,
@@ -1426,40 +1408,40 @@
 				{
 					"prepared": {
 						"3": [
-							"shield|xphb",
-							"thunderwave|xphb"
+							"shield|WOTC",
+							"thunderwave|WOTC"
 						],
 						"5": [
-							"scorching ray|xphb",
-							"shatter|xphb"
+							"scorching ray|WOTC",
+							"shatter|WOTC"
 						],
 						"9": [
-							"fireball|xphb",
-							"wind wall|xphb"
+							"fireball|WOTC",
+							"wind wall|WOTC"
 						],
 						"13": [
-							"ice storm|xphb",
-							"wall of fire|xphb"
+							"ice storm|WOTC",
+							"wall of fire|WOTC"
 						],
 						"17": [
-							"cone of cold|xphb",
-							"wall of force|xphb"
+							"cone of cold|WOTC",
+							"wall of force|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Artillerist|Artificer|EFA|Artillerist|EFA|3|EFA",
-				"Arcane Firearm|Artificer|EFA|Artillerist|EFA|5|EFA",
-				"Explosive Cannon|Artificer|EFA|Artillerist|EFA|9|EFA",
-				"Fortified Position|Artificer|EFA|Artillerist|EFA|15|EFA"
+				"Artillerist|Artificer|EFA|Artillerist|WOTC|3|WOTC",
+				"Arcane Firearm|Artificer|EFA|Artillerist|WOTC|5|WOTC",
+				"Explosive Cannon|Artificer|EFA|Artillerist|WOTC|9|WOTC",
+				"Fortified Position|Artificer|EFA|Artillerist|WOTC|15|WOTC"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Battle Smith",
 			"shortName": "Battle Smith",
-			"source": "EFA",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"page": 18,
@@ -1467,40 +1449,40 @@
 				{
 					"prepared": {
 						"3": [
-							"heroism|xphb",
-							"shield|xphb"
+							"heroism|WOTC",
+							"shield|WOTC"
 						],
 						"5": [
-							"shining smite|xphb",
-							"warding bond|xphb"
+							"shining smite|WOTC",
+							"warding bond|WOTC"
 						],
 						"9": [
-							"aura of vitality|xphb",
-							"conjure barrage|xphb"
+							"aura of vitality|WOTC",
+							"conjure barrage|WOTC"
 						],
 						"13": [
-							"aura of purity|xphb",
-							"fire shield|xphb"
+							"aura of purity|WOTC",
+							"fire shield|WOTC"
 						],
 						"17": [
-							"banishing smite|xphb",
-							"mass cure wounds|xphb"
+							"banishing smite|WOTC",
+							"mass cure wounds|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Battle Smith|Artificer|EFA|Battle Smith|EFA|3|EFA",
-				"Extra Attack|Artificer|EFA|Battle Smith|EFA|5|EFA",
-				"Arcane Jolt|Artificer|EFA|Battle Smith|EFA|9|EFA",
-				"Improved Defender|Artificer|EFA|Battle Smith|EFA|15|EFA"
+				"Battle Smith|Artificer|EFA|Battle Smith|WOTC|3|WOTC",
+				"Extra Attack|Artificer|EFA|Battle Smith|WOTC|5|WOTC",
+				"Arcane Jolt|Artificer|EFA|Battle Smith|WOTC|9|WOTC",
+				"Improved Defender|Artificer|EFA|Battle Smith|WOTC|15|WOTC"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Cartographer",
 			"shortName": "Cartographer",
-			"source": "EFA",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"page": 20,
@@ -1508,41 +1490,41 @@
 				{
 					"prepared": {
 						"3": [
-							"faerie fire|xphb",
-							"guiding bolt|xphb",
-							"healing word|xphb"
+							"faerie fire|WOTC",
+							"guiding bolt|WOTC",
+							"healing word|WOTC"
 						],
 						"5": [
-							"locate object|xphb",
-							"mind spike|xphb"
+							"locate object|WOTC",
+							"mind spike|WOTC"
 						],
 						"9": [
-							"call lightning|xphb",
-							"clairvoyance|xphb"
+							"call lightning|WOTC",
+							"clairvoyance|WOTC"
 						],
 						"13": [
-							"banishment|xphb",
-							"locate creature|xphb"
+							"banishment|WOTC",
+							"locate creature|WOTC"
 						],
 						"17": [
-							"scrying|xphb",
-							"teleportation circle|xphb"
+							"scrying|WOTC",
+							"teleportation circle|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Cartographer|Artificer|EFA|Cartographer|EFA|3|EFA",
-				"Guided Precision|Artificer|EFA|Cartographer|EFA|5|EFA",
-				"Ingenious Movement|Artificer|EFA|Cartographer|EFA|9|EFA",
-				"Superior Atlas|Artificer|EFA|Cartographer|EFA|15|EFA"
+				"Cartographer|Artificer|EFA|Cartographer|WOTC|3|WOTC",
+				"Guided Precision|Artificer|EFA|Cartographer|WOTC|5|WOTC",
+				"Ingenious Movement|Artificer|EFA|Cartographer|WOTC|9|WOTC",
+				"Superior Atlas|Artificer|EFA|Cartographer|WOTC|15|WOTC"
 			],
 			"hasFluffImages": true
 		},
 		{
 			"name": "Reanimator",
 			"shortName": "Reanimator",
-			"source": "RHW",
+			"source": "WOTC",
 			"className": "Artificer",
 			"classSource": "EFA",
 			"page": 15,
@@ -1550,35 +1532,35 @@
 				{
 					"prepared": {
 						"3": [
-							"false life|xphb",
-							"spare the dying|xphb",
-							"witch bolt|xphb"
+							"false life|WOTC",
+							"spare the dying|WOTC",
+							"witch bolt|WOTC"
 						],
 						"5": [
-							"blindness/deafness|xphb",
-							"enhance ability|xphb"
+							"blindness/deafness|WOTC",
+							"enhance ability|WOTC"
 						],
 						"9": [
-							"animate dead|xphb",
-							"lightning bolt|xphb"
+							"animate dead|WOTC",
+							"lightning bolt|WOTC"
 						],
 						"13": [
-							"blight|xphb",
-							"death ward|xphb"
+							"blight|WOTC",
+							"death ward|WOTC"
 						],
 						"17": [
-							"antilife shell|xphb",
-							"raise dead|xphb"
+							"antilife shell|WOTC",
+							"raise dead|WOTC"
 						]
 					}
 				}
 			],
 			"subclassFeatures": [
-				"Reanimator|Artificer|EFA|Reanimator|RHW|3|RHW",
-				"Strange Modifications|Artificer|EFA|Reanimator|RHW|5|RHW",
-				"Improved Reanimation|Artificer|EFA|Reanimator|RHW|9|RHW",
-				"Macabre Modifications|Artificer|EFA|Reanimator|RHW|9|RHW",
-				"Refined Reanimation|Artificer|EFA|Reanimator|RHW|15|RHW"
+				"Reanimator|Artificer|EFA|Reanimator|WOTC|3|WOTC",
+				"Strange Modifications|Artificer|EFA|Reanimator|WOTC|5|WOTC",
+				"Improved Reanimation|Artificer|EFA|Reanimator|WOTC|9|WOTC",
+				"Macabre Modifications|Artificer|EFA|Reanimator|WOTC|9|WOTC",
+				"Refined Reanimation|Artificer|EFA|Reanimator|WOTC|15|WOTC"
 			],
 			"hasFluffImages": true
 		}
@@ -1600,14 +1582,14 @@
 							"type": "entries",
 							"name": "Tools Required",
 							"entries": [
-								"You produce your Artificer spells through tools. You can use {@item Thieves' Tools|XPHB}, {@item Tinker's Tools|XPHB}, or another kind of {@item Artisan's Tools|XPHB} with which you have proficiency as a {@variantrule Spellcasting Focus|XPHB}, and you must have one of those focuses in hand when you cast an Artificer spell (meaning the spell has an {@i M} component when you cast it)."
+								"You produce your Artificer spells through tools. You can use {@item Thieves' Tools|WOTC}, {@item Tinker's Tools|WOTC}, or another kind of {@item Artisan's Tools|WOTC} with which you have proficiency as a {@variantrule Spellcasting Focus|XPHB}, and you must have one of those focuses in hand when you cast an Artificer spell (meaning the spell has an {@i M} component when you cast it)."
 							]
 						},
 						{
 							"type": "entries",
 							"name": "Cantrips",
 							"entries": [
-								"You know two {@filter Artificer cantrips|spells|level=0|class=Artificer} of your choice. {@spell Acid Splash|XPHB} and {@spell Prestidigitation|XPHB} are recommended.",
+								"You know two {@filter Artificer cantrips|spells|level=0|class=Artificer} of your choice. {@spell Acid Splash|WOTC} and {@spell Prestidigitation|WOTC} are recommended.",
 								"Whenever you finish a {@variantrule Long Rest|XPHB}, you can replace one of your cantrips from this feature with another Artificer cantrip of your choice.",
 								"When you reach Artificer levels 10 and 14, you learn another Artificer cantrip of your choice, as shown in the Cantrips column of the Artificer Features table."
 							]
@@ -1623,7 +1605,7 @@
 							"type": "entries",
 							"name": "Prepared Spells of Level 1+",
 							"entries": [
-								"You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose two {@filter level 1 Artificer spells|spells|level=1|class=Artificer}. {@spell Cure Wounds|XPHB} and {@spell Grease|XPHB} are recommended.",
+								"You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose two {@filter level 1 Artificer spells|spells|level=1|class=Artificer}. {@spell Cure Wounds|WOTC} and {@spell Grease|WOTC} are recommended.",
 								"The number of spells on your list increases as you gain Artificer levels, as shown in the Prepared Spells column of the Artificer Features table. Whenever that number increases, choose additional {@filter Artificer spells|spells|class=Artificer} until the number of spells on your list matches the number on the table. The chosen spells must be of a level for which you have spell slots. For example, if you're a level 5 Artificer, your list of prepared spells can include six Artificer spells of levels 1 and 2 in any combination.",
 								"If another Artificer feature gives you spells that you always have prepared, those don't count against the number of spells you can prepare with this feature, but those spells otherwise count as Artificer spells for you."
 							]
@@ -1654,44 +1636,44 @@
 			"classSource": "EFA",
 			"level": 1,
 			"entries": [
-				"You know the {@spell Mending|XPHB} cantrip.",
-				"As a {@action Magic|XPHB} action while holding {@item Tinker's Tools|XPHB}, you can create one item in an unoccupied space within 5 feet of yourself, choosing the item from the following list:",
+				"You know the {@spell Mending|WOTC} cantrip.",
+				"As a {@action Magic|XPHB} action while holding {@item Tinker's Tools|WOTC}, you can create one item in an unoccupied space within 5 feet of yourself, choosing the item from the following list:",
 				{
 					"type": "list",
 					"style": "list-hang",
 					"columns": 3,
 					"items": [
-						"{@item Ball Bearings|XPHB}",
-						"{@item Basket|XPHB}",
-						"{@item Bedroll|XPHB}",
-						"{@item Bell|XPHB}",
-						"{@item Blanket|XPHB}",
-						"{@item Block and Tackle|XPHB}",
-						"{@item Glass Bottle|XPHB|Bottle, Glass}",
-						"{@item Bucket|XPHB}",
-						"{@item Caltrops|XPHB}",
-						"{@item Candle|XPHB}",
-						"{@item Crowbar|XPHB}",
-						"{@item Flask|XPHB}",
-						"{@item Grappling Hook|XPHB}",
-						"{@item Hunting Trap|XPHB}",
-						"{@item Jug|XPHB}",
-						"{@item Lamp|XPHB}",
-						"{@item Manacles|XPHB}",
-						"{@item Net|XPHB}",
-						"{@item Oil|XPHB}",
-						"{@item Paper|XPHB}",
-						"{@item Parchment|XPHB}",
-						"{@item Pole|XPHB}",
-						"{@item Pouch|XPHB}",
-						"{@item Rope|XPHB}",
-						"{@item Sack|XPHB}",
-						"{@item Shovel|XPHB}",
-						"{@item Iron Spikes|XPHB|Spikes, Iron}",
-						"{@item String|XPHB}",
-						"{@item Tinderbox|XPHB}",
-						"{@item Torch|XPHB}",
-						"{@item Vial|XPHB}"
+						"{@item Ball Bearings|WOTC}",
+						"{@item Basket|WOTC}",
+						"{@item Bedroll|WOTC}",
+						"{@item Bell|WOTC}",
+						"{@item Blanket|WOTC}",
+						"{@item Block and Tackle|WOTC}",
+						"{@item Glass Bottle|WOTC|Bottle, Glass}",
+						"{@item Bucket|WOTC}",
+						"{@item Caltrops|WOTC}",
+						"{@item Candle|WOTC}",
+						"{@item Crowbar|WOTC}",
+						"{@item Flask|WOTC}",
+						"{@item Grappling Hook|WOTC}",
+						"{@item Hunting Trap|WOTC}",
+						"{@item Jug|WOTC}",
+						"{@item Lamp|WOTC}",
+						"{@item Manacles|WOTC}",
+						"{@item Net|WOTC}",
+						"{@item Oil|WOTC}",
+						"{@item Paper|WOTC}",
+						"{@item Parchment|WOTC}",
+						"{@item Pole|WOTC}",
+						"{@item Pouch|WOTC}",
+						"{@item Rope|WOTC}",
+						"{@item Sack|WOTC}",
+						"{@item Shovel|WOTC}",
+						"{@item Iron Spikes|WOTC|Spikes, Iron}",
+						"{@item String|WOTC}",
+						"{@item Tinderbox|WOTC}",
+						"{@item Torch|WOTC}",
+						"{@item Vial|WOTC}"
 					]
 				},
 				"See the rules for the item in the {@book Player's Handbook|XPHB}. The item lasts until you finish a {@variantrule Long Rest|XPHB}, at which point it vanishes.",
@@ -1714,7 +1696,7 @@
 							"type": "entries",
 							"name": "Plans Known",
 							"entries": [
-								"When you gain this feature, choose four plans to learn from the Magic Item Plans (Artificer Level 2+) table (see the {@book Dungeon Master's Guide|XDMG} for the items' descriptions). {@item Bag of Holding|XDMG}, {@item Cap of Water Breathing|XDMG}, {@item Sending Stones|XDMG}, and {@item +1 Wand of the War Mage|XDMG|Wand of the War Mage} are recommended. Whenever you gain an Artificer level, you can replace one of the plans you know with a new plan for which you qualify.",
+								"When you gain this feature, choose four plans to learn from the Magic Item Plans (Artificer Level 2+) table (see the {@book Dungeon Master's Guide|XDMG} for the items' descriptions). {@item Bag of Holding|WOTC}, {@item Cap of Water Breathing|WOTC}, {@item Sending Stones|WOTC}, and {@item +1 Wand of the War Mage|WOTC|Wand of the War Mage} are recommended. Whenever you gain an Artificer level, you can replace one of the plans you know with a new plan for which you qualify.",
 								"You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose a plan to learn, you choose it from any Magic Item Plans table for which you qualify; your qualification is based on your Artificer level."
 							]
 						},
@@ -1722,7 +1704,7 @@
 							"type": "entries",
 							"name": "Creating an Item",
 							"entries": [
-								"When you finish a {@variantrule Long Rest|XPHB}, you can create one or two different magic items if you have {@item Tinker's Tools|XPHB} in hand. Each item is based on one of the plans you know for this feature.",
+								"When you finish a {@variantrule Long Rest|XPHB}, you can create one or two different magic items if you have {@item Tinker's Tools|WOTC} in hand. Each item is based on one of the plans you know for this feature.",
 								"If a created item requires {@variantrule Attunement|XPHB}, you can attune yourself to it the instant you create it. If you decide to attune to the item later, you must do so using the normal process for {@variantrule Attunement|XPHB}.",
 								"When you reach certain Artificer levels specified in the Magic Items column of the Artificer Features table, the number of magic items you can create at the end of a {@variantrule Long Rest|XPHB} increases. Each item you create must be based on a different plan you know.",
 								"You can't have more magic items from this feature than the number shown in the Magic Items column of the Artificer Features table for your level. If you try to exceed your maximum number of magic items for this feature, the oldest item vanishes, and then the new item appears."
@@ -1733,21 +1715,21 @@
 							"name": "Duration",
 							"entries": [
 								"A magic item created by this feature functions as the normal magic item, except its magic isn't permanent; when you die, the magic item vanishes after {@dice 1d4} days. If you replace a plan you know with a new plan, any magic item created with the replaced plan immediately vanishes.",
-								"If an item that you created with this feature is a container, such as a {@item Bag of Holding|XDMG}, and it vanishes, its contents harmlessly appear in and around its space."
+								"If an item that you created with this feature is a container, such as a {@item Bag of Holding|WOTC}, and it vanishes, its contents harmlessly appear in and around its space."
 							]
 						},
 						{
 							"type": "entries",
 							"name": "Spellcasting Focus",
 							"entries": [
-								"You can use any Wand or Weapon created by this feature as a {@variantrule Spellcasting Focus|XPHB} in lieu of using a set of {@item Artisan's Tools|XPHB}."
+								"You can use any Wand or Weapon created by this feature as a {@variantrule Spellcasting Focus|XPHB} in lieu of using a set of {@item Artisan's Tools|WOTC}."
 							]
 						},
 						{
 							"type": "inset",
 							"name": "Crafting More Magic Items",
 							"entries": [
-								"The Replicate Magic Item feature isn't the only way for an Artificer to make magic items. The {@book Dungeon Master's Guide|XDMG|6|Crafting Magic Items} provides rules for characters\u2014not just Artificers\u2014who want to make magic items of all sorts. Though many different characters can make magic items, Artificers can do it faster than others; each Artificer subclass improves a character's speed at making items of a certain category.",
+								"The Replicate Magic Item feature isn't the only way for an Artificer to make magic items. The {@book Dungeon Master's Guide|XDMG|6|Crafting Magic Items} provides rules for characters—not just Artificers—who want to make magic items of all sorts. Though many different characters can make magic items, Artificers can do it faster than others; each Artificer subclass improves a character's speed at making items of a certain category.",
 								"When an Artificer crafts a magic item using the normal rules in the {@book Dungeon Master's Guide|XDMG|6|Crafting Magic Items}, the character gains no special connection to that item. Class features that refer to items created by your Replicate Magic Item feature don't apply to items you craft by other means."
 							]
 						},
@@ -1764,15 +1746,15 @@
 							],
 							"rows": [
 								[
-									"{@item Alchemy Jug|XDMG}",
+									"{@item Alchemy Jug|WOTC}",
 									"No"
 								],
 								[
-									"{@item Bag of Holding|XDMG}",
+									"{@item Bag of Holding|WOTC}",
 									"No"
 								],
 								[
-									"{@item Cap of Water Breathing|XDMG}",
+									"{@item Cap of Water Breathing|WOTC}",
 									"No"
 								],
 								[
@@ -1780,11 +1762,11 @@
 									"Varies"
 								],
 								[
-									"{@item Goggles of Night|XDMG}",
+									"{@item Goggles of Night|WOTC}",
 									"No"
 								],
 								[
-									"{@item Manifold Tool|EFA}",
+									"{@item Manifold Tool|WOTC}",
 									"Yes"
 								],
 								[
@@ -1796,11 +1778,11 @@
 									"No"
 								],
 								[
-									"{@item Rope of Climbing|XDMG}",
+									"{@item Rope of Climbing|WOTC}",
 									"No"
 								],
 								[
-									"{@item Sending Stones|XDMG}",
+									"{@item Sending Stones|WOTC}",
 									"No"
 								],
 								[
@@ -1808,15 +1790,15 @@
 									"No"
 								],
 								[
-									"{@item Wand of Magic Detection|XDMG}",
+									"{@item Wand of Magic Detection|WOTC}",
 									"No"
 								],
 								[
-									"{@item Wand of Secrets|XDMG}",
+									"{@item Wand of Secrets|WOTC}",
 									"No"
 								],
 								[
-									"{@item +1 Wand of the War Mage|XDMG|Wand of the War Mage +1}",
+									"{@item +1 Wand of the War Mage|WOTC|Wand of the War Mage +1}",
 									"Yes"
 								],
 								[
@@ -1824,7 +1806,7 @@
 									"No"
 								],
 								[
-									"{@item +1 Wraps of Unarmed Power|XDMG|Wraps of Unarmed Power, +1}",
+									"{@item +1 Wraps of Unarmed Power|WOTC|Wraps of Unarmed Power, +1}",
 									"No"
 								]
 							],
@@ -1849,19 +1831,19 @@
 									"No"
 								],
 								[
-									"{@item Boots of Elvenkind|XDMG}",
+									"{@item Boots of Elvenkind|WOTC}",
 									"No"
 								],
 								[
-									"{@item Boots of the Winding Path|EFA}",
+									"{@item Boots of the Winding Path|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Cloak of Elvenkind|XDMG}",
+									"{@item Cloak of Elvenkind|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Cloak of the Manta Ray|XDMG}",
+									"{@item Cloak of the Manta Ray|WOTC}",
 									"Yes"
 								],
 								[
@@ -1869,63 +1851,63 @@
 									"Yes"
 								],
 								[
-									"{@item Eyes of Charming|XDMG}",
+									"{@item Eyes of Charming|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Eyes of Minute Seeing|XDMG}",
+									"{@item Eyes of Minute Seeing|WOTC}",
 									"No"
 								],
 								[
-									"{@item Gloves of Thievery|XDMG}",
+									"{@item Gloves of Thievery|WOTC}",
 									"No"
 								],
 								[
-									"{@item Helm of Awareness|EFA}",
+									"{@item Helm of Awareness|WOTC}",
 									"No"
 								],
 								[
-									"{@item Lantern of Revealing|XDMG}",
+									"{@item Lantern of Revealing|WOTC}",
 									"No"
 								],
 								[
-									"{@item Mind Sharpener|EFA}",
+									"{@item Mind Sharpener|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Necklace of Adaptation|XDMG}",
+									"{@item Necklace of Adaptation|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Pipes of Haunting|XDMG}",
+									"{@item Pipes of Haunting|WOTC}",
 									"No"
 								],
 								[
-									"{@item Repulsion Shield|EFA}",
+									"{@item Repulsion Shield|WOTC}",
 									"No"
 								],
 								[
-									"{@item Ring of Swimming|XDMG}",
+									"{@item Ring of Swimming|WOTC}",
 									"No"
 								],
 								[
-									"{@item Ring of Water Walking|XDMG}",
+									"{@item Ring of Water Walking|WOTC}",
 									"No"
 								],
 								[
-									"{@item Sentinel Shield|XDMG}",
+									"{@item Sentinel Shield|WOTC}",
 									"No"
 								],
 								[
-									"{@item Spell-Refueling Ring|EFA}",
+									"{@item Spell-Refueling Ring|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Wand of Magic Missiles|XDMG}",
+									"{@item Wand of Magic Missiles|WOTC}",
 									"No"
 								],
 								[
-									"{@item Wand of Web|XDMG}",
+									"{@item Wand of Web|WOTC}",
 									"Yes"
 								],
 								[
@@ -1947,27 +1929,27 @@
 							],
 							"rows": [
 								[
-									"{@item Armor of Resistance|XDMG}",
+									"{@item Armor of Resistance|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Dagger of Venom|XDMG}",
+									"{@item Dagger of Venom|WOTC}",
 									"No"
 								],
 								[
-									"{@item Elven Chain|XDMG}",
+									"{@item Elven Chain|WOTC}",
 									"No"
 								],
 								[
-									"{@item Ring of Feather Falling|XDMG}",
+									"{@item Ring of Feather Falling|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Ring of Jumping|XDMG}",
+									"{@item Ring of Jumping|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Ring of Mind Shielding|XDMG}",
+									"{@item Ring of Mind Shielding|WOTC}",
 									"Yes"
 								],
 								[
@@ -1979,7 +1961,7 @@
 									"Varies"
 								],
 								[
-									"{@item +2 Wand of the War Mage|XDMG|Wand of the War Mage, +2}",
+									"{@item +2 Wand of the War Mage|WOTC|Wand of the War Mage, +2}",
 									"Yes"
 								],
 								[
@@ -1987,7 +1969,7 @@
 									"No"
 								],
 								[
-									"{@item +2 Wraps of Unarmed Power|XDMG|Wraps of Unarmed Power, +2}",
+									"{@item +2 Wraps of Unarmed Power|WOTC|Wraps of Unarmed Power, +2}",
 									"No"
 								]
 							],
@@ -2012,7 +1994,7 @@
 									"No"
 								],
 								[
-									"{@item Arrow-Catching Shield|XDMG}",
+									"{@item Arrow-Catching Shield|WOTC}",
 									"Yes"
 								],
 								[
@@ -2024,15 +2006,15 @@
 									"Varies"
 								],
 								[
-									"{@item Ring of Free Action|XDMG}",
+									"{@item Ring of Free Action|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Ring of Protection|XDMG}",
+									"{@item Ring of Protection|WOTC}",
 									"Yes"
 								],
 								[
-									"{@item Ring of the Ram|XDMG}",
+									"{@item Ring of the Ram|WOTC}",
 									"Yes"
 								]
 							],
@@ -2302,7 +2284,7 @@
 			"level": 1,
 			"entries": [
 				"{@i 1st-level artificer feature}",
-				"You've learned how to invest a spark of magic into mundane objects. To use this ability, you must have {@item thieves' tools|PHB} or {@item artisan's tools|PHB} in hand. You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice:",
+				"You've learned how to invest a spark of magic into mundane objects. To use this ability, you must have {@item thieves' tools|WOTC} or {@item artisan's tools|WOTC} in hand. You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice:",
 				{
 					"type": "list",
 					"items": [
@@ -2353,14 +2335,14 @@
 					"type": "entries",
 					"name": "Tools Required",
 					"entries": [
-						"You produce your artificer spell effects through your tools. You must have a spellcasting focus\u2014specifically {@item thieves' tools|phb} or some kind of {@item artisan's tools|phb|artisan's tool}\u2014in hand when you cast any spell with this Spellcasting feature (meaning the spell has an 'M' component when you cast it). You must be proficient with the tool to use it in this way. See {@book chapter 5|PHB|4}, \"Equipment,\" in the {@book Player's Handbook|PHB} for descriptions of these tools.",
+						"You produce your artificer spell effects through your tools. You must have a spellcasting focus—specifically {@item thieves' tools|WOTC} or some kind of {@item artisan's tools|WOTC|artisan's tool}—in hand when you cast any spell with this Spellcasting feature (meaning the spell has an 'M' component when you cast it). You must be proficient with the tool to use it in this way. See {@book chapter 5|PHB|4}, \"Equipment,\" in the {@book Player's Handbook|PHB} for descriptions of these tools.",
 						"After you gain the Infuse Item feature at 2nd level, you can also use any item bearing one of your infusions as a spellcasting focus.",
 						{
 							"type": "inset",
 							"name": "The Magic of Artifice",
 							"entries": [
-								"As an artificer, you use tools when you cast your spells. When describing your spellcasting, think about how you're using a tool to perform the spell effect. If you cast {@spell cure wounds} using {@item alchemist's supplies|PHB}, you could be quickly producing a salve. If you cast it using {@item tinker's tools|PHB}, you might have a miniature mechanical spider that binds wounds. When you cast {@spell poison spray}, you could fling foul chemicals or use a wand that spits venom. The effect of the spell is the same as for a spellcaster of any other class, but your method of spellcasting is special.",
-								"The same principle applies when you prepare your spells. As an artificer, you don't study a spellbook or pray to prepare your spells. Instead, you work with your tools and create the specialized items you'll use to produce your effects. If you replace {@spell cure wounds} with {@spell heat metal}, you might be altering the device you use to heal\u2014perhaps modifying a tool so that it channels heat instead of healing energy.",
+								"As an artificer, you use tools when you cast your spells. When describing your spellcasting, think about how you're using a tool to perform the spell effect. If you cast {@spell cure wounds} using {@item alchemist's supplies|WOTC}, you could be quickly producing a salve. If you cast it using {@item tinker's tools|WOTC}, you might have a miniature mechanical spider that binds wounds. When you cast {@spell poison spray}, you could fling foul chemicals or use a wand that spits venom. The effect of the spell is the same as for a spellcaster of any other class, but your method of spellcasting is special.",
+								"The same principle applies when you prepare your spells. As an artificer, you don't study a spellbook or pray to prepare your spells. Instead, you work with your tools and create the specialized items you'll use to produce your effects. If you replace {@spell cure wounds} with {@spell heat metal}, you might be altering the device you use to heal—perhaps modifying a tool so that it channels heat instead of healing energy.",
 								"Such details don't limit you in any way or provide you with any benefit beyond the spell's effects. You don't have to justify how you're using tools to cast a spell. But describing your spellcasting creatively is a fun way to distinguish yourself from other spellcasters."
 							]
 						}
@@ -2508,7 +2490,7 @@
 			"level": 3,
 			"entries": [
 				"{@i 3rd-level artificer feature}",
-				"You've learned how to produce exactly the tool you need: with {@item thieves' tools|PHB} or {@item artisan's tools|PHB} in hand, you can magically create one set of {@item artisan's tools|PHB} in an unoccupied space within 5 feet of you. This creation requires 1 hour of uninterrupted work, which can coincide with a short or long rest. Though the product of magic, the tools are nonmagical, and they vanish when you use this feature again."
+				"You've learned how to produce exactly the tool you need: with {@item thieves' tools|WOTC} or {@item artisan's tools|WOTC} in hand, you can magically create one set of {@item artisan's tools|WOTC} in an unoccupied space within 5 feet of you. This creation requires 1 hour of uninterrupted work, which can coincide with a short or long rest. Though the product of magic, the tools are nonmagical, and they vanish when you use this feature again."
 			]
 		},
 		{
@@ -2813,38 +2795,38 @@
 	"subclassFeature": [
 		{
 			"name": "Alchemist",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 12,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Craft Magic Elixirs and Potions}",
 				"An Alchemist is an expert at combining reagents to produce magical effects. Alchemists use their creations to give life and to leech it away.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tools of the Trade|Artificer|EFA|Alchemist|EFA|3|EFA"
+					"subclassFeature": "Tools of the Trade|Artificer|EFA|Alchemist|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Alchemist Spells|Artificer|EFA|Alchemist|EFA|3|EFA"
+					"subclassFeature": "Alchemist Spells|Artificer|EFA|Alchemist|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Experimental Elixir|Artificer|EFA|Alchemist|EFA|3|EFA"
+					"subclassFeature": "Experimental Elixir|Artificer|EFA|Alchemist|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Alchemist Spells",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 13,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach an Artificer level specified in the Alchemist Spells table, you thereafter always have the listed spells prepared.",
@@ -2863,23 +2845,23 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Healing Word|XPHB}, {@spell Ray of Sickness|XPHB}"
+							"{@spell Healing Word|WOTC}, {@spell Ray of Sickness|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Flaming Sphere|XPHB}, {@spell Melf's Acid Arrow|XPHB}"
+							"{@spell Flaming Sphere|WOTC}, {@spell Melf's Acid Arrow|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Gaseous Form|XPHB}, {@spell Mass Healing Word|XPHB}"
+							"{@spell Gaseous Form|WOTC}, {@spell Mass Healing Word|WOTC}"
 						],
 						[
 							"13",
-							"{@spell Death Ward|XPHB}, {@spell Vitriolic Sphere|XPHB}"
+							"{@spell Death Ward|WOTC}, {@spell Vitriolic Sphere|WOTC}"
 						],
 						[
 							"17",
-							"{@spell Cloudkill|XPHB}, {@spell Raise Dead|XPHB}"
+							"{@spell Cloudkill|WOTC}, {@spell Raise Dead|WOTC}"
 						]
 					]
 				}
@@ -2887,15 +2869,15 @@
 		},
 		{
 			"name": "Experimental Elixir",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 13,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
-				"Whenever you finish a {@variantrule Long Rest|XPHB} while holding {@item Alchemist's Supplies|XPHB}, you can use that tool to magically produce two elixirs. For each elixir, roll on the Experimental Elixir table for the elixir's effect, which is triggered when someone drinks the elixir. The elixir appears in a vial, and the vial vanishes when the elixir is drunk or poured out. If any elixir remains when you finish a {@variantrule Long Rest|XPHB}, the elixir and its vial vanish.",
+				"Whenever you finish a {@variantrule Long Rest|XPHB} while holding {@item Alchemist's Supplies|WOTC}, you can use that tool to magically produce two elixirs. For each elixir, roll on the Experimental Elixir table for the elixir's effect, which is triggered when someone drinks the elixir. The elixir appears in a vial, and the vial vanishes when the elixir is drunk or poured out. If any elixir remains when you finish a {@variantrule Long Rest|XPHB}, the elixir and its vial vanish.",
 				{
 					"type": "entries",
 					"name": "Drinking an Elixir",
@@ -2907,7 +2889,7 @@
 					"type": "entries",
 					"name": "Creating Additional Elixirs",
 					"entries": [
-						"As a {@action Magic|XPHB} action while holding {@item Alchemist's Supplies|XPHB}, you can expend one spell slot to create another elixir. When you do so, you choose its effect from the Experimental Elixir table rather than rolling.",
+						"As a {@action Magic|XPHB} action while holding {@item Alchemist's Supplies|WOTC}, you can expend one spell slot to create another elixir. When you do so, you choose its effect from the Experimental Elixir table rather than rolling.",
 						"When you reach certain Artificer levels, you can make an additional elixir at the end of each {@variantrule Long Rest|XPHB}: a total of three at level 5, four at level 9, and five at level 15."
 					]
 				},
@@ -2954,12 +2936,12 @@
 		},
 		{
 			"name": "Tools of the Trade",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 12,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -2967,7 +2949,7 @@
 					"type": "entries",
 					"name": "Tool Proficiency",
 					"entries": [
-						"You gain proficiency with {@item Alchemist's Supplies|XPHB} and the {@item Herbalism Kit|XPHB}. If you already have one of these proficiencies, you gain proficiency with one other type of {@item Artisan's Tools|XPHB} of your choice (or with two other types if you have both)."
+						"You gain proficiency with {@item Alchemist's Supplies|WOTC} and the {@item Herbalism Kit|WOTC}. If you already have one of these proficiencies, you gain proficiency with one other type of {@item Artisan's Tools|WOTC} of your choice (or with two other types if you have both)."
 					]
 				},
 				{
@@ -2981,40 +2963,40 @@
 		},
 		{
 			"name": "Alchemical Savant",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 14,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
-				"Whenever you cast a spell using your {@item Alchemist's Supplies|XPHB} as the {@variantrule Spellcasting Focus|XPHB}, you gain a bonus to one roll of the spell. That roll must restore {@variantrule Hit Points|XPHB} or be a damage roll that deals Acid, Fire, or Poison damage. The bonus equals your Intelligence modifier (minimum bonus of +1)."
+				"Whenever you cast a spell using your {@item Alchemist's Supplies|WOTC} as the {@variantrule Spellcasting Focus|XPHB}, you gain a bonus to one roll of the spell. That roll must restore {@variantrule Hit Points|XPHB} or be a damage roll that deals Acid, Fire, or Poison damage. The bonus equals your Intelligence modifier (minimum bonus of +1)."
 			]
 		},
 		{
 			"name": "Restorative Reagents",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 14,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
-				"You can cast {@spell Lesser Restoration|XPHB} without expending a spell slot and without preparing the spell, provided you use {@item Alchemist's Supplies|XPHB} as the {@variantrule Spellcasting Focus|XPHB}. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
+				"You can cast {@spell Lesser Restoration|WOTC} without expending a spell slot and without preparing the spell, provided you use {@item Alchemist's Supplies|WOTC} as the {@variantrule Spellcasting Focus|XPHB}. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
 			]
 		},
 		{
 			"name": "Chemical Mastery",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 14,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -3037,22 +3019,22 @@
 					"type": "entries",
 					"name": "Conjured Cauldron",
 					"entries": [
-						"You can cast {@spell Tasha's Bubbling Cauldron|XPHB} without expending a spell slot, without preparing the spell, and without Material components, provided you use {@item Alchemist's Supplies|XPHB} as the {@variantrule Spellcasting Focus|XPHB}. Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
+						"You can cast {@spell Tasha's Bubbling Cauldron|WOTC} without expending a spell slot, without preparing the spell, and without Material components, provided you use {@item Alchemist's Supplies|WOTC} as the {@variantrule Spellcasting Focus|XPHB}. Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
 					]
 				}
 			]
 		},
 		{
 			"name": "Arcane Armor",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
-				"As a {@action Magic|XPHB} action while you have {@item Smith's Tools|XPHB} in hand, you can turn a suit of armor you are wearing into Arcane Armor. The armor continues to be Arcane Armor until you don another suit of armor or you die.",
+				"As a {@action Magic|XPHB} action while you have {@item Smith's Tools|WOTC} in hand, you can turn a suit of armor you are wearing into Arcane Armor. The armor continues to be Arcane Armor until you don another suit of armor or you die.",
 				"You gain the following benefits while wearing your Arcane Armor.",
 				{
 					"type": "entries",
@@ -3079,69 +3061,69 @@
 		},
 		{
 			"name": "Armor Model",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You can customize your Arcane Armor. When you do so, choose one of the following armor models: {@subclassFeature Dreadnaught|Artificer|EFA|Armorer|EFA|3|EFA}, {@subclassFeature Guardian|Artificer|EFA|Armorer|EFA|3|EFA}, or {@subclassFeature Infiltrator|Artificer|EFA|Armorer|EFA|3|EFA}. The model you choose gives you special benefits while you wear it.",
 				"Each model includes a special weapon. When you attack with that weapon, you can add your Intelligence modifier, instead of your Strength or Dexterity modifier, to the attack and damage rolls.",
-				"You can change the armor's model whenever you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB} if you have {@item Smith's Tools|XPHB} in hand.",
+				"You can change the armor's model whenever you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB} if you have {@item Smith's Tools|WOTC} in hand.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Dreadnaught|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Dreadnaught|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Guardian|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Guardian|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Infiltrator|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Infiltrator|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Armorer",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 14,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Craft Magic Armor to Enhance Your Abilities}",
 				"An Armorer modifies armor to function almost like a second skin. The armor is enhanced to hone the Armorer's magic, unleash potent attacks, and generate a formidable defense.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tools of the Trade|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Tools of the Trade|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Armorer Spells|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Armorer Spells|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Arcane Armor|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Arcane Armor|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Armor Model|Artificer|EFA|Armorer|EFA|3|EFA"
+					"subclassFeature": "Armor Model|Artificer|EFA|Armorer|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Armorer Spells",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach an Artificer level specified in the Armorer Spells table, you thereafter always have the listed spells prepared.",
@@ -3160,23 +3142,23 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Magic Missile|XPHB}, {@spell Thunderwave|XPHB}"
+							"{@spell Magic Missile|WOTC}, {@spell Thunderwave|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Mirror Image|XPHB}, {@spell Shatter|XPHB}"
+							"{@spell Mirror Image|WOTC}, {@spell Shatter|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Hypnotic Pattern|XPHB}, {@spell Lightning Bolt|XPHB}"
+							"{@spell Hypnotic Pattern|WOTC}, {@spell Lightning Bolt|WOTC}"
 						],
 						[
 							"13",
-							"{@spell Fire Shield|XPHB}, {@spell Greater Invisibility|XPHB}"
+							"{@spell Fire Shield|WOTC}, {@spell Greater Invisibility|WOTC}"
 						],
 						[
 							"17",
-							"{@spell Passwall|XPHB}, {@spell Wall of Force|XPHB}"
+							"{@spell Passwall|WOTC}, {@spell Wall of Force|WOTC}"
 						]
 					]
 				}
@@ -3184,12 +3166,12 @@
 		},
 		{
 			"name": "Dreadnaught",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You design your armor to become a towering juggernaut in battle. It has the following features:",
@@ -3217,12 +3199,12 @@
 		},
 		{
 			"name": "Guardian",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You design your armor to be in the front line of conflict. It has the following features:",
@@ -3244,12 +3226,12 @@
 		},
 		{
 			"name": "Infiltrator",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You customize your armor for subtler undertakings. It has the following features:",
@@ -3284,12 +3266,12 @@
 		},
 		{
 			"name": "Tools of the Trade",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 14,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -3306,7 +3288,7 @@
 					"name": "Tool Proficiency",
 					"page": 15,
 					"entries": [
-						"You gain proficiency with {@item Smith's Tools|XPHB}. If you already have this tool proficiency, you gain proficiency with one other type of {@item Artisan's Tools|XPHB} of your choice."
+						"You gain proficiency with {@item Smith's Tools|WOTC}. If you already have this tool proficiency, you gain proficiency with one other type of {@item Artisan's Tools|WOTC} of your choice."
 					]
 				},
 				{
@@ -3321,12 +3303,12 @@
 		},
 		{
 			"name": "Extra Attack",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
@@ -3335,12 +3317,12 @@
 		},
 		{
 			"name": "Improved Armorer",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -3366,12 +3348,12 @@
 		},
 		{
 			"name": "Perfected Armor",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Armorer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -3405,38 +3387,38 @@
 		},
 		{
 			"name": "Artillerist",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Wield Destructive Power from Afar}",
 				"An Artillerist specializes in using magic to hurl energy, projectiles, and explosions on a battlefield.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tools of the Trade|Artificer|EFA|Artillerist|EFA|3|EFA"
+					"subclassFeature": "Tools of the Trade|Artificer|EFA|Artillerist|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Artillerist Spells|Artificer|EFA|Artillerist|EFA|3|EFA"
+					"subclassFeature": "Artillerist Spells|Artificer|EFA|Artillerist|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Eldritch Cannon|Artificer|EFA|Artillerist|EFA|3|EFA"
+					"subclassFeature": "Eldritch Cannon|Artificer|EFA|Artillerist|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Artillerist Spells",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach an Artificer level specified in the Artillerist Spells table, you thereafter always have the listed spells prepared.",
@@ -3455,23 +3437,23 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Shield|XPHB}, {@spell Thunderwave|XPHB}"
+							"{@spell Shield|WOTC}, {@spell Thunderwave|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Scorching Ray|XPHB}, {@spell Shatter|XPHB}"
+							"{@spell Scorching Ray|WOTC}, {@spell Shatter|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Fireball|XPHB}, {@spell Wind Wall|XPHB}"
+							"{@spell Fireball|WOTC}, {@spell Wind Wall|WOTC}"
 						],
 						[
 							"13",
-							"{@spell Ice Storm|XPHB}, {@spell Wall of Fire|XPHB}"
+							"{@spell Ice Storm|WOTC}, {@spell Wall of Fire|WOTC}"
 						],
 						[
 							"17",
-							"{@spell Cone of Cold|XPHB}, {@spell Wall of Force|XPHB}"
+							"{@spell Cone of Cold|WOTC}, {@spell Wall of Force|WOTC}"
 						]
 					]
 				}
@@ -3479,26 +3461,26 @@
 		},
 		{
 			"name": "Eldritch Cannon",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
-				"Using {@item Smith's Tools|XPHB} or {@item Woodcarver's Tools|XPHB}, you can take a {@action Magic|XPHB} action to create a Small or Tiny {@object Eldritch Cannon|EFA} in an unoccupied space on a horizontal surface within 5 feet of yourself. You determine its appearance, including whether you carry it or not (and your choice of legs or wheels, for the latter). It disappears if it is reduced to 0 {@variantrule Hit Points|XPHB} or after 1 hour. You can dismiss it early as a {@action Magic|XPHB} action.",
+				"Using {@item Smith's Tools|WOTC} or {@item Woodcarver's Tools|WOTC}, you can take a {@action Magic|XPHB} action to create a Small or Tiny {@object Eldritch Cannon|EFA} in an unoccupied space on a horizontal surface within 5 feet of yourself. You determine its appearance, including whether you carry it or not (and your choice of legs or wheels, for the latter). It disappears if it is reduced to 0 {@variantrule Hit Points|XPHB} or after 1 hour. You can dismiss it early as a {@action Magic|XPHB} action.",
 				"Once you create a cannon, you can't do so again until you finish a {@variantrule Long Rest|XPHB} or expend a spell slot to create one. You can have only one cannon at a time and can't create one while you already have one."
 			]
 		},
 		{
 			"name": "Tools of the Trade",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -3513,41 +3495,41 @@
 					"type": "entries",
 					"name": "Tool Proficiency",
 					"entries": [
-						"You gain proficiency with {@item Woodcarver's Tools|XPHB}. If you already have this proficiency, you gain proficiency with one other type of {@item Artisan's Tools|XPHB} of your choice."
+						"You gain proficiency with {@item Woodcarver's Tools|WOTC}. If you already have this proficiency, you gain proficiency with one other type of {@item Artisan's Tools|WOTC} of your choice."
 					]
 				},
 				{
 					"type": "entries",
 					"name": "Wand Crafting",
 					"entries": [
-						"When you craft a magic {@item Wand|XPHB}, the amount of time required to craft it is halved."
+						"When you craft a magic {@item Wand|WOTC}, the amount of time required to craft it is halved."
 					]
 				}
 			]
 		},
 		{
 			"name": "Arcane Firearm",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 17,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
-				"When you finish a {@variantrule Long Rest|XPHB}, you can use {@item Woodcarver's Tools|XPHB} to carve special sigils into a {@item Rod|XPHB}, {@item Staff|XPHB}, {@item Wand|XPHB}, or {@filter Martial Ranged weapon|items|type=martial weapon;ranged weapon=sand} and thereby turn it into your Arcane Firearm. The sigils disappear from the object if you later carve them on a different item. The sigils otherwise last indefinitely.",
+				"When you finish a {@variantrule Long Rest|XPHB}, you can use {@item Woodcarver's Tools|WOTC} to carve special sigils into a {@item Rod|WOTC}, {@item Staff|WOTC}, {@item Wand|WOTC}, or {@filter Martial Ranged weapon|items|type=martial weapon;ranged weapon=sand} and thereby turn it into your Arcane Firearm. The sigils disappear from the object if you later carve them on a different item. The sigils otherwise last indefinitely.",
 				"You can use your Arcane Firearm as a {@variantrule Spellcasting Focus|XPHB} for your Artificer spells. When you cast an Artificer spell through the firearm, roll {@damage 1d8}, and you gain a bonus to one of the spell's damage rolls equal to the number rolled."
 			]
 		},
 		{
 			"name": "Explosive Cannon",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 17,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -3570,12 +3552,12 @@
 		},
 		{
 			"name": "Fortified Position",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 17,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -3598,12 +3580,12 @@
 		},
 		{
 			"name": "Battle Ready",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"Your combat training and your experiments with magic have paid off in two ways.",
@@ -3625,42 +3607,42 @@
 		},
 		{
 			"name": "Battle Smith",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Command a Construct Guardian}",
 				"A Battle Smith is a combination of protector and medic, an expert at defending others and repairing both materiel and personnel. To aid in their work, Battle Smiths are accompanied by a {@creature Steel Defender|EFA}, a protective companion of their own creation.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tools of the Trade|Artificer|EFA|Battle Smith|EFA|3|EFA"
+					"subclassFeature": "Tools of the Trade|Artificer|EFA|Battle Smith|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Battle Smith Spells|Artificer|EFA|Battle Smith|EFA|3|EFA"
+					"subclassFeature": "Battle Smith Spells|Artificer|EFA|Battle Smith|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Battle Ready|Artificer|EFA|Battle Smith|EFA|3|EFA"
+					"subclassFeature": "Battle Ready|Artificer|EFA|Battle Smith|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Steel Defender|Artificer|EFA|Battle Smith|EFA|3|EFA"
+					"subclassFeature": "Steel Defender|Artificer|EFA|Battle Smith|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Battle Smith Spells",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach an Artificer level specified in the Battle Smith Spells table, you thereafter always have the listed spells prepared.",
@@ -3679,23 +3661,23 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Heroism|XPHB}, {@spell Shield|XPHB}"
+							"{@spell Heroism|WOTC}, {@spell Shield|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Shining Smite|XPHB}, {@spell Warding Bond|XPHB}"
+							"{@spell Shining Smite|WOTC}, {@spell Warding Bond|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Aura of Vitality|XPHB}, {@spell Conjure Barrage|XPHB}"
+							"{@spell Aura of Vitality|WOTC}, {@spell Conjure Barrage|WOTC}"
 						],
 						[
 							"13",
-							"{@spell Aura of Purity|XPHB}, {@spell Fire Shield|XPHB}"
+							"{@spell Aura of Purity|WOTC}, {@spell Fire Shield|WOTC}"
 						],
 						[
 							"17",
-							"{@spell Banishing Smite|XPHB}, {@spell Mass Cure Wounds|XPHB}"
+							"{@spell Banishing Smite|WOTC}, {@spell Mass Cure Wounds|WOTC}"
 						]
 					]
 				}
@@ -3703,12 +3685,12 @@
 		},
 		{
 			"name": "Steel Defender",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"Your tinkering has borne you a companion, a {@creature Steel Defender|EFA}. You determine the defender's appearance and whether it has two legs or four; your choices don't affect the defender's game statistics.",
@@ -3726,19 +3708,19 @@
 					"page": 19,
 					"entries": [
 						"If the defender has died within the last hour, you can take a {@action Magic|XPHB} action to touch it and expend a spell slot. The defender returns to life after 1 minute with all its {@variantrule Hit Points|XPHB} restored.",
-						"Whenever you finish a {@variantrule Long Rest|XPHB}, you can create a new {@creature Steel Defender|EFA|defender} if you have {@item Smith's Tools|XPHB} in hand. If you already have a defender from this feature, the first one vanishes."
+						"Whenever you finish a {@variantrule Long Rest|XPHB}, you can create a new {@creature Steel Defender|EFA|defender} if you have {@item Smith's Tools|WOTC} in hand. If you already have a defender from this feature, the first one vanishes."
 					]
 				}
 			]
 		},
 		{
 			"name": "Tools of the Trade",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 18,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -3746,7 +3728,7 @@
 					"type": "entries",
 					"name": "Tool Proficiency",
 					"entries": [
-						"You gain proficiency with {@item Smith's Tools|XPHB}. If you already have this proficiency, you gain proficiency with one other type of {@item Artisan's Tools|XPHB} of your choice."
+						"You gain proficiency with {@item Smith's Tools|WOTC}. If you already have this proficiency, you gain proficiency with one other type of {@item Artisan's Tools|WOTC} of your choice."
 					]
 				},
 				{
@@ -3760,12 +3742,12 @@
 		},
 		{
 			"name": "Extra Attack",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
@@ -3774,12 +3756,12 @@
 		},
 		{
 			"name": "Arcane Jolt",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -3809,12 +3791,12 @@
 		},
 		{
 			"name": "Improved Defender",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 19,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -3837,15 +3819,15 @@
 		},
 		{
 			"name": "Adventurer's Atlas",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 20,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
-				"Whenever you finish a {@variantrule Long Rest|XPHB} while holding {@item Cartographer's Tools|XPHB}, you can use that tool to create a set of magical maps by touching at least two creatures (one of whom can be yourself), up to a maximum number of creatures equal to 1 plus your Intelligence modifier (minimum of two creatures). Each target receives a magical map, which constantly updates to show the relative position of all the map holders but is illegible to all others. The maps last until you die or until you use this feature again, at which point any existing maps created by this feature immediately vanish.",
+				"Whenever you finish a {@variantrule Long Rest|XPHB} while holding {@item Cartographer's Tools|WOTC}, you can use that tool to create a set of magical maps by touching at least two creatures (one of whom can be yourself), up to a maximum number of creatures equal to 1 plus your Intelligence modifier (minimum of two creatures). Each target receives a magical map, which constantly updates to show the relative position of all the map holders but is illegible to all others. The maps last until you die or until you use this feature again, at which point any existing maps created by this feature immediately vanish.",
 				"While carrying the map, a target gains the following benefits.",
 				{
 					"type": "entries",
@@ -3865,42 +3847,42 @@
 		},
 		{
 			"name": "Cartographer",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 20,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Chart Advantageous Courses through Turmoil}",
 				"Cartographers are the premier navigators and reconnaissance agents. Using their creations, Cartographers can highlight threats, safeguard allies, and carve portals to distant locations.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tools of the Trade|Artificer|EFA|Cartographer|EFA|3|EFA"
+					"subclassFeature": "Tools of the Trade|Artificer|EFA|Cartographer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Cartographer Spells|Artificer|EFA|Cartographer|EFA|3|EFA"
+					"subclassFeature": "Cartographer Spells|Artificer|EFA|Cartographer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Adventurer's Atlas|Artificer|EFA|Cartographer|EFA|3|EFA"
+					"subclassFeature": "Adventurer's Atlas|Artificer|EFA|Cartographer|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Mapping Magic|Artificer|EFA|Cartographer|EFA|3|EFA"
+					"subclassFeature": "Mapping Magic|Artificer|EFA|Cartographer|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Cartographer Spells",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 20,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach an Artificer level specified in the Cartographer Spells table, you thereafter always have the listed spells prepared.",
@@ -3919,23 +3901,23 @@
 					"rows": [
 						[
 							"3",
-							"{@spell Faerie Fire|XPHB}, {@spell Guiding Bolt|XPHB}, {@spell Healing Word|XPHB}"
+							"{@spell Faerie Fire|WOTC}, {@spell Guiding Bolt|WOTC}, {@spell Healing Word|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Locate Object|XPHB}, {@spell Mind Spike|XPHB}"
+							"{@spell Locate Object|WOTC}, {@spell Mind Spike|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Call Lightning|XPHB}, {@spell Clairvoyance|XPHB}"
+							"{@spell Call Lightning|WOTC}, {@spell Clairvoyance|WOTC}"
 						],
 						[
 							"13",
-							"{@spell Banishment|XPHB}, {@spell Locate Creature|XPHB}"
+							"{@spell Banishment|WOTC}, {@spell Locate Creature|WOTC}"
 						],
 						[
 							"17",
-							"{@spell Scrying|XPHB}, {@spell Teleportation Circle|XPHB}"
+							"{@spell Scrying|WOTC}, {@spell Teleportation Circle|WOTC}"
 						]
 					]
 				}
@@ -3943,12 +3925,12 @@
 		},
 		{
 			"name": "Mapping Magic",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 21,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -3956,7 +3938,7 @@
 					"type": "entries",
 					"name": "Illuminated Cartography",
 					"entries": [
-						"You can cast {@spell Faerie Fire|XPHB} without expending a spell slot, outlining the affected creatures as if in ink. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
+						"You can cast {@spell Faerie Fire|WOTC} without expending a spell slot, outlining the affected creatures as if in ink. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
 					]
 				},
 				{
@@ -3970,12 +3952,12 @@
 		},
 		{
 			"name": "Tools of the Trade",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 20,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -3983,41 +3965,41 @@
 					"type": "entries",
 					"name": "Tool Proficiency",
 					"entries": [
-						"You gain proficiency with {@item Calligrapher's Supplies|XPHB} and {@item Cartographer's Tools|XPHB}. If you already have one of these proficiencies, you gain proficiency with one other type of {@item Artisan's Tools|XPHB} of your choice (or with two other types if you have both)."
+						"You gain proficiency with {@item Calligrapher's Supplies|WOTC} and {@item Cartographer's Tools|WOTC}. If you already have one of these proficiencies, you gain proficiency with one other type of {@item Artisan's Tools|WOTC} of your choice (or with two other types if you have both)."
 					]
 				},
 				{
 					"type": "entries",
 					"name": "Scroll Crafting",
 					"entries": [
-						"When you scribe a {@item Spell Scroll|XDMG} using the crafting rules in the {@book Player's Handbook|PHB}, the amount of time required to craft it is halved."
+						"When you scribe a {@item Spell Scroll|WOTC} using the crafting rules in the {@book Player's Handbook|PHB}, the amount of time required to craft it is halved."
 					]
 				}
 			]
 		},
 		{
 			"name": "Guided Precision",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 21,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
-				"Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your {@spell Faerie Fire|XPHB} with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack.",
-				"In addition, taking damage can't cause you to lose {@status Concentration|XPHB} on {@spell Faerie Fire|XPHB}."
+				"Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your {@spell Faerie Fire|WOTC} with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack.",
+				"In addition, taking damage can't cause you to lose {@status Concentration|XPHB} on {@spell Faerie Fire|WOTC}."
 			]
 		},
 		{
 			"name": "Ingenious Movement",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 21,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -4026,12 +4008,12 @@
 		},
 		{
 			"name": "Superior Atlas",
-			"source": "EFA",
+			"source": "WOTC",
 			"page": 21,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Cartographer",
-			"subclassSource": "EFA",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -4047,22 +4029,22 @@
 					"type": "entries",
 					"name": "Unerring Path",
 					"entries": [
-						"If you are one of the map holders for your Adventurer's Atlas, you can cast {@spell Find the Path|XPHB} without expending a spell slot, without preparing the spell, and without needing spell components. Once you use this benefit, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
+						"If you are one of the map holders for your Adventurer's Atlas, you can cast {@spell Find the Path|WOTC} without expending a spell slot, without preparing the spell, and without needing spell components. Once you use this benefit, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
 					]
 				}
 			]
 		},
 		{
 			"name": "Reanimated Companion",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
-				"Using {@item Tinker's Tools|XPHB} or another type of {@item Artisan's Tools|XPHB} with which you have proficiency, you can take a {@action Magic|XPHB} action to create a {@creature Reanimated Companion|RHW} through the power of necromancy and science. The companion manifests in an unoccupied space within 5 feet of you. You determine the companion's appearance; your choices don't affect the companion's game statistics.",
+				"Using {@item Tinker's Tools|WOTC} or another type of {@item Artisan's Tools|WOTC} with which you have proficiency, you can take a {@action Magic|XPHB} action to create a {@creature Reanimated Companion|RHW} through the power of necromancy and science. The companion manifests in an unoccupied space within 5 feet of you. You determine the companion's appearance; your choices don't affect the companion's game statistics.",
 				"The companion is {@variantrule Friendly [Attitude]|XPHB|Friendly} to you and your allies and obeys you. It lasts until you finish a {@variantrule Long Rest|XPHB} or until you take a {@action Magic|XPHB} action to dismiss it early, at which point it harmlessly collapses into a pile of viscera. It immediately drops to 0 {@variantrule Hit Points|XPHB} and dies (triggering its Death Burst trait) if you die.",
 				"Once you create a companion, you can't do so again until you finish a {@variantrule Long Rest|XPHB} or expend a spell slot to create one. You can have only one companion at a time and can't create one while your companion is present.",
 				{
@@ -4076,38 +4058,38 @@
 		},
 		{
 			"name": "Reanimator",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"{@i Reassemble Corpses and Raise the Dead}",
 				"Reanimators defy the laws of nature in pursuit of gruesome experiments. These grim Artificers stitch together servants from disparate corpses, use foul magic to strengthen the living, and transform the art of necromancy into a terrifying science.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Reanimator Spells|Artificer|EFA|Reanimator|RHW|3|RHW"
+					"subclassFeature": "Reanimator Spells|Artificer|EFA|Reanimator|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Reanimator's Skill Set|Artificer|EFA|Reanimator|RHW|3|RHW"
+					"subclassFeature": "Reanimator's Skill Set|Artificer|EFA|Reanimator|WOTC|3|WOTC"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Reanimated Companion|Artificer|EFA|Reanimator|RHW|3|RHW"
+					"subclassFeature": "Reanimated Companion|Artificer|EFA|Reanimator|WOTC|3|WOTC"
 				}
 			]
 		},
 		{
 			"name": "Reanimator Spells",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"When you reach an Artificer level specified in the Reanimator Spells table, you thereafter always have the listed spells prepared.",
@@ -4125,23 +4107,23 @@
 					"rows": [
 						[
 							"3",
-							"{@spell False Life|XPHB}, {@spell Spare the Dying|XPHB}, {@spell Witch Bolt|XPHB}"
+							"{@spell False Life|WOTC}, {@spell Spare the Dying|WOTC}, {@spell Witch Bolt|WOTC}"
 						],
 						[
 							"5",
-							"{@spell Blindness/Deafness|XPHB}, {@spell Enhance Ability|XPHB}"
+							"{@spell Blindness/Deafness|WOTC}, {@spell Enhance Ability|WOTC}"
 						],
 						[
 							"9",
-							"{@spell Animate Dead|XPHB}, {@spell Lightning Bolt|XPHB}"
+							"{@spell Animate Dead|WOTC}, {@spell Lightning Bolt|WOTC}"
 						],
 						[
 							"13",
-							"{@spell Blight|XPHB}, {@spell Death Ward|XPHB}"
+							"{@spell Blight|WOTC}, {@spell Death Ward|WOTC}"
 						],
 						[
 							"17",
-							"{@spell Antilife Shell|XPHB}, {@spell Raise Dead|XPHB}"
+							"{@spell Antilife Shell|WOTC}, {@spell Raise Dead|WOTC}"
 						]
 					]
 				}
@@ -4149,12 +4131,12 @@
 		},
 		{
 			"name": "Reanimator's Skill Set",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"You gain the following benefits.",
@@ -4162,7 +4144,7 @@
 					"type": "entries",
 					"name": "Jolt to Life",
 					"entries": [
-						"When you cast {@spell Spare the Dying|XPHB}, you can modify the spell so that it sends a jolt of electricity through the target, reviving it. The target regains a number of {@variantrule Hit Points|XPHB} equal to your Artificer level, and each creature of your choice in a 10-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} originating from the target makes a Dexterity saving throw against your spell save DC, taking {@damage 2d4} Lightning damage on a failed save or half as much damage on a successful one.",
+						"When you cast {@spell Spare the Dying|WOTC}, you can modify the spell so that it sends a jolt of electricity through the target, reviving it. The target regains a number of {@variantrule Hit Points|XPHB} equal to your Artificer level, and each creature of your choice in a 10-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} originating from the target makes a Dexterity saving throw against your spell save DC, taking {@damage 2d4} Lightning damage on a failed save or half as much damage on a successful one.",
 						"You can modify the spell this way a number of times equal to your Intelligence modifier, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}. The Lightning damage of this feature increases by {@damage 1d4} when you reach Artificer levels 11 ({@damage 3d4}) and 17 ({@damage 4d4})."
 					]
 				},
@@ -4170,19 +4152,19 @@
 					"type": "entries",
 					"name": "Reanimator's Tools",
 					"entries": [
-						"You gain proficiency with {@item Alchemist's Supplies|XPHB}. If you already have this proficiency, you gain proficiency with one other type of {@item Artisan's Tools|XPHB} of your choice."
+						"You gain proficiency with {@item Alchemist's Supplies|WOTC}. If you already have this proficiency, you gain proficiency with one other type of {@item Artisan's Tools|WOTC} of your choice."
 					]
 				}
 			]
 		},
 		{
 			"name": "Strange Modifications",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
@@ -4205,26 +4187,26 @@
 		},
 		{
 			"name": "Improved Reanimation",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
-				"The damage of your {@creature Reanimated Companion|RHW|Reanimated Companion's} Death Burst increases to {@damage 4d4}. Necrotic damage dealt by your companion ignores {@spell Resistance|XPHB}."
+				"The damage of your {@creature Reanimated Companion|RHW|Reanimated Companion's} Death Burst increases to {@damage 4d4}. Necrotic damage dealt by your companion ignores {@spell Resistance|WOTC}."
 			]
 		},
 		{
 			"name": "Macabre Modifications",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -4254,12 +4236,12 @@
 		},
 		{
 			"name": "Refined Reanimation",
-			"source": "RHW",
+			"source": "WOTC",
 			"page": 16,
 			"className": "Artificer",
 			"classSource": "EFA",
 			"subclassShortName": "Reanimator",
-			"subclassSource": "RHW",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -4268,7 +4250,7 @@
 					"type": "entries",
 					"name": "Facilitated Revival",
 					"entries": [
-						"You can cast {@spell Raise Dead|XPHB} once without expending a spell slot and without Material components, provided you use {@item Tinker's Tools|XPHB} or another type of {@item Artisan's Tools|XPHB} with which you have proficiency as the {@variantrule Spellcasting Focus|XPHB}. Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
+						"You can cast {@spell Raise Dead|WOTC} once without expending a spell slot and without Material components, provided you use {@item Tinker's Tools|WOTC} or another type of {@item Artisan's Tools|WOTC} with which you have proficiency as the {@variantrule Spellcasting Focus|XPHB}. Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
 					]
 				},
 				{
@@ -4289,7 +4271,7 @@
 		},
 		{
 			"name": "Alchemist",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4300,27 +4282,27 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"An Alchemist is an expert at combining reagents to produce mystical effects. Alchemists use their creations to give life and to leech it away. Alchemy is the oldest of artificer traditions, and its versatility has long been valued during times of war and peace.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tool Proficiency|Artificer|TCE|Alchemist|TCE|3"
+					"subclassFeature": "Tool Proficiency|Artificer|TCE|Alchemist|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Alchemist Spells|Artificer|TCE|Alchemist|TCE|3"
+					"subclassFeature": "Alchemist Spells|Artificer|TCE|Alchemist|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Experimental Elixir|Artificer|TCE|Alchemist|TCE|3"
+					"subclassFeature": "Experimental Elixir|Artificer|TCE|Alchemist|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Alchemist Spells",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4331,7 +4313,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -4374,7 +4356,7 @@
 		},
 		{
 			"name": "Experimental Elixir",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4385,12 +4367,12 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
 				"Beginning at 3rd level, whenever you finish a long rest, you can magically produce an {@i experimental elixir} in an empty flask you touch. Roll on the Experimental Elixir table for the elixir's effect, which is triggered when someone drinks the elixir. As an action, a creature can drink the elixir or administer it to an {@condition incapacitated} creature.",
-				"Creating an {@i experimental elixir} requires you to have {@item alchemist's supplies|PHB} on your person, and any elixir you create with this feature lasts until it is drunk or until the end of your next long rest.",
+				"Creating an {@i experimental elixir} requires you to have {@item alchemist's supplies|WOTC} on your person, and any elixir you create with this feature lasts until it is drunk or until the end of your next long rest.",
 				"When you reach certain levels in this class, you can make more elixirs at the end of a long rest: two at 6th level and three at 15th level. Roll for each elixir's effect separately. Each elixir requires its own flask.",
 				"You can create additional {@i experimental elixirs} by expending a spell slot of 1st level or higher for each one. When you do so, you use your action to create the elixir in an empty flask you touch, and you choose the elixir's effect from the Experimental Elixir table.",
 				{
@@ -4435,7 +4417,7 @@
 		},
 		{
 			"name": "Tool Proficiency",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4446,16 +4428,16 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
-				"When you adopt this specialization at 3rd level, you gain proficiency with {@item alchemist's supplies|PHB}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|PHB} of your choice."
+				"When you adopt this specialization at 3rd level, you gain proficiency with {@item alchemist's supplies|WOTC}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|WOTC} of your choice."
 			]
 		},
 		{
 			"name": "Alchemical Savant",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4466,16 +4448,16 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
-				"At 5th level, you develop masterful command of magical chemicals, enhancing the healing and damage you create through them. Whenever you cast a spell using your {@item alchemist's supplies|PHB} as the spellcasting focus, you gain a bonus to one roll of the spell. That roll must restore hit points or be a damage roll that deals acid, fire, necrotic, or poison damage, and the bonus equals your Intelligence modifier (minimum of +1)."
+				"At 5th level, you develop masterful command of magical chemicals, enhancing the healing and damage you create through them. Whenever you cast a spell using your {@item alchemist's supplies|WOTC} as the spellcasting focus, you gain a bonus to one roll of the spell. That roll must restore hit points or be a damage roll that deals acid, fire, necrotic, or poison damage, and the bonus equals your Intelligence modifier (minimum of +1)."
 			]
 		},
 		{
 			"name": "Restorative Reagents",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4486,7 +4468,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -4495,14 +4477,14 @@
 					"type": "list",
 					"items": [
 						"Whenever a creature drinks an {@i experimental elixir} you created, the creature gains temporary hit points equal to {@dice 2d6} + your Intelligence modifier (minimum of 1 temporary hit point).",
-						"You can cast {@spell lesser restoration} without expending a spell slot and without preparing the spell, provided you use {@item alchemist's supplies|PHB} as the spellcasting focus. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a long rest."
+						"You can cast {@spell lesser restoration} without expending a spell slot and without preparing the spell, provided you use {@item alchemist's supplies|WOTC} as the spellcasting focus. You can do so a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a long rest."
 					]
 				}
 			]
 		},
 		{
 			"name": "Chemical Mastery",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 14,
 			"otherSources": [
 				{
@@ -4513,7 +4495,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Alchemist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -4522,48 +4504,48 @@
 					"type": "list",
 					"items": [
 						"You gain resistance to acid damage and poison damage, and you are immune to the {@condition poisoned} condition.",
-						"You can cast {@spell greater restoration} and {@spell heal} without expending a spell slot, without preparing the spell, and without material components, provided you use {@item alchemist's supplies|PHB} as the spellcasting focus. Once you cast either spell with this feature, you can't cast that spell with it again until you finish a long rest."
+						"You can cast {@spell greater restoration} and {@spell heal} without expending a spell slot, without preparing the spell, and without material components, provided you use {@item alchemist's supplies|WOTC} as the spellcasting focus. Once you cast either spell with this feature, you can't cast that spell with it again until you finish a long rest."
 					]
 				}
 			]
 		},
 		{
 			"name": "Armorer",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"An artificer who specializes as an Armorer modifies armor to function almost like a second skin. The armor is enhanced to hone the artificer's magic, unleash potent attacks, and generate a formidable defense. The artificer bonds with this armor, becoming one with it even as they experiment with it and refine its magical capabilities.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tools of the Trade|Artificer|TCE|Armorer|TCE|3"
+					"subclassFeature": "Tools of the Trade|Artificer|TCE|Armorer|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Armorer Spells|Artificer|TCE|Armorer|TCE|3"
+					"subclassFeature": "Armorer Spells|Artificer|TCE|Armorer|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Arcane Armor|Artificer|TCE|Armorer|TCE|3"
+					"subclassFeature": "Arcane Armor|Artificer|TCE|Armorer|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Armor Model|Artificer|TCE|Armorer|TCE|3"
+					"subclassFeature": "Armor Model|Artificer|TCE|Armorer|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Dampening Field",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"type": "item",
 			"entries": [
@@ -4572,12 +4554,12 @@
 		},
 		{
 			"name": "Defensive Field",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"type": "item",
 			"entries": [
@@ -4586,12 +4568,12 @@
 		},
 		{
 			"name": "Lightning Launcher",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"type": "item",
 			"entries": [
@@ -4600,12 +4582,12 @@
 		},
 		{
 			"name": "Powered Steps",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"type": "item",
 			"entries": [
@@ -4614,12 +4596,12 @@
 		},
 		{
 			"name": "Thunder Gauntlets",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"type": "item",
 			"entries": [
@@ -4628,17 +4610,17 @@
 		},
 		{
 			"name": "Arcane Armor",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
 				"{@i 3rd-level Armorer feature}",
-				"Your metallurgical pursuits have led to you making armor a conduit for your magic. As an action, you can turn a suit of armor you are wearing into Arcane Armor, provided you have {@item smith's tools|PHB} in hand.",
+				"Your metallurgical pursuits have led to you making armor a conduit for your magic. As an action, you can turn a suit of armor you are wearing into Arcane Armor, provided you have {@item smith's tools|WOTC} in hand.",
 				"You gain the following benefits while wearing this armor:",
 				{
 					"type": "list",
@@ -4653,19 +4635,19 @@
 		},
 		{
 			"name": "Armor Model",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
 				"{@i 3rd-level Armorer feature}",
 				"You can customize your Arcane Armor. When you do so, choose one of the following armor models: Guardian or Infiltrator. The model you choose gives you special benefits while you wear it.",
 				"Each model includes a special weapon. When you attack with that weapon, you can add your Intelligence modifier, instead of Strength or Dexterity, to the attack and damage rolls.",
-				"You can change the armor's model whenever you finish a short or long rest, provided you have {@item smith's tools|PHB} in hand.",
+				"You can change the armor's model whenever you finish a short or long rest, provided you have {@item smith's tools|WOTC} in hand.",
 				{
 					"type": "entries",
 					"entries": [
@@ -4680,11 +4662,11 @@
 									"items": [
 										{
 											"type": "refSubclassFeature",
-											"subclassFeature": "Thunder Gauntlets|Artificer|TCE|Armorer|TCE|3"
+											"subclassFeature": "Thunder Gauntlets|Artificer|TCE|Armorer|WOTC|3"
 										},
 										{
 											"type": "refSubclassFeature",
-											"subclassFeature": "Defensive Field|Artificer|TCE|Armorer|TCE|3"
+											"subclassFeature": "Defensive Field|Artificer|TCE|Armorer|WOTC|3"
 										}
 									]
 								}
@@ -4701,15 +4683,15 @@
 									"items": [
 										{
 											"type": "refSubclassFeature",
-											"subclassFeature": "Lightning Launcher|Artificer|TCE|Armorer|TCE|3"
+											"subclassFeature": "Lightning Launcher|Artificer|TCE|Armorer|WOTC|3"
 										},
 										{
 											"type": "refSubclassFeature",
-											"subclassFeature": "Powered Steps|Artificer|TCE|Armorer|TCE|3"
+											"subclassFeature": "Powered Steps|Artificer|TCE|Armorer|WOTC|3"
 										},
 										{
 											"type": "refSubclassFeature",
-											"subclassFeature": "Dampening Field|Artificer|TCE|Armorer|TCE|3"
+											"subclassFeature": "Dampening Field|Artificer|TCE|Armorer|WOTC|3"
 										}
 									]
 								}
@@ -4721,12 +4703,12 @@
 		},
 		{
 			"name": "Armorer Spells",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -4770,27 +4752,27 @@
 		},
 		{
 			"name": "Tools of the Trade",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
 				"{@i 3rd-level Armorer feature}",
-				"You gain proficiency with heavy armor. You also gain proficiency with {@item smith's tools|PHB}. If you already have this tool proficiency, you gain proficiency with one other type of {@item artisan's tools|PHB} of your choice."
+				"You gain proficiency with heavy armor. You also gain proficiency with {@item smith's tools|WOTC}. If you already have this tool proficiency, you gain proficiency with one other type of {@item artisan's tools|WOTC} of your choice."
 			]
 		},
 		{
 			"name": "Extra Attack",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
@@ -4800,12 +4782,12 @@
 		},
 		{
 			"name": "Armor Modifications",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -4815,12 +4797,12 @@
 		},
 		{
 			"name": "Guardian",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -4830,12 +4812,12 @@
 		},
 		{
 			"name": "Infiltrator",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -4844,12 +4826,12 @@
 		},
 		{
 			"name": "Perfected Armor",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 15,
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Armorer",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -4857,17 +4839,17 @@
 				"Your Arcane Armor gains additional benefits based on its model, as shown below.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Guardian|Artificer|TCE|Armorer|TCE|15"
+					"subclassFeature": "Guardian|Artificer|TCE|Armorer|WOTC|15"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Infiltrator|Artificer|TCE|Armorer|TCE|15"
+					"subclassFeature": "Infiltrator|Artificer|TCE|Armorer|WOTC|15"
 				}
 			]
 		},
 		{
 			"name": "Artillerist",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -4878,28 +4860,28 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"An Artillerist specializes in using magic to hurl energy, projectiles, and explosions on a battlefield. This destructive power was valued by all the armies of the Last War. Now that the war is over, some members of this specialization have sought to build a more peaceful world by using their powers to fight the resurgence of strife in Khorvaire.",
 				"The gnome artificer Vi, an unlikely yet key member of House Cannith's warforged project, has been especially vocal about making things right: \"It's about time we fixed things instead of blowing them all to hell.\"",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tool Proficiency|Artificer|TCE|Artillerist|TCE|3"
+					"subclassFeature": "Tool Proficiency|Artificer|TCE|Artillerist|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Artillerist Spells|Artificer|TCE|Artillerist|TCE|3"
+					"subclassFeature": "Artillerist Spells|Artificer|TCE|Artillerist|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Eldritch Cannon|Artificer|TCE|Artillerist|TCE|3"
+					"subclassFeature": "Eldritch Cannon|Artificer|TCE|Artillerist|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Artillerist Spells",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -4910,7 +4892,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -4953,7 +4935,7 @@
 		},
 		{
 			"name": "Eldritch Cannon",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -4964,11 +4946,11 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
-				"At 3rd level, you learn how to create a magical cannon. Using {@item woodcarver's tools|PHB} or {@item smith's tools|PHB}, you can take an action to magically create a Small or Tiny eldritch cannon in an unoccupied space on a horizontal surface within 5 feet of you. A Small eldritch cannon occupies its space, and a Tiny one can be held in one hand.",
+				"At 3rd level, you learn how to create a magical cannon. Using {@item woodcarver's tools|WOTC} or {@item smith's tools|WOTC}, you can take an action to magically create a Small or Tiny eldritch cannon in an unoccupied space on a horizontal surface within 5 feet of you. A Small eldritch cannon occupies its space, and a Tiny one can be held in one hand.",
 				"Once you create a cannon, you can't do so again until you finish a long rest or until you expend a spell slot of 1st level or higher. You can have only one cannon at a time and can't create one while your cannon is present.",
 				"The cannon is a magical object. Regardless of size, the cannon has an AC of 18 and a number of hit points equal to five times your artificer level. It is immune to poison damage and psychic damage, and all conditions. If it is forced to make an ability check or a saving throw, treat all its ability scores as 10 (+0). If the {@spell mending} spell is cast on it, it regains {@dice 2d6} hit points. It disappears if it is reduced to 0 hit points or after 1 hour. You can dismiss it early as an action.",
 				"When you create the cannon, you determine its appearance and whether it has legs. You also decide which type it is, choosing from the options on the Eldritch Cannons table. On each of your turns, you can take a bonus action to cause the cannon to activate if you are within 60 feet of it. As part of the same bonus action, you can direct the cannon to walk or climb up to 15 feet to an unoccupied space, provided it has legs.",
@@ -5002,7 +4984,7 @@
 		},
 		{
 			"name": "Tool Proficiency",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -5013,16 +4995,16 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
-				"When you adopt this specialization at 3rd level, you gain proficiency with {@item woodcarver's tools|PHB}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|PHB} of your choice."
+				"When you adopt this specialization at 3rd level, you gain proficiency with {@item woodcarver's tools|WOTC}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|WOTC} of your choice."
 			]
 		},
 		{
 			"name": "Arcane Firearm",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -5033,17 +5015,17 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
-				"At 5th level, you know how to turn a wand, staff, or rod into an arcane firearm, a conduit for your destructive spells. When you finish a long rest, you can use {@item woodcarver's tools|PHB} to carve special sigils into a wand, staff, or rod and thereby turn it into your arcane firearm. The sigils disappear from the object if you later carve them on a different item. The sigils otherwise last indefinitely.",
+				"At 5th level, you know how to turn a wand, staff, or rod into an arcane firearm, a conduit for your destructive spells. When you finish a long rest, you can use {@item woodcarver's tools|WOTC} to carve special sigils into a wand, staff, or rod and thereby turn it into your arcane firearm. The sigils disappear from the object if you later carve them on a different item. The sigils otherwise last indefinitely.",
 				"You can use your arcane firearm as a spellcasting focus for your artificer spells. When you cast an artificer spell through the firearm, roll a {@damage d8}, and you gain a bonus to one of the spell's damage rolls equal to the number rolled."
 			]
 		},
 		{
 			"name": "Explosive Cannon",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -5054,7 +5036,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -5070,7 +5052,7 @@
 		},
 		{
 			"name": "Fortified Position",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 17,
 			"otherSources": [
 				{
@@ -5081,7 +5063,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Artillerist",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [
@@ -5097,7 +5079,7 @@
 		},
 		{
 			"name": "Battle Smith",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5108,32 +5090,32 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"entries": [
 				"Armies require protection, and someone has to put things back together if defenses fail. A combination of protector and medic, a Battle Smith is an expert at defending others and repairing both material and personnel. To aid in their work, Battle Smiths are usually accompanied by a steel defender, a protective companion of their own creation. Many soldiers tell stories of nearly dying before being saved by a Battle Smith and a steel defender.",
 				"Battle Smiths played a key role in House Cannith's work on battle constructs and the original warforged, and after the Last War, these artificers led efforts to aid those who were injured in the war's horrific battles.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Tool Proficiency|Artificer|TCE|Battle Smith|TCE|3"
+					"subclassFeature": "Tool Proficiency|Artificer|TCE|Battle Smith|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Battle Smith Spells|Artificer|TCE|Battle Smith|TCE|3"
+					"subclassFeature": "Battle Smith Spells|Artificer|TCE|Battle Smith|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Battle Ready|Artificer|TCE|Battle Smith|TCE|3"
+					"subclassFeature": "Battle Ready|Artificer|TCE|Battle Smith|WOTC|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Steel Defender|Artificer|TCE|Battle Smith|TCE|3"
+					"subclassFeature": "Steel Defender|Artificer|TCE|Battle Smith|WOTC|3"
 				}
 			]
 		},
 		{
 			"name": "Battle Ready",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5144,7 +5126,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -5160,7 +5142,7 @@
 		},
 		{
 			"name": "Battle Smith Spells",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5171,7 +5153,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
@@ -5214,7 +5196,7 @@
 		},
 		{
 			"name": "Steel Defender",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5225,19 +5207,19 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
 				"By 3rd level, your tinkering has borne you a faithful companion, a {@creature steel defender|tce}. It is friendly to you and your companions, and it obeys your commands. See this creature's game statistics in the steel defender stat block, which uses your proficiency bonus (PB) in several places. You determine the creature's appearance and whether it has two legs or four; your choice has no effect on its game statistics.",
 				"In combat, the defender shares your initiative count, but it takes its turn immediately after yours. It can move and use its reaction on its own, but the only action it takes on its turn is the {@action Dodge} action, unless you take a bonus action on your turn to command it to take another action. That action can be one in its stat block or some other action. If you are {@condition incapacitated}, the defender can take any action of its choice, not just {@action Dodge}.",
-				"If the {@spell mending} spell is cast on it, it regains {@dice 2d6} hit points. If it has died within the last hour, you can use your {@item smith's tools|PHB} as an action to revive it, provided you are within 5 feet of it and you expend a spell slot of 1st level or higher. The steel defender returns to life after 1 minute with all its hit points restored.",
-				"At the end of a long rest, you can create a new steel defender if you have your {@item smith's tools|PHB} with you. If you already have a steel defender from this feature, the first one immediately perishes. The defender also perishes if you die."
+				"If the {@spell mending} spell is cast on it, it regains {@dice 2d6} hit points. If it has died within the last hour, you can use your {@item smith's tools|WOTC} as an action to revive it, provided you are within 5 feet of it and you expend a spell slot of 1st level or higher. The steel defender returns to life after 1 minute with all its hit points restored.",
+				"At the end of a long rest, you can create a new steel defender if you have your {@item smith's tools|WOTC} with you. If you already have a steel defender from this feature, the first one immediately perishes. The defender also perishes if you die."
 			]
 		},
 		{
 			"name": "Tool Proficiency",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5248,16 +5230,16 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 3,
 			"header": 1,
 			"entries": [
-				"When you adopt this specialization at 3rd level, you gain proficiency with {@item smith's tools|PHB}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|PHB} of your choice."
+				"When you adopt this specialization at 3rd level, you gain proficiency with {@item smith's tools|WOTC}. If you already have this proficiency, you gain proficiency with one other type of {@item artisan's tools|WOTC} of your choice."
 			]
 		},
 		{
 			"name": "Extra Attack",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5268,7 +5250,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 5,
 			"header": 2,
 			"entries": [
@@ -5277,7 +5259,7 @@
 		},
 		{
 			"name": "Arcane Jolt",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5288,7 +5270,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 9,
 			"header": 2,
 			"entries": [
@@ -5305,7 +5287,7 @@
 		},
 		{
 			"name": "Improved Defender",
-			"source": "TCE",
+			"source": "WOTC",
 			"page": 18,
 			"otherSources": [
 				{
@@ -5316,7 +5298,7 @@
 			"className": "Artificer",
 			"classSource": "TCE",
 			"subclassShortName": "Battle Smith",
-			"subclassSource": "TCE",
+			"subclassSource": "WOTC",
 			"level": 15,
 			"header": 2,
 			"entries": [

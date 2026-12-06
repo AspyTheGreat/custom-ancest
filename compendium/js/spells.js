@@ -305,14 +305,15 @@ class SpellsPage extends ListPageMultiSource {
 
 	getListItem (spell, spI) {
 		const hash = UrlUtil.autoEncodeHash(spell);
-		if (this._seenHashes.has(hash)) return null;
-		this._seenHashes.add(hash);
+		const seenKey = `${hash}${spell.originalSource ? `\u0000${spell.originalSource}` : ""}`;
+		if (this._seenHashes.has(seenKey)) return null;
+		this._seenHashes.add(seenKey);
 
 		const isExcluded = ExcludeUtil.isExcluded(hash, "spell", spell.source);
 
 		this._pageFilter.mutateAndAddToFilters(spell, isExcluded);
 
-		const source = Parser.sourceJsonToAbv(spell.source);
+		const source = Parser.sourceJsonToAbv(spell.originalSource || spell.source);
 		const time = PageFilterSpells.getTblTimeStr(spell.time[0]);
 		const school = Parser.spSchoolAndSubschoolsAbvsShort(spell.school, spell.subschools);
 		const schoolClassName = Parser.spSchoolAbvToStyleClass(spell.school);
