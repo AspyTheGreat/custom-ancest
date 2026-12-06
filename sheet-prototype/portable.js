@@ -236,9 +236,36 @@ export function initPortableSheet(opts = {}) {
     minimizeDock(dock);
   });
 
+  bindDockCompendiumDrop(dock);
+
   document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel);
   setupLeaveWarning();
   return tab;
+}
+
+// ---- compendium drag-and-drop bridge ----
+// Drops landing on the iframe are handled inside the sheet; drops landing on the dock chrome
+// are forwarded into the sheet iframe, which runs sheet-prototype compendium-dnd.
+function bindDockCompendiumDrop(dock) {
+  dock.addEventListener('dragover', (evt) => {
+    try {
+      const types = [...(evt.dataTransfer?.types || [])];
+      if (!types.includes('application/json') && !types.includes('text/uri-list')) return;
+      evt.preventDefault();
+      evt.dataTransfer.dropEffect = 'copy';
+    } catch (e) { /* noop */ }
+  });
+  dock.addEventListener('drop', (evt) => {
+    try {
+      const raw = evt.dataTransfer && evt.dataTransfer.getData('application/json');
+      if (!raw) return;
+      const payload = JSON.parse(raw);
+      const iframe = dock.querySelector('#nat1-portable-iframe') || document.getElementById('nat1-portable-iframe');
+      if (!iframe || !iframe.contentWindow) return;
+      evt.preventDefault();
+      iframe.contentWindow.postMessage({ type: 'nat1:drop', payload }, '*');
+    } catch (e) { /* never break host */ }
+  });
 }
 
 export function removePortable() {
