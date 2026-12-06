@@ -18,6 +18,7 @@ import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, deserialize,
+  addEntryToCharacter, customAncestryToRace,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
 
@@ -86,6 +87,18 @@ async function buildSampleCharacter() {
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
   return c;
+}
+
+// a custom-ancestry page export (getRaceState shape), not a full character sheet
+function isCustomAncestryJson(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  if (raw.schemaVersion != null || raw.identity != null || raw.abilities != null) return false; // full sheet wins
+  if (raw.raceName != null) return true;
+  return raw.primaryRace != null && (
+    raw['creature-type'] != null || raw['creature-size'] != null || raw['creature-speed'] != null ||
+    raw.racialProficiencies != null || raw.racialTraits != null || raw.skillTrait != null || raw.resistances != null ||
+    Array.isArray(raw.traits)
+  );
 }
 
 // ensure required containers exist on restored / imported data (sheet-core migrate already backfills most)
@@ -207,6 +220,13 @@ function render() {
   root.querySelectorAll('[data-page]').forEach((btn) => btn.addEventListener('click', () => { page = +btn.dataset.page; render(); }));
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
+  root.querySelectorAll('[data-action="import-race"]').forEach((b) => b.addEventListener('click', importCustomAncestry));
+  root.querySelectorAll('[data-action="add-resource"]').forEach((b) => b.addEventListener('click', () => {
+    character.resources = Array.isArray(character.resources) ? character.resources : [];
+    character.resources.push({ id: `res_${Date.now().toString(36)}`, name: '', current: '', max: '', notes: '' });
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
   root.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', browseCompendium));
   root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; render(); }));
 }
@@ -296,6 +316,7 @@ function page1(d) {
         <input type="number" data-path="resources.${i}.max" value="${esc(r.max ?? '')}" placeholder="max" class="num">
       </div>
     </div>`).join('');
+  const resourcesBlock = `<div class="resources2x3">${resources}</div><button type="button" class="resource-add" data-action="add-resource" title="Add another resource window">+ add resource</button>`;
   const movement = movementValues(character, d.speed);
   const movementFields = [
     ['speed', 'Speed'], ['climb', 'Climb'], ['swim', 'Swim'], ['fly', 'Fly'], ['burrow', 'Burrow'],
@@ -418,7 +439,7 @@ function page1(d) {
           <button type="button" class="rest-btn" data-rest="long">Long Rest</button>
         </div>
         <div class="section-title">OTHER RESOURCES</div>
-        <div class="resources2x3">${resources}</div>
+        ${resourcesBlock}
         <div class="box tall-features">${featuresList(d)}</div>
       </div>
     </div>
@@ -505,9 +526,18 @@ function page4(d) {
   <div class="page4">
     <div class="section-title">ADDITIONAL SHEET SETTINGS</div>
     ${pageNav(4)}
+    <div class="section-title">CHARACTER SHEET</div>
     <div class="settings-actions">
-      <button type="button" data-action="export">Export JSON</button>
-      <button type="button" data-action="import">Import JSON</button>
+      <button type="button" data-action="export">Export sheet JSON</button>
+      <button type="button" data-action="import">Import sheet JSON</button>
+    </div>
+    <p class="muted">Export / import the entire character sheet as JSON.</p>
+    <div class="section-title">RACE</div>
+    <div class="settings-actions">
+      <button type="button" data-action="import-race">Import custom ancestry</button>
+    </div>
+    <p class="muted">Import a custom ancestry JSON (from the custom ancestry page) as a species; all of its abilities are added to Features &amp; Traits.</p>
+    <div class="settings-actions">
       <button type="button" data-action="reset">Reset sample</button>
     </div>
     <p class="muted">Placeholder page. You will list the settings to include here.</p>
@@ -1175,7 +1205,7 @@ async function importJson() {
     try { raw = JSON.parse(txt); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
     const looksLikeCharacter = raw && typeof raw === 'object' && !Array.isArray(raw)
       && (raw.schemaVersion != null || raw.identity != null || raw.abilities != null);
-    if (!looksLikeCharacter) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
+    if (!looksLikeCharacter) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file. For a custom ancestry, use "Import custom ancestry".`); return; }
     const c = deserialize(txt);
     if (!c) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
     character = applyCharacterDefaults(c);
@@ -1183,6 +1213,25 @@ async function importJson() {
     capCurrentHp(character);
     character.updatedAt = new Date().toISOString();
     await persist();   // save imported character immediately
+    render();
+  };
+  inp.click();
+}
+
+// separate "Import race" path: custom-ancestry page export -> add as a species + all abilities (Features & Traits)
+async function importCustomAncestry() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return; // cancelled file picker
+    let raw;
+    try { raw = JSON.parse(await file.text()); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
+    if (!isCustomAncestryJson(raw)) { window.alert(`Could not import "${file.name}": not a valid custom-ancestry JSON file.`); return; }
+    const result = addEntryToCharacter(character, 'race', customAncestryToRace(raw));
+    character = applyCharacterDefaults(result.character);
+    capCurrentHp(character);
+    character.updatedAt = new Date().toISOString();
+    await persist();
     render();
   };
   inp.click();

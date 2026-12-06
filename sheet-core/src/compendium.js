@@ -105,9 +105,11 @@ export function createFetchProvider(baseUrl, { fetchImpl } = {}) {
     async list(kind) { return listKind(kind); },
     async get(type, name, source) {
       const list = await listKind(type);
+      // prefer entities that carry their own data; 5etools `_copy` variants are inherited elsewhere
+      const pool = list.some((e) => !e._copy) ? list.filter((e) => !e._copy) : list;
       const ln = (name || '').toLowerCase();
-      if (source) return list.find((e) => e.name.toLowerCase() === ln && (e.source || '').toLowerCase() === source.toLowerCase()) || null;
-      return list.find((e) => e.name.toLowerCase() === ln) || null;
+      if (source) return pool.find((e) => e.name.toLowerCase() === ln && (e.source || '').toLowerCase() === source.toLowerCase()) || null;
+      return pool.find((e) => e.name.toLowerCase() === ln) || null;
     },
   };
 }
