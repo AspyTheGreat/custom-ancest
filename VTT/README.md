@@ -120,21 +120,17 @@ Off-map vision uses the token's actual location. Terrain exploration remains cli
 
 Apply the updated [supabase.sql](supabase.sql) before publishing the frontend. The room stores the movement setting in its grid configuration and reuses the existing geometry and move revisions, movement RPC, and Realtime channels.
 
-### Experimental character sheets
+### Character sheet integration
 
-Use **Characters** to import catalog references, grant room members access, or open assigned sheets. DMs can link an imported sheet from **Edit token**. Double-clicking a visible linked token opens its sheet if you have access. Windows live in the map workspace, including fullscreen, and their layout is saved in your browser.
-
-The updated [supabase.sql](supabase.sql) adds the shared live JSON table, revision-checked saves, and filtered Realtime access. Assigned players and DMs edit in Supabase. The protected `characterSync` Netlify Function seeds working copies and handles explicit GitHub checks, imports, and exports. Manual repository changes require a configured manager who owns the room. See the [character sheet integration guide](../character-sheets/README.md) for the Netlify environment, access rules, and renderer protocol.
+The floating sheet controls are paused pending the compendium renderer's live mode. The existing Supabase schema and `characterSync` Netlify Function support revision-checked saves and repository synchronization. [Character sheet integration guide](character-sheet-integration.md)
 
 ## Turn tracker
 
 Apply the updated [supabase.sql](supabase.sql) to enable **Turn tracker** in the battlefield toolbar. DMs can choose any room token and use **Set initiative** with a total or **Roll d20** with a modifier. Each token has one entry. New or changed scores sort highest first while preserving the order of ties. Use the row controls to reorder entries and **Sort initiative** to restore descending order. The active token keeps its turn when the order changes. Advancing past the last entry increments the round, and going back across the first entry reverses that increment. **End combat** keeps the entries. **Clear tracker** removes them after confirmation. Deleting a battlefield token also removes its entry.
 
-Open a linked sheet and use **Roll initiative** to roll for that token. Players need both access to the sheet and assignment to the token. DMs can roll for any linked token. The server reads the modifier from the saved character JSON and updates chat and initiative in the same operation. Each linked token still has its own place in the order.
-
 **Hide unseen NPCs from turn tracker** is on by default. Player views use current creature visibility, including off-map sight, so explored terrain alone never reveals an entry. Assigned tokens remain listed for party coordination. Hidden tokens take their turns as usual, and their turns show a neutral waiting message. Rolls for unassigned tokens stay out of public chat while this setting is on because players can have different views. As with battlefield concealment, the full room state reaches the browser and filtering is a presentation rule.
 
-Click a visible row to focus its token and double-click it to open an accessible linked sheet. The tracker shares the room’s existing Realtime updates. Opening it and changes to local visibility require no database writes.
+Click a visible row to focus its token. The tracker shares the room’s existing Realtime updates. Opening it and changes to local visibility require no database writes.
 
 ### Measurements
 

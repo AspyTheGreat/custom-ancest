@@ -1,6 +1,6 @@
 const { createHash } = require("node:crypto");
-const manifest = require("../../character-sheets/manifest.json");
-const document = require("../../character-sheets/document.js");
+const manifest = require("../../VTT/character-catalog.json");
+const document = require("../../VTT/vtt-character-document.js");
 
 const filePath =
   /^(?:[A-Za-z0-9][A-Za-z0-9 _-]*\/)+[A-Za-z0-9][A-Za-z0-9 _-]*\.json$/;
@@ -14,7 +14,7 @@ const catalog = new Map(
       `${campaign.id}/${character.id}`,
       {
         campaign: campaign.name,
-        path: `character-sheets/${character.path}`,
+        path: `VTT/character-data/${character.path}`,
         valid: filePath.test(character.path),
         public: character.public === true,
       },

@@ -110,13 +110,13 @@
   let fullscreenPending = false;
   const inertMapSiblings = [];
   const defaultFeetPerCell = feetInput.valueAsNumber;
+  const characters = window.VttCharacters?.create(sendChange, {
+    rollInitiative: (tokenId, reference) => turnTracker.rollSheet(tokenId, reference),
+  });
   const turnTracker = window.VttTurnTracker.create({
     sendChange, inspectToken: inspectTrackedToken, focusToken: focusTrackedToken,
-    openToken: id => inspectTrackedToken(id).visible && characters.openToken(id),
+    openToken: characters && (id => inspectTrackedToken(id).visible && characters.openToken(id)),
     unrestricted: () => visibility.unrestricted,
-  });
-  const characters = window.VttCharacters.create(sendChange, {
-    rollInitiative: (tokenId, reference) => turnTracker.rollSheet(tokenId, reference),
   });
   const measurements = window.VttMeasurements.create({
     pointerPosition,
@@ -850,7 +850,7 @@
     removeImageButton.disabled = !(token.image || token.imagePath);
     setTokenSizeInput(token);
     if (canEditBoard()) visibility.selectToken(token.id);
-    characters.selectToken(token.id);
+    characters?.selectToken(token.id);
     scheduleOffMapDisplay();
   }
 
@@ -859,7 +859,7 @@
     selectedToken = null;
     scheduleOffMapDisplay();
     visibility.selectToken(null);
-    characters.selectToken(null);
+    characters?.selectToken(null);
     imageLabel.textContent = "Select a token";
     tokenSizeInput.value = 100;
     tokenMenu.hidden = true;
@@ -1130,7 +1130,7 @@
   viewport.addEventListener("dblclick", event => {
     if (event.button !== 0 || drag || camera.panning || measurements.active || visibility.editing) return;
     const element = tokenAtPointer(event);
-    if (!element || !canMoveToken(element) || !characters.openToken(tokens.get(element).id)) return;
+    if (!element || !canMoveToken(element) || !characters?.openToken(tokens.get(element).id)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
@@ -1329,7 +1329,7 @@
       for (const token of tokens.values()) clearPendingMove(token);
     }
     roomState = next;
-    characters.update(next);
+    characters?.update(next);
     turnTracker.update(room, next);
     updateCollisionConfig();
     if (offMapChanged) {
@@ -1510,7 +1510,7 @@
     inviteLink.value = "";
     measurements.close();
     visibility.close();
-    characters.close();
+    characters?.close();
     turnTracker.close();
     clearBoard(message);
     mapLibrary.close();
@@ -1579,7 +1579,7 @@
       boardHelp.textContent = room.isOwner ? dmBoardHelp : "Drag a token or focus one and use the arrow keys.";
       const role = room.isOwner ? "DM" : "Player";
       visibility.open(room);
-      characters.open(room, roomId);
+      characters?.open(room, roomId);
       applyRoomState(room.initial);
       measurements.open(room.watchMeasurements);
       movement.open(room.watchTokenMovement);
@@ -1588,10 +1588,10 @@
         roomStatus.textContent = `${role} · ${connectionStatus}`;
       }, roomUnavailable, () => {
         visibility.refresh();
-        characters.refresh();
+        characters?.refresh();
       }, () => {
         visibility.rosterChanged();
-        characters.rosterChanged();
+        characters?.rosterChanged();
       });
       window.VttChat.open(room.chat);
       if (room.isOwner) {

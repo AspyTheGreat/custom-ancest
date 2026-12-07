@@ -43,7 +43,8 @@
       target.type = "button";
       target.className = "tile vtt-turn-token";
       target.disabled = !visible;
-      target.title = visible ? "Focus token. Double-click to open its character sheet." : "Token is outside the current view.";
+      target.title = !visible ? "Token is outside the current view."
+        : openToken ? "Focus token. Double-click to open its character sheet." : "Focus token.";
       const miniature = document.createElement("span");
       miniature.className = "vtt-turn-portrait";
       miniature.setAttribute("aria-hidden", "true");
@@ -191,7 +192,7 @@
     });
     list.addEventListener("dblclick", event => {
       const button = event.target.closest(".vtt-turn-token");
-      if (event.button === 0 && button && !button.disabled) openToken(button.closest("li").dataset.tokenId);
+      if (event.button === 0 && button && !button.disabled) openToken?.(button.closest("li").dataset.tokenId);
     });
     return {
       update(activeRoom, next) {

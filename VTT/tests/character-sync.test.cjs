@@ -1,17 +1,47 @@
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const { createRequire } = require("node:module");
 const test = require("node:test");
-const { handler } = require("../../netlify/functions/characterSync.js");
-const fields = require("../../character-sheets/document.js");
+const vm = require("node:vm");
+const deployedHandlerPath = require.resolve("../../netlify/functions/characterSync.js");
+const { handler: deployedHandler } = require(deployedHandlerPath);
+const fields = require("../vtt-character-document.js");
 
 const dm = "10000000-0000-4000-8000-000000000001";
 const player = "10000000-0000-4000-8000-000000000002";
 const room = "10000000-0000-4000-8000-000000000003";
 const reference = "iron-harbor/aldric";
-const path = "character-sheets/iron-harbor/aldric.json";
+const catalogPath = "iron-harbor/aldric.json";
+const path = `VTT/character-data/${catalogPath}`;
 const base = { schemaVersion: 1, id: "aldric", name: "Aldric", combat: { hitPoints: { current: 20 } }, extra: ["a", "b"] };
 const digest = data => createHash("sha256").update(fields.canonical(data)).digest("hex");
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
+
+const functionRequire = createRequire(deployedHandlerPath);
+const functionContext = {
+  exports: {}, process, Buffer, URL, AbortSignal, fetch: (...args) => globalThis.fetch(...args),
+  require(id) {
+    if (id === "../../VTT/character-catalog.json") {
+      return { campaigns: [{ id: "iron-harbor", name: "Iron Harbor", characters: [
+        { id: "aldric", path: catalogPath, public: true },
+      ] }] };
+    }
+    return functionRequire(id);
+  },
+};
+vm.runInNewContext(readFileSync(deployedHandlerPath, "utf8"), functionContext, { filename: deployedHandlerPath });
+const { handler } = functionContext.exports;
+
+test("the deployed function rejects retired demo references before accessing external services", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", () => { throw new Error("Unexpected network request"); });
+  const publicRead = await deployedHandler({ httpMethod: "GET", queryStringParameters: { reference } });
+  const roomSync = await deployedHandler({ httpMethod: "POST", headers: { authorization: "Bearer manager-test-token" },
+    body: JSON.stringify({ action: "seed", reference, roomId: room }) });
+  assert.equal(publicRead.statusCode, 404);
+  assert.equal(roomSync.statusCode, 404);
+  assert.equal(fetch.mock.callCount(), 0);
+});
 
 function fixture(t, { secretKey = "", legacyKey = "test-db-key", branch = "existing" } = {}) {
   const keys = { SUPABASE_URL: "https://db.test", SUPABASE_SECRET_KEY: secretKey, SUPABASE_SERVICE_ROLE_KEY: legacyKey,
