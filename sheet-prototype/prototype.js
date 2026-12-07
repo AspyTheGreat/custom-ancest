@@ -102,10 +102,9 @@ async function buildSampleCharacter() {
   return c;
 }
 
-// a custom-ancestry page export (getRaceState shape), not a full character sheet
 function isCustomAncestryJson(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
-  if (raw.schemaVersion != null || raw.identity != null || raw.abilities != null) return false; // full sheet wins
+  if (raw.schemaVersion != null || raw.identity != null || raw.abilities != null) return false;
   if (raw.raceName != null) return true;
   return raw.primaryRace != null && (
     raw['creature-type'] != null || raw['creature-size'] != null || raw['creature-speed'] != null ||
@@ -114,7 +113,6 @@ function isCustomAncestryJson(raw) {
   );
 }
 
-// ensure required containers exist on restored / imported data (sheet-core migrate already backfills most)
 function applyCharacterDefaults(c) {
   c.proficiencies = c.proficiencies || {};
   c.proficiencies.skills = c.proficiencies.skills || [];
@@ -1955,35 +1953,35 @@ async function importJson() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
     const file = inp.files && inp.files[0];
-    if (!file) return; // cancelled file picker
+    if (!file) return;
     let txt;
     try { txt = await file.text(); } catch (e) { window.alert(`Could not read "${file.name}".`); return; }
-    // sheet-core deserialize() migrates forward but never rejects parseable JSON; pre-check it's a character sheet
     let raw;
     try { raw = JSON.parse(txt); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
     const looksLikeCharacter = raw && typeof raw === 'object' && !Array.isArray(raw)
       && (raw.schemaVersion != null || raw.identity != null || raw.abilities != null);
-    if (!looksLikeCharacter) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file. For a custom ancestry, use "Import custom ancestry".`); return; }
-    const c = deserialize(txt);
-    if (!c) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
-    character = applyCharacterDefaults(c);
+    if (!looksLikeCharacter) {
+      window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file. For a custom ancestry, use "Import custom ancestry".`);
+      return;
+    }
+    const imported = deserialize(txt);
+    if (!imported) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
+    character = applyCharacterDefaults(imported);
     hpUndoStack = [];
     capCurrentHp(character);
     character.updatedAt = new Date().toISOString();
     await loadClassHitDice();
-    await loadClassHitDice();
-    await persist();   // save imported character immediately
+    await persist();
     render();
   };
   inp.click();
 }
 
-// separate "Import race" path: custom-ancestry page export -> add as a species + all abilities (Features & Traits)
 async function importCustomAncestry() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
     const file = inp.files && inp.files[0];
-    if (!file) return; // cancelled file picker
+    if (!file) return;
     let raw;
     try { raw = JSON.parse(await file.text()); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
     if (!isCustomAncestryJson(raw)) { window.alert(`Could not import "${file.name}": not a valid custom-ancestry JSON file.`); return; }
