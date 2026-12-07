@@ -26,6 +26,8 @@ window.VTT_SUPABASE = {
 };
 ```
 
+The [character creator](../sheet-prototype/index.html) uses this same account configuration. **Save to vault** stores sheets in the private account vault for signed-in Discord users, or in this browser for guests and signed-out users. Run the latest [supabase.sql](supabase.sql) to create the account vault table and RPCs.
+
 For a local test, run this from the repository root and open [the VTT](http://127.0.0.1:8000/VTT/).
 
 ```powershell

@@ -106,6 +106,14 @@
     return { client, user: active.user, accessToken: active.access_token };
   }
 
+  async function signedInSession(expectedId) {
+    const active = await session(expectedId, {
+      guestBlockedMessage: "Sign in with Discord to use your account character vault.",
+    });
+    if (active.user.is_anonymous) throw new Error("Sign in with Discord to use your account character vault.");
+    return active;
+  }
+
   async function rpc({ client, accessToken }, name, args) {
     // Keep each request bound to the account that initiated it if another tab signs in.
     return value(await client.rpc(name, args).setHeader("Authorization", `Bearer ${accessToken}`));
@@ -167,6 +175,17 @@
     },
     async hasSharedResources(owner) {
       return accountHasResources(await session(owner));
+    },
+    async sheetVaultList(owner) {
+      return rpc(await signedInSession(owner), "vtt_sheet_vault_list");
+    },
+    async sheetVaultSave(owner, id, name, character) {
+      return rpc(await signedInSession(owner), "vtt_sheet_vault_save", {
+        p_sheet_id: id, p_name: name, p_document: character,
+      });
+    },
+    async sheetVaultDelete(owner, id) {
+      return rpc(await signedInSession(owner), "vtt_sheet_vault_delete", { p_sheet_id: id });
     },
     async discordNotice() {
       await clientInstance();

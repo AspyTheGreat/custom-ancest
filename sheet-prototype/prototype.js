@@ -17,12 +17,14 @@
 import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
-  createLocalStorageAdapter, deserialize,
+  createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
   addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
 
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+const localVault = createLocalVaultAdapter();
+const account = window.Nat1Account;
 
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
@@ -42,6 +44,8 @@ let compendiumProvider = null;
 let classHitDice = new Map();
 let classHitDiceErrors = new Map();
 const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
+let vaultUser;
+let vaultBusy = false;
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
 // Keyed by array index (no reorder/delete in this phase); entries stay in order.
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
@@ -61,6 +65,171 @@ function el(html) { const t = document.createElement('template'); t.innerHTML = 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rich(s) { return renderInline(s); }
 
+function updateVaultMode() {
+  const status = document.getElementById('creator-vault-status');
+  if (!status) return;
+  status.textContent = vaultUser === undefined
+    ? 'Checking account storage…'
+    : vaultUser && !vaultUser.is_anonymous
+      ? 'Vault is linked to your signed-in account.'
+      : 'Vault is cached in this browser. Sign in with Discord to use it across devices.';
+}
+
+function configureVaultAccount() {
+  if (!account?.configured) {
+    vaultUser = null;
+    updateVaultMode();
+    return;
+  }
+  account.watch((user) => {
+    vaultUser = user;
+    updateVaultMode();
+    const dialog = document.getElementById('sheet-vault-dialog');
+    if (dialog.open) refreshVault().catch(showVaultError);
+  });
+  account.current().then((user) => {
+    if (vaultUser === undefined) vaultUser = user;
+    updateVaultMode();
+  }).catch((error) => {
+    vaultUser = undefined;
+    document.getElementById('creator-vault-status').textContent =
+      `Could not check account storage: ${error.message || 'try again.'}`;
+  });
+}
+
+async function currentVaultUser() {
+  if (!account?.configured) {
+    vaultUser = null;
+    updateVaultMode();
+    return null;
+  }
+  vaultUser = await account.current();
+  updateVaultMode();
+  return vaultUser && !vaultUser.is_anonymous ? vaultUser : null;
+}
+
+function showVaultError(error) {
+  const message = error?.message || 'Could not access the character vault.';
+  document.getElementById('creator-vault-status').textContent = message;
+  const status = document.getElementById('sheet-vault-dialog-status');
+  if (status) status.textContent = message;
+}
+
+function setVaultBusy(busy) {
+  vaultBusy = busy;
+  document.getElementById('creator-save-vault').disabled = busy || !character;
+  document.getElementById('creator-open-vault').disabled = busy;
+  document.getElementById('sheet-vault-close').disabled = busy;
+  document.querySelectorAll('#sheet-vault-list button').forEach((button) => { button.disabled = busy; });
+}
+
+async function withVaultBusy(action) {
+  if (vaultBusy) return;
+  setVaultBusy(true);
+  try {
+    await action();
+  } catch (error) {
+    showVaultError(error);
+  } finally {
+    setVaultBusy(false);
+  }
+}
+
+function normalizedRemoteEntry(entry) {
+  const character = entry && typeof entry.character === 'object'
+    ? deserialize(JSON.stringify(entry.character))
+    : null;
+  if (!character || character.id !== entry.id || typeof entry.name !== 'string') {
+    throw new Error('The account vault contains an invalid character sheet.');
+  }
+  return { ...entry, character };
+}
+
+function renderVaultEntries(entries, user) {
+  const list = document.getElementById('sheet-vault-list');
+  list.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement('p');
+    empty.className = 'sheet-vault-empty';
+    empty.textContent = 'No saved character sheets yet.';
+    list.append(empty);
+    return;
+  }
+
+  for (const entry of entries) {
+    const row = document.createElement('article');
+    row.className = 'sheet-vault-entry';
+    const details = document.createElement('div');
+    details.className = 'sheet-vault-entry__details';
+    const name = document.createElement('strong');
+    name.textContent = entry.name;
+    const updated = document.createElement('span');
+    updated.textContent = entry.updatedAt ? `Updated ${new Date(entry.updatedAt).toLocaleString()}` : 'Saved character';
+    details.append(name, updated);
+
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.textContent = 'Load';
+    load.addEventListener('click', () => withVaultBusy(async () => {
+      character = applyCharacterDefaults(entry.character);
+      capCurrentHp(character);
+      hpUndoStack = [];
+      hpAdjustAmount = '';
+      page = 1;
+      await loadClassHitDice();
+      await persist();
+      render();
+      document.getElementById('sheet-vault-dialog').close();
+      document.getElementById('creator-vault-status').textContent = `Loaded "${entry.name}".`;
+    }));
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Delete';
+    remove.setAttribute('aria-label', `Delete ${entry.name}`);
+    remove.addEventListener('click', () => {
+      if (!window.confirm(`Delete "${entry.name}" from your character vault?`)) return;
+      withVaultBusy(async () => {
+        if (user) await account.sheetVaultDelete(user.id, entry.id);
+        else await localVault.remove(entry.id);
+        await refreshVault();
+        document.getElementById('creator-vault-status').textContent = `Deleted "${entry.name}".`;
+      });
+    });
+    row.append(details, load, remove);
+    list.append(row);
+  }
+}
+
+async function refreshVault() {
+  const dialogStatus = document.getElementById('sheet-vault-dialog-status');
+  const list = document.getElementById('sheet-vault-list');
+  dialogStatus.textContent = 'Loading saved sheets…';
+  list.replaceChildren();
+  const user = await currentVaultUser();
+  const entries = user
+    ? (await account.sheetVaultList(user.id)).map(normalizedRemoteEntry)
+    : await localVault.list();
+  renderVaultEntries(entries, user);
+  dialogStatus.textContent = user
+    ? 'These sheets are saved to your account.'
+    : 'These sheets are saved only in this browser.';
+}
+
+async function saveCurrentToVault() {
+  if (!character) throw new Error('The character sheet is still loading.');
+  await persist();
+  const name = character.name.trim() || 'Unnamed character';
+  const user = await currentVaultUser();
+  if (user) {
+    await account.sheetVaultSave(user.id, character.id, name, character);
+    document.getElementById('creator-vault-status').textContent = `Saved "${name}" to your account vault.`;
+  } else {
+    await localVault.save(character, name);
+    document.getElementById('creator-vault-status').textContent = `Saved "${name}" in this browser.`;
+  }
+}
+
 async function init() {
   const saved = await storage.load();
   character = applyCharacterDefaults(saved || await buildSampleCharacter());
@@ -68,6 +237,7 @@ async function init() {
   await loadClassHitDice();
   if (capCurrentHp(character)) await storage.save(character);
   render();
+  document.getElementById('creator-save-vault').disabled = false;
   // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
   initCompendiumDrop(document.getElementById('proto-root') || document.body, {
     getCharacter: () => character,
@@ -1995,4 +2165,20 @@ async function importCustomAncestry() {
   inp.click();
 }
 
+document.getElementById('creator-save-vault').addEventListener('click', () => withVaultBusy(saveCurrentToVault));
+document.getElementById('creator-open-vault').addEventListener('click', () => {
+  const dialog = document.getElementById('sheet-vault-dialog');
+  if (!dialog.open) dialog.showModal();
+  withVaultBusy(refreshVault);
+});
+document.getElementById('sheet-vault-close').addEventListener('click', () => {
+  document.getElementById('sheet-vault-dialog').close();
+});
+window.addEventListener('message', (event) => {
+  if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
+      event.data?.type !== 'nat1:sheet-save') return;
+  withVaultBusy(saveCurrentToVault);
+});
+
+configureVaultAccount();
 init();

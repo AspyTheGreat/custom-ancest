@@ -2557,6 +2557,91 @@ grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
   public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid), public.vtt_map_placement_limit() to authenticated;
 
+create table if not exists public.vtt_character_vault (
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  sheet_id text not null check (char_length(sheet_id) between 1 and 120),
+  character_name text not null check (char_length(btrim(character_name)) between 1 and 160),
+  document jsonb not null check (
+    jsonb_typeof(document) = 'object' and octet_length(document::text) <= 131072
+  ),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (owner_id, sheet_id)
+);
+revoke all on public.vtt_character_vault from public, anon, authenticated;
+
+create or replace function public.vtt_sheet_vault_list()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+begin
+  if actor is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Sign in with Discord to use your account character vault.' using errcode = '42501';
+  end if;
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', sheet_id, 'name', character_name, 'character', document,
+      'createdAt', created_at, 'updatedAt', updated_at
+    ) order by updated_at desc, sheet_id), '[]'::jsonb)
+    from public.vtt_character_vault where owner_id = actor
+  );
+end;
+$$;
+
+create or replace function public.vtt_sheet_vault_save(p_sheet_id text, p_name text, p_document jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  saved public.vtt_character_vault%rowtype;
+begin
+  if actor is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Sign in with Discord to use your account character vault.' using errcode = '42501';
+  end if;
+  if p_sheet_id is null or char_length(p_sheet_id) not between 1 and 120
+    or p_name is null or char_length(btrim(p_name)) not between 1 and 160
+    or p_document is null or jsonb_typeof(p_document) is distinct from 'object'
+    or octet_length(p_document::text) > 131072
+    or p_document -> 'schemaVersion' is distinct from '1'::jsonb
+    or p_document -> 'id' is distinct from to_jsonb(p_sheet_id)
+    or jsonb_typeof(p_document -> 'name') is distinct from 'string' then
+    raise exception 'Invalid or oversized character sheet.' using errcode = '22023';
+  end if;
+
+  insert into public.vtt_character_vault (owner_id, sheet_id, character_name, document)
+  values (actor, p_sheet_id, btrim(p_name), p_document)
+  on conflict (owner_id, sheet_id) do update set
+    character_name = excluded.character_name,
+    document = excluded.document,
+    updated_at = clock_timestamp()
+  returning * into saved;
+
+  return jsonb_build_object(
+    'id', saved.sheet_id, 'name', saved.character_name, 'character', saved.document,
+    'createdAt', saved.created_at, 'updatedAt', saved.updated_at
+  );
+end;
+$$;
+
+create or replace function public.vtt_sheet_vault_delete(p_sheet_id text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+begin
+  if actor is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Sign in with Discord to use your account character vault.' using errcode = '42501';
+  end if;
+  delete from public.vtt_character_vault where owner_id = actor and sheet_id = p_sheet_id;
+  return found;
+end;
+$$;
+
+revoke all on function public.vtt_sheet_vault_list(),
+  public.vtt_sheet_vault_save(text, text, jsonb), public.vtt_sheet_vault_delete(text)
+  from public, anon, authenticated;
+grant execute on function public.vtt_sheet_vault_list(),
+  public.vtt_sheet_vault_save(text, text, jsonb), public.vtt_sheet_vault_delete(text)
+  to authenticated;
+
 do $$
 begin
   if not exists (
