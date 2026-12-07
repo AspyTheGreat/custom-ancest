@@ -10,6 +10,23 @@ export const SCHEMA_VERSION = 1;
 export const RULESET_DEFAULT = '2024'; // single-edition baseline; 2014 deprecated-readable
 export const EDITION_BASELINE_DEFAULT = 'N1HB'; // N1HB classes are default classes
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+export const SHEET_SETTINGS_DEFAULT = {
+  coreDie: '1d20',
+  rollQuery: 'query',
+  autoDamageRoll: false,
+  shortLongRest: true,
+  criticalRange: 20,
+  criticalRange: 20,
+  proficiencyBonus: null,
+  initiative: { modifier: 0, rollMode: 'normal', addDex: true },
+  abilityModifiers: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+  globalModifiers: {
+    savingThrow: 0, skill: 0, attack: 0, damage: 0, armorClass: 0,
+    magicAttack: 0, spellSaveDc: 0, deathSave: 0,
+  },
+  showGlobalModifiers: { savingThrow: true, skill: true, attack: true, damage: true, armorClass: true },
+  hitDice: { trackPerClass: true, fallbackFaces: 10 },
+};
 
 // Proficiency bonus table (5e): level 1->+2 ... 20->+6. 2024 unchanged.
 export const PROFICIENCY_BONUS_BY_LEVEL = [
@@ -96,6 +113,8 @@ export function createCharacter(overrides = {}) {
     movement: { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 },
     deathSaves: { successes: 0, failures: 0 },
     resources: [], // trackables; [{ id, name, current, max, notes, resetOn: 'none' | 'short' | 'long' }]
+    attacks: [], // player-defined attacks; [{ name, bonus, damage, notes }]
+    settings: structuredSettingsDefault(),
     derivedOverrides: {}, // user overrides always win; flagged, never block
     warningOverrides: [], // [{ flagId, ignored: true }] ignorable conflicts
     flags: [], // OUTPUT-only cache; not authoritative input
@@ -136,12 +155,38 @@ export function migrate(doc) {
   out.deathSaves = { successes: 0, failures: 0, ...(doc.deathSaves || {}) };
   out.currency = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, ...(doc.currency || {}) };
   out.resources = Array.isArray(doc.resources) ? doc.resources : [];
+  out.attacks = Array.isArray(doc.attacks) ? doc.attacks : [];
+  out.settings = mergeSheetSettings(doc.settings);
   out.derivedOverrides = doc.derivedOverrides || {};
   out.warningOverrides = Array.isArray(doc.warningOverrides) ? doc.warningOverrides : [];
   out.ruleset = doc.ruleset || RULESET_DEFAULT;
   out.editionBaseline = doc.editionBaseline || EDITION_BASELINE_DEFAULT;
   out.contentSources = Array.isArray(doc.contentSources) ? doc.contentSources : ['XPHB', 'N1HB'];
   return out;
+}
+
+function structuredSettingsDefault() {
+  return {
+    ...SHEET_SETTINGS_DEFAULT,
+    initiative: { ...SHEET_SETTINGS_DEFAULT.initiative },
+    abilityModifiers: { ...SHEET_SETTINGS_DEFAULT.abilityModifiers },
+    globalModifiers: { ...SHEET_SETTINGS_DEFAULT.globalModifiers },
+    showGlobalModifiers: { ...SHEET_SETTINGS_DEFAULT.showGlobalModifiers },
+    hitDice: { ...SHEET_SETTINGS_DEFAULT.hitDice },
+  };
+}
+
+function mergeSheetSettings(settings = {}) {
+  const defaults = structuredSettingsDefault();
+  return {
+    ...defaults,
+    ...settings,
+    initiative: { ...defaults.initiative, ...(settings.initiative || {}) },
+    abilityModifiers: { ...defaults.abilityModifiers, ...(settings.abilityModifiers || {}) },
+    globalModifiers: { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) },
+    showGlobalModifiers: { ...defaults.showGlobalModifiers, ...(settings.showGlobalModifiers || {}) },
+    hitDice: { ...defaults.hitDice, ...(settings.hitDice || {}) },
+  };
 }
 
 function createCharacterSafeIdentity() {

@@ -99,6 +99,29 @@ test('HP derived from hit dice + CON; maxOverride wins', () => {
   assert.equal(withBonus.max, 60);
 });
 
+test('sheet settings apply global modifiers and custom proficiency bonus', () => {
+  const c = createCharacter({
+    classes: [{ level: 5 }],
+    settings: {
+      proficiencyBonus: 4,
+      abilityModifiers: { str: 1 },
+      globalModifiers: { savingThrow: 2, skill: 3, armorClass: 1, magicAttack: 1, spellSaveDc: 2 },
+      initiative: { modifier: 2 },
+    },
+    proficiencies: { saves: ['str'], skills: ['Athletics'] },
+    spells: { spellcastingAbility: 'str' },
+  });
+  const d = derive(c);
+  assert.equal(d.proficiencyBonus, 4);
+  assert.equal(d.mods.str, 1);
+  assert.equal(d.savingThrows.str.mod, 7);
+  assert.equal(d.skills.find((skill) => skill.id === 'athletics').mod, 8);
+  assert.equal(d.ac.value, 11);
+  assert.equal(d.initiative, 2);
+  assert.equal(d.spellcasting.spellSaveDC, 15);
+  assert.equal(d.spellcasting.spellAttackBonus, 6);
+});
+
 test('unresolved class is flagged, never blocks', () => {
   const c = level3Fighter();
   const d = derive(c, { classes: [{ ref: c.classes[0].ref, level: 3 }] }); // no entity

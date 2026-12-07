@@ -188,9 +188,6 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .ds-circle.ds-red { background:#c0392b; border-color:#c0392b; }
 .ds-circle.ds-black { background:#111; border-color:#111; }
 .ds-circle:focus { outline:2px solid var(--accent); outline-offset:1px; }
-.wpn { display:grid; grid-template-columns:1.4fr .7fr 1.2fr; gap:4px; margin:3px 0; }
-.wpn--head { font-size:.6rem; font-weight:800; text-transform:uppercase; text-align:center; }
-.wpn--head span { text-align:center; }
 .currency { display:flex; gap:4px; margin-bottom:6px; }
 .cur { flex:1; text-align:center; font-size:.65rem; font-weight:700; }
 .cur input { text-align:center; }
@@ -325,6 +322,20 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .hrow--2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .settings-actions { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
 .settings-actions button { font:inherit; cursor:pointer; border-radius:5px; border:1px solid var(--accent); background:#fff; color:var(--accent); padding:6px 12px; font-weight:700; }
+.sheet-settings { align-items:start; }
+.sheet-settings .box { display:grid; gap:7px; align-content:start; }
+.sheet-setting__number { display:grid; gap:3px; font-size:.72rem; font-weight:700; }
+.sheet-setting__number input,.sheet-setting__number select { width:100%; min-width:0; }
+.sheet-setting__modifier { display:grid; grid-template-columns:1fr minmax(100px,.65fr); align-items:center; gap:8px; }
+.sheet-settings__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.attack__global-modifiers { display:flex; gap:8px; flex-wrap:wrap; padding:3px 4px; }
+.attack__global-modifiers label { display:grid; grid-template-columns:auto 56px; gap:4px; align-items:center; font-size:.65rem; }
+.attack__global-modifiers input,.combat__modifier { width:48px; text-align:center; }
+.hit-dice { display:grid; gap:3px; margin:3px 0; }
+.hit-die-roll { width:100%; padding:3px 5px; font:inherit; font-size:.68rem; text-align:left; cursor:pointer; border:1px solid var(--line); border-radius:3px; background:#fff; }
+.hit-die-roll:disabled { opacity:.5; cursor:not-allowed; }
+.hit-dice__summary,.hit-dice__warning,.hit-dice-empty { font-size:.65rem; color:var(--muted); }
+.initiative-roll,.death-save-roll { font-size:.65rem; }
 
 /* spells page restructure */
 .spellcast-top { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; margin-bottom:10px; }
@@ -387,6 +398,22 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .spell.is-editing{ outline:1px dashed var(--accent, #689FD9); }
 
 .spell__remove{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:3px; cursor:pointer; color:#d66; }
+
+/* ---- Attacks: editable, click-to-roll rows ---- */
+.attack-list{ display:flex; flex-direction:column; gap:4px; margin-top:4px; }
+.attack{ border:1px solid var(--line); border-radius:3px; background:#fff; }
+.attack.is-editing{ outline:1px dashed var(--accent, #689FD9); }
+.attack__row{ display:grid; grid-template-columns:1.4fr .7fr 1.2fr 24px; gap:4px; align-items:center; padding:4px; }
+.attack__row.attack__row--head{ padding:0 4px 2px; border:none; background:none; }
+.attack__row--head span{ font-size:.6rem; font-weight:800; text-transform:uppercase; text-align:center; }
+.attack__name.rollable{ text-align:left; min-width:0; overflow-wrap:anywhere; }
+.attack__bonus.rollable{ text-align:center; }
+.attack__damage{ font-size:.8rem; text-align:left; min-width:0; overflow-wrap:anywhere; }
+.attack__damage.rollable{ text-align:left; }
+.attack__actions{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+.attack__edit{ display:grid; gap:3px; padding:0 4px 6px; font-size:.72rem; }
+.attack__notes{ resize:vertical; }
+.attack-empty{ font-size:.72rem; color:var(--muted); padding:4px; }
 
 /* ---- click-to-roll: ability + skill buttons ---- */
 .rollable{ font:inherit; background:none; border:0; padding:0; color:inherit; cursor:pointer; text-align:inherit; }

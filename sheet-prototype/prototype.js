@@ -11,14 +11,14 @@
 //   Col3: Short/Long rest buttons, 6 other-resource boxes (2x3, editable), tall features & traits
 //  Page 2 (Background): appearance/backstory + personality traits/ideals/bonds/flaws (moved here)
 //  Page 3 (Spells): unchanged / separate later
-//  Page 4 (Settings): additional sheet settings (placeholder; user will list contents)
+//  Page 4 (Settings): roll options, global modifiers, hit dice, and sheet actions.
 // AC default 10+Dex unless edited directly. Initiative default Dex mod unless edited directly.
 // Per-skill governing-ability dropdown (default = original ability, in bold).
 import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, deserialize,
-  addEntryToCharacter, customAncestryToRace,
+  addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
 
@@ -38,12 +38,16 @@ const PAGES = [
 let character = null;
 let page = 1;
 let healthSettingsOpen = false;
+let compendiumProvider = null;
+let classHitDice = new Map();
+let classHitDiceErrors = new Map();
 const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
 // Keyed by array index (no reorder/delete in this phase); entries stay in order.
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
 // requirement 4: Items list (sheet-core inventory) mirrors Features & Traits entries
 const itemUi = { expanded: new Set(), editing: new Set() };
+const attackUi = { editing: new Set() };
 const resourceUi = { editing: new Set() };
 
 // ---- Hit Points adjustment (new "amount" field + Heal/Harm/Resist/Undo) ----
@@ -60,6 +64,8 @@ function rich(s) { return renderInline(s); }
 async function init() {
   const saved = await storage.load();
   character = applyCharacterDefaults(saved || await buildSampleCharacter());
+  compendiumProvider = createFetchProvider(new URL('../compendium', location.href).href);
+  await loadClassHitDice();
   if (capCurrentHp(character)) await storage.save(character);
   render();
   // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
@@ -67,7 +73,7 @@ async function init() {
     getCharacter: () => character,
     setCharacter: (c) => { character = c; },
     persist,
-    render,
+    render: async () => { await loadClassHitDice(); render(); },
     compendiumBaseUrl: new URL('../compendium', location.href).href,
   });
 }
@@ -86,6 +92,12 @@ async function buildSampleCharacter() {
   c.proficiencies.armor = ['light', 'medium', 'heavy', 'shield'];
   c.proficiencies.weapons = ['simple', 'martial'];
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
+  c.attacks = [
+    { name: 'Longsword', bonus: 5, damage: '1d8 + 3 slashing', notes: '' },
+    { name: 'Javelin', bonus: 5, damage: '1d6 + 3 piercing', notes: '' },
+  ];
+  c.settings.globalModifiers.attack = 0;
+  c.settings.globalModifiers.damage = 0;
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
   return c;
 }
@@ -112,10 +124,44 @@ function applyCharacterDefaults(c) {
   c.proficiencies.customSkills = c.proficiencies.customSkills || [];
   c.proficiencies.skillAbilityOverrides = c.proficiencies.skillAbilityOverrides || {};
   c.hp = c.hp || {};
+  if (!c.hp.hitDiceSpent || typeof c.hp.hitDiceSpent !== 'object' || Array.isArray(c.hp.hitDiceSpent)) c.hp.hitDiceSpent = {};
   c.movement = c.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
   c.resources = Array.isArray(c.resources) ? c.resources : [];
+  c.attacks = Array.isArray(c.attacks) ? c.attacks : [];
+  c.settings = mergeSheetSettings(c.settings);
   c.derivedOverrides = c.derivedOverrides || {};
   return c;
+}
+
+function mergeSheetSettings(settings = {}) {
+  const defaults = SHEET_SETTINGS_DEFAULT;
+  return {
+    ...defaults, ...settings,
+    initiative: { ...defaults.initiative, ...(settings.initiative || {}) },
+    abilityModifiers: { ...defaults.abilityModifiers, ...(settings.abilityModifiers || {}) },
+    globalModifiers: { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) },
+    showGlobalModifiers: { ...defaults.showGlobalModifiers, ...(settings.showGlobalModifiers || {}) },
+    hitDice: { ...defaults.hitDice, ...(settings.hitDice || {}) },
+  };
+}
+
+async function loadClassHitDice() {
+  classHitDice = new Map();
+  classHitDiceErrors = new Map();
+  for (const [index, classEntry] of (character.classes || []).entries()) {
+    const ref = classEntry.ref || {};
+    let entity = ref.snapshot || null;
+    if (!entity && compendiumProvider && ref.name) {
+      try {
+        entity = await compendiumProvider.get('class', ref.name, ref.source || undefined)
+          || await compendiumProvider.get('class', ref.name);
+      } catch (error) {
+        classHitDiceErrors.set(index, String(error));
+      }
+    }
+    const faces = Number(entity && entity.hd && entity.hd.faces);
+    if (Number.isInteger(faces) && faces >= 2 && faces <= 100) classHitDice.set(index, faces);
+  }
 }
 
 function capCurrentHp(c) {
@@ -148,12 +194,52 @@ function normaliseMod(mod) {
 
 function checkFormula(mod) {
   const safe = normaliseMod(mod);
-  return safe === 0 ? '1d20' : `1d20${safe > 0 ? '+' : ''}${safe}`;
+  const die = safeCoreDie();
+  return safe === 0 ? die : `${die}${safe > 0 ? '+' : ''}${safe}`;
 }
 
 function modFromCheckFormula(formula) {
-  const match = /^1d20([+-]\d+)?$/i.exec(String(formula || '').trim());
-  return match && match[1] ? Number(match[1]) : 0;
+  const match = /^(\d*d\d+(?:k[hl]\d+)?)([+-]\d+)?$/i.exec(String(formula || '').trim());
+  return match && match[2] ? Number(match[2]) : 0;
+}
+
+function isSafeCoreDie(value) {
+  const match = /^(\d*)d(\d+)$/i.exec(String(value || '').trim());
+  if (!match) return false;
+  const count = Number(match[1] || 1);
+  const faces = Number(match[2]);
+  return Number.isInteger(count) && count >= 1 && count <= 50
+    && Number.isInteger(faces) && faces >= 2 && faces <= 1000;
+}
+
+function safeCoreDie() {
+  const value = String(character && character.settings && character.settings.coreDie || '1d20').trim();
+  return isSafeCoreDie(value) ? value : '1d20';
+}
+
+function rollModeFor(label, forcedMode) {
+  if (forcedMode === 'advantage' || forcedMode === 'disadvantage') return forcedMode;
+  const mode = character.settings.rollQuery || 'query';
+  if (mode === 'advantage' || mode === 'disadvantage') return mode;
+  if (mode !== 'query') return 'normal';
+  const answer = window.prompt(`${label}: roll normally, with advantage, or with disadvantage? Enter normal, advantage, or disadvantage.`, 'normal');
+  if (answer == null) return null;
+  const normalized = answer.trim().toLowerCase();
+  return ['advantage', 'adv'].includes(normalized) ? 'advantage'
+    : ['disadvantage', 'dis'].includes(normalized) ? 'disadvantage'
+      : 'normal';
+}
+
+function formulaForMode(mod, mode) {
+  const die = safeCoreDie();
+  const dieParts = /^(\d*)d(\d+)$/i.exec(die);
+  const count = dieParts ? Math.max(1, Number(dieParts[1]) || 1) : 1;
+  const faces = dieParts ? Number(dieParts[2]) : 20;
+  const roll = mode === 'advantage' ? `${count * 2}d${faces}kh${count}`
+    : mode === 'disadvantage' ? `${count * 2}d${faces}kl${count}`
+      : die;
+  const safe = normaliseMod(mod);
+  return safe === 0 ? roll : `${roll}${safe > 0 ? '+' : ''}${safe}`;
 }
 
 function rollTitle(label, mod) {
@@ -174,21 +260,34 @@ function rememberRoll(label, die, mod, total) {
   });
 }
 
-async function rollCheck(label, mod) {
+async function rollCheck(label, mod, forcedMode, kind = 'check') {
   const safe = normaliseMod(mod);
-  const formula = checkFormula(safe);
+  const mode = rollModeFor(label, forcedMode);
+  if (!mode) return;
+  const formula = formulaForMode(safe, mode);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, label);
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
     const total = await pending;
-    if (Number.isFinite(Number(total))) rememberRoll(label, Number(total) - safe, safe, Number(total));
+    if (Number.isFinite(Number(total))) {
+      rememberRoll(label, Number(total) - safe, safe, Number(total));
+      notifyCriticalRoll(label, Number(total), safe, kind);
+    }
+    else showRollToast(`${label}: the Compendium roller did not return a result.`);
     return;
   }
-  const die = secureD20();
-  const total = die + safe;
-  rememberRoll(label, die, safe, total);
-  showRollToast(`${label}: ${die}${fmtMod(safe)} = ${total}`);
+  const total = rollLocalFormula(formula);
+  if (!Number.isFinite(Number(total))) { showRollToast(`${label}: ${formula}`); return; }
+  rememberRoll(label, Number(total) - safe, safe, Number(total));
+  if (!notifyCriticalRoll(label, Number(total), safe, kind)) showRollToast(`${label}: ${formula} = ${total}`);
+}
+
+function notifyCriticalRoll(label, total, modifier, kind) {
+  const threshold = Number(character.settings.criticalRange) || 20;
+  if (kind !== 'attack' || Number(total) - modifier < threshold) return false;
+  showRollToast(`${label}: Critical hit! (${total})`);
+  return true;
 }
 
 function sendToCompendiumDiceRoller(formula, label) {
@@ -218,16 +317,126 @@ function sendToCompendiumDiceRoller(formula, label) {
   return null;
 }
 
-function secureD20() {
+async function rollDamage(label, damageText) {
+  const baseFormula = sanitizeDamageFormula(damageText);
+  if (!baseFormula) return;
+  const bonus = normaliseMod(character.settings.globalModifiers.damage);
+  const formula = bonus ? `${baseFormula}${bonus > 0 ? '+' : ''}${bonus}` : baseFormula;
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, label);
+  if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
+  if (pending) {
+    // The compendium roller already renders the result inline; nothing else to show.
+    await pending;
+    return;
+  }
+  const total = rollLocalFormula(formula);
+  if (total == null) { showRollToast(`${label}: ${formula}`); return; }
+  showRollToast(`${label}: ${formula} = ${total}`);
+}
+
+async function rollHitDie(classIndex) {
+  const classEntry = character.classes[classIndex];
+  if (!classEntry) return;
+  const faces = classHitDice.get(classIndex) || Number(character.settings.hitDice.fallbackFaces) || 10;
+  const trackPerClass = character.settings.hitDice.trackPerClass !== false;
+  const key = trackPerClass ? hitDieKey(classEntry, classIndex) : '__all';
+  const spent = Math.max(0, Number(character.hp.hitDiceSpent[key]) || 0);
+  const level = Math.max(0, Number(classEntry.level) || 0);
+  const totalLevel = character.classes.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
+  if (spent >= (trackPerClass ? level : totalLevel)) return;
+  const con = normaliseMod(derive(character).mods.con);
+  const formula = `1d${faces}${con > 0 ? '+' : ''}${con || ''}`;
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label: `${classEntry.ref?.name || 'Class'} hit die`, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, `${classEntry.ref?.name || 'Class'} hit die`);
+  if (pending === POSTED_ROLL) {
+    showRollToast('Hit die rolled, but the result could not be returned to update HP.');
+    return;
+  }
+  const total = pending ? await pending : rollLocalFormula(formula);
+  if (!Number.isFinite(Number(total))) {
+    showRollToast('Hit die result unavailable; no die was spent.');
+    return;
+  }
+  const healed = Math.max(0, Number(total));
+  const hp = derive(character).hp;
+  const current = Number(character.hp.current ?? hp.current ?? 0);
+  const next = current + healed;
+  character.hp.current = hp.max == null ? next : Math.min(Number(hp.max), next);
+  character.hp.hitDiceSpent[key] = spent + 1;
+  character.updatedAt = new Date().toISOString();
+  await storage.save(character);
+  showRollToast(`Hit die: ${total}; HP ${current} to ${character.hp.current}`);
+  render();
+}
+
+function hitDieKey(classEntry, index) {
+  const ref = classEntry.ref || {};
+  return `${ref.name || `class-${index}`}|${ref.source || ''}`;
+}
+
+function hitDiceMarkup() {
+  const classes = Array.isArray(character.classes) ? character.classes : [];
+  const spentByClass = character.hp.hitDiceSpent || {};
+  const trackPerClass = character.settings.hitDice.trackPerClass !== false;
+  const totalSpent = trackPerClass
+    ? classes.reduce((sum, entry, index) => sum + Math.max(0, Number(spentByClass[hitDieKey(entry, index)]) || 0), 0)
+    : Math.max(0, Number(spentByClass.__all) || 0);
+  const totalLevel = classes.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
+  const rows = classes.map((entry, index) => {
+    const level = Math.max(0, Number(entry.level) || 0);
+    const key = hitDieKey(entry, index);
+    const spent = trackPerClass ? Math.max(0, Number(spentByClass[key]) || 0) : totalSpent;
+    const faces = classHitDice.get(index) || Number(character.settings.hitDice.fallbackFaces) || 10;
+    const name = entry.ref?.name || `Class ${index + 1}`;
+    const isAvailable = trackPerClass ? spent < level : totalSpent < totalLevel;
+    return `<button type="button" class="hit-die-roll" data-roll-hit-die="${index}" ${isAvailable ? '' : 'disabled'} title="Roll and spend one ${name} hit die">${esc(name)} d${faces} ${trackPerClass ? `(${Math.max(0, level - spent)}/${level})` : ''}</button>`;
+  }).join('');
+  if (!classes.length) return '<div class="hit-dice-empty">Add a class to roll hit dice.</div>';
+  const warnings = [...classHitDiceErrors.values()].length
+    ? `<div class="hit-dice__warning" title="${esc([...classHitDiceErrors.values()].join('; '))}">Some class data could not be loaded; fallback hit die used.</div>`
+    : '';
+  return `<div class="hit-dice">${warnings}${trackPerClass ? rows : `<div class="hit-dice__summary">Available: ${Math.max(0, totalLevel - totalSpent)} / ${totalLevel}</div>${rows}`}</div>`;
+}
+
+// Minimal local evaluator for damage formulas (NdM terms plus flat modifiers) used when the sheet
+// is opened standalone. The compendium roller handles the full grammar when embedded.
+function rollLocalFormula(formula) {
+  const cleaned = String(formula || '').replace(/\s+/g, '');
+  if (!cleaned || !/^[0-9dDkhlKHL+\-]+$/.test(cleaned)) return null;
+  const tokens = cleaned.match(/[+-]?[^+-]+/g) || [];
+  let total = 0;
+  for (const token of tokens) {
+    const sign = token.startsWith('-') ? -1 : 1;
+    const body = token.replace(/^[+-]/, '');
+    const dice = /^(\d*)d(\d+)(?:k([hl])(\d+))?$/i.exec(body);
+    if (dice) {
+      const count = Math.min(100, Math.max(1, Number(dice[1] || 1)));
+      const faces = Math.max(2, Number(dice[2]) || 0);
+      const rolls = Array.from({ length: count }, () => secureRandomInt(faces) + 1);
+      if (dice[3]) {
+        const keep = Math.min(count, Math.max(1, Number(dice[4]) || 1));
+        rolls.sort((a, b) => dice[3].toLowerCase() === 'h' ? b - a : a - b);
+        total += sign * rolls.slice(0, keep).reduce((sum, roll) => sum + roll, 0);
+      } else total += sign * rolls.reduce((sum, roll) => sum + roll, 0);
+    } else if (/^\d+$/.test(body)) {
+      total += sign * Number(body);
+    } else return null;
+  }
+  return total;
+}
+
+function secureRandomInt(maxExclusive) {
+  const max = Math.max(1, Math.floor(maxExclusive) || 1);
   try {
     const cryptoObj = globalThis.crypto;
     if (cryptoObj && cryptoObj.getRandomValues) {
       const buf = new Uint32Array(1);
       cryptoObj.getRandomValues(buf);
-      return (buf[0] % 20) + 1;
+      return buf[0] % max;
     }
   } catch (e) { /* fall through to Math.random */ }
-  return Math.floor(Math.random() * 20) + 1;
+  return Math.floor(Math.random() * max);
 }
 
 function showRollToast(text) {
@@ -341,7 +550,17 @@ function render() {
   root.querySelectorAll('[data-page]').forEach((btn) => btn.addEventListener('click', () => { page = +btn.dataset.page; render(); }));
   // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller)
   root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
-    rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula));
+    rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
+  }));
+  // damage rolls (attacks tab): arbitrary dice expressions from the damage field
+  root.querySelectorAll('[data-roll-damage]').forEach((btn) => btn.addEventListener('click', () => {
+    rollDamage(btn.dataset.rollLabel || 'Damage', btn.dataset.rollDamage);
+  }));
+  root.querySelectorAll('[data-roll-hit-die]').forEach((btn) => btn.addEventListener('click', () => {
+    rollHitDie(Number(btn.dataset.rollHitDie));
+  }));
+  root.querySelectorAll('[data-roll-formula][data-auto-damage-formula]').forEach((btn) => btn.addEventListener('click', () => {
+    if (character.settings.autoDamageRoll) rollDamage(btn.dataset.damageLabel || 'Damage', btn.dataset.autoDamageFormula);
   }));
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
@@ -364,6 +583,27 @@ function render() {
     character.updatedAt = new Date().toISOString();
     persist(); render();
   }));
+  // attacks (page 1): settings toggle + delete + add, same pattern as resources
+  root.querySelectorAll('[data-attack-settings]').forEach((btn) => btn.addEventListener('click', () => {
+    toggleSet(attackUi.editing, btn.dataset.attackSettings); render();
+  }));
+  root.querySelectorAll('[data-attack-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const i = +btn.dataset.attackRemove;
+    const list = Array.isArray(character.attacks) ? character.attacks : [];
+    if (i < 0 || i >= list.length) return;
+    list.splice(i, 1); reindexSet(attackUi.editing, i);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+  const addAttackBtn = root.querySelector('[data-attack-add]');
+  if (addAttackBtn) addAttackBtn.addEventListener('click', () => {
+    character.attacks = Array.isArray(character.attacks) ? character.attacks : [];
+    const idx = character.attacks.length;
+    character.attacks.push(blankAttack());
+    attackUi.editing.add(attackKey(idx));
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  });
   // spells (page 3): collapsible + settings
   root.querySelectorAll('[data-spell-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.expanded, btn.dataset.spellToggle); render(); }));
   root.querySelectorAll('[data-spell-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.editing, btn.dataset.spellSettings); render(); }));
@@ -394,7 +634,7 @@ function render() {
     persist(); render();
   }));
   root.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', browseCompendium));
-  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; render(); }));
+  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; await loadClassHitDice(); render(); }));
 }
 
 function toolbar() {
@@ -441,6 +681,9 @@ function page1(d) {
     <label class="save-bonus"><span class="f__label">BONUS MODIFIER TO SAVING THROWS</span>
       <input type="number" data-path="proficiencies.saveBonus" value="${esc(character.proficiencies.saveBonus ?? 0)}" step="1">
     </label>`;
+  const globalSaveOption = character.settings.showGlobalModifiers.savingThrow
+    ? `<label class="save-bonus"><span class="f__label">GLOBAL SAVING THROW MODIFIER</span><input type="number" data-path="settings.globalModifiers.savingThrow" value="${esc(character.settings.globalModifiers.savingThrow ?? 0)}" step="1"></label>`
+    : '';
 
   const saves = ABILITIES.map((a) => {
     const label = `${ABILITY_NAME[a]} saving throw`;
@@ -488,6 +731,7 @@ function page1(d) {
       <label class="skill-bonus"><span class="f__label">BONUS MODIFIER TO SKILL</span>
         <input type="number" data-path="proficiencies.skillBonus" value="${esc(character.proficiencies.skillBonus ?? 0)}" step="1">
       </label>
+      ${character.settings.showGlobalModifiers.skill ? `<label class="skill-bonus"><span class="f__label">GLOBAL SKILL MODIFIER</span><input type="number" data-path="settings.globalModifiers.skill" value="${esc(character.settings.globalModifiers.skill ?? 0)}" step="1"></label>` : ''}
     </div>`;
 
   const realResourceCount = (character.resources || []).length;
@@ -562,7 +806,7 @@ function page1(d) {
             <div class="col1-right box">
               <div class="insp">${inspirationsList(d)}</div>
               <div class="prof-bonus box"><span class="f__label">PROFICIENCY BONUS</span><div class="big">${fmtMod(d.proficiencyBonus)}</div></div>
-              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}</div>
+              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}${globalSaveOption}</div>
               <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div>${skillOptions}</div>
             </div>
           </div>
@@ -582,8 +826,12 @@ function page1(d) {
       <!-- ===== COLUMN 2 ===== -->
       <div class="col col2">
         <div class="box combat combat--row">
-          <div class="combat__item"><span class="f__label">ARMOR CLASS</span>${numField('', d.ac.value, 'derivedOverrides.ac', `class="ac-in" placeholder="${10 + d.mods.dex}"`)}</div>
-          <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}</div>
+          <div class="combat__item"><span class="f__label">ARMOR CLASS</span>${numField('', d.ac.value, 'derivedOverrides.ac', `class="ac-in" placeholder="${10 + d.mods.dex}"`)}
+            ${character.settings.showGlobalModifiers.armorClass ? `<input class="combat__modifier" type="number" step="1" data-path="settings.globalModifiers.armorClass" value="${esc(character.settings.globalModifiers.armorClass ?? 0)}" aria-label="Global armor class modifier" title="Global armor class modifier">` : ''}
+          </div>
+          <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}
+            <button type="button" class="initiative-roll rollable" data-roll-formula="${checkFormula(d.initiative)}" data-roll-label="Initiative" data-roll-mode="${esc(character.settings.initiative.rollMode)}" title="Roll initiative (${checkFormula(d.initiative)})">Roll</button>
+          </div>
           <div class="combat__item combat__item--passive"><span class="f__label">PASSIVE PERCEPTION</span><div class="combat__num">${d.passivePerception}</div></div>
         </div>
         <div class="box speeds-section">
@@ -622,15 +870,14 @@ function page1(d) {
             </div>
           </div>
           <div class="hp__row"><span class="f__label">HIT DICE</span><span class="hd">${d.hp.hitDiceTotal}</span><span class="f__label">Total</span></div>
-          <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}</div>
+          ${hitDiceMarkup()}
+          <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}
+            <button type="button" class="death-save-roll rollable" data-roll-formula="${checkFormula(character.settings.globalModifiers.deathSave)}" data-roll-label="Death saving throw" title="Roll death saving throw">Roll</button>
+          </div>
         </div>
 
         <div class="box attacks"><div class="section-title">ATTACKS</div>
-          <div class="wpn wpn--head"><span>NAME</span><span>ATK BONUS</span><span>DAMAGE/TYPE</span></div>
-          <div class="wpn"><input placeholder="name"><input placeholder="+0"><input placeholder="1d8 slashing"></div>
-          <div class="wpn"><input placeholder="name"><input placeholder="+0"><input placeholder="1d8 slashing"></div>
-          <div class="wpn"><input placeholder="name"><input placeholder="+0"><input placeholder="1d8 slashing"></div>
-          ${area('', '', '__attacks_extra')}
+          ${attacksBlock()}
         </div>
 
         <div class="box"><div class="section-title">EQUIPMENT</div>
@@ -641,10 +888,10 @@ function page1(d) {
 
       <!-- ===== COLUMN 3 ===== -->
       <div class="col col3">
-        <div class="rests">
+        ${character.settings.shortLongRest !== false ? `<div class="rests">
           <button type="button" class="rest-btn" data-rest="short">Short Rest</button>
           <button type="button" class="rest-btn" data-rest="long">Long Rest</button>
-        </div>
+        </div>` : ''}
         <div class="section-title">OTHER RESOURCES</div>
         ${resourcesBlock}
         <div class="box tall-features">${featuresList(d)}</div>
@@ -668,7 +915,7 @@ function customSkillMod(cs, d) {
   const proficiency = cs.expertise ? 2 * d.proficiencyBonus : (proficient ? d.proficiencyBonus : (character.proficiencies.jackOfAllTrades ? Math.floor(d.proficiencyBonus / 2) : 0));
   const bonusRaw = Number(character.proficiencies.skillBonus);
   const bonus = Number.isFinite(bonusRaw) ? bonusRaw : 0;
-  return base + proficiency + bonus;
+  return base + proficiency + bonus + (Number(character.settings.globalModifiers.skill) || 0);
 }
 
 // ================= PAGE 2 (Background) =================
@@ -858,12 +1105,90 @@ function spellDuration(duration) {
   }).join(', ');
 }
 
-// ================= PAGE 4 (Settings, user will list contents) =================
+// ================= PAGE 4 (Settings) =================
 function page4(d) {
+  const settings = character.settings;
+  const globalModifierFields = [
+    ['savingThrow', 'Saving throw'], ['skill', 'Skill'], ['attack', 'Attack'],
+    ['damage', 'Damage'], ['armorClass', 'Armor Class'],
+  ].map(([key, label]) => `
+    <div class="sheet-setting__modifier">
+      ${check(`Show global ${label.toLowerCase()} modifier field`, !!settings.showGlobalModifiers[key], `settings.showGlobalModifiers.${key}`)}
+      <label class="sheet-setting__number">${label} modifier
+        <input type="number" step="1" data-path="settings.globalModifiers.${key}" value="${esc(settings.globalModifiers[key] ?? 0)}">
+      </label>
+    </div>`).join('');
+  const abilityModifiers = ABILITIES.map((ability) => `
+    <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
+      <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
+    </label>`).join('');
   return el(`
   <div class="page4">
-    <div class="section-title">ADDITIONAL SHEET SETTINGS</div>
+    <div class="section-title">SHEET SETTINGS</div>
     ${pageNav(4)}
+    <div class="grid2 sheet-settings">
+      <section class="box">
+        <div class="section-title">DICE &amp; ROLLS</div>
+        <label class="sheet-setting__number">Core die
+          <input type="text" data-path="settings.coreDie" value="${esc(settings.coreDie)}" pattern="\\d*d\\d+" title="Enter a dice expression such as 1d20">
+        </label>
+        <label>Roll queries
+          <select data-path="settings.rollQuery">
+            <option value="query" ${settings.rollQuery === 'query' ? 'selected' : ''}>Query advantage</option>
+            <option value="normal" ${settings.rollQuery === 'normal' ? 'selected' : ''}>Normal rolls</option>
+            <option value="advantage" ${settings.rollQuery === 'advantage' ? 'selected' : ''}>Always advantage</option>
+            <option value="disadvantage" ${settings.rollQuery === 'disadvantage' ? 'selected' : ''}>Always disadvantage</option>
+          </select>
+        </label>
+        ${check('Automatically roll damage when an attack is rolled', !!settings.autoDamageRoll, 'settings.autoDamageRoll')}
+        ${check('Enable short/long rest actions', settings.shortLongRest !== false, 'settings.shortLongRest')}
+        <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
+          <input type="number" min="0" max="20" step="1" data-path="settings.proficiencyBonus" value="${esc(settings.proficiencyBonus ?? '')}">
+        </label>
+        <label class="sheet-setting__number">Critical hit range
+          <input type="number" min="2" max="20" step="1" data-path="settings.criticalRange" value="${esc(settings.criticalRange ?? 20)}">
+        </label>
+        <p class="muted">Rolls are shown in the Compendium dice roller. GM whisper/chat output is not available in this local sheet.</p>
+      </section>
+      <section class="box">
+        <div class="section-title">GLOBAL MODIFIERS</div>
+        ${globalModifierFields}
+        <label class="sheet-setting__number">Magic attack modifier
+          <input type="number" step="1" data-path="settings.globalModifiers.magicAttack" value="${esc(settings.globalModifiers.magicAttack ?? 0)}">
+        </label>
+        <label class="sheet-setting__number">Spell save DC modifier
+          <input type="number" step="1" data-path="settings.globalModifiers.spellSaveDc" value="${esc(settings.globalModifiers.spellSaveDc ?? 0)}">
+        </label>
+        <label class="sheet-setting__number">Death save modifier
+          <input type="number" step="1" data-path="settings.globalModifiers.deathSave" value="${esc(settings.globalModifiers.deathSave ?? 0)}">
+        </label>
+      </section>
+      <section class="box">
+        <div class="section-title">ABILITY &amp; INITIATIVE</div>
+        <div class="sheet-settings__grid">${abilityModifiers}</div>
+        <label class="sheet-setting__number">Initiative modifier
+          <input type="number" step="1" data-path="settings.initiative.modifier" value="${esc(settings.initiative.modifier ?? 0)}">
+        </label>
+        <label>Initiative style
+          <select data-path="settings.initiative.rollMode">
+            <option value="normal" ${settings.initiative.rollMode === 'normal' ? 'selected' : ''}>Normal</option>
+            <option value="advantage" ${settings.initiative.rollMode === 'advantage' ? 'selected' : ''}>Advantage</option>
+            <option value="disadvantage" ${settings.initiative.rollMode === 'disadvantage' ? 'selected' : ''}>Disadvantage</option>
+          </select>
+        </label>
+        ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
+      </section>
+      <section class="box">
+        <div class="section-title">HIT DICE</div>
+        ${check('Track hit dice per class', !!settings.hitDice.trackPerClass, 'settings.hitDice.trackPerClass')}
+        <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
+          <select data-path="settings.hitDice.fallbackFaces">
+            ${[4, 6, 8, 10, 12, 20].map((faces) => `<option value="${faces}" ${Number(settings.hitDice.fallbackFaces) === faces ? 'selected' : ''}>d${faces}</option>`).join('')}
+          </select>
+        </label>
+        <p class="muted">Spend one class hit die per roll. A long rest restores half of spent dice (minimum one), up to the character's total. If class data is unavailable, the configured fallback die is used.</p>
+      </section>
+    </div>
     <div class="section-title">CHARACTER SHEET</div>
     <div class="settings-actions">
       <button type="button" data-action="export">Export sheet JSON</button>
@@ -878,17 +1203,11 @@ function page4(d) {
     <div class="settings-actions">
       <button type="button" data-action="reset">Reset sample</button>
     </div>
-    <p class="muted">Placeholder page. You will list the settings to include here.</p>
     <div class="grid2">
       <div class="box">${area('NOTES', character.identity.notes || '', 'identity.notes', 'class="tall"')}</div>
       <div class="box">
-        <div class="section-title">RESERVED</div>
-        <ul class="muted">
-          <li>Sheet-wide rules toggles (2014/2024 deprecated-readable, N1HB defaults)</li>
-          <li>Warnings / ignorable conflicts (rules engine, cl.6)</li>
-          <li>derivedOverrides + provenance</li>
-          <li>Short/Long rest behavior (rest buttons on Stats page)</li>
-        </ul>
+        <div class="section-title">ROLL20-ONLY OPTIONS</div>
+        <p class="muted">GM whisper rolls, character-sheet templates, API-driven ammo/encumbrance, and Roll20-specific class automation are not provided by the Compendium roller.</p>
       </div>
     </div>
   </div>`);
@@ -902,6 +1221,22 @@ function bindInputs(root) {
       if (path.startsWith('__')) return;
       let val = input.type === 'checkbox' ? input.checked : input.value;
       if (input.tagName === 'SELECT') val = input.value;
+      if (path === 'settings.coreDie' && !isSafeCoreDie(val)) {
+        input.setCustomValidity('Enter a dice expression such as 1d20 (1-50 dice, 2-1000 sides).');
+        input.reportValidity();
+        return;
+      }
+      if (path === 'settings.proficiencyBonus' && val !== '' && (Number(val) < 0 || Number(val) > 20)) {
+        input.setCustomValidity('Proficiency bonus must be between 0 and 20.');
+        input.reportValidity();
+        return;
+      }
+      if (path === 'settings.criticalRange' && (Number(val) < 2 || Number(val) > 20)) {
+        input.setCustomValidity('Critical hit range must be between 2 and 20.');
+        input.reportValidity();
+        return;
+      }
+      input.setCustomValidity('');
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
@@ -1093,6 +1428,30 @@ function bindInputs(root) {
       resource.current = max;
       didResetResource = true;
     });
+    if (type === 'long') {
+      const classes = Array.isArray(character.classes) ? character.classes : [];
+      const totalDice = classes.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
+      const spentByClass = character.hp.hitDiceSpent || (character.hp.hitDiceSpent = {});
+      const trackPerClass = character.settings.hitDice.trackPerClass !== false;
+      const spentTotal = trackPerClass
+        ? classes.reduce((sum, entry, index) => sum + Math.max(0, Number(spentByClass[hitDieKey(entry, index)]) || 0), 0)
+        : Math.max(0, Number(spentByClass.__all) || 0);
+      let recover = Math.min(spentTotal, totalDice ? Math.max(1, Math.floor(totalDice / 2)) : 0);
+      if (!trackPerClass && recover > 0) {
+        spentByClass.__all = spentTotal - recover;
+        didResetResource = true;
+      } else {
+        for (let i = 0; i < classes.length && recover > 0; i++) {
+          const key = hitDieKey(classes[i], i);
+          const spent = Math.max(0, Number(spentByClass[key]) || 0);
+          const restored = Math.min(spent, recover);
+          if (!restored) continue;
+          spentByClass[key] = spent - restored;
+          recover -= restored;
+          didResetResource = true;
+        }
+      }
+    }
     if (didResetResource) {
       character.updatedAt = new Date().toISOString();
       persist();
@@ -1513,6 +1872,80 @@ function itemEntry(f, i) {
 function blankItem() {
   return { ref: null, snapshot: null, name: '', quantity: 1, equipped: false, attuned: false, containerId: null, grantedBy: '', source: '', appended: [], notes: '' };
 }
+
+// ================= ATTACKS (click-to-roll + editable entries) =================
+function attackKey(i) { return String(i); }
+
+function blankAttack() {
+  return { name: '', bonus: 0, damage: '', notes: '' };
+}
+
+function attacksBlock() {
+  const attacks = Array.isArray(character.attacks) ? character.attacks : [];
+  const rows = attacks.map((atk, i) => attackEntry(atk || {}, i)).join('');
+  return `<div class="attack-list" data-attack-list>
+      <div class="attack__global-modifiers">
+        ${character.settings.showGlobalModifiers.attack ? `<label>Global attack modifier <input type="number" step="1" data-path="settings.globalModifiers.attack" value="${esc(character.settings.globalModifiers.attack ?? 0)}"></label>` : ''}
+        ${character.settings.showGlobalModifiers.damage ? `<label>Global damage modifier <input type="number" step="1" data-path="settings.globalModifiers.damage" value="${esc(character.settings.globalModifiers.damage ?? 0)}"></label>` : ''}
+      </div>
+      <div class="attack__row attack__row--head">
+        <span>NAME</span><span>ATK BONUS</span><span>DAMAGE/TYPE</span><span aria-hidden="true"></span>
+      </div>
+      ${rows || '<div class="attack-empty">No attacks yet. Add one below.</div>'}
+      <div class="feature-footer">
+        <button type="button" class="feature-add" data-attack-add aria-label="Add attack" title="Add attack">${PLUS_SVG}</button>
+      </div>
+    </div>`;
+}
+
+function attackEntry(a, i) {
+  const key = attackKey(i);
+  const editing = attackUi.editing.has(key);
+  const name = a.name || '';
+  const bonus = normaliseMod(a.bonus);
+  const attackModifier = Number(character.settings.globalModifiers.attack) || 0;
+  const totalBonus = bonus + attackModifier;
+  const damage = a.damage || '';
+  const notes = a.notes || '';
+  const label = `${name || 'Attack'} attack`;
+  const damageLabel = `${name || 'Attack'} damage`;
+  const attackFormula = checkFormula(totalBonus);
+  const damageFormula = sanitizeDamageFormula(damage);
+  const displayName = name || '(unnamed attack)';
+  const title = esc(rollTitle(label, totalBonus));
+  return `<div class="attack${editing ? ' is-editing' : ''}" data-attack-key="${key}">
+    <div class="attack__row">
+      <button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="${attackFormula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-auto-damage-formula="${esc(damageFormula)}" data-damage-label="${esc(damageLabel)}" title="${title}" aria-label="Roll ${esc(label)} (${attackFormula})">${esc(displayName)}</button>
+      <button type="button" class="attack__bonus rollable" data-roll-kind="attack" data-roll-formula="${attackFormula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-auto-damage-formula="${esc(damageFormula)}" data-damage-label="${esc(damageLabel)}" title="${title}" aria-label="Roll ${esc(label)} (${attackFormula})">${fmtMod(totalBonus)}</button>
+      ${damageFormula
+        ? `<button type="button" class="attack__damage rollable" data-roll-damage="${esc(damageFormula)}" data-roll-label="${esc(damageLabel)}" title="Roll ${esc(damageLabel)} (${esc(damageFormula)})" aria-label="Roll ${esc(damageLabel)} (${esc(damageFormula)})">${esc(damage || damageFormula)}</button>`
+        : `<span class="attack__damage">${esc(damage)}</span>`}
+      <div class="attack__actions">
+        <button type="button" class="feature__settings" data-attack-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit attack" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
+        </button>
+        ${editing ? `<button type="button" class="feature__remove" data-attack-remove="${key}" aria-label="Delete attack" title="Delete attack">${TRASH_SVG}</button>` : ''}
+      </div>
+    </div>
+    ${editing ? `<div class="attack__edit">
+      <label class="f__label">Name</label>
+      <input class="f__input" data-path="attacks.${i}.name" value="${esc(name)}" placeholder="attack name">
+      <label class="f__label">Attack bonus</label>
+      <input class="f__input" type="number" step="1" data-path="attacks.${i}.bonus" value="${esc(bonus)}">
+      <label class="f__label">Damage / type</label>
+      <input class="f__input" data-path="attacks.${i}.damage" value="${esc(damage)}" placeholder="1d8 + 3 slashing">
+      <label class="f__label">Notes</label>
+      <textarea class="f__input attack__notes" data-path="attacks.${i}.notes" rows="3">${esc(notes)}</textarea>
+    </div>` : ''}
+  </div>`;
+}
+
+// Damage fields may include a type ("1d8 + 3 slashing"); only the leading dice expression is rollable.
+function sanitizeDamageFormula(text) {
+  const match = /^\s*([0-9dD+\-\s]+)/.exec(String(text || ''));
+  const formula = (match ? match[1] : '').trim();
+  return /d/i.test(formula) ? formula : '';
+}
 // ---- export / import (VTT-friendly; no presentation) ----
 function exportJson() {
   const blob = new Blob([serialize(character)], { type: 'application/json' });
@@ -1537,6 +1970,8 @@ async function importJson() {
     hpUndoStack = [];
     capCurrentHp(character);
     character.updatedAt = new Date().toISOString();
+    await loadClassHitDice();
+    await loadClassHitDice();
     await persist();   // save imported character immediately
     render();
   };
