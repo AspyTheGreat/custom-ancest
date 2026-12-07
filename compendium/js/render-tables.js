@@ -39,11 +39,12 @@ class RenderTables {
 		it.type = it.type || "table";
 
 		const ptFrom = this._getPartTableFrom(it);
+		const displayEntity = {...it, source: PageFilterTables.getConsolidatedSource(it)};
 
 		return veT`
 		${Renderer.utils.getBorderTr()}
 		${Renderer.utils.getExcludedTr({entity: it, dataProp: "table"})}
-		${Renderer.utils.getNameTr(it, {page: UrlUtil.PG_TABLES})}
+		${Renderer.utils.getNameTr(displayEntity, {page: UrlUtil.PG_TABLES})}
 		<tr><td colspan="6" class="ve-py-0"><div class="ve-tbl-divider"></div></td></tr>
 		<tr><td colspan="6">${Renderer.get().setFirstSection(true).render(it)}</td></tr>
 		${ptFrom}

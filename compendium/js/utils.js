@@ -653,6 +653,40 @@ globalThis.SourceUtil = class {
 			|| Parser.SOURCES_NON_STANDARD_WOTC.has(source);
 	}
 
+	// WotC books which are presented as a single "Wizards of the Coast" option in the source filter. The underlying
+	//   source codes are preserved, so citations, links, and per-source data loading continue to work.
+	static WOTC_CONSOLIDATED_SOURCES = new Set([
+		Parser.SRC_WOTC,
+		Parser.SRC_PHB,
+		Parser.SRC_XPHB,
+		Parser.SRC_DMG,
+		Parser.SRC_XDMG,
+		Parser.SRC_MM,
+		Parser.SRC_XMM,
+		Parser.SRC_VGM,
+		Parser.SRC_XGE,
+		Parser.SRC_MTF,
+		Parser.SRC_AI,
+		Parser.SRC_TCE,
+		Parser.SRC_FTD,
+		Parser.SRC_MPMM,
+		Parser.SRC_BGG,
+		Parser.SRC_SCAG,
+		Parser.SRC_ERLW,
+		Parser.SRC_EGW,
+		Parser.SRC_MOT,
+		Parser.SRC_VRGR,
+		"TDCSR",
+		Parser.SRC_AAG,
+	]);
+	static WOTC_CONSOLIDATED_FULL = "Wizards of the Coast";
+	static WOTC_CONSOLIDATED_ABV = "WotC";
+
+	static isConsolidatedWotcSource (source) {
+		if (source != null && typeof source === "object") source = source.item;
+		return this.WOTC_CONSOLIDATED_SOURCES.has(source);
+	}
+
 	static _CLASSIC_THRESHOLD_TIMESTAMP = null;
 
 	static isClassicSource (source) {
@@ -4656,7 +4690,7 @@ globalThis.MultiSourceUtil = class {
 			case "subclassFluff":
 				return this._getClassIndexKey(ent.className);
 			default:
-				return ent.source;
+				return ent.indexSource || ent.source;
 		}
 	}
 
@@ -5562,9 +5596,18 @@ globalThis.DataUtil = class {
 			const hashCurrent = UrlUtil.URL_TO_HASH_BUILDER[page](entry);
 			const hash = UrlUtil.URL_TO_HASH_BUILDER[page](entry._copy);
 
-			if (hashCurrent === hash) throw new Error(`${hashCurrent} _copy self-references! This is a bug!`);
+			const mergeCache = (impl._mergeCache = impl._mergeCache || {});
 
-			const entParent = (impl._mergeCache = impl._mergeCache || {})[hash] || DataUtil.generic._pMergeCopy_search(impl, page, entryList, entry, options);
+			// `_copy` can share name+source with the entry itself when sources are consolidated; don't
+			//   treat that as self-referencing if a *different* parent with the same key exists.
+			let entParent;
+			if (hashCurrent === hash) {
+				const others = entryList.filter(ent => ent !== entry && UrlUtil.URL_TO_HASH_BUILDER[page](ent) === hash);
+				if (!others.length) throw new Error(`${hashCurrent} _copy self-references! This is a bug!`);
+				entParent = others.find(ent => !ent._copy && DataUtil.generic._pMergeCopy_satisfiesMods(ent, entry)) || others.find(ent => !ent._copy) || others[0];
+			} else {
+				entParent = DataUtil.generic._pMergeCopy_search(impl, page, entryList, entry, options) || mergeCache[hash];
+			}
 
 			if (!entParent) {
 				if (options.isErrorOnMissing) {
@@ -5586,14 +5629,35 @@ globalThis.DataUtil = class {
 			return DataUtil.generic.copyApplier.getCopy(impl, MiscUtil.copyFast(entParent), entry, templates, options);
 		}
 
+		static _pMergeCopy_satisfiesMods (entParent, entry) {
+			// _copy can share name+source with multiple parents when sources are consolidated; prefer a parent
+			//   that actually has the entries referenced by _mod 
+			const mods = entry._copy?._mod?.entries;
+			if (!mods) return true;
+			const list = Array.isArray(mods) ? mods : [mods];
+			const existingNames = new Set((entParent.entries || []).filter(it => it && typeof it === 'object' && it.name).map(it => it.name));
+			return list.every(m => {
+				if (m.mode !== 'replaceArr') return true;
+				if (m.replace?.regex) return true;
+				if (m.replace?.index != null) return true;
+				if (typeof m.replace === 'string') return existingNames.has(m.replace);
+				return true;
+			});
+		}
+
 		static _pMergeCopy_search (impl, page, entryList, entry, options) {
 			const entryHash = UrlUtil.URL_TO_HASH_BUILDER[page](entry._copy);
-			return entryList.find(ent => {
+			let fallback = null;
+			for (const ent of entryList) {
 				const hash = UrlUtil.URL_TO_HASH_BUILDER[page](ent);
 				// Avoid clobbering existing caches, as we assume "earlier = better"
 				impl._mergeCache[hash] ||= ent;
-				return hash === entryHash;
-			});
+				if (hash !== entryHash || ent === entry) continue;
+				if (!fallback) fallback = ent;
+				// prefer a non-_copy parent that satisfies `_mod`
+				if (!ent._copy && DataUtil.generic._pMergeCopy_satisfiesMods(ent, entry)) return ent;
+			}
+			return fallback;
 		}
 
 		static async _pMergeCopy_pGetTemplates (entry) {
@@ -7225,12 +7289,12 @@ globalThis.DataUtil = class {
 		static getPostProcessedSiteJson (rawRaceData, {isAddBaseRaces = false} = {}) {
 			rawRaceData = MiscUtil.copyFast(rawRaceData);
 			(rawRaceData.subrace || []).forEach(sr => {
-				const r = rawRaceData.race.find(it => it.name === sr.raceName && it.source === sr.raceSource);
+				const r = rawRaceData.race.find(it => it.name === sr.raceName && (it.source || "").toLowerCase() === (sr.raceSource || "").toLowerCase());
 				if (!r) return JqueryUtil.doToast({content: `Failed to find race "${sr.raceName}" (${sr.raceSource})`, type: "danger"});
 				const cpySr = MiscUtil.copyFast(sr);
 				delete cpySr.raceName;
 				delete cpySr.raceSource;
-				(r.subraces = r.subraces || []).push(sr);
+				(r.subraces = r.subraces || []).push(cpySr);
 			});
 			delete rawRaceData.subrace;
 			const raceData = Renderer.race.mergeSubraces(rawRaceData.race, {isAddBaseRaces});
@@ -7264,14 +7328,14 @@ globalThis.DataUtil = class {
 
 			const rawSiteUsed = [];
 			(brew.subrace || []).forEach(sr => {
-				const rSite = rawSite.race.find(it => it.name === sr.raceName && it.source === sr.raceSource);
-				const rBrew = (brew.race || []).find(it => it.name === sr.raceName && it.source === sr.raceSource);
+				const rSite = rawSite.race.find(it => it.name === sr.raceName && (it.source || "").toLowerCase() === (sr.raceSource || "").toLowerCase());
+				const rBrew = (brew.race || []).find(it => it.name === sr.raceName && (it.source || "").toLowerCase() === (sr.raceSource || "").toLowerCase());
 				if (!rSite && !rBrew) return JqueryUtil.doToast({content: `Failed to find race "${sr.raceName}" (${sr.raceSource})`, type: "danger"});
 				const rTgt = rSite || rBrew;
 				const cpySr = MiscUtil.copyFast(sr);
 				delete cpySr.raceName;
 				delete cpySr.raceSource;
-				(rTgt.subraces = rTgt.subraces || []).push(sr);
+				(rTgt.subraces = rTgt.subraces || []).push(cpySr);
 				if (rSite && !rawSiteUsed.includes(rSite)) rawSiteUsed.push(rSite);
 			});
 			delete brew.subrace;

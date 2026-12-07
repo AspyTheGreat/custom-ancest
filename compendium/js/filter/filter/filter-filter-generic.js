@@ -961,14 +961,30 @@ export class Filter extends FilterBase {
 		this._items.forEach(item => nxtState[this.header].state[item.item] = this._getDefaultItemState(item.item, {isIgnoreSnapshot: true}));
 	}
 
+	/**
+	 * Items to render as full pills. Subclasses may override this to fold multiple items into a single rendered item.
+	 */
+	_getRenderItems () { return this._items; }
+
+	/**
+	 * Items to render as mini-pills. Subclasses may override this to fold multiple items into a single rendered item.
+	 */
+	_getMiniPillRenderItems () { return this._items; }
+
+	/**
+	 * If the mini-pill for an item should be hidden because the item is not active.
+	 */
+	_getMiniPillIsHidden (item) { return this._state[item.item] === PILL_STATE__IGNORE; }
+
 	_doRenderPills () {
 		// The filter's UI may not be available if the filter modal has not been opened, but an update has been triggered.
 		// If so, avoid rendering pills; if the filter is later opened, the `$render` call will render the pills as required.
 		if (!this.__wrpPills) return;
 
-		if (this._itemSortFn) this._items.sort(this._isSortByDisplayItems && this._displayFn ? (a, b) => this._itemSortFn(this._displayFn(a.item, a), this._displayFn(b.item, b)) : this._itemSortFn);
+		const items = this._getRenderItems();
+		if (this._itemSortFn) items.sort(this._isSortByDisplayItems && this._displayFn ? (a, b) => this._itemSortFn(this._displayFn(a.item, a), this._displayFn(b.item, b)) : this._itemSortFn);
 
-		this._items.forEach(it => {
+		items.forEach(it => {
 			if (!it.rendered) {
 				it.rendered = this._getPill(it);
 				if (it.nest) {
@@ -1094,7 +1110,7 @@ export class Filter extends FilterBase {
 	_doRenderMiniPills () {
 		if (!this.__wrpMiniPills) return;
 
-		const view = this._items.slice(0);
+		const view = this._getMiniPillRenderItems().slice(0);
 		if (this._itemSortFnMini || this._itemSortFn) {
 			const fnSort = this._itemSortFnMini || this._itemSortFn;
 			view.sort(this._isSortByDisplayItems && this._displayFn ? (a, b) => fnSort(this._displayFn(a.item, a), this._displayFn(b.item, b)) : fnSort);
@@ -1104,7 +1120,7 @@ export class Filter extends FilterBase {
 		view.forEach(item => {
 			this._doRenderMiniPills_doBindHookState(item);
 
-			if (!item.btnMini && this._state[item.item] === PILL_STATE__IGNORE) return;
+			if (!item.btnMini && this._getMiniPillIsHidden(item)) return;
 
 			// Re-append existing elements to sort them, and insure correct insertion point w.r.t the anchor
 			frag.append(item.btnMini ||= this._getBtnMini(item));

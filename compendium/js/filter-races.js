@@ -130,7 +130,9 @@ class PageFilterRaces extends PageFilterBase {
 	}
 
 	static mutateForFilters (r) {
-		this._mutateForFilters_commonSources(r);
+		// Consolidated species filter under WOTC (or `filterSource`, e.g. exempt "Custom Ancestry");
+		//   `otherSources`/`referenceSources` do not add extra filter pills; original source is shown in the list.
+		r._fSources = [r.filterSource || Parser.SRC_WOTC];
 
 		r._fSize = r.size ? [...r.size] : [];
 		if (r._fSize.length > 1) r._fSize.push("V");

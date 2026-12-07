@@ -1,633 +1,633 @@
 {
-  "_meta": {},
-  "class": [
-    {
-      "name": "Prodigy",
-      "source": "ARC",
-      "hd": {
-        "number": 1,
-        "faces": 8
-      },
-      "proficiency": [
-        "int",
-        "wis"
-      ],
-      "startingProficiencies": {
-        "armor": [
-          "light"
-        ],
-        "weapons": [
-          "simple",
-          "{@item hand crossbow|ARC}",
-          "{@item shortsword|ARC}",
-          "{@item rapier|ARC}",
-          "{@item whip|ARC}"
-        ],
-        "tools": [
-          "One set of Artisan's Tools of your choice"
-        ],
-        "skills": [
-          {
-            "choose": {
-              "from": [
-                "Arcana",
-                "History",
-                "Insight",
-                "Investigation",
-                "Medicine",
-                "Nature",
-                "Persuasion",
-                "Religion"
-              ],
-              "count": 2
-            }
-          }
-        ]
-      },
-      "startingEquipment": {
-        "dN1HBult": [
-          "(a) Two {@filter simple weapons|items|category=basic|type=simple weapon} or (b) {@item rapier|phb}",
-          "(a) {@item light crossbow|phb} and {@item crossbow bolts (20)|phb|20 bolts} or (b) Two {@item dagger|phb|daggers}",
-          "One set of tools of your choice",
-          "{@item leather armor|phb} and {@item scholar's pack|phb}"
-        ],
-        "dN1HBultData": [
-          {
-            "a": [
-              {
-                "equipmentType": "weaponSimple",
-                "quantity": 2
-              }
-            ],
-            "b": [
-              "rapier|phb"
-            ]
-          },
-          {
-            "a": [
-              "light crossbow|phb",
-              "crossbow bolts (20)|phb"
-            ],
-            "b": [
-              {
-                "item": "dagger|phb",
-                "quantity": 2
-              }
-            ]
-          },
-          {
-            "_": []
-          },
-          {
-            "_": [
-              "leather armor|phb",
-              "scholar's pack|phb"
-            ]
-          }
-        ],
-        "additionalFromBackground": true,
-        "goldAlternative": "{@dice 5d4 x 10| 5d4 x 10|Starting Gold}"
-      },
-      "multiclassing": {
-        "requirements": {
-          "int": 13
-        },
-        "proficienciesGained": {
-          "armor": [
-            "light"
-          ],
-          "skills": [
-            {
-              "choose": {
-                "from": [
-                  "Arcana",
-                  "History",
-                  "Insight",
-                  "Investigation",
-                  "Medicine",
-                  "Nature",
-                  "Perception",
-                  "Religion"
-                ],
-                "count": 1
-              }
-            }
-          ],
-          "tools": [
-            "One set of Artisan's tools of your choice."
-          ]
-        }
-      },
-      "classTableGroups": [
-        {
-          "colLabels": [
-            "Mental Die"
-          ],
-          "rows": [
-            [
-              "-"
-            ],
-            [
-              "1d4"
-            ],
-            [
-              "1d4"
-            ],
-            [
-              "1d4"
-            ],
-            [
-              "1d6"
-            ],
-            [
-              "1d6"
-            ],
-            [
-              "1d6"
-            ],
-            [
-              "1d6"
-            ],
-            [
-              "1d6"
-            ],
-            [
-              "1d8"
-            ],
-            [
-              "1d8"
-            ],
-            [
-              "1d8"
-            ],
-            [
-              "1d8"
-            ],
-            [
-              "1d8"
-            ],
-            [
-              "1d10"
-            ],
-            [
-              "1d10"
-            ],
-            [
-              "1d10"
-            ],
-            [
-              "1d10"
-            ],
-            [
-              "1d10"
-            ],
-            [
-              "1d12"
-            ]
-          ]
-        }
-      ],
-      "classFeatures": [
-        "Analysis|Prodigy|ARC|1",
-        "Perfect Recall|Prodigy|ARC|1",
-        "Unarmoured Defense|Prodigy|ARC|1",
-        "Mental Dice|Prodigy|ARC|2",
-        "Fault Finding|Prodigy|ARC|2",
-        {
-          "classFeature": "Intellectual Pursuit|Prodigy|ARC|3",
-          "gainSubclassFeature": true
-        },
-        "Ability Score Improvement|Prodigy|ARC|4",
-        "Improved Reflexes|Prodigy|ARC|5",
-        "Skilled Student|Prodigy|ARC|5",
-        {
-          "classFeature": "Intellectual Pursuit Feature|Prodigy|ARC|6",
-          "gainSubclassFeature": true
-        },
-        "Keen Awareness|Prodigy|ARC|7",
-        "Ability Score Improvement|Prodigy|ARC|8",
-        "Skilled Instructor|Prodigy|ARC|9",
-        "Flawless Observation|Prodigy|ARC|11",
-        "Ability Score Improvement|Prodigy|ARC|12",
-        {
-          "classFeature": "Intellectual Pursuit Feature|Prodigy|ARC|13",
-          "gainSubclassFeature": true
-        },
-        "Unyielding Will|Prodigy|ARC|14",
-        "Ability Score Improvement|Prodigy|ARC|16",
-        {
-          "classFeature": "Intellectual Pursuit Feature|Prodigy|ARC|17",
-          "gainSubclassFeature": true
-        },
-        "Advanced Reflexes|Prodigy|ARC|17",
-        "Instant Cognition|Prodigy|ARC|18",
-        "Ability Score Improvement|Prodigy|ARC|19",
-        "Unparalleled Genius|Prodigy|ARC|20"
-      ]
-    }
-  ],
-  "subclass": [
-    {
-      "name": "Tactician",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "shortName": "Tactician",
-      "subclassFeatures": [
-        "Tactician|Prodigy|ARC|Tactician|ARC|3",
-        "Unwavering Resolve|Prodigy|ARC|Tactician|ARC|6",
-        "Strategic Genius|Prodigy|ARC|Tactician|ARC|13",
-        "Master Tactician|Prodigy|ARC|Tactician|ARC|17"
-      ]
-    }
-  ],
-  "classFeature": [
-    {
-      "name": "Analysis",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 1,
-      "entries": [
-        "Starting at 1st level, you can quickly analyze a foe's strengths and weaknesses. As a bonus action, you can Mark a creature you can see within 60 feet, gaining the following benefits for 1 minute or until you Mark another creature:",
-        {
-          "type": "list",
-          "items": [
-            "You can use Intelligence, in place of Strength or Dexterity, for your attack and damage rolls against that creature.",
-            "If you hit the creature with an attack, or observe it for 1 minute, you learn one of the following characteristics of your choice: Armour Class, speed, one ability score, one of its senses, its maximum hit points, or its creature type.",
-            "You have advantage on any Intelligence or Wisdom-based ability checks you make to analyze the creature."
-          ]
-        },
-        "You can also use a bonus action to make an ability check using any Intelligence or Wisdom skill proficiency you have."
-      ]
-    },
-    {
-      "name": "Perfect Recall",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 1,
-      "entries": [
-        "You can recall picture-perfect details from things you commit to memory. Starting at 1st level, if you spend at least 1 minute observing something, you can recall any information about it, at any point in the future, without requiring an ability check."
-      ]
-    },
-    {
-      "name": "Unarmoured Defense",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 1,
-      "entries": [
-        "Your observant style of fighting allows you to anticipate and dodge attacks. Starting at 1st level, when you are not wearing any armour or wielding a shield, your Armour Class is equal to 10 + your Dexterity modifier + your Intelligence modifier."
-      ]
-    },
-    {
-      "name": "Mental Dice",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 2,
-      "entries": [
-        "At 2nd level, you gain a pool of Mental Dice which represent your mental limits. When you make an ability check or saving throw that uses Intelligence, Wisdom, or Charisma, you can expend one of these Dice and add it to your roll. You can do so after you roll, but before you know if you succeed or fail. You have a total number of Mental Dice equal to your Wisdom modifier + your Intelligence modifier, regaining all expended Dice when you finish a short or long rest.",
-        "Your Mental Dice begin as {@dice d4}s, and increase in size as you gain levels in this class, as indicated in the Prodigy table."
-      ]
-    },
-    {
-      "name": "Fault Finding",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 2,
-      "entries": [
-        "Starting at 2nd level, you can point out weak points for your allies. When a creature you can see hits the target you've marked with Analysis, you can as a reaction increase the attack's damage by an amount equal to your Mental Die.",
-        "When you reach 5th level, Attacks you make can trigger this reaction as well and at 11th level, the damage of the triggering attack increases by two rolls of your Mental Die."
-      ]
-    },
-    {
-      "name": "Intellectual Pursuit",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 3,
-      "entries": [
-        "At 3rd level, choose your Intellectual Pursuit: (only Tactician for now sorry), each of which is detailed at the end of this class. Your Pursuit grants you features at 3rd level, and again at 6th, 13th, and 17th level."
-      ]
-    },
-    {
-      "name": "Ability Score Improvement",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 4,
-      "entries": [
-        "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
-        "If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
-      ]
-    },
-    {
-      "name": "Improved Reflexes",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 5,
-      "entries": [
-        "Starting at 5th level, you gain one additional reaction you can take each round. A single trigger can only trigger one reaction.",
-        "While not surprised, you may add your Intelligence modifier (minimum of +1) to your initiative rolls."
-      ]
-    },
-    {
-      "name": "Skilled Student",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 5,
-      "entries": [
-        "Your ability to learn astounds. Beginning at 5th level, each time you finish a long rest, you can choose to learn one additional language, or gain proficiency in one tool, skill, or weapon of your choice, as long as there is an example for you to learn from (such as a willing teacher with that proficiency, a manual, or a book in a different language). You can only learn one new proficiency or language from this feature per long rest.",
-        "You can use this feature to learn a total number of extra proficiencies and languages equal to your proficiency bonus. If you learn another language or proficiency while you are at your maximum, you must choose one language or proficiency you gained through this feature forget, as your mind can only remember so many hastily learned skills and abilities at once. When you replace a language or proficiency you immediately lose any skill or knowledge of it.",
-        "When you reach 10th level in this class, you can learn a language or proficiency at the end of each short or long rest."
-      ]
-    },
-    {
-      "name": "Intellectual Pursuit Feature",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 6,
-      "entries": [
-        "At 6th level you gain a feature granted by your Intellectual Pursuit."
-      ]
-    },
-    {
-      "name": "Keen Awareness",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 7,
-      "entries": [
-        "You are quick to notice danger. Starting at 7th level, you cannot be surprised unless you are {@condition incapacitated}.",
-        "In addition, when you roll initiative, you can use Analysis to Mark a creature you can see within 60 feet."
-      ]
-    },
-    {
-      "name": "Ability Score Improvement",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 8,
-      "entries": [
-        "When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
-        "If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
-      ]
-    },
-    {
-      "name": "Skilled Instructor",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 9,
-      "entries": [
-        "Starting at 9th level, you become proficient in tutoring. During a long rest, you choose a number of creatures equal to your Intelligence modifier. then choose one tool, skill, or weapon proficiency, or one language you know. The creatures gain that proficiency or learn to understand and speak some rudiments of the language until the end of your next long rest."
-      ]
-    },
-    {
-      "name": "Flawless Observation",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 11,
-      "entries": [
-        "Starting at 11th level, you can use Potent Observation when a creature hits another creature you can see with a weapon attack, even if the target is not marked by Analysis.",
-        "Also, if you use Potent Observation to increase the damage against the creature marked by your Analysis you add your Intelligence modifier (minimum of +1) to the damage."
-      ]
-    },
-    {
-      "name": "Potent Observation",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 11,
-      "entries": [
-        "Beginning at 11th level, this reaction increases the damage of the triggering attack by two rolls of your Mental Die."
-      ]
-    },
-    {
-      "name": "Ability Score Improvement",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 12,
-      "entries": [
-        "When you reach 12th level,  you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
-        "If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
-      ]
-    },
-    {
-      "name": "Intellectual Pursuit Feature",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 13,
-      "entries": [
-        "At 13th level you gain a feature granted by your Intellectual Pursuit."
-      ]
-    },
-    {
-      "name": "Unyielding Will",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 14,
-      "entries": [
-        "Starting at 14th level, when you fail a saving throw to resist being {@condition charmed}, {@condition frightened}, or {@condition stunned}, you can expend a Mental Die to automatically succeed instead.",
-        "Additionally, when you roll initiative with no Mental Dice remaining, you instantly regain one expended Mental Die."
-      ]
-    },
-    {
-      "name": "Ability Score Improvement",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 16,
-      "entries": [
-        "When you reach 16th level,  you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
-        "If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
-      ]
-    },
-    {
-      "name": "Intellectual Pursuit Feature",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 17,
-      "entries": [
-        "At 17th level you gain a feature granted by your Intellectual Pursuit."
-      ]
-    },
-    {
-      "name": "Advanced Reflexes",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 17,
-      "entries": [
-        "Upon reaching 17th level, your reflexes near their pinnacles, allowing for another reaction per round (totalling to 3)."
-      ]
-    },
-    {
-      "name": "Instant Cognition",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 18,
-      "entries": [
-        "You can predict the movements and intentions of the creatues you mark. Starting at 18th level, a creature marked by your Analysis has disadvantage on attack rolls they make against you, and you gain advantage on saving throws they force on you."
-      ]
-    },
-    {
-      "name": "Ability Score Improvement",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 19,
-      "entries": [
-        "When you reach 19th level,  you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
-        "If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
-      ]
-    },
-    {
-      "name": "Unparalleled Genius",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "level": 20,
-      "entries": [
-        "Upon reaching 20th level, you reach the true potential of your mind. Your Intelligence and Wisdom scores increase by 4. Your maximum for those scores is now 24."
-      ]
-    }
-  ],
-  "subclassFeature": [
-    {
-      "name": "Tactician",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "subclassShortName": "Tactician",
-      "subclassSource": "ARC",
-      "level": 3,
-      "entries": [
-        "",
-        {
-          "type": "refSubclassFeature",
-          "subclassFeature": "Student of War|Prodigy|ARC|Tactician|ARC|3"
-        },
-        {
-          "type": "refSubclassFeature",
-          "subclassFeature": "Tactical Commander|Prodigy|ARC|Tactician|ARC|3"
-        }
-      ]
-    },
-    {
-      "name": "Student of War",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "subclassShortName": "Tactician",
-      "subclassSource": "ARC",
-      "level": 3,
-      "header": 2,
-      "entries": [
-        "When you take this Intellectual Pursuit at 3rd level, you gain proficiency in {@skill History}, and add double your proficiency bonus checks with it. If you are already proficient in {@skill History} you gain proficiency in another skill from the Prodigy skill list.",
-        "You also gain proficiency with all medium armour, shields, and all martial weapons without the heavy property. When you wear light or medium armour, you can use Intelligence, in place of Dexterity, when calculating your Armour Class."
-      ]
-    },
-    {
-      "name": "Tactical Commander",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "subclassShortName": "Tactician",
-      "subclassSource": "ARC",
-      "level": 3,
-      "header": 2,
-      "entries": [
-        "Staring at 3rd level, you can use an action to issue one of the Orders below, targeting a creature within 60 feet, other than yourself, that can see or hear you. A single creature can only benefit from one Order at a time.",
-        "When you issue an Order, you can spend a Mental Die to grant the target temporary hit points equal to your Die roll.",
-        {
-          "type": "list",
-          "style": "list-no-bullets",
-          "items": [
-            {
-              "type": "entries",
-              "name": "Attack Order",
-              "entries": [
-                "The next time the target of this Order takes the Attack action before the start of your next turn, it can make one additional weapon attack as part of that action."
-              ]
-            },
-            {
-              "type": "entries",
-              "name": "Defensive Order",
-              "entries": [
-                "Until the beginning of your next turn, the target of this Order gains a bonus to its AC equal to your Intelligence modifier (minimum of +1 AC)."
-              ]
-            },
-            {
-              "type": "entries",
-              "name": "Maneuvering Order",
-              "entries": [
-                "The target of this Order can use its reaction to immediately move up to its full movement speed without provoking opportunity attacks."
-              ]
-            },
-            {
-              "type": "entries",
-              "name": "Steadfast Order",
-              "entries": [
-                "Until the beginning of your next turn, the target of this Order gains a bonus to any Strength, Dexterity, or Constitution ability checks and saving throws they make equal to your Intelligence modifier (minimum of +1)"
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Unwavering Resolve",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "subclassShortName": "Tactician",
-      "subclassSource": "ARC",
-      "level": 6,
-      "header": 2,
-      "entries": [
-        "Starting at 6th level, you have advantage on saving throws to resist the effects of enchantment spells, and you are immune to the {@condition frightened} condition.",
-        "In addition, when you use your action to issue an Order, you can make one weapon attack as a bonus action."
-      ]
-    },
-    {
-      "name": "Strategic Genius",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "subclassShortName": "Tactician",
-      "subclassSource": "ARC",
-      "level": 13,
-      "header": 2,
-      "entries": [
-        "Starting at 13th level, when you use your action to issue an Order, you can issue the same Order to another creature within range."
-      ]
-    },
-    {
-      "name": "Master Tactician",
-      "source": "ARC",
-      "className": "Prodigy",
-      "classSource": "ARC",
-      "subclassShortName": "Tactician",
-      "subclassSource": "ARC",
-      "level": 17,
-      "header": 2,
-      "entries": [
-        "Beginning at 17th level, when you spend a Mental Die to grant the target of an Order temporary hit points, you add your Intelligence modifier (minimum of 1) to the temporary hit points.",
-        "Also, when you use your action to issue an Order, you can target up to three creatures in range with the same Order."
-      ]
-    }
-  ]
+	"_meta": {},
+	"class": [
+		{
+			"name": "Prodigy",
+			"source": "ARC",
+			"hd": {
+				"number": 1,
+				"faces": 8
+			},
+			"proficiency": [
+				"int",
+				"wis"
+			],
+			"startingProficiencies": {
+				"armor": [
+					"light"
+				],
+				"weapons": [
+					"simple",
+					"{@item hand crossbow|ARC}",
+					"{@item shortsword|ARC}",
+					"{@item rapier|ARC}",
+					"{@item whip|ARC}"
+				],
+				"tools": [
+					"One set of Artisan's Tools of your choice"
+				],
+				"skills": [
+					{
+						"choose": {
+							"from": [
+								"Arcana",
+								"History",
+								"Insight",
+								"Investigation",
+								"Medicine",
+								"Nature",
+								"Persuasion",
+								"Religion"
+							],
+							"count": 2
+						}
+					}
+				]
+			},
+			"startingEquipment": {
+				"dN1HBult": [
+					"(a) Two {@filter simple weapons|items|category=basic|type=simple weapon} or (b) {@item rapier|WOTC}",
+					"(a) {@item light crossbow|WOTC} and {@item crossbow bolts (20)|WOTC|20 bolts} or (b) Two {@item dagger|WOTC|daggers}",
+					"One set of tools of your choice",
+					"{@item leather armor|WOTC} and {@item scholar's pack|WOTC}"
+				],
+				"dN1HBultData": [
+					{
+						"a": [
+							{
+								"equipmentType": "weaponSimple",
+								"quantity": 2
+							}
+						],
+						"b": [
+							"rapier|phb"
+						]
+					},
+					{
+						"a": [
+							"light crossbow|phb",
+							"crossbow bolts (20)|phb"
+						],
+						"b": [
+							{
+								"item": "dagger|phb",
+								"quantity": 2
+							}
+						]
+					},
+					{
+						"_": []
+					},
+					{
+						"_": [
+							"leather armor|phb",
+							"scholar's pack|phb"
+						]
+					}
+				],
+				"additionalFromBackground": true,
+				"goldAlternative": "{@dice 5d4 x 10| 5d4 x 10|Starting Gold}"
+			},
+			"multiclassing": {
+				"requirements": {
+					"int": 13
+				},
+				"proficienciesGained": {
+					"armor": [
+						"light"
+					],
+					"skills": [
+						{
+							"choose": {
+								"from": [
+									"Arcana",
+									"History",
+									"Insight",
+									"Investigation",
+									"Medicine",
+									"Nature",
+									"Perception",
+									"Religion"
+								],
+								"count": 1
+							}
+						}
+					],
+					"tools": [
+						"One set of Artisan's tools of your choice."
+					]
+				}
+			},
+			"classTableGroups": [
+				{
+					"colLabels": [
+						"Mental Die"
+					],
+					"rows": [
+						[
+							"-"
+						],
+						[
+							"1d4"
+						],
+						[
+							"1d4"
+						],
+						[
+							"1d4"
+						],
+						[
+							"1d6"
+						],
+						[
+							"1d6"
+						],
+						[
+							"1d6"
+						],
+						[
+							"1d6"
+						],
+						[
+							"1d6"
+						],
+						[
+							"1d8"
+						],
+						[
+							"1d8"
+						],
+						[
+							"1d8"
+						],
+						[
+							"1d8"
+						],
+						[
+							"1d8"
+						],
+						[
+							"1d10"
+						],
+						[
+							"1d10"
+						],
+						[
+							"1d10"
+						],
+						[
+							"1d10"
+						],
+						[
+							"1d10"
+						],
+						[
+							"1d12"
+						]
+					]
+				}
+			],
+			"classFeatures": [
+				"Analysis|Prodigy|ARC|1",
+				"Perfect Recall|Prodigy|ARC|1",
+				"Unarmoured Defense|Prodigy|ARC|1",
+				"Mental Dice|Prodigy|ARC|2",
+				"Fault Finding|Prodigy|ARC|2",
+				{
+					"classFeature": "Intellectual Pursuit|Prodigy|ARC|3",
+					"gainSubclassFeature": true
+				},
+				"Ability Score Improvement|Prodigy|ARC|4",
+				"Improved Reflexes|Prodigy|ARC|5",
+				"Skilled Student|Prodigy|ARC|5",
+				{
+					"classFeature": "Intellectual Pursuit Feature|Prodigy|ARC|6",
+					"gainSubclassFeature": true
+				},
+				"Keen Awareness|Prodigy|ARC|7",
+				"Ability Score Improvement|Prodigy|ARC|8",
+				"Skilled Instructor|Prodigy|ARC|9",
+				"Flawless Observation|Prodigy|ARC|11",
+				"Ability Score Improvement|Prodigy|ARC|12",
+				{
+					"classFeature": "Intellectual Pursuit Feature|Prodigy|ARC|13",
+					"gainSubclassFeature": true
+				},
+				"Unyielding Will|Prodigy|ARC|14",
+				"Ability Score Improvement|Prodigy|ARC|16",
+				{
+					"classFeature": "Intellectual Pursuit Feature|Prodigy|ARC|17",
+					"gainSubclassFeature": true
+				},
+				"Advanced Reflexes|Prodigy|ARC|17",
+				"Instant Cognition|Prodigy|ARC|18",
+				"Ability Score Improvement|Prodigy|ARC|19",
+				"Unparalleled Genius|Prodigy|ARC|20"
+			]
+		}
+	],
+	"subclass": [
+		{
+			"name": "Tactician",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"shortName": "Tactician",
+			"subclassFeatures": [
+				"Tactician|Prodigy|ARC|Tactician|ARC|3",
+				"Unwavering Resolve|Prodigy|ARC|Tactician|ARC|6",
+				"Strategic Genius|Prodigy|ARC|Tactician|ARC|13",
+				"Master Tactician|Prodigy|ARC|Tactician|ARC|17"
+			]
+		}
+	],
+	"classFeature": [
+		{
+			"name": "Analysis",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 1,
+			"entries": [
+				"Starting at 1st level, you can quickly analyze a foe's strengths and weaknesses. As a bonus action, you can Mark a creature you can see within 60 feet, gaining the following benefits for 1 minute or until you Mark another creature:",
+				{
+					"type": "list",
+					"items": [
+						"You can use Intelligence, in place of Strength or Dexterity, for your attack and damage rolls against that creature.",
+						"If you hit the creature with an attack, or observe it for 1 minute, you learn one of the following characteristics of your choice: Armour Class, speed, one ability score, one of its senses, its maximum hit points, or its creature type.",
+						"You have advantage on any Intelligence or Wisdom-based ability checks you make to analyze the creature."
+					]
+				},
+				"You can also use a bonus action to make an ability check using any Intelligence or Wisdom skill proficiency you have."
+			]
+		},
+		{
+			"name": "Perfect Recall",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 1,
+			"entries": [
+				"You can recall picture-perfect details from things you commit to memory. Starting at 1st level, if you spend at least 1 minute observing something, you can recall any information about it, at any point in the future, without requiring an ability check."
+			]
+		},
+		{
+			"name": "Unarmoured Defense",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 1,
+			"entries": [
+				"Your observant style of fighting allows you to anticipate and dodge attacks. Starting at 1st level, when you are not wearing any armour or wielding a shield, your Armour Class is equal to 10 + your Dexterity modifier + your Intelligence modifier."
+			]
+		},
+		{
+			"name": "Mental Dice",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 2,
+			"entries": [
+				"At 2nd level, you gain a pool of Mental Dice which represent your mental limits. When you make an ability check or saving throw that uses Intelligence, Wisdom, or Charisma, you can expend one of these Dice and add it to your roll. You can do so after you roll, but before you know if you succeed or fail. You have a total number of Mental Dice equal to your Wisdom modifier + your Intelligence modifier, regaining all expended Dice when you finish a short or long rest.",
+				"Your Mental Dice begin as {@dice d4}s, and increase in size as you gain levels in this class, as indicated in the Prodigy table."
+			]
+		},
+		{
+			"name": "Fault Finding",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 2,
+			"entries": [
+				"Starting at 2nd level, you can point out weak points for your allies. When a creature you can see hits the target you've marked with Analysis, you can as a reaction increase the attack's damage by an amount equal to your Mental Die.",
+				"When you reach 5th level, Attacks you make can trigger this reaction as well and at 11th level, the damage of the triggering attack increases by two rolls of your Mental Die."
+			]
+		},
+		{
+			"name": "Intellectual Pursuit",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 3,
+			"entries": [
+				"At 3rd level, choose your Intellectual Pursuit: (only Tactician for now sorry), each of which is detailed at the end of this class. Your Pursuit grants you features at 3rd level, and again at 6th, 13th, and 17th level."
+			]
+		},
+		{
+			"name": "Ability Score Improvement",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 4,
+			"entries": [
+				"When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
+				"If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
+			]
+		},
+		{
+			"name": "Improved Reflexes",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 5,
+			"entries": [
+				"Starting at 5th level, you gain one additional reaction you can take each round. A single trigger can only trigger one reaction.",
+				"While not surprised, you may add your Intelligence modifier (minimum of +1) to your initiative rolls."
+			]
+		},
+		{
+			"name": "Skilled Student",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 5,
+			"entries": [
+				"Your ability to learn astounds. Beginning at 5th level, each time you finish a long rest, you can choose to learn one additional language, or gain proficiency in one tool, skill, or weapon of your choice, as long as there is an example for you to learn from (such as a willing teacher with that proficiency, a manual, or a book in a different language). You can only learn one new proficiency or language from this feature per long rest.",
+				"You can use this feature to learn a total number of extra proficiencies and languages equal to your proficiency bonus. If you learn another language or proficiency while you are at your maximum, you must choose one language or proficiency you gained through this feature forget, as your mind can only remember so many hastily learned skills and abilities at once. When you replace a language or proficiency you immediately lose any skill or knowledge of it.",
+				"When you reach 10th level in this class, you can learn a language or proficiency at the end of each short or long rest."
+			]
+		},
+		{
+			"name": "Intellectual Pursuit Feature",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 6,
+			"entries": [
+				"At 6th level you gain a feature granted by your Intellectual Pursuit."
+			]
+		},
+		{
+			"name": "Keen Awareness",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 7,
+			"entries": [
+				"You are quick to notice danger. Starting at 7th level, you cannot be surprised unless you are {@condition incapacitated}.",
+				"In addition, when you roll initiative, you can use Analysis to Mark a creature you can see within 60 feet."
+			]
+		},
+		{
+			"name": "Ability Score Improvement",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 8,
+			"entries": [
+				"When you reach 8th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
+				"If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
+			]
+		},
+		{
+			"name": "Skilled Instructor",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 9,
+			"entries": [
+				"Starting at 9th level, you become proficient in tutoring. During a long rest, you choose a number of creatures equal to your Intelligence modifier. then choose one tool, skill, or weapon proficiency, or one language you know. The creatures gain that proficiency or learn to understand and speak some rudiments of the language until the end of your next long rest."
+			]
+		},
+		{
+			"name": "Flawless Observation",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 11,
+			"entries": [
+				"Starting at 11th level, you can use Potent Observation when a creature hits another creature you can see with a weapon attack, even if the target is not marked by Analysis.",
+				"Also, if you use Potent Observation to increase the damage against the creature marked by your Analysis you add your Intelligence modifier (minimum of +1) to the damage."
+			]
+		},
+		{
+			"name": "Potent Observation",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 11,
+			"entries": [
+				"Beginning at 11th level, this reaction increases the damage of the triggering attack by two rolls of your Mental Die."
+			]
+		},
+		{
+			"name": "Ability Score Improvement",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 12,
+			"entries": [
+				"When you reach 12th level,  you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
+				"If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
+			]
+		},
+		{
+			"name": "Intellectual Pursuit Feature",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 13,
+			"entries": [
+				"At 13th level you gain a feature granted by your Intellectual Pursuit."
+			]
+		},
+		{
+			"name": "Unyielding Will",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 14,
+			"entries": [
+				"Starting at 14th level, when you fail a saving throw to resist being {@condition charmed}, {@condition frightened}, or {@condition stunned}, you can expend a Mental Die to automatically succeed instead.",
+				"Additionally, when you roll initiative with no Mental Dice remaining, you instantly regain one expended Mental Die."
+			]
+		},
+		{
+			"name": "Ability Score Improvement",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 16,
+			"entries": [
+				"When you reach 16th level,  you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
+				"If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
+			]
+		},
+		{
+			"name": "Intellectual Pursuit Feature",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 17,
+			"entries": [
+				"At 17th level you gain a feature granted by your Intellectual Pursuit."
+			]
+		},
+		{
+			"name": "Advanced Reflexes",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 17,
+			"entries": [
+				"Upon reaching 17th level, your reflexes near their pinnacles, allowing for another reaction per round (totalling to 3)."
+			]
+		},
+		{
+			"name": "Instant Cognition",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 18,
+			"entries": [
+				"You can predict the movements and intentions of the creatues you mark. Starting at 18th level, a creature marked by your Analysis has disadvantage on attack rolls they make against you, and you gain advantage on saving throws they force on you."
+			]
+		},
+		{
+			"name": "Ability Score Improvement",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 19,
+			"entries": [
+				"When you reach 19th level,  you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.",
+				"If your DM uses the optional Feats, you can instead take a {@5etools feat|feats.html}."
+			]
+		},
+		{
+			"name": "Unparalleled Genius",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"level": 20,
+			"entries": [
+				"Upon reaching 20th level, you reach the true potential of your mind. Your Intelligence and Wisdom scores increase by 4. Your maximum for those scores is now 24."
+			]
+		}
+	],
+	"subclassFeature": [
+		{
+			"name": "Tactician",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"subclassShortName": "Tactician",
+			"subclassSource": "ARC",
+			"level": 3,
+			"entries": [
+				"",
+				{
+					"type": "refSubclassFeature",
+					"subclassFeature": "Student of War|Prodigy|ARC|Tactician|ARC|3"
+				},
+				{
+					"type": "refSubclassFeature",
+					"subclassFeature": "Tactical Commander|Prodigy|ARC|Tactician|ARC|3"
+				}
+			]
+		},
+		{
+			"name": "Student of War",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"subclassShortName": "Tactician",
+			"subclassSource": "ARC",
+			"level": 3,
+			"header": 2,
+			"entries": [
+				"When you take this Intellectual Pursuit at 3rd level, you gain proficiency in {@skill History}, and add double your proficiency bonus checks with it. If you are already proficient in {@skill History} you gain proficiency in another skill from the Prodigy skill list.",
+				"You also gain proficiency with all medium armour, shields, and all martial weapons without the heavy property. When you wear light or medium armour, you can use Intelligence, in place of Dexterity, when calculating your Armour Class."
+			]
+		},
+		{
+			"name": "Tactical Commander",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"subclassShortName": "Tactician",
+			"subclassSource": "ARC",
+			"level": 3,
+			"header": 2,
+			"entries": [
+				"Staring at 3rd level, you can use an action to issue one of the Orders below, targeting a creature within 60 feet, other than yourself, that can see or hear you. A single creature can only benefit from one Order at a time.",
+				"When you issue an Order, you can spend a Mental Die to grant the target temporary hit points equal to your Die roll.",
+				{
+					"type": "list",
+					"style": "list-no-bullets",
+					"items": [
+						{
+							"type": "entries",
+							"name": "Attack Order",
+							"entries": [
+								"The next time the target of this Order takes the Attack action before the start of your next turn, it can make one additional weapon attack as part of that action."
+							]
+						},
+						{
+							"type": "entries",
+							"name": "Defensive Order",
+							"entries": [
+								"Until the beginning of your next turn, the target of this Order gains a bonus to its AC equal to your Intelligence modifier (minimum of +1 AC)."
+							]
+						},
+						{
+							"type": "entries",
+							"name": "Maneuvering Order",
+							"entries": [
+								"The target of this Order can use its reaction to immediately move up to its full movement speed without provoking opportunity attacks."
+							]
+						},
+						{
+							"type": "entries",
+							"name": "Steadfast Order",
+							"entries": [
+								"Until the beginning of your next turn, the target of this Order gains a bonus to any Strength, Dexterity, or Constitution ability checks and saving throws they make equal to your Intelligence modifier (minimum of +1)"
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Unwavering Resolve",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"subclassShortName": "Tactician",
+			"subclassSource": "ARC",
+			"level": 6,
+			"header": 2,
+			"entries": [
+				"Starting at 6th level, you have advantage on saving throws to resist the effects of enchantment spells, and you are immune to the {@condition frightened} condition.",
+				"In addition, when you use your action to issue an Order, you can make one weapon attack as a bonus action."
+			]
+		},
+		{
+			"name": "Strategic Genius",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"subclassShortName": "Tactician",
+			"subclassSource": "ARC",
+			"level": 13,
+			"header": 2,
+			"entries": [
+				"Starting at 13th level, when you use your action to issue an Order, you can issue the same Order to another creature within range."
+			]
+		},
+		{
+			"name": "Master Tactician",
+			"source": "ARC",
+			"className": "Prodigy",
+			"classSource": "ARC",
+			"subclassShortName": "Tactician",
+			"subclassSource": "ARC",
+			"level": 17,
+			"header": 2,
+			"entries": [
+				"Beginning at 17th level, when you spend a Mental Die to grant the target of an Order temporary hit points, you add your Intelligence modifier (minimum of 1) to the temporary hit points.",
+				"Also, when you use your action to issue an Order, you can target up to three creatures in range with the same Order."
+			]
+		}
+	]
 }

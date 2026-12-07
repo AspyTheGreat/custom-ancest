@@ -19,6 +19,7 @@ import {
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, deserialize,
 } from '../sheet-core/src/index.js';
+import { initCompendiumDrop } from './compendium-dnd.js';
 
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 
@@ -56,21 +57,17 @@ function rich(s) { return renderInline(s); }
 
 async function init() {
   const saved = await storage.load();
-  character = saved || await buildSampleCharacter();
-  // ensure proficiency containers exist on restored data
-  character.proficiencies = character.proficiencies || {};
-  character.proficiencies.skills = character.proficiencies.skills || [];
-  character.proficiencies.saves = character.proficiencies.saves || [];
-  character.proficiencies.saveExpertise = character.proficiencies.saveExpertise || [];
-  character.proficiencies.tools = character.proficiencies.tools || [];
-  character.proficiencies.customSkills = character.proficiencies.customSkills || [];
-  character.proficiencies.skillAbilityOverrides = character.proficiencies.skillAbilityOverrides || {};
-  character.hp = character.hp || {};
-  character.movement = character.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
-  character.resources = Array.isArray(character.resources) ? character.resources : [];
-  character.derivedOverrides = character.derivedOverrides || {};
+  character = applyCharacterDefaults(saved || await buildSampleCharacter());
   if (capCurrentHp(character)) await storage.save(character);
   render();
+  // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
+  initCompendiumDrop(document.getElementById('proto-root') || document.body, {
+    getCharacter: () => character,
+    setCharacter: (c) => { character = c; },
+    persist,
+    render,
+    compendiumBaseUrl: new URL('../compendium', location.href).href,
+  });
 }
 
 async function buildSampleCharacter() {
@@ -88,6 +85,22 @@ async function buildSampleCharacter() {
   c.proficiencies.weapons = ['simple', 'martial'];
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
+  return c;
+}
+
+// ensure required containers exist on restored / imported data (sheet-core migrate already backfills most)
+function applyCharacterDefaults(c) {
+  c.proficiencies = c.proficiencies || {};
+  c.proficiencies.skills = c.proficiencies.skills || [];
+  c.proficiencies.saves = c.proficiencies.saves || [];
+  c.proficiencies.saveExpertise = c.proficiencies.saveExpertise || [];
+  c.proficiencies.tools = c.proficiencies.tools || [];
+  c.proficiencies.customSkills = c.proficiencies.customSkills || [];
+  c.proficiencies.skillAbilityOverrides = c.proficiencies.skillAbilityOverrides || {};
+  c.hp = c.hp || {};
+  c.movement = c.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
+  c.resources = Array.isArray(c.resources) ? c.resources : [];
+  c.derivedOverrides = c.derivedOverrides || {};
   return c;
 }
 
@@ -1152,7 +1165,26 @@ function exportJson() {
 }
 async function importJson() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-  inp.onchange = async () => { const txt = await inp.files[0].text(); const c = deserialize(txt); if (c) { character = c; hpUndoStack = []; render(); } };
+  inp.onchange = async () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return; // cancelled file picker
+    let txt;
+    try { txt = await file.text(); } catch (e) { window.alert(`Could not read "${file.name}".`); return; }
+    // sheet-core deserialize() migrates forward but never rejects parseable JSON; pre-check it's a character sheet
+    let raw;
+    try { raw = JSON.parse(txt); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
+    const looksLikeCharacter = raw && typeof raw === 'object' && !Array.isArray(raw)
+      && (raw.schemaVersion != null || raw.identity != null || raw.abilities != null);
+    if (!looksLikeCharacter) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
+    const c = deserialize(txt);
+    if (!c) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
+    character = applyCharacterDefaults(c);
+    hpUndoStack = [];
+    capCurrentHp(character);
+    character.updatedAt = new Date().toISOString();
+    await persist();   // save imported character immediately
+    render();
+  };
   inp.click();
 }
 
