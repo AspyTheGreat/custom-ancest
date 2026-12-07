@@ -49,7 +49,7 @@
 
     link.className = "tile vtt-lobby-room";
     link.href = sync.roomLink(room.id);
-    title.textContent = room.map?.name || "Room without a map";
+    title.textContent = room.map?.name || "Room without a base map";
     const roomCode = room.id.slice(0, 8);
     details.textContent = room.last_activity_at
       ? `Room ${roomCode} · Last active ${dateFormat.format(new Date(room.last_activity_at))}`
