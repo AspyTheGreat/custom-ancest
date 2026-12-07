@@ -151,7 +151,8 @@
     }
 
     function requireOpenRoom() {
-      if (closed || (currentUser !== undefined && currentUser?.id !== user.id)) {
+      const activeUserId = auth.currentUserId;
+      if (closed || (activeUserId !== undefined && activeUserId !== user.id)) {
         throw new Error("Open the room again to continue.");
       }
     }
