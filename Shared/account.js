@@ -145,6 +145,10 @@
 
   window.Nat1Account = {
     configured, current, client: clientInstance, session, rpc, value, signInWithDiscord, linkDiscord,
+    get currentUserId() {
+      // An unchecked session is undefined. A signed-out session is null.
+      return currentUser === undefined ? undefined : currentUser?.id ?? null;
+    },
     async signInAsGuest() {
       return (await session()).user;
     },
