@@ -95,7 +95,7 @@ export function createCharacter(overrides = {}) {
     hp: { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {} },
     movement: { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 },
     deathSaves: { successes: 0, failures: 0 },
-    resources: [], // trackables (up to 6 rendered); [{ id, name, current, max, notes }]; rules engine reserved
+    resources: [], // trackables; [{ id, name, current, max, notes, resetOn: 'none' | 'short' | 'long' }]
     derivedOverrides: {}, // user overrides always win; flagged, never block
     warningOverrides: [], // [{ flagId, ignored: true }] ignorable conflicts
     flags: [], // OUTPUT-only cache; not authoritative input

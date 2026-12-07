@@ -178,18 +178,7 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .hp-resist:hover:not(:disabled) { background:#b45309; }
 .hp-undo { background:#fff; color:#111; }                                      /* regular color */
 .hp-undo:hover:not(:disabled) { background:#eee; }
-/* delete confirmation dialog */
-.confirm-overlay { position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,.45);
-  display:flex; align-items:center; justify-content:center; padding:16px; }
-.confirm-dialog { background:#fff; color:#111; border:1px solid var(--line); border-radius:5px;
-  box-shadow:0 4px 24px rgba(0,0,0,.35); padding:14px 16px; max-width:380px; width:100%; }
-.confirm__title { font-weight:800; font-size:.95rem; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
-.confirm__warn { color:#d97706; font-size:1.1rem; }
-.confirm__msg { font-size:.85rem; line-height:1.4; margin-bottom:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
-.confirm__actions { display:flex; justify-content:flex-end; gap:8px; }
-.confirm__cancel, .confirm__ok { font:inherit; font-weight:700; cursor:pointer; border-radius:4px; padding:5px 12px; }
-.confirm__cancel { background:#fff; color:#111; border:1px solid var(--line); }
-.confirm__ok { background:#c0392b; color:#fff; border:1px solid #c0392b; }
+
 /* requirement 3/8: death saves -> three circular checkboxes per track; sun=success slots, skull=failure slots; no 'death saves' text */
 .hp__row--death { flex-wrap:wrap; gap:8px; justify-content:center; }
 .ds-track { display:inline-flex; align-items:center; gap:4px; }
@@ -234,6 +223,7 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
   padding:3px; line-height:0; color:var(--muted); }
 .feature__settings:hover { color:var(--accent); border-color:var(--accent); }
 .feature__settings[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:rgba(122,31,31,.08); }
+.feature__actions { display:flex; flex:0 0 auto; flex-direction:column; align-items:center; gap:3px; }
 /* requirement 3/7/4: delete + hide(eye) buttons; show-hidden toggle; hidden dotted border; items reuse feature styles */
 .feature__remove { flex:0 0 auto; width:20px; height:20px; line-height:0; padding:0; cursor:pointer; border:1px solid #999; border-radius:3px; background:#fff; color:var(--accent); }
 .feature__remove:hover { background:rgba(122,31,31,.08); }
@@ -365,3 +355,50 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 
 /* ---- add-another-resource-window button ---- */
 .resource-add{ margin-top:4px; font-size:11px; padding:3px 8px; cursor:pointer; }
+
+/* ---- resource delete (same pattern as traits) + 2-default + add ---- */
+.resource{ position:relative; }
+.resource__row{ display:flex; gap:4px; align-items:flex-start; }
+.resource__name{ flex:1; min-width:0; width:auto; }
+.resource__actions{ display:flex; flex:0 0 auto; flex-direction:column; align-items:center; gap:3px; }
+.resource__settings{ flex:0 0 auto; font-size:11px; padding:2px 5px; cursor:pointer; }
+.resource__remove{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:3px; cursor:pointer; color:#d66; }
+.resource__reset{ display:flex; align-items:center; gap:5px; margin-top:4px; font-size:11px; }
+.resource__reset select{ flex:1; min-width:0; font:inherit; }
+.resource__notes{ width:100%; margin-top:4px; font-size:11px; }
+.resource.is-editing{ outline:1px dashed var(--accent, #689FD9); }
+
+/* ---- spells page: split by level + collapsible + settings ---- */
+.spell-level{ margin-bottom:8px; }
+.spell-level__title{ font-weight:bold; font-size:11px; text-transform:uppercase; letter-spacing:.04em; opacity:.7; margin:6px 0 3px; border-bottom:1px solid var(--border, #444); }
+.spell{ border:1px solid var(--border, #444); border-radius:4px; margin-bottom:4px; padding:3px 5px; }
+.spell__header{ display:flex; align-items:center; gap:4px; }
+.spell__toggle{ flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; background:none; border:none; text-align:left; cursor:pointer; color:inherit; }
+.spell__chevron{ flex:0 0 auto; }
+.spell__title{ font-weight:bold; }
+.spell__subtitle{ font-size:10px; opacity:.6; }
+.spell__actions{ display:flex; flex:0 0 auto; flex-direction:column; align-items:center; gap:3px; }
+.spell__settings{ flex:0 0 auto; font-size:11px; padding:2px 5px; cursor:pointer; }
+.spell__desc-body{ font-size:11px; margin:4px 0; }
+.spell__edit{ font-size:11px; margin-top:5px; display:grid; gap:3px; }
+.spell__field{ padding-left:4px; }
+.spell__comps{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding-left:4px; }
+.spell__m{ flex:1 1 140px; font-size:11px; }
+.spell.is-editing{ outline:1px dashed var(--accent, #689FD9); }
+
+.spell__remove{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:3px; cursor:pointer; color:#d66; }
+
+/* ---- click-to-roll: ability + skill buttons ---- */
+.rollable{ font:inherit; background:none; border:0; padding:0; color:inherit; cursor:pointer; text-align:inherit; }
+.rollable:hover{ text-decoration:underline; color:var(--accent, #7a1f1f); }
+.rollable:focus-visible{ outline:2px solid var(--accent, #7a1f1f); outline-offset:1px; border-radius:2px; }
+.ability__roll.rollable{ display:block; width:100%; }
+.ability__roll .ability__name,
+.ability__roll .ability__mod{ display:block; }
+.skill__name.rollable{ text-align:left; white-space:normal; min-width:0; }
+.skill__mod.rollable{ text-align:right; }
+.save__name.rollable{ text-align:left; }
+.save__mod.rollable{ text-align:right; }
+.roll-toast{ position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:9999;
+  max-width:calc(100% - 32px); padding:6px 12px; border-radius:4px; font-size:12px;
+  background:rgba(24,24,24,.92); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); pointer-events:none; }

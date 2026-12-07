@@ -81,7 +81,10 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
   } else if (target === 'spells.known') {
     c.spells = c.spells || { known: [], prepared: [], alwaysPrepared: [], slots: {} };
     c.spells.known = c.spells.known || [];
-    if (!c.spells.known.some((x) => sameRef(x.ref, ref) || keyOf(x) === ref.key)) c.spells.known.push(record); else duplicate = true;
+    // track spell level (for grouping) + snapshot (spell description/fields); ContentRef retained
+    if (record.level == null && kind === 'spell' && entryOrRef && typeof entryOrRef === 'object' && entryOrRef.level != null) record.level = entryOrRef.level;
+    const spellSnap = record.snapshot || spellSnapshot(kind, entryOrRef, ref);
+    if (!c.spells.known.some((x) => sameRef(x.ref, ref) || keyOf(x) === ref.key)) c.spells.known.push({ ...record, snapshot: spellSnap }); else duplicate = true;
   } else if (target === 'identity.species') {
     c.identity = c.identity || {}; c.identity.species = ref;
     // importing a race/species (incl. custom ancestry): pull ALL of its abilities into Features & Traits
@@ -340,6 +343,14 @@ function buildRecord(kind, ref, opts, flagged) {
 }
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+// snapshot the full spell entity (for rendering description/fields); never mutates; null if unavailable
+function spellSnapshot(kind, entryOrRef, ref) {
+  if (kind !== 'spell') return null;
+  if (ref && ref.mode === 'snapshot' && ref.snapshot) return clone(ref.snapshot);
+  if (entryOrRef && typeof entryOrRef === 'object' && !entryOrRef.mode) { try { return clone(entryOrRef); } catch { return null; } }
+  return null;
+}
 
 /** Re-export for convenience. */
 export { snapshot };

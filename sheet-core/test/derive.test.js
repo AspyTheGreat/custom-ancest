@@ -115,6 +115,17 @@ test('warningOverrides can ignore a flag id', () => {
   assert.ok(d.allFlags.some((f) => f.id === 'override:ac')); // still recorded in allFlags
 });
 
+test('resource reset timing is preserved and invalid values default to none', () => {
+  const c = level3Fighter();
+  c.resources = [
+    { name: 'Short-rest resource', resetOn: 'short' },
+    { name: 'Long-rest resource', resetOn: 'long' },
+    { name: 'Invalid reset resource', resetOn: 'weekly' },
+  ];
+
+  assert.deepEqual(derive(c).resources.map((resource) => resource.resetOn), ['short', 'long', 'none']);
+});
+
 test('full caster slot table level 5', () => {
   assert.deepEqual(FULL_CASTER_SLOTS[5], [4, 3, 2]);
 });

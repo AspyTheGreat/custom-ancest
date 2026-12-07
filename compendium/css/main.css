@@ -12731,3 +12731,30 @@
 
 @layer vetools
 /*# sourceMappingURL=main.css.map */
+/* roll result breakdown hover overlay */
+.rollbox .out-roll .out-roll-item .roll-result-wrp { position: relative; display: inline-block; cursor: help; }
+.rollbox .out-roll .out-roll-item .roll-result-wrp:focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
+.rollbox .out-roll .out-roll-item .roll-result-breakdown {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  max-width: 320px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: normal;
+  white-space: normal;
+  background: #fff;
+  color: #333;
+  border: 1px solid #ccc;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  pointer-events: none;
+}
+.rollbox .out-roll .out-roll-item .roll-result-breakdown__sep { margin: 0 4px; color: #888; }
+.ve-night-mode .rollbox .out-roll .out-roll-item .roll-result-breakdown {
+  background: #222;
+  color: #bbb;
+  border-color: #555;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+.ve-night-mode .rollbox .out-roll .out-roll-item .roll-result-breakdown .ve-muted { color: #aaa !important; }

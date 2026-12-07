@@ -44,6 +44,7 @@ const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
 // requirement 4: Items list (sheet-core inventory) mirrors Features & Traits entries
 const itemUi = { expanded: new Set(), editing: new Set() };
+const resourceUi = { editing: new Set() };
 
 // ---- Hit Points adjustment (new "amount" field + Heal/Harm/Resist/Undo) ----
 // Transient amount typed into the HP "amount" box; NOT persisted to the character.
@@ -128,6 +129,126 @@ function capCurrentHp(c) {
 
 
 function fmtMod(n) { const v = Number(n); return (Number.isFinite(v) && v >= 0 ? '+' : '') + (v || 0); }
+
+// ---- click-to-roll (abilities + savings throws + skills) ----
+// Primary: the sheet is embedded in the compendium while character creation is active, so send the
+// roll straight to the compendium's dice roller. Fallback (standalone sheet / custom-ancestry page
+// where no compendium roller exists): roll a d20 locally and show a transient result toast.
+// The last result for each check is remembered so hovering the modifier shows the die roll and the
+// modifier again (e.g. "14 + 5 = 19") without having to reopen the roller.
+const ROLL_TOAST_ID = 'nat1-sheet-roll-toast';
+const POSTED_ROLL = Symbol('posted-roll');
+const lastRolls = new Map();
+let rollToastTimer = null;
+
+function normaliseMod(mod) {
+  const v = Number(mod);
+  return Number.isFinite(v) ? Math.trunc(v) : 0;
+}
+
+function checkFormula(mod) {
+  const safe = normaliseMod(mod);
+  return safe === 0 ? '1d20' : `1d20${safe > 0 ? '+' : ''}${safe}`;
+}
+
+function modFromCheckFormula(formula) {
+  const match = /^1d20([+-]\d+)?$/i.exec(String(formula || '').trim());
+  return match && match[1] ? Number(match[1]) : 0;
+}
+
+function rollTitle(label, mod) {
+  const last = lastRolls.get(label);
+  const safe = normaliseMod(mod);
+  if (!last || normaliseMod(last.mod) !== safe) return `Roll ${label} (${checkFormula(safe)})`;
+  return `${label} - Last roll: ${last.die} ${safe < 0 ? '-' : '+'} ${Math.abs(safe)} = ${last.total}. Click to roll again.`;
+}
+
+function rememberRoll(label, die, mod, total) {
+  const safe = normaliseMod(mod);
+  lastRolls.set(label, { die: Number(die), mod: safe, total: Number(total) });
+  if (typeof document === 'undefined') return;
+  // every control matching this check (e.g. skill name and skill modifier) gets the same tooltip
+  document.querySelectorAll('[data-roll-key]').forEach((el) => {
+    if (el.dataset.rollKey !== label) return;
+    el.title = rollTitle(label, safe);
+  });
+}
+
+async function rollCheck(label, mod) {
+  const safe = normaliseMod(mod);
+  const formula = checkFormula(safe);
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, label);
+  if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
+  if (pending) {
+    const total = await pending;
+    if (Number.isFinite(Number(total))) rememberRoll(label, Number(total) - safe, safe, Number(total));
+    return;
+  }
+  const die = secureD20();
+  const total = die + safe;
+  rememberRoll(label, die, safe, total);
+  showRollToast(`${label}: ${die}${fmtMod(safe)} = ${total}`);
+}
+
+function sendToCompendiumDiceRoller(formula, label) {
+  const name = (character && character.name) || 'Character';
+  try {
+    const parentWin = window.parent;
+    if (parentWin && parentWin !== window) {
+      const dice = parentWin.Renderer && parentWin.Renderer.dice;
+      if (dice && typeof dice.pRoll2 === 'function') {
+        // Return the rolled total so the sheet can rebuild the die + modifier breakdown.
+        return (async () => {
+          try {
+            if (!dice._wrpRoll && typeof dice._pInit === 'function') await Promise.resolve(dice._pInit());
+            return await dice.pRoll2(formula, { isUser: true, name, label });
+          } catch (e) { return undefined; }
+        })();
+      }
+    }
+  } catch (e) { /* cross-origin: fall through to the postMessage bridge */ }
+  // cross-origin embed (or a host without direct access); compendium listens for this message
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'nat1:roll', formula, label, name }, '*');
+      return POSTED_ROLL;
+    }
+  } catch (e) { /* no parent */ }
+  return null;
+}
+
+function secureD20() {
+  try {
+    const cryptoObj = globalThis.crypto;
+    if (cryptoObj && cryptoObj.getRandomValues) {
+      const buf = new Uint32Array(1);
+      cryptoObj.getRandomValues(buf);
+      return (buf[0] % 20) + 1;
+    }
+  } catch (e) { /* fall through to Math.random */ }
+  return Math.floor(Math.random() * 20) + 1;
+}
+
+function showRollToast(text) {
+  if (typeof document === 'undefined') return;
+  let toast = document.getElementById(ROLL_TOAST_ID);
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = ROLL_TOAST_ID;
+    toast.className = 'roll-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = text;
+  if (rollToastTimer) clearTimeout(rollToastTimer);
+  rollToastTimer = setTimeout(() => {
+    const ele = document.getElementById(ROLL_TOAST_ID);
+    if (ele) ele.remove();
+    rollToastTimer = null;
+  }, 3000);
+}
 
 // field helpers
 function field(label, value, path, extra = '') {
@@ -218,12 +339,57 @@ function render() {
   root.appendChild(sheet);
   bindInputs(root);
   root.querySelectorAll('[data-page]').forEach((btn) => btn.addEventListener('click', () => { page = +btn.dataset.page; render(); }));
+  // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller)
+  root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
+    rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula));
+  }));
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
   root.querySelectorAll('[data-action="import-race"]').forEach((b) => b.addEventListener('click', importCustomAncestry));
   root.querySelectorAll('[data-action="add-resource"]').forEach((b) => b.addEventListener('click', () => {
     character.resources = Array.isArray(character.resources) ? character.resources : [];
     character.resources.push({ id: `res_${Date.now().toString(36)}`, name: '', current: '', max: '', notes: '' });
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+  // resources: settings toggle + delete, same pattern as Features & Traits
+  root.querySelectorAll('[data-resource-settings]').forEach((btn) => btn.addEventListener('click', () => {
+    toggleSet(resourceUi.editing, btn.dataset.resourceSettings); render();
+  }));
+  root.querySelectorAll('[data-resource-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const i = +btn.dataset.resourceRemove;
+    const list = Array.isArray(character.resources) ? character.resources : [];
+    if (i < 0 || i >= list.length) return;
+    list.splice(i, 1); reindexSet(resourceUi.editing, i);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+  // spells (page 3): collapsible + settings
+  root.querySelectorAll('[data-spell-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.expanded, btn.dataset.spellToggle); render(); }));
+  root.querySelectorAll('[data-spell-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.editing, btn.dataset.spellSettings); render(); }));
+  root.querySelectorAll('[data-spell-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const [list, rawIndex] = btn.dataset.spellCircle.split('.');
+    const spell = character.spells && character.spells[list] && character.spells[list][Number(rawIndex)];
+    if (!spell) return;
+    const state = nextProfState(spell.trackingState || 'white');
+    if (state === 'white') delete spell.trackingState;
+    else spell.trackingState = state;
+    character.updatedAt = new Date().toISOString(); persist(); render();
+  }));
+  root.querySelectorAll('[data-spell-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const list = btn.dataset.spellList === 'prepared' ? 'prepared' : 'known';
+    const i = +btn.dataset.spellIdx;
+    const arr = (character.spells && character.spells[list]) || [];
+    if (i < 0 || i >= arr.length) return;
+    const cur = (character.spells && character.spells[list]) || [];
+    if (i < 0 || i >= cur.length) return;
+    cur.splice(i, 1);
+    // reindex `list.idx` keys of this list after removal
+    for (const s of [spellUi.expanded, spellUi.editing]) {
+      const out = new Set();
+      for (const k of s) { const [l, n] = String(k).split('.'); if (l !== list) { out.add(k); continue; } const num = +n; if (num === i) continue; out.add(`${l}.${num > i ? num - 1 : num}`); }
+      s.clear(); for (const k of out) s.add(k);
+    }
     character.updatedAt = new Date().toISOString();
     persist(); render();
   }));
@@ -259,45 +425,62 @@ function pageNav(active) {
 // ================= PAGE 1 =================
 function page1(d) {
   // Requirement 2: shorten ability names to first 3 letters, slightly larger but still inside box
-  const abilities = ABILITIES.map((a) => `
+  const abilities = ABILITIES.map((a) => {
+    const label = `${ABILITY_NAME[a]} check`;
+    const formula = checkFormula(d.mods[a]);
+    return `
     <div class="ability">
-      <div class="ability__name">${ABILITY_LABEL[a]}</div>
-      <div class="ability__mod">${fmtMod(d.mods[a])}</div>
+      <button type="button" class="ability__roll rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, d.mods[a]))}" aria-label="Roll ${esc(label)} (${formula})">
+        <span class="ability__name">${ABILITY_LABEL[a]}</span>
+        <span class="ability__mod">${fmtMod(d.mods[a])}</span>
+      </button>
       <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${d.scores[a]}" min="1" max="30">
-    </div>`).join('');
+    </div>`;
+  }).join('');
   const saveOptions = `
     <label class="save-bonus"><span class="f__label">BONUS MODIFIER TO SAVING THROWS</span>
       <input type="number" data-path="proficiencies.saveBonus" value="${esc(character.proficiencies.saveBonus ?? 0)}" step="1">
     </label>`;
 
-  const saves = ABILITIES.map((a) => `
+  const saves = ABILITIES.map((a) => {
+    const label = `${ABILITY_NAME[a]} saving throw`;
+    const mod = d.savingThrows[a].mod;
+    const formula = checkFormula(mod);
+    return `
     <div class="save">
       ${stateCircle(proficiencyState(d.savingThrows[a].proficient, d.savingThrows[a].expertise), 'save-circle', a, `${ABILITY_NAME[a]} saving throw`)}
-      <span class="save__name">${ABILITY_NAME[a]}</span>
-      <span class="save__mod">${fmtMod(d.savingThrows[a].mod)}</span>
-    </div>`).join('');
-
-  const skills = SKILLS.map((s) => {
-    const sk = d.skills.find((x) => x.id === s.id);
-    return `
-    <div class="skill">
-      ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
-      <span class="skill__name">${s.name}</span>
-      ${abilityDropdown(sk)}
-      <span class="skill__mod">${fmtMod(sk.mod)}</span>
+      <button type="button" class="save__name rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${ABILITY_NAME[a]}</button>
+      <button type="button" class="save__mod rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(mod)}</button>
     </div>`;
   }).join('');
 
-  const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => `
+  const skills = SKILLS.map((s) => {
+    const sk = d.skills.find((x) => x.id === s.id);
+    const label = `${s.name} check`;
+    const formula = checkFormula(sk.mod);
+    return `
+    <div class="skill">
+      ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
+      <button type="button" class="skill__name rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
+      ${abilityDropdown(sk)}
+      <button type="button" class="skill__mod rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
+    </div>`;
+  }).join('');
+
+  const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => {
+    const customMod = customSkillMod(cs, d);
+    const customLabel = `${cs.name || 'Custom skill'} check`;
+    return `
     <div class="skill custom-skill">
       ${stateCircle(proficiencyState(!!cs.proficient, !!cs.expertise), 'custom-skill-circle', i, cs.name || 'Custom skill')}
       <input class="skill__name custom-name" type="text" data-path="proficiencies.customSkills.${i}.name" value="${esc(cs.name || '')}" placeholder="custom skill">
       <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability">
         ${ABILITIES.map((a) => `<option value="${a}" ${cs.ability === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
       </select>
-      <span class="skill__mod">${fmtMod(customSkillMod(cs, d))}</span>
+      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(customMod)}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${checkFormula(customMod)})">${fmtMod(customMod)}</button>
       <button type="button" class="rm" data-remove-custom="${i}" title="remove">x</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   const skillOptions = `
     <div class="skill-options">
       ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
@@ -307,15 +490,39 @@ function page1(d) {
       </label>
     </div>`;
 
-  const resources = d.resources.map((r, i) => `
-    <div class="resource">
-      <input class="resource__name" type="text" data-path="resources.${i}.name" value="${esc(r.name || '')}" placeholder="other resources">
+  const realResourceCount = (character.resources || []).length;
+  const resources = d.resources.map((r, i) => {
+    const key = String(i);
+    const editing = resourceUi.editing.has(key);
+    const isReal = i < realResourceCount;   // backed by character.resources (vs padded empty slot)
+    const rname = (r.name || (isReal ? '(untitled resource)' : ''));
+    return `
+    <div class="resource${editing ? ' is-editing' : ''}">
+      <div class="resource__row">
+        <input class="resource__name" type="text" data-path="resources.${i}.name" value="${esc(r.name || '')}" placeholder="other resources">
+        <div class="resource__actions">
+          <button type="button" class="resource__settings" data-resource-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit resource" title="Settings">⚙</button>
+          ${editing && isReal ? `<button type="button" class="resource__remove" data-resource-remove="${key}" aria-label="Delete resource" title="Delete resource">${TRASH_SVG}</button>` : ''}
+        </div>
+      </div>
       <div class="resource__io">
         <input type="number" data-path="resources.${i}.current" value="${esc(r.current ?? '')}" placeholder="cur" class="num">
         <span>/</span>
         <input type="number" data-path="resources.${i}.max" value="${esc(r.max ?? '')}" placeholder="max" class="num">
       </div>
-    </div>`).join('');
+      ${editing ? `
+        <label class="resource__reset" title="Short-rest resources also reset on a long rest">
+          Reset on
+          <select data-path="resources.${i}.resetOn" aria-label="Resource reset timing">
+            <option value="none" ${r.resetOn === 'none' ? 'selected' : ''}>Never</option>
+            <option value="short" ${r.resetOn === 'short' ? 'selected' : ''}>Short rest</option>
+            <option value="long" ${r.resetOn === 'long' ? 'selected' : ''}>Long rest</option>
+          </select>
+        </label>
+        <input class="resource__notes" type="text" data-path="resources.${i}.notes" value="${esc(r.notes || '')}" placeholder="notes" aria-label="Resource notes">
+      ` : ''}
+    </div>`;
+  }).join('');
   const resourcesBlock = `<div class="resources2x3">${resources}</div><button type="button" class="resource-add" data-action="add-resource" title="Add another resource window">+ add resource</button>`;
   const movement = movementValues(character, d.speed);
   const movementFields = [
@@ -515,9 +722,140 @@ function page3(d) {
     ${s.hasSpellcasting ? '' : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
     <div class="spells-layout">
       <div class="box"><div class="section-title">SPELL SLOTS</div><table class="slots"><thead><tr><th>LEVEL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody><tr><td>0</td><td>-</td><td>-</td></tr>${slotRows}</tbody></table></div>
-      <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div><ul class="spells">${s.known.length ? s.known.map((k) => `<li>${esc(k.name || k)}</li>`).join('') : '<li class="muted">No spells added.</li>'}</ul></div>
+      <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
     </div>
   </div>`);
+}
+
+// ---- spells known/prepared: split by spell level; each spell collapsible + settings ----
+const SPELL_LEVEL_LABELS = ['Cantrip', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+const SPELL_SCHOOL_NAMES = { A: 'Abjuration', C: 'Conjuration', D: 'Divination', E: 'Enchantment', V: 'Evocation', I: 'Illusion', N: 'Necromancy', T: 'Transmutation', P: 'Psionic', X: 'Custom', O: 'Other' };
+let spellUi = { expanded: new Set(), editing: new Set() };
+
+function spellSnapshot(k) { return (k && k.snapshot && typeof k.snapshot === 'object') ? k.snapshot : (k || {}); }
+
+function spellLevelOf(k) {
+  const sp = spellSnapshot(k);
+  const lvl = k.level ?? sp.level;
+  const n = Number(lvl);
+  return Number.isFinite(n) ? Math.max(0, Math.min(9, Math.trunc(n))) : null;
+}
+
+function spellsByLevel(s) {
+  const known = (Array.isArray(s.known) ? s.known : []);
+  const prepared = (Array.isArray(s.prepared) ? s.prepared : []);
+  // render known + prepared together, split by spell level
+  const items = [...known, ...prepared];
+  if (!items.length) return '<p class="muted">No spells added.</p>';
+  // keep real known-array indices for data-path editing; prepared entries flagged
+  const entries = [
+    ...known.map((k, i) => ({ k, idx: i, list: 'known' })),
+    ...prepared.map((k, i) => ({ k, idx: i, list: 'prepared' })),
+  ];
+  // group by level
+  const groups = new Map();
+  for (const e of entries) { const lvl = spellLevelOf(e.k); const g = lvl == null ? 'Other' : SPELL_LEVEL_LABELS[lvl]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); }
+  const order = [...SPELL_LEVEL_LABELS, 'Other'].filter((g) => groups.has(g));
+  return order.map((g) => `
+    <div class="spell-level">
+      <div class="spell-level__title">${esc(g)}</div>
+      ${groups.get(g).map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
+    </div>`).join('');
+}
+
+function spellEntry(k, idx, list) {
+  const key = `${list}.${idx}`;
+  const sp = spellSnapshot(k);
+  const expanded = spellUi.expanded.has(key);
+  const editing = spellUi.editing.has(key);
+  const state = ['white', 'green', 'blue'].includes(k.trackingState) ? k.trackingState : 'white';
+  const name = k.name || sp.name || '(untitled spell)';
+  const source = k.source || sp.source || '';
+  const basePath = list === 'prepared' ? `spells.prepared.${idx}` : `spells.known.${idx}`;
+  const snapPath = `${basePath}.snapshot`;
+  const desc = rich((Array.isArray(sp.entries) ? sp.entries : []).map((e) => typeof e === 'string' ? e : '').filter(Boolean).join(' ')) || (() => { try { return renderEntries(sp.entries || []); } catch { return ''; } })();
+  return `
+  <section class="spell${expanded ? ' is-expanded' : ''}${editing ? ' is-editing' : ''}" data-spell-key="${key}">
+    <div class="spell__header">
+      ${stateCircle(state, 'spell-circle', key, `${name} tracking state`)}
+      <button type="button" class="spell__toggle" data-spell-toggle="${key}" aria-expanded="${expanded ? 'true' : 'false'}">
+        <span class="spell__chevron" aria-hidden="true">${expanded ? '▾' : '▸'}</span>
+        <span class="spell__title">${esc(name)}</span>
+        ${source ? `<span class="spell__subtitle">${esc(source)}</span>` : ''}
+      </button>
+      <div class="spell__actions">
+        <button type="button" class="spell__settings" data-spell-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Spell settings" title="Settings">⚙</button>
+        ${editing ? `<button type="button" class="spell__remove" data-spell-remove="${key}" data-spell-list="${list}" data-spell-idx="${idx}" aria-label="Delete spell" title="Delete spell">${TRASH_SVG}</button>` : ''}
+      </div>
+    </div>
+    ${expanded ? `<div class="spell__desc">${desc ? `<div class="spell__desc-body">${desc}</div>` : '<span class="muted">No description.</span>'}</div>` : ''}
+    ${editing ? spellSettings(sp, snapPath, key, list, idx, name) : ''}
+  </section>`;
+}
+
+function spellSettings(sp, snapPath, key, list, idx, name) {
+  const comp = (sp.components && typeof sp.components === 'object') ? sp.components : {};
+  const mText = componentMaterialText(comp.m) || (typeof comp.mText === 'string' ? comp.mText : '');
+  return `
+  <div class="spell__edit">
+    <label class="f__label">CASTING TIME</label><div class="spell__field">${esc(spellCastingTime(sp.time)) || '<span class="muted">—</span>'}</div>
+    <label class="f__label">RANGE</label><div class="spell__field">${esc(spellRange(sp.range)) || '<span class="muted">—</span>'}</div>
+    <label class="f__label">COMPONENTS</label>
+    <div class="spell__comps">
+      <label><input type="checkbox" data-path="${snapPath}.components.v" ${comp.v ? 'checked' : ''}> V</label>
+      <label><input type="checkbox" data-path="${snapPath}.components.s" ${comp.s ? 'checked' : ''}> S</label>
+      <label><input type="checkbox" data-path="${snapPath}.components.m" ${(comp.m != null && comp.m !== '' && comp.m !== false) ? 'checked' : ''}> M</label>
+      <input type="text" class="spell__m" data-path="${snapPath}.components.mText" value="${esc(mText)}" placeholder="material components" aria-label="Material components">
+    </div>
+    <label class="f__label">SCHOOL</label><div class="spell__field">${esc(spellSchool(sp.school)) || '<span class="muted">—</span>'}</div>
+    <label class="f__label">DURATION</label><div class="spell__field">${esc(spellDuration(sp.duration)) || '<span class="muted">—</span>'}</div>
+  </div>`;
+}
+
+function componentMaterialText(m) {
+  if (m == null || m === true || m === false || m === '') return '';
+  if (typeof m === 'string') return m;
+  if (typeof m === 'object') return m.text || m.material || '';
+  return String(m);
+}
+
+function spellCastingTime(time) {
+  if (!time) return '';
+  const arr = Array.isArray(time) ? time : [time];
+  return arr.map((t) => { const num = t.number ?? 1; const unit = t.unit || ''; const cond = t.condition ? ` (${t.condition})` : ''; return `${num} ${unit}${num === 1 ? '' : ''}${cond}`.trim(); }).join(', ');
+}
+
+function spellRange(range) {
+  if (!range) return '';
+  const type = range.type || '';
+  const d = range.distance || {};
+  if (type === 'self') return 'Self';
+  if (type === 'touch') return 'Touch';
+  if (type === 'sight') return 'Sight';
+  if (type === 'unlimited') return 'Unlimited';
+  if (d.type === 'feet' || d.type === 'miles') return `${d.amount} ${d.type}`;
+  if (d.type === 'self') return 'Self';
+  if (d.type === 'touch') return 'Touch';
+  if (type === 'point' && d.type) return `${d.amount ?? ''} ${d.type}`.trim();
+  if (d.type) return `${d.amount ? d.amount + ' ' : ''}${d.type}`;
+  return type || '';
+}
+
+function spellSchool(school) { if (!school) return ''; const s = String(school); return SPELL_SCHOOL_NAMES[s] || s; }
+
+function spellDuration(duration) {
+  if (!duration) return '';
+  const arr = Array.isArray(duration) ? duration : [duration];
+  return arr.map((d) => {
+    const type = d.type || '';
+    if (type === 'instant') return 'Instantaneous';
+    if (type === 'permanent') return 'Permanent';
+    if (type === 'special') return 'Special';
+    const dd = d.duration || {};
+    const base = `${dd.amount ?? ''} ${dd.type ?? type}`.trim();
+    const conc = d.concentration ? 'Concentration, ' : '';
+    return `${conc}${base}`.trim();
+  }).join(', ');
 }
 
 // ================= PAGE 4 (Settings, user will list contents) =================
@@ -643,21 +981,16 @@ function bindInputs(root) {
     character.updatedAt = new Date().toISOString();
     persist(); render();
   });
-  // requirement 3: delete a feature (when settings toggled on); requirement: warn before deleting
+  // requirement 3: delete a feature (when settings toggled on)
   root.querySelectorAll('[data-feature-remove]').forEach((btn) => btn.addEventListener('click', () => {
     const i = +btn.dataset.featureRemove;
     const list = Array.isArray(character.features) ? character.features : [];
     if (i < 0 || i >= list.length) return;
-    const name = (list[i] && list[i].name) || '(untitled feature)';
-    confirmDelete('Warning', `Delete feature "${name}"? This cannot be undone.`, () => {
-      // re-resolve index in case list changed while dialog open
-      if (i < 0 || i >= list.length) return;
-      list.splice(i, 1);
-      // re-index collapse/edit/hidden UI state (no stable ids; entries keep order otherwise)
-      reindexSet(featureUi.expanded, i); reindexSet(featureUi.editing, i);
-      character.updatedAt = new Date().toISOString();
-      persist(); render();
-    });
+    list.splice(i, 1);
+    // re-index collapse/edit/hidden UI state (no stable ids; entries keep order otherwise)
+    reindexSet(featureUi.expanded, i); reindexSet(featureUi.editing, i);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
   }));
   // requirement 7: per-entry eye hides/shows a feature
   root.querySelectorAll('[data-feature-hide]').forEach((btn) => btn.addEventListener('click', () => {
@@ -684,16 +1017,12 @@ function bindInputs(root) {
     itemUi.expanded.add(itemKey(idx)); itemUi.editing.add(itemKey(idx));
     character.updatedAt = new Date().toISOString(); persist(); render();
   });
-  // requirement 4: delete an item; requirement: warn before deleting
+  // requirement 4: delete an item
   root.querySelectorAll('[data-item-remove]').forEach((btn) => btn.addEventListener('click', () => {
     const i = +btn.dataset.itemRemove;
     const list = Array.isArray(character.inventory) ? character.inventory : [];
     if (i < 0 || i >= list.length) return;
-    const name = (list[i] && list[i].name) || '(untitled item)';
-    confirmDelete('Warning', `Delete item "${name}"? This cannot be undone.`, () => {
-      if (i < 0 || i >= list.length) return;
-      list.splice(i, 1); reindexSet(itemUi.expanded, i); reindexSet(itemUi.editing, i); character.updatedAt = new Date().toISOString(); persist(); render();
-    });
+    list.splice(i, 1); reindexSet(itemUi.expanded, i); reindexSet(itemUi.editing, i); character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
   // requirement 1: inspiration list add/remove
@@ -751,11 +1080,25 @@ function bindInputs(root) {
     character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
-  // rest buttons (functionality added later; emit event for host)
+  // Long rests also reset resources that recover on a short rest.
   root.querySelectorAll('[data-rest]').forEach((btn) => btn.addEventListener('click', () => {
     const type = btn.dataset.rest; // 'short' | 'long'
+    let didResetResource = false;
+    (Array.isArray(character.resources) ? character.resources : []).forEach((resource) => {
+      if (!resource) return;
+      const resetsOnRest = resource.resetOn === 'short' || (type === 'long' && resource.resetOn === 'long');
+      if (!resetsOnRest || resource.max == null || resource.max === '') return;
+      const max = Number(resource.max);
+      if (!Number.isFinite(max) || resource.current === max) return;
+      resource.current = max;
+      didResetResource = true;
+    });
+    if (didResetResource) {
+      character.updatedAt = new Date().toISOString();
+      persist();
+      render();
+    }
     window.dispatchEvent(new CustomEvent('nat1:rest', { detail: { type, character } }));
-    // no-op for now; do not change data silently
   }));
 
   // ignorable flags
@@ -819,30 +1162,6 @@ function applyHpAction(action, rawAmount) {
   persist(); render();
 }
 
-// ---- delete confirmation: present a warning before removing anything ----
-// In-page dialog (no native window.confirm; works in embedded/sandboxed contexts).
-function confirmDelete(title, message, onConfirm) {
-  const overlay = el(`
-    <div class="confirm-overlay">
-      <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
-        <div class="confirm__title" id="confirm-title"><span class="confirm__warn" aria-hidden="true">&#9888;</span>${esc(title || 'Warning')}</div>
-        <div class="confirm__msg" id="confirm-msg">${esc(message)}</div>
-        <div class="confirm__actions">
-          <button type="button" class="confirm__cancel" data-confirm-cancel>Cancel</button>
-          <button type="button" class="confirm__ok" data-confirm-ok>Delete</button>
-        </div>
-      </div>
-    </div>`);
-  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  overlay.querySelector('[data-confirm-cancel]').addEventListener('click', close);
-  overlay.querySelector('[data-confirm-ok]').addEventListener('click', () => { close(); onConfirm(); });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  document.addEventListener('keydown', onKey);
-  document.body.appendChild(overlay);
-  overlay.querySelector('[data-confirm-cancel]').focus();
-}
-
 function toggle(arr, v, on) { const i = arr.indexOf(v); if (on && i < 0) arr.push(v); if (!on && i >= 0) arr.splice(i, 1); }
 function setListState(list, variants, canonical, enabled) {
   const keys = new Set(variants.map((value) => String(value).toLowerCase()));
@@ -891,6 +1210,8 @@ function syncInspiration(c) {
 
 const PLUS_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
 const X_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
+// dustbin/trash icon for delete buttons (replaces the X on data-*-remove / data-insp-remove)
+const TRASH_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 const EYE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
 const SUN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" aria-label="successes"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 const SKULL_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" aria-label="failures"><path d="M12 3a8 8 0 00-8 8c0 3 1.7 5.6 4.2 7v2a1 1 0 001 1h5.6a1 1 0 001-1v-2c2.5-1.4 4.2-4 4.2-7a8 8 0 00-8-8z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/><path d="M10.5 16l1.5-2 1.5 2" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
@@ -919,7 +1240,7 @@ function inspRow(insp, i) {
   let del = '';
   if (!reserved) {
     // small delete button to the right of user-added entries
-    del = `<button type="button" class="insp-remove" data-insp-remove="${i}" aria-label="Remove inspiration type" title="Remove">${X_SVG}</button>`;
+    del = `<button type="button" class="insp-remove" data-insp-remove="${i}" aria-label="Remove inspiration type" title="Remove">${TRASH_SVG}</button>`;
   }
   return `<span class="c insp-row insp-row--${reserved ? insp.id : 'custom'}">${checkbox}${titleControl}${extra}${del}</span>`;
 }
@@ -1102,10 +1423,12 @@ function featureEntry(f, i) {
         </span>
       </button>
       <button type="button" class="feature__hide" data-feature-hide="${key}" aria-pressed="${f.hidden ? 'true' : 'false'}" aria-label="${f.hidden ? 'Show feature' : 'Hide feature'}" title="${f.hidden ? 'Show feature' : 'Hide feature'}">${EYE_SVG}</button>
-      <button type="button" class="feature__settings" data-feature-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit feature" title="Settings">
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
-      </button>
-      ${editing ? `<button type="button" class="feature__remove" data-feature-remove="${key}" aria-label="Delete feature" title="Delete feature">${X_SVG}</button>` : ''}
+      <div class="feature__actions">
+        <button type="button" class="feature__settings" data-feature-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit feature" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
+        </button>
+        ${editing ? `<button type="button" class="feature__remove" data-feature-remove="${key}" aria-label="Delete feature" title="Delete feature">${TRASH_SVG}</button>` : ''}
+      </div>
     </div>`;
   let body = '';
   if (editing) {
@@ -1163,10 +1486,12 @@ function itemEntry(f, i) {
           ${grantedBy ? `<span class="feature__subtitle">${esc(grantedBy)}</span>` : ''}
         </span>
       </button>
-      <button type="button" class="feature__settings" data-item-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit item" title="Settings">
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
-      </button>
-      ${editing ? `<button type="button" class="feature__remove" data-item-remove="${key}" aria-label="Delete item" title="Delete item">${X_SVG}</button>` : ''}
+      <div class="feature__actions">
+        <button type="button" class="feature__settings" data-item-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit item" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
+        </button>
+        ${editing ? `<button type="button" class="feature__remove" data-item-remove="${key}" aria-label="Delete item" title="Delete item">${TRASH_SVG}</button>` : ''}
+      </div>
     </div>`;
   let body = '';
   if (editing) {

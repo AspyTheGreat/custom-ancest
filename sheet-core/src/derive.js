@@ -165,12 +165,13 @@ function normSkill(s) { return SKILL_NAME_TO_ID[String(s).toLowerCase()] || Stri
 
 function normalizeResources(resources) {
   const arr = Array.isArray(resources) ? resources : [];
-  // at least 6 slots; render as many as the user has added (no hard cap)
-  const count = Math.max(6, arr.length);
+  // at least 2 default slots; render as many as the user has added (no hard cap; add one by one)
+  const count = Math.max(2, arr.length);
   const out = [];
   for (let i = 0; i < count; i++) {
     const r = arr[i] || {};
-    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '', maxSource: r.maxSource ?? null });
+    const resetOn = r.resetOn === 'short' || r.resetOn === 'long' ? r.resetOn : 'none';
+    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '', maxSource: r.maxSource ?? null, resetOn });
   }
   return out;
 }

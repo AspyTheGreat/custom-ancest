@@ -743,8 +743,6 @@ Renderer.dice = class {
 			const ptTitle = [
 				rolledBy.name,
 				lbl,
-				formula,
-				fullText,
 			]
 				.filter(Boolean)
 				.join(" \u2014 ");
@@ -765,14 +763,40 @@ Renderer.dice = class {
 							.vee.focus();
 					});
 
+				// Show the die-by-die breakdown as a hover overlay on the result, keeping the roll log compact.
+				const breakdownText = [formula, fullText].filter(Boolean).join(" \u21d2 ");
+				const eleBreakdown = veT`<span class="roll-result-breakdown" aria-hidden="true" style="display:none">
+					<span class="roll-result-breakdown__formula">${formula.qq()}</span>
+					<span class="roll-result-breakdown__sep">\u21d2</span>
+					<span class="roll-result-breakdown__vals ve-muted">${fullHtml}</span>
+				</span>`;
+				const eleResult = veT`<span class="roll-result-wrp" tabindex="0">
+					${totalPart}
+					${eleBreakdown}
+				</span>`;
+				if (breakdownText) eleResult.dataset.rollBreakdown = breakdownText;
+
+				const positionBreakdown = () => {
+					const rect = eleResult.getBoundingClientRect();
+					eleBreakdown.style.display = "block";
+					eleBreakdown.style.position = "fixed";
+					eleBreakdown.style.left = `${Math.max(4, rect.left)}px`;
+					// place above the result by default; flip below if there is not enough room
+					const h = eleBreakdown.offsetHeight || 24;
+					const top = rect.top - h - 6;
+					eleBreakdown.style.top = top >= 4 ? `${top}px` : `${rect.bottom + 6}px`;
+				};
+				const hideBreakdown = () => { eleBreakdown.style.display = "none"; };
+				eleResult.addEventListener("mouseenter", positionBreakdown);
+				eleResult.addEventListener("mouseleave", hideBreakdown);
+				eleResult.addEventListener("focusin", positionBreakdown);
+				eleResult.addEventListener("focusout", hideBreakdown);
+
 				veT`<div class="out-roll-item" title="${ptTitle.qq()}">
-					<div>
+					<div class="out-roll-item__result">
 						${lbl ? `<span class="roll-label">${lbl}: </span>` : ""}
-						${totalPart}
+						${eleResult}
 						${ptTarget}
-						<span class="ve-muted ve-italic ve-small">${formula.qq()}</span>
-						\u21d2
-						<span class="ve-muted">${fullHtml}</span>
 						${message ? `<span class="message">${message}</span>` : ""}
 					</div>
 					<div class="out-roll-item-button-wrp">${btnCopyToInput}</div>
