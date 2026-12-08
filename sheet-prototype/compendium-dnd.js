@@ -74,8 +74,8 @@ export function parseImportPayload(payload) {
 }
 
 /** Resolve full entity via sheet-core fetch provider; null if unresolvable. */
-async function resolveEntity(root, { kind, name, source }) {
-  const p = provider(root);
+async function resolveEntity(root, { kind, name, source }, providerInstance = provider(root)) {
+  const p = providerInstance;
   const candidates = KIND_CANDIDATES[kind] || [kind];
   for (const k of candidates) {
     try {
@@ -87,14 +87,14 @@ async function resolveEntity(root, { kind, name, source }) {
 }
 
 /** Add one compendium payload to the character. Returns sheet-core result or null. */
-export async function addPayloadToCharacter(character, payload, { compendiumBaseUrl } = {}) {
+export async function addPayloadToCharacter(character, payload, { compendiumBaseUrl, provider: providerOverride } = {}) {
   const parsed = parseImportPayload(payload);
   if (!parsed) return null;
   const root = compendiumBaseUrl || new URL('../compendium', location.href).href;
 
   let kind = parsed.kind;
   let entry = { name: parsed.name, source: parsed.source };
-  const resolved = await resolveEntity(root, parsed);
+  const resolved = await resolveEntity(root, parsed, providerOverride || provider(root));
   if (resolved) { kind = resolved.kind; entry = resolved.entity; }
 
   return addEntryToCharacter(character, kind, entry);
@@ -118,7 +118,7 @@ function hasImportData(evt) {
 /**
  * Wire drop handling. Listens on `document` (works standalone + inside the portable iframe).
  * @param {HTMLElement} root element to flag with nat1-drop-active
- * @param {{getCharacter, setCharacter, persist, render, compendiumBaseUrl}} hooks
+ * @param {{getCharacter, setCharacter, persist, render, compendiumBaseUrl, provider}} hooks
  */
 export function initCompendiumDrop(root, hooks) {
   const doc = root.ownerDocument || document;
@@ -131,7 +131,7 @@ export function initCompendiumDrop(root, hooks) {
 
   async function applyPayload(payload) {
     const before = hooks.getCharacter();
-    const result = await addPayloadToCharacter(before, payload, { compendiumBaseUrl });
+    const result = await addPayloadToCharacter(before, payload, { compendiumBaseUrl, provider: hooks.provider });
     if (!result || !result.added) return result || null;
     hooks.setCharacter(result.character);
     result.character.updatedAt = new Date().toISOString();

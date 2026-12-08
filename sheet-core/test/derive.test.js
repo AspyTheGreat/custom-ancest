@@ -99,6 +99,29 @@ test('HP derived from hit dice + CON; maxOverride wins', () => {
   assert.equal(withBonus.max, 60);
 });
 
+test('sheet settings apply global modifiers and custom proficiency bonus', () => {
+  const c = createCharacter({
+    classes: [{ level: 5 }],
+    settings: {
+      proficiencyBonus: 4,
+      abilityModifiers: { str: 1 },
+      globalModifiers: { savingThrow: 2, skill: 3, armorClass: 1, magicAttack: 1, spellSaveDc: 2 },
+      initiative: { modifier: 2 },
+    },
+    proficiencies: { saves: ['str'], skills: ['Athletics'] },
+    spells: { spellcastingAbility: 'str' },
+  });
+  const d = derive(c);
+  assert.equal(d.proficiencyBonus, 4);
+  assert.equal(d.mods.str, 1);
+  assert.equal(d.savingThrows.str.mod, 7);
+  assert.equal(d.skills.find((skill) => skill.id === 'athletics').mod, 8);
+  assert.equal(d.ac.value, 11);
+  assert.equal(d.initiative, 2);
+  assert.equal(d.spellcasting.spellSaveDC, 15);
+  assert.equal(d.spellcasting.spellAttackBonus, 6);
+});
+
 test('unresolved class is flagged, never blocks', () => {
   const c = level3Fighter();
   const d = derive(c, { classes: [{ ref: c.classes[0].ref, level: 3 }] }); // no entity
@@ -113,6 +136,17 @@ test('warningOverrides can ignore a flag id', () => {
   const d = derive(c, {});
   assert.ok(!d.flags.some((f) => f.id === 'override:ac'));
   assert.ok(d.allFlags.some((f) => f.id === 'override:ac')); // still recorded in allFlags
+});
+
+test('resource reset timing is preserved and invalid values default to none', () => {
+  const c = level3Fighter();
+  c.resources = [
+    { name: 'Short-rest resource', resetOn: 'short' },
+    { name: 'Long-rest resource', resetOn: 'long' },
+    { name: 'Invalid reset resource', resetOn: 'weekly' },
+  ];
+
+  assert.deepEqual(derive(c).resources.map((resource) => resource.resetOn), ['short', 'long', 'none']);
 });
 
 test('full caster slot table level 5', () => {

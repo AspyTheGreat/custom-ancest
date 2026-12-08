@@ -2316,7 +2316,25 @@ function getRaceState() {
     document.querySelectorAll('.language-checkbox:checked').forEach(el => {
         state.languages.push(el.value);
     });
+    // name + description of every chosen ability, captured for import into a character sheet's Features & Traits
+    state.traits = [];
+    document.querySelectorAll(
+        '.prof-checkbox:checked, .resistance-checkbox:checked, .language-checkbox:checked, ' +
+        '#racial-traits-list input[type="checkbox"]:checked, #movement-type-dropdown input[type="checkbox"]:checked, ' +
+        'input[name="skill-trait"]:checked, input[name="natural-weapon"]:checked, input[name="weapon-prof"]:checked'
+    ).forEach(el => {
+        const name = (el.getAttribute("data-name") || cleanTraitLabel(el)).replace(/\s*\(\d+\)\s*$/, "").trim();
+        if (!name) return;
+        state.traits.push({ name: name, desc: el.getAttribute("data-desc") || "" });
+    });
     return state;
+}
+
+// readable label for a choice, preferring data-name, stripping trailing point cost "(N)"
+function cleanTraitLabel(el) {
+    const label = el.closest("label");
+    let text = label ? label.textContent : (el.parentElement ? el.parentElement.textContent : "");
+    return text.trim();
 }
 
 function applyRaceState(state) {
@@ -2446,5 +2464,7 @@ function listSavedRaces() {
 }
 
     </script>
+<!-- character-creation portable sheet; no-op unless nat1.characterCreator.active (character creator) tag is on -->
+<script type="module" src="../sheet-prototype/portable.js"></script>
 </body>
 </html>

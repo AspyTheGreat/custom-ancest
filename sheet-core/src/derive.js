@@ -24,6 +24,9 @@ export function totalLevel(character) {
 }
 
 export function proficiencyBonus(character) {
+  const rawCustom = character.settings && character.settings.proficiencyBonus;
+  const custom = Number(rawCustom);
+  if (rawCustom != null && rawCustom !== '' && Number.isFinite(custom) && custom >= 0) return custom;
   const lvl = Math.min(20, Math.max(1, totalLevel(character)));
   return PROFICIENCY_BONUS_BY_LEVEL[lvl - 1] ?? 2;
 }
@@ -65,6 +68,13 @@ export function derive(character, resolved = {}) {
   const overrides = character.derivedOverrides || {};
   const scores = effectiveScores(character);
   const mods = abilityMods(scores);
+  const settings = character.settings || {};
+  const abilityModifiers = settings.abilityModifiers || {};
+  for (const ability of ABILITIES) {
+    const bonus = Number(abilityModifiers[ability]);
+    if (Number.isFinite(bonus)) mods[ability] += bonus;
+  }
+  const globalModifiers = settings.globalModifiers || {};
   const prof = proficiencyBonus(character);
   const level = totalLevel(character);
 
@@ -77,7 +87,7 @@ export function derive(character, resolved = {}) {
     else if (c.ref && !ent) flags.push(flag('unresolved-class', `class ${c.ref.name || ''} unresolved; derived stats may be incomplete`));
   }
   const saveBonusRaw = Number(character.proficiencies && character.proficiencies.saveBonus);
-  const saveBonus = Number.isFinite(saveBonusRaw) ? saveBonusRaw : 0;
+  const saveBonus = (Number.isFinite(saveBonusRaw) ? saveBonusRaw : 0) + (Number(globalModifiers.savingThrow) || 0);
   const savingThrows = {};
   for (const a of ABILITIES) {
     const expertise = saveExpertise.has(a);
@@ -109,15 +119,18 @@ export function derive(character, resolved = {}) {
     const originalAbility = s.ability; // default governing ability (rendered bold in dropdown)
     const ability = (abilityOverrides[s.id] && ABILITIES.includes(abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
     const jackBonus = jackOfAllTrades && !proficient ? Math.floor(prof / 2) : 0;
-    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus;
+    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + (Number(globalModifiers.skill) || 0);
     return { ...s, ability, originalAbility, proficient, expertise: exp, mod: bonus };
   });
 
   // --- combat
   // Requirement: AC defaults to 10 + Dex modifier unless edited directly; equipped armor is not auto-applied.
-  const acDefault = 10 + mods.dex;
+  const acDefault = 10 + mods.dex + (Number(globalModifiers.armorClass) || 0);
   const ac = applyDerivedOverride(acDefault, 'ac', overrides, flags);
-  const initiative = applyDerivedOverride(mods.dex, 'initiative', overrides, flags);
+  const initiativeSettings = settings.initiative || {};
+  const initiativeBase = (initiativeSettings.addDex === false ? 0 : mods.dex)
+    + (Number(initiativeSettings.modifier) || 0);
+  const initiative = applyDerivedOverride(initiativeBase, 'initiative', overrides, flags);
   const speed = applyDerivedOverride(deriveSpeed(character, resolved), 'speed', overrides, flags);
   const hp = deriveHP(character, mods, resolved, flags);
   const passivePerception = 10 + (skills.find((s) => s.id === 'perception')?.mod ?? mods.wis);
@@ -165,12 +178,15 @@ function normSkill(s) { return SKILL_NAME_TO_ID[String(s).toLowerCase()] || Stri
 
 function normalizeResources(resources) {
   const arr = Array.isArray(resources) ? resources : [];
-  const six = [];
-  for (let i = 0; i < 6; i++) {
+  // at least 2 default slots; render as many as the user has added (no hard cap; add one by one)
+  const count = Math.max(2, arr.length);
+  const out = [];
+  for (let i = 0; i < count; i++) {
     const r = arr[i] || {};
-    six.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '' });
+    const resetOn = r.resetOn === 'short' || r.resetOn === 'long' ? r.resetOn : 'none';
+    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '', maxSource: r.maxSource ?? null, resetOn });
   }
-  return six;
+  return out;
 }
 function collect(character, key) { return (character.proficiencies && character.proficiencies[key]) || []; }
 
@@ -236,8 +252,9 @@ function deriveSpellcasting(character, mods, prof, resolved, overrides, flags) {
     return { ...s, used: Number(t.used) || 0, totalTracked: t.total != null ? t.total : s.total };
   });
 
-  let spellSaveDC = 8 + prof + abilityModVal;
-  let spellAttackBonus = prof + abilityModVal;
+  const globalModifiers = character.settings && character.settings.globalModifiers || {};
+  let spellSaveDC = 8 + prof + abilityModVal + (Number(globalModifiers.spellSaveDc) || 0);
+  let spellAttackBonus = prof + abilityModVal + (Number(globalModifiers.magicAttack) || 0);
   spellSaveDC = applyDerivedOverride(spellSaveDC, 'spellSaveDc', overrides, flags);
   spellAttackBonus = applyDerivedOverride(spellAttackBonus, 'spellAttack', overrides, flags);
 

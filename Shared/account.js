@@ -168,6 +168,20 @@
     async hasSharedResources(owner) {
       return accountHasResources(await session(owner));
     },
+    async sheetVaultList(owner) {
+      return rpc(await session(owner), "vtt_creator_sheet_list");
+    },
+    async sheetVaultSave(owner, character) {
+      return rpc(await session(owner), "vtt_creator_sheet_save", {
+        p_document: character,
+      });
+    },
+    async sheetVaultDelete(owner, id) {
+      return rpc(await session(owner), "vtt_creator_sheet_delete", { p_sheet_id: id });
+    },
+    async characterSheetSave(owner, character) {
+      return rpc(await session(owner), "vtt_creator_sheet_save", { p_document: character });
+    },
     async discordNotice() {
       await clientInstance();
       return discordResult;

@@ -15,6 +15,7 @@ test('createCharacter has schemaVersion, id, 2024 defaults, N1HB baseline', () =
   assert.ok(c.contentSources.includes('XPHB'));
   assert.ok(c.contentSources.includes('N1HB'));
   assert.deepEqual(c.movement, { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 });
+  assert.deepEqual(c.attacks, []);
 });
 
 test('no presentation fields in character data', () => {
@@ -43,6 +44,15 @@ test('migrate backfills containers and preserves user data', () => {
   assert.deepEqual(c.movement, { speed: 30, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 });
   assert.equal(c.schemaVersion, SCHEMA_VERSION);
   assert.equal(c.unknownFutureField, 42); // non-destructive
+  assert.deepEqual(c.attacks, []); // backfilled
+  assert.equal(c.settings.coreDie, '1d20');
+  assert.equal(c.settings.hitDice.trackPerClass, true);
+});
+
+test('migrate preserves player-defined attacks', () => {
+  const attacks = [{ name: 'Longsword', bonus: 5, damage: '1d8 + 3 slashing', notes: '' }];
+  const c = migrate({ id: 'x', classes: [{ level: 1 }], attacks });
+  assert.deepEqual(c.attacks, attacks);
 });
 
 test('validate flags out-of-range abilities without throwing', () => {

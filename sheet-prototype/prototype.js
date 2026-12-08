@@ -11,17 +11,20 @@
 //   Col3: Short/Long rest buttons, 6 other-resource boxes (2x3, editable), tall features & traits
 //  Page 2 (Background): appearance/backstory + personality traits/ideals/bonds/flaws (moved here)
 //  Page 3 (Spells): unchanged / separate later
-//  Page 4 (Settings): additional sheet settings (placeholder; user will list contents)
+//  Page 4 (Settings): roll options, global modifiers, hit dice, and sheet actions.
 // AC default 10+Dex unless edited directly. Initiative default Dex mod unless edited directly.
 // Per-skill governing-ability dropdown (default = original ability, in bold).
 import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
-  createLocalStorageAdapter, deserialize,
+  createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
+  addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
 
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+const localVault = createLocalVaultAdapter();
+const account = window.Nat1Account;
 
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
@@ -37,12 +40,27 @@ const PAGES = [
 let character = null;
 let page = 1;
 let healthSettingsOpen = false;
+let compendiumProvider = null;
+let classHitDice = new Map();
+let classHitDiceErrors = new Map();
 const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
+let vaultUser;
+let vaultBusy = false;
+// Automatic Supabase persistence of every named, campaign-linked creator sheet.
+// The manual vault controls also use the creator rows in character_sheets.
+const CREATOR_SAVE_DELAY = 1200;
+const CAMPAIGN_LIMIT = 160;
+let creatorSaveTimer = null;
+let creatorSaveInFlight = null;
+let creatorSaveDirty = false;
+let creatorSaveFailed = false;
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
 // Keyed by array index (no reorder/delete in this phase); entries stay in order.
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
 // requirement 4: Items list (sheet-core inventory) mirrors Features & Traits entries
 const itemUi = { expanded: new Set(), editing: new Set() };
+const attackUi = { editing: new Set() };
+const resourceUi = { editing: new Set() };
 
 // ---- Hit Points adjustment (new "amount" field + Heal/Harm/Resist/Undo) ----
 // Transient amount typed into the HP "amount" box; NOT persisted to the character.
@@ -55,18 +73,303 @@ function el(html) { const t = document.createElement('template'); t.innerHTML = 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rich(s) { return renderInline(s); }
 
+function updateVaultMode() {
+  const status = document.getElementById('creator-vault-status');
+  if (!status) return;
+  status.textContent = vaultUser === undefined
+    ? 'Checking account storage…'
+    : vaultUser && !vaultUser.is_anonymous
+      ? 'Vault is linked to your signed-in account. Sheet edits save to Supabase.'
+      : vaultUser
+        ? 'Using a guest account. Sheets save to Supabase under this guest ID; link Discord to use them on other devices.'
+        : account?.configured
+          ? 'Continue as a guest or sign in to save sheets to Supabase.'
+          : 'Supabase is not configured. The vault is cached in this browser.';
+}
+
+function configureVaultAccount() {
+  if (!account?.configured) {
+    vaultUser = null;
+    updateVaultMode();
+    return;
+  }
+  account.watch((user) => {
+    vaultUser = user;
+    updateVaultMode();
+    const dialog = document.getElementById('sheet-vault-dialog');
+    if (dialog.open) refreshVault().catch(showVaultError);
+  });
+  account.current().then((user) => {
+    if (vaultUser === undefined) vaultUser = user;
+    updateVaultMode();
+  }).catch((error) => {
+    vaultUser = undefined;
+    document.getElementById('creator-vault-status').textContent =
+      `Could not check account storage: ${error.message || 'try again.'}`;
+  });
+}
+
+async function currentVaultUser() {
+  if (!account?.configured) {
+    vaultUser = null;
+    updateVaultMode();
+    return null;
+  }
+  vaultUser = (await account.session()).user;
+  updateVaultMode();
+  return vaultUser;
+}
+
+function showVaultError(error) {
+  const message = error?.message || 'Could not access the character vault.';
+  document.getElementById('creator-vault-status').textContent = message;
+  const status = document.getElementById('sheet-vault-dialog-status');
+  if (status) status.textContent = message;
+}
+
+function setVaultBusy(busy) {
+  vaultBusy = busy;
+  document.getElementById('creator-save-vault').disabled = busy || !character;
+  document.getElementById('creator-open-vault').disabled = busy;
+  document.getElementById('sheet-vault-close').disabled = busy;
+  document.querySelectorAll('#sheet-vault-list button').forEach((button) => { button.disabled = busy; });
+}
+
+async function withVaultBusy(action) {
+  if (vaultBusy) return;
+  setVaultBusy(true);
+  try {
+    await action();
+  } catch (error) {
+    showVaultError(error);
+  } finally {
+    setVaultBusy(false);
+  }
+}
+
+function normalizedRemoteEntry(entry) {
+  const character = entry && typeof entry.character === 'object'
+    ? deserialize(JSON.stringify(entry.character))
+    : null;
+  if (!character || character.id !== entry.id || typeof entry.name !== 'string') {
+    throw new Error('The account vault contains an invalid character sheet.');
+  }
+  return { ...entry, character };
+}
+
+function renderVaultEntries(entries, user) {
+  const list = document.getElementById('sheet-vault-list');
+  list.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement('p');
+    empty.className = 'sheet-vault-empty';
+    empty.textContent = 'No saved character sheets yet.';
+    list.append(empty);
+    return;
+  }
+
+  for (const entry of entries) {
+    const row = document.createElement('article');
+    row.className = 'sheet-vault-entry';
+    const details = document.createElement('div');
+    details.className = 'sheet-vault-entry__details';
+    const name = document.createElement('strong');
+    name.textContent = entry.name;
+    const metadata = document.createElement('span');
+    const campaign = entry.campaignName ? `Campaign: ${entry.campaignName}` : 'No campaign';
+    const updated = entry.updatedAt ? ` · Updated ${new Date(entry.updatedAt).toLocaleString()}` : '';
+    metadata.textContent = campaign + updated;
+    details.append(name, metadata);
+
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.textContent = 'Load';
+    load.addEventListener('click', () => withVaultBusy(async () => {
+      character = applyCharacterDefaults(entry.character);
+      character.campaign = entry.campaignName || character.campaign || '';
+      const campaignInput = document.getElementById('creator-campaign');
+      if (campaignInput) campaignInput.value = character.campaign;
+      capCurrentHp(character);
+      hpUndoStack = [];
+      hpAdjustAmount = '';
+      page = 1;
+      await loadClassHitDice();
+      await persist();
+      render();
+      document.getElementById('sheet-vault-dialog').close();
+      document.getElementById('creator-vault-status').textContent = `Loaded "${entry.name}".`;
+    }));
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Delete';
+    remove.setAttribute('aria-label', `Delete ${entry.name}`);
+    remove.addEventListener('click', () => {
+      if (!window.confirm(`Delete "${entry.name}" from your character vault?`)) return;
+      withVaultBusy(async () => {
+        if (user) await account.sheetVaultDelete(user.id, entry.id);
+        else await localVault.remove(entry.id);
+        await refreshVault();
+        document.getElementById('creator-vault-status').textContent = `Deleted "${entry.name}".`;
+      });
+    });
+    row.append(details, load, remove);
+    list.append(row);
+  }
+}
+
+async function refreshVault() {
+  const dialogStatus = document.getElementById('sheet-vault-dialog-status');
+  const list = document.getElementById('sheet-vault-list');
+  dialogStatus.textContent = 'Loading saved sheets…';
+  list.replaceChildren();
+  const user = account?.configured ? await currentVaultUser() : null;
+  const entries = account?.configured
+    ? (await account.sheetVaultList(user.id)).map(normalizedRemoteEntry)
+    : await localVault.list();
+  renderVaultEntries(entries, user);
+  dialogStatus.textContent = user
+    ? 'These sheets are saved to your account.'
+    : 'These sheets are saved only in this browser.';
+}
+
+async function saveCurrentToVault() {
+  if (!character) throw new Error('The character sheet is still loading.');
+  const name = character.name.trim();
+  if (!name) {
+    document.querySelector('[data-path="name"]')?.focus();
+    throw new Error('Enter a character name before saving this sheet.');
+  }
+  const campaign = campaignName();
+  if (!campaign) {
+    document.getElementById('creator-campaign')?.focus();
+    throw new Error('Enter a campaign name before saving this character sheet.');
+  }
+  character.campaign = campaign;
+  await persist();
+  if (account?.configured) {
+    clearTimeout(creatorSaveTimer);
+    creatorSaveTimer = null;
+    creatorSaveDirty = false;
+    if (creatorSaveInFlight) await creatorSaveInFlight;
+    const user = await currentVaultUser();
+    await account.sheetVaultSave(user.id, character);
+    creatorSaveDirty = false;
+    creatorSaveFailed = false;
+    document.getElementById('creator-vault-status').textContent = `Saved "${name}" to your account vault.`;
+  } else {
+    await localVault.save(character, name);
+    document.getElementById('creator-vault-status').textContent = `Saved "${name}" in this browser because Supabase is not configured.`;
+  }
+}
+
+function campaignName() {
+  const value = typeof character?.campaign === 'string' ? character.campaign : '';
+  return value.trim().slice(0, CAMPAIGN_LIMIT);
+}
+
+function setCreatorSaveStatus(message, isError = false) {
+  const status = document.getElementById('creator-cloud-status');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('is-error', isError);
+}
+
+function setCampaignRequirement() {
+  setCreatorSaveStatus('Enter a campaign name to save to Supabase.', true);
+}
+
+function scheduleCreatorSheetSave(delay = CREATOR_SAVE_DELAY) {
+  // Embedded VTT sheets are live documents owned by the room, not creator builds.
+  if (EMBED || !account?.configured || !character) return;
+  if (!character.name.trim()) {
+    creatorSaveDirty = false;
+    setCreatorSaveStatus('Enter a character name to save to Supabase.', true);
+    return;
+  }
+  if (!campaignName()) {
+    creatorSaveDirty = false;
+    setCampaignRequirement();
+    return;
+  }
+  creatorSaveDirty = true;
+  creatorSaveFailed = false;
+  setCreatorSaveStatus('Saving to Supabase…');
+  clearTimeout(creatorSaveTimer);
+  creatorSaveTimer = setTimeout(() => {
+    creatorSaveTimer = null;
+    void flushCreatorSheetSave();
+  }, delay);
+}
+
+async function flushCreatorSheetSave() {
+  if (EMBED || !account?.configured || !character || !creatorSaveDirty) return;
+  const campaign = campaignName();
+  if (!character.name.trim()) {
+    creatorSaveDirty = false;
+    setCreatorSaveStatus('Enter a character name to save to Supabase.', true);
+    return;
+  }
+  if (!campaign) {
+    creatorSaveDirty = false;
+    setCampaignRequirement();
+    return;
+  }
+  if (creatorSaveInFlight) return creatorSaveInFlight;
+  creatorSaveDirty = false;
+  // Snapshot immediately so later edits queue another save instead of mutating this one.
+  const snapshot = deserialize(serialize(character)) || character;
+  // Store the normalized campaign name with the saved document.
+  snapshot.campaign = campaign;
+  creatorSaveInFlight = (async () => {
+    try {
+      const user = await account.current();
+      await account.characterSheetSave(user?.id ?? null, snapshot);
+      creatorSaveFailed = false;
+      setCreatorSaveStatus('Saved to Supabase.');
+    } catch (error) {
+      creatorSaveFailed = true;
+      creatorSaveDirty = true;
+      setCreatorSaveStatus(
+        `Could not save to Supabase: ${error?.message || 'unknown error'}`,
+        true,
+      );
+    }
+  })();
+  try {
+    await creatorSaveInFlight;
+  } finally {
+    creatorSaveInFlight = null;
+    // Only retry automatically after a successful save. A failed save is retried
+    // by the next write so a persistent permission/network error cannot loop.
+    if (creatorSaveDirty && !creatorSaveFailed) scheduleCreatorSheetSave(0);
+  }
+}
+
 async function init() {
   const saved = await storage.load();
+  const builtNew = !saved;
   character = applyCharacterDefaults(saved || await buildSampleCharacter());
+  compendiumProvider = createFetchProvider(new URL('../compendium', location.href).href);
+  const campaignInput = document.getElementById('creator-campaign');
+  if (campaignInput) campaignInput.value = campaignName();
   if (capCurrentHp(character)) await storage.save(character);
   render();
+  document.getElementById('creator-save-vault').disabled = false;
+  // A freshly built sample is a new sheet; persist it locally (stable id) and to Supabase.
+  if (builtNew) await persist();
   // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
   initCompendiumDrop(document.getElementById('proto-root') || document.body, {
     getCharacter: () => character,
     setCharacter: (c) => { character = c; },
     persist,
-    render,
+    render: async () => { await loadClassHitDice(); render(); },
     compendiumBaseUrl: new URL('../compendium', location.href).href,
+    provider: compendiumProvider,
+  });
+  void loadClassHitDice().then(render).catch((error) => {
+    classHitDiceErrors = new Map([[0, String(error)]]);
+    render();
   });
 }
 
@@ -84,12 +387,32 @@ async function buildSampleCharacter() {
   c.proficiencies.armor = ['light', 'medium', 'heavy', 'shield'];
   c.proficiencies.weapons = ['simple', 'martial'];
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
+  c.attacks = [
+    { name: 'Longsword', bonus: 5, damage: '1d8 + 3 slashing', notes: '' },
+    { name: 'Javelin', bonus: 5, damage: '1d6 + 3 piercing', notes: '' },
+  ];
+  c.settings.globalModifiers.attack = 0;
+  c.settings.globalModifiers.damage = 0;
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
   return c;
 }
 
-// ensure required containers exist on restored / imported data (sheet-core migrate already backfills most)
+function isCustomAncestryJson(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  if (raw.schemaVersion != null || raw.identity != null || raw.abilities != null) return false;
+  if (raw.raceName != null) return true;
+  return raw.primaryRace != null && (
+    raw['creature-type'] != null || raw['creature-size'] != null || raw['creature-speed'] != null ||
+    raw.racialProficiencies != null || raw.racialTraits != null || raw.skillTrait != null || raw.resistances != null ||
+    Array.isArray(raw.traits)
+  );
+}
+
 function applyCharacterDefaults(c) {
+  if (!c.id || typeof c.id !== 'string') c.id = createCharacter().id;
+  if (typeof c.name !== 'string') c.name = '';
+  if (typeof c.campaign !== 'string') c.campaign = '';
+  else c.campaign = c.campaign.trim().slice(0, CAMPAIGN_LIMIT);
   c.proficiencies = c.proficiencies || {};
   c.proficiencies.skills = c.proficiencies.skills || [];
   c.proficiencies.saves = c.proficiencies.saves || [];
@@ -98,10 +421,72 @@ function applyCharacterDefaults(c) {
   c.proficiencies.customSkills = c.proficiencies.customSkills || [];
   c.proficiencies.skillAbilityOverrides = c.proficiencies.skillAbilityOverrides || {};
   c.hp = c.hp || {};
+  if (!c.hp.hitDiceSpent || typeof c.hp.hitDiceSpent !== 'object' || Array.isArray(c.hp.hitDiceSpent)) c.hp.hitDiceSpent = {};
   c.movement = c.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
   c.resources = Array.isArray(c.resources) ? c.resources : [];
+  c.attacks = Array.isArray(c.attacks) ? c.attacks : [];
+  c.settings = mergeSheetSettings(c.settings);
   c.derivedOverrides = c.derivedOverrides || {};
   return c;
+}
+
+function mergeSheetSettings(settings = {}) {
+  const defaults = SHEET_SETTINGS_DEFAULT;
+  return {
+    ...defaults, ...settings,
+    initiative: { ...defaults.initiative, ...(settings.initiative || {}) },
+    abilityModifiers: { ...defaults.abilityModifiers, ...(settings.abilityModifiers || {}) },
+    globalModifiers: { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) },
+    showGlobalModifiers: { ...defaults.showGlobalModifiers, ...(settings.showGlobalModifiers || {}) },
+    hitDice: { ...defaults.hitDice, ...(settings.hitDice || {}) },
+  };
+}
+
+let classHitDiceQueue = Promise.resolve();
+
+function validClassHitDiceFaces(value) {
+  const faces = Number(value);
+  return Number.isInteger(faces) && faces >= 2 && faces <= 100 ? faces : null;
+}
+
+function loadClassHitDice() {
+  const run = classHitDiceQueue.then(readClassHitDice);
+  classHitDiceQueue = run.catch(() => {});
+  return run;
+}
+
+async function readClassHitDice() {
+  const classes = Array.isArray(character && character.classes) ? character.classes : [];
+  const results = await Promise.all(classes.map(async (classEntry, index) => {
+    const ref = (classEntry && classEntry.ref) || {};
+    const snapshot = ref.snapshot || null;
+    let faces = snapshot ? validClassHitDiceFaces(snapshot.hd && snapshot.hd.faces) : null;
+    let error = null;
+    if (!snapshot && compendiumProvider && ref.name) {
+      try {
+        if (typeof compendiumProvider.getClassHitDiceFaces === 'function') {
+          faces = await compendiumProvider.getClassHitDiceFaces(ref.name, ref.source || undefined);
+        } else {
+          const entity = await compendiumProvider.get('class', ref.name, ref.source || undefined)
+            || await compendiumProvider.get('class', ref.name);
+          faces = entity ? validClassHitDiceFaces(entity.hd && entity.hd.faces) : null;
+        }
+      } catch (e) {
+        error = String(e);
+      }
+    }
+    faces = validClassHitDiceFaces(faces);
+    return { index, faces, error };
+  }));
+
+  const nextHitDice = new Map();
+  const nextErrors = new Map();
+  for (const result of results) {
+    if (result.error) nextErrors.set(result.index, result.error);
+    if (result.faces != null) nextHitDice.set(result.index, result.faces);
+  }
+  classHitDice = nextHitDice;
+  classHitDiceErrors = nextErrors;
 }
 
 function capCurrentHp(c) {
@@ -115,6 +500,289 @@ function capCurrentHp(c) {
 
 
 function fmtMod(n) { const v = Number(n); return (Number.isFinite(v) && v >= 0 ? '+' : '') + (v || 0); }
+
+// ---- click-to-roll (abilities + savings throws + skills) ----
+// Primary: the sheet is embedded in the compendium while character creation is active, so send the
+// roll straight to the compendium's dice roller. Fallback (standalone sheet / custom-ancestry page
+// where no compendium roller exists): roll a d20 locally and show a transient result toast.
+// The last result for each check is remembered so hovering the modifier shows the die roll and the
+// modifier again (e.g. "14 + 5 = 19") without having to reopen the roller.
+const ROLL_TOAST_ID = 'nat1-sheet-roll-toast';
+const POSTED_ROLL = Symbol('posted-roll');
+const lastRolls = new Map();
+let rollToastTimer = null;
+
+function normaliseMod(mod) {
+  const v = Number(mod);
+  return Number.isFinite(v) ? Math.trunc(v) : 0;
+}
+
+function checkFormula(mod) {
+  const safe = normaliseMod(mod);
+  const die = safeCoreDie();
+  return safe === 0 ? die : `${die}${safe > 0 ? '+' : ''}${safe}`;
+}
+
+function modFromCheckFormula(formula) {
+  const match = /^(\d*d\d+(?:k[hl]\d+)?)([+-]\d+)?$/i.exec(String(formula || '').trim());
+  return match && match[2] ? Number(match[2]) : 0;
+}
+
+function isSafeCoreDie(value) {
+  const match = /^(\d*)d(\d+)$/i.exec(String(value || '').trim());
+  if (!match) return false;
+  const count = Number(match[1] || 1);
+  const faces = Number(match[2]);
+  return Number.isInteger(count) && count >= 1 && count <= 50
+    && Number.isInteger(faces) && faces >= 2 && faces <= 1000;
+}
+
+function safeCoreDie() {
+  const value = String(character && character.settings && character.settings.coreDie || '1d20').trim();
+  return isSafeCoreDie(value) ? value : '1d20';
+}
+
+function rollModeFor(label, forcedMode) {
+  if (forcedMode === 'advantage' || forcedMode === 'disadvantage') return forcedMode;
+  const mode = character.settings.rollQuery || 'query';
+  if (mode === 'advantage' || mode === 'disadvantage') return mode;
+  if (mode !== 'query') return 'normal';
+  const answer = window.prompt(`${label}: roll normally, with advantage, or with disadvantage? Enter normal, advantage, or disadvantage.`, 'normal');
+  if (answer == null) return null;
+  const normalized = answer.trim().toLowerCase();
+  return ['advantage', 'adv'].includes(normalized) ? 'advantage'
+    : ['disadvantage', 'dis'].includes(normalized) ? 'disadvantage'
+      : 'normal';
+}
+
+function formulaForMode(mod, mode) {
+  const die = safeCoreDie();
+  const dieParts = /^(\d*)d(\d+)$/i.exec(die);
+  const count = dieParts ? Math.max(1, Number(dieParts[1]) || 1) : 1;
+  const faces = dieParts ? Number(dieParts[2]) : 20;
+  const roll = mode === 'advantage' ? `${count * 2}d${faces}kh${count}`
+    : mode === 'disadvantage' ? `${count * 2}d${faces}kl${count}`
+      : die;
+  const safe = normaliseMod(mod);
+  return safe === 0 ? roll : `${roll}${safe > 0 ? '+' : ''}${safe}`;
+}
+
+function rollTitle(label, mod) {
+  const last = lastRolls.get(label);
+  const safe = normaliseMod(mod);
+  if (!last || normaliseMod(last.mod) !== safe) return `Roll ${label} (${checkFormula(safe)})`;
+  return `${label} - Last roll: ${last.die} ${safe < 0 ? '-' : '+'} ${Math.abs(safe)} = ${last.total}. Click to roll again.`;
+}
+
+function rememberRoll(label, die, mod, total) {
+  const safe = normaliseMod(mod);
+  lastRolls.set(label, { die: Number(die), mod: safe, total: Number(total) });
+  if (typeof document === 'undefined') return;
+  // every control matching this check (e.g. skill name and skill modifier) gets the same tooltip
+  document.querySelectorAll('[data-roll-key]').forEach((el) => {
+    if (el.dataset.rollKey !== label) return;
+    el.title = rollTitle(label, safe);
+  });
+}
+
+async function rollCheck(label, mod, forcedMode, kind = 'check') {
+  const safe = normaliseMod(mod);
+  const mode = rollModeFor(label, forcedMode);
+  if (!mode) return;
+  const formula = formulaForMode(safe, mode);
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, label);
+  if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
+  if (pending) {
+    const total = await pending;
+    if (Number.isFinite(Number(total))) {
+      rememberRoll(label, Number(total) - safe, safe, Number(total));
+      notifyCriticalRoll(label, Number(total), safe, kind);
+    }
+    else showRollToast(`${label}: the Compendium roller did not return a result.`);
+    return;
+  }
+  const total = rollLocalFormula(formula);
+  if (!Number.isFinite(Number(total))) { showRollToast(`${label}: ${formula}`); return; }
+  rememberRoll(label, Number(total) - safe, safe, Number(total));
+  if (!notifyCriticalRoll(label, Number(total), safe, kind)) showRollToast(`${label}: ${formula} = ${total}`);
+}
+
+function notifyCriticalRoll(label, total, modifier, kind) {
+  const threshold = Number(character.settings.criticalRange) || 20;
+  if (kind !== 'attack' || Number(total) - modifier < threshold) return false;
+  showRollToast(`${label}: Critical hit! (${total})`);
+  return true;
+}
+
+function sendToCompendiumDiceRoller(formula, label) {
+  const name = (character && character.name) || 'Character';
+  try {
+    const parentWin = window.parent;
+    if (parentWin && parentWin !== window) {
+      const dice = parentWin.Renderer && parentWin.Renderer.dice;
+      if (dice && typeof dice.pRoll2 === 'function') {
+        // Return the rolled total so the sheet can rebuild the die + modifier breakdown.
+        return (async () => {
+          try {
+            if (!dice._wrpRoll && typeof dice._pInit === 'function') await Promise.resolve(dice._pInit());
+            return await dice.pRoll2(formula, { isUser: true, name, label });
+          } catch (e) { return undefined; }
+        })();
+      }
+    }
+  } catch (e) { /* cross-origin: fall through to the postMessage bridge */ }
+  // cross-origin embed (or a host without direct access); compendium listens for this message
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'nat1:roll', formula, label, name }, '*');
+      return POSTED_ROLL;
+    }
+  } catch (e) { /* no parent */ }
+  return null;
+}
+
+async function rollDamage(label, damageText) {
+  const baseFormula = sanitizeDamageFormula(damageText);
+  if (!baseFormula) return;
+  const bonus = normaliseMod(character.settings.globalModifiers.damage);
+  const formula = bonus ? `${baseFormula}${bonus > 0 ? '+' : ''}${bonus}` : baseFormula;
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, label);
+  if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
+  if (pending) {
+    // The compendium roller already renders the result inline; nothing else to show.
+    await pending;
+    return;
+  }
+  const total = rollLocalFormula(formula);
+  if (total == null) { showRollToast(`${label}: ${formula}`); return; }
+  showRollToast(`${label}: ${formula} = ${total}`);
+}
+
+async function rollHitDie(classIndex) {
+  const classEntry = character.classes[classIndex];
+  if (!classEntry) return;
+  const faces = classHitDice.get(classIndex) || Number(character.settings.hitDice.fallbackFaces) || 10;
+  const trackPerClass = character.settings.hitDice.trackPerClass !== false;
+  const key = trackPerClass ? hitDieKey(classEntry, classIndex) : '__all';
+  const spent = Math.max(0, Number(character.hp.hitDiceSpent[key]) || 0);
+  const level = Math.max(0, Number(classEntry.level) || 0);
+  const totalLevel = character.classes.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
+  if (spent >= (trackPerClass ? level : totalLevel)) return;
+  const con = normaliseMod(derive(character).mods.con);
+  const formula = `1d${faces}${con > 0 ? '+' : ''}${con || ''}`;
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label: `${classEntry.ref?.name || 'Class'} hit die`, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, `${classEntry.ref?.name || 'Class'} hit die`);
+  if (pending === POSTED_ROLL) {
+    showRollToast('Hit die rolled, but the result could not be returned to update HP.');
+    return;
+  }
+  const total = pending ? await pending : rollLocalFormula(formula);
+  if (!Number.isFinite(Number(total))) {
+    showRollToast('Hit die result unavailable; no die was spent.');
+    return;
+  }
+  const healed = Math.max(0, Number(total));
+  const hp = derive(character).hp;
+  const current = Number(character.hp.current ?? hp.current ?? 0);
+  const next = current + healed;
+  character.hp.current = hp.max == null ? next : Math.min(Number(hp.max), next);
+  character.hp.hitDiceSpent[key] = spent + 1;
+  character.updatedAt = new Date().toISOString();
+  await storage.save(character);
+  showRollToast(`Hit die: ${total}; HP ${current} to ${character.hp.current}`);
+  render();
+}
+
+function hitDieKey(classEntry, index) {
+  const ref = classEntry.ref || {};
+  return `${ref.name || `class-${index}`}|${ref.source || ''}`;
+}
+
+function hitDiceMarkup() {
+  const classes = Array.isArray(character.classes) ? character.classes : [];
+  const spentByClass = character.hp.hitDiceSpent || {};
+  const trackPerClass = character.settings.hitDice.trackPerClass !== false;
+  const totalSpent = trackPerClass
+    ? classes.reduce((sum, entry, index) => sum + Math.max(0, Number(spentByClass[hitDieKey(entry, index)]) || 0), 0)
+    : Math.max(0, Number(spentByClass.__all) || 0);
+  const totalLevel = classes.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
+  const rows = classes.map((entry, index) => {
+    const level = Math.max(0, Number(entry.level) || 0);
+    const key = hitDieKey(entry, index);
+    const spent = trackPerClass ? Math.max(0, Number(spentByClass[key]) || 0) : totalSpent;
+    const faces = classHitDice.get(index) || Number(character.settings.hitDice.fallbackFaces) || 10;
+    const name = entry.ref?.name || `Class ${index + 1}`;
+    const isAvailable = trackPerClass ? spent < level : totalSpent < totalLevel;
+    return `<button type="button" class="hit-die-roll" data-roll-hit-die="${index}" ${isAvailable ? '' : 'disabled'} title="Roll and spend one ${name} hit die">${esc(name)} d${faces} ${trackPerClass ? `(${Math.max(0, level - spent)}/${level})` : ''}</button>`;
+  }).join('');
+  if (!classes.length) return '<div class="hit-dice-empty">Add a class to roll hit dice.</div>';
+  const warnings = [...classHitDiceErrors.values()].length
+    ? `<div class="hit-dice__warning" title="${esc([...classHitDiceErrors.values()].join('; '))}">Some class data could not be loaded; fallback hit die used.</div>`
+    : '';
+  return `<div class="hit-dice">${warnings}${trackPerClass ? rows : `<div class="hit-dice__summary">Available: ${Math.max(0, totalLevel - totalSpent)} / ${totalLevel}</div>${rows}`}</div>`;
+}
+
+// Minimal local evaluator for damage formulas (NdM terms plus flat modifiers) used when the sheet
+// is opened standalone. The compendium roller handles the full grammar when embedded.
+function rollLocalFormula(formula) {
+  const cleaned = String(formula || '').replace(/\s+/g, '');
+  if (!cleaned || !/^[0-9dDkhlKHL+\-]+$/.test(cleaned)) return null;
+  const tokens = cleaned.match(/[+-]?[^+-]+/g) || [];
+  let total = 0;
+  for (const token of tokens) {
+    const sign = token.startsWith('-') ? -1 : 1;
+    const body = token.replace(/^[+-]/, '');
+    const dice = /^(\d*)d(\d+)(?:k([hl])(\d+))?$/i.exec(body);
+    if (dice) {
+      const count = Math.min(100, Math.max(1, Number(dice[1] || 1)));
+      const faces = Math.max(2, Number(dice[2]) || 0);
+      const rolls = Array.from({ length: count }, () => secureRandomInt(faces) + 1);
+      if (dice[3]) {
+        const keep = Math.min(count, Math.max(1, Number(dice[4]) || 1));
+        rolls.sort((a, b) => dice[3].toLowerCase() === 'h' ? b - a : a - b);
+        total += sign * rolls.slice(0, keep).reduce((sum, roll) => sum + roll, 0);
+      } else total += sign * rolls.reduce((sum, roll) => sum + roll, 0);
+    } else if (/^\d+$/.test(body)) {
+      total += sign * Number(body);
+    } else return null;
+  }
+  return total;
+}
+
+function secureRandomInt(maxExclusive) {
+  const max = Math.max(1, Math.floor(maxExclusive) || 1);
+  try {
+    const cryptoObj = globalThis.crypto;
+    if (cryptoObj && cryptoObj.getRandomValues) {
+      const buf = new Uint32Array(1);
+      cryptoObj.getRandomValues(buf);
+      return buf[0] % max;
+    }
+  } catch (e) { /* fall through to Math.random */ }
+  return Math.floor(Math.random() * max);
+}
+
+function showRollToast(text) {
+  if (typeof document === 'undefined') return;
+  let toast = document.getElementById(ROLL_TOAST_ID);
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = ROLL_TOAST_ID;
+    toast.className = 'roll-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = text;
+  if (rollToastTimer) clearTimeout(rollToastTimer);
+  rollToastTimer = setTimeout(() => {
+    const ele = document.getElementById(ROLL_TOAST_ID);
+    if (ele) ele.remove();
+    rollToastTimer = null;
+  }, 3000);
+}
 
 // field helpers
 function field(label, value, path, extra = '') {
@@ -205,10 +873,93 @@ function render() {
   root.appendChild(sheet);
   bindInputs(root);
   root.querySelectorAll('[data-page]').forEach((btn) => btn.addEventListener('click', () => { page = +btn.dataset.page; render(); }));
+  // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller)
+  root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
+    rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
+  }));
+  // damage rolls (attacks tab): arbitrary dice expressions from the damage field
+  root.querySelectorAll('[data-roll-damage]').forEach((btn) => btn.addEventListener('click', () => {
+    rollDamage(btn.dataset.rollLabel || 'Damage', btn.dataset.rollDamage);
+  }));
+  root.querySelectorAll('[data-roll-hit-die]').forEach((btn) => btn.addEventListener('click', () => {
+    rollHitDie(Number(btn.dataset.rollHitDie));
+  }));
+  root.querySelectorAll('[data-roll-formula][data-auto-damage-formula]').forEach((btn) => btn.addEventListener('click', () => {
+    if (character.settings.autoDamageRoll) rollDamage(btn.dataset.damageLabel || 'Damage', btn.dataset.autoDamageFormula);
+  }));
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
+  root.querySelectorAll('[data-action="import-race"]').forEach((b) => b.addEventListener('click', importCustomAncestry));
+  root.querySelectorAll('[data-action="add-resource"]').forEach((b) => b.addEventListener('click', () => {
+    character.resources = Array.isArray(character.resources) ? character.resources : [];
+    character.resources.push({ id: `res_${Date.now().toString(36)}`, name: '', current: '', max: '', notes: '' });
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+  // resources: settings toggle + delete, same pattern as Features & Traits
+  root.querySelectorAll('[data-resource-settings]').forEach((btn) => btn.addEventListener('click', () => {
+    toggleSet(resourceUi.editing, btn.dataset.resourceSettings); render();
+  }));
+  root.querySelectorAll('[data-resource-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const i = +btn.dataset.resourceRemove;
+    const list = Array.isArray(character.resources) ? character.resources : [];
+    if (i < 0 || i >= list.length) return;
+    list.splice(i, 1); reindexSet(resourceUi.editing, i);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+  // attacks (page 1): settings toggle + delete + add, same pattern as resources
+  root.querySelectorAll('[data-attack-settings]').forEach((btn) => btn.addEventListener('click', () => {
+    toggleSet(attackUi.editing, btn.dataset.attackSettings); render();
+  }));
+  root.querySelectorAll('[data-attack-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const i = +btn.dataset.attackRemove;
+    const list = Array.isArray(character.attacks) ? character.attacks : [];
+    if (i < 0 || i >= list.length) return;
+    list.splice(i, 1); reindexSet(attackUi.editing, i);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+  const addAttackBtn = root.querySelector('[data-attack-add]');
+  if (addAttackBtn) addAttackBtn.addEventListener('click', () => {
+    character.attacks = Array.isArray(character.attacks) ? character.attacks : [];
+    const idx = character.attacks.length;
+    character.attacks.push(blankAttack());
+    attackUi.editing.add(attackKey(idx));
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  });
+  // spells (page 3): collapsible + settings
+  root.querySelectorAll('[data-spell-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.expanded, btn.dataset.spellToggle); render(); }));
+  root.querySelectorAll('[data-spell-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.editing, btn.dataset.spellSettings); render(); }));
+  root.querySelectorAll('[data-spell-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const [list, rawIndex] = btn.dataset.spellCircle.split('.');
+    const spell = character.spells && character.spells[list] && character.spells[list][Number(rawIndex)];
+    if (!spell) return;
+    const state = nextProfState(spell.trackingState || 'white');
+    if (state === 'white') delete spell.trackingState;
+    else spell.trackingState = state;
+    character.updatedAt = new Date().toISOString(); persist(); render();
+  }));
+  root.querySelectorAll('[data-spell-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const list = btn.dataset.spellList === 'prepared' ? 'prepared' : 'known';
+    const i = +btn.dataset.spellIdx;
+    const arr = (character.spells && character.spells[list]) || [];
+    if (i < 0 || i >= arr.length) return;
+    const cur = (character.spells && character.spells[list]) || [];
+    if (i < 0 || i >= cur.length) return;
+    cur.splice(i, 1);
+    // reindex `list.idx` keys of this list after removal
+    for (const s of [spellUi.expanded, spellUi.editing]) {
+      const out = new Set();
+      for (const k of s) { const [l, n] = String(k).split('.'); if (l !== list) { out.add(k); continue; } const num = +n; if (num === i) continue; out.add(`${l}.${num > i ? num - 1 : num}`); }
+      s.clear(); for (const k of out) s.add(k);
+    }
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
   root.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', browseCompendium));
-  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; render(); }));
+  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = applyCharacterDefaults(await buildSampleCharacter()); if (campaignInput) campaignInput.value = ''; await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; await loadClassHitDice(); render(); await persist(); }));
 }
 
 function toolbar() {
@@ -239,45 +990,65 @@ function pageNav(active) {
 // ================= PAGE 1 =================
 function page1(d) {
   // Requirement 2: shorten ability names to first 3 letters, slightly larger but still inside box
-  const abilities = ABILITIES.map((a) => `
+  const abilities = ABILITIES.map((a) => {
+    const label = `${ABILITY_NAME[a]} check`;
+    const formula = checkFormula(d.mods[a]);
+    return `
     <div class="ability">
-      <div class="ability__name">${ABILITY_LABEL[a]}</div>
-      <div class="ability__mod">${fmtMod(d.mods[a])}</div>
+      <button type="button" class="ability__roll rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, d.mods[a]))}" aria-label="Roll ${esc(label)} (${formula})">
+        <span class="ability__name">${ABILITY_LABEL[a]}</span>
+        <span class="ability__mod">${fmtMod(d.mods[a])}</span>
+      </button>
       <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${d.scores[a]}" min="1" max="30">
-    </div>`).join('');
+    </div>`;
+  }).join('');
   const saveOptions = `
     <label class="save-bonus"><span class="f__label">BONUS MODIFIER TO SAVING THROWS</span>
       <input type="number" data-path="proficiencies.saveBonus" value="${esc(character.proficiencies.saveBonus ?? 0)}" step="1">
     </label>`;
+  const globalSaveOption = character.settings.showGlobalModifiers.savingThrow
+    ? `<label class="save-bonus"><span class="f__label">GLOBAL SAVING THROW MODIFIER</span><input type="number" data-path="settings.globalModifiers.savingThrow" value="${esc(character.settings.globalModifiers.savingThrow ?? 0)}" step="1"></label>`
+    : '';
 
-  const saves = ABILITIES.map((a) => `
+  const saves = ABILITIES.map((a) => {
+    const label = `${ABILITY_NAME[a]} saving throw`;
+    const mod = d.savingThrows[a].mod;
+    const formula = checkFormula(mod);
+    return `
     <div class="save">
       ${stateCircle(proficiencyState(d.savingThrows[a].proficient, d.savingThrows[a].expertise), 'save-circle', a, `${ABILITY_NAME[a]} saving throw`)}
-      <span class="save__name">${ABILITY_NAME[a]}</span>
-      <span class="save__mod">${fmtMod(d.savingThrows[a].mod)}</span>
-    </div>`).join('');
-
-  const skills = SKILLS.map((s) => {
-    const sk = d.skills.find((x) => x.id === s.id);
-    return `
-    <div class="skill">
-      ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
-      <span class="skill__name">${s.name}</span>
-      ${abilityDropdown(sk)}
-      <span class="skill__mod">${fmtMod(sk.mod)}</span>
+      <button type="button" class="save__name rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${ABILITY_NAME[a]}</button>
+      <button type="button" class="save__mod rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(mod)}</button>
     </div>`;
   }).join('');
 
-  const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => `
+  const skills = SKILLS.map((s) => {
+    const sk = d.skills.find((x) => x.id === s.id);
+    const label = `${s.name} check`;
+    const formula = checkFormula(sk.mod);
+    return `
+    <div class="skill">
+      ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
+      <button type="button" class="skill__name rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
+      ${abilityDropdown(sk)}
+      <button type="button" class="skill__mod rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
+    </div>`;
+  }).join('');
+
+  const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => {
+    const customMod = customSkillMod(cs, d);
+    const customLabel = `${cs.name || 'Custom skill'} check`;
+    return `
     <div class="skill custom-skill">
       ${stateCircle(proficiencyState(!!cs.proficient, !!cs.expertise), 'custom-skill-circle', i, cs.name || 'Custom skill')}
       <input class="skill__name custom-name" type="text" data-path="proficiencies.customSkills.${i}.name" value="${esc(cs.name || '')}" placeholder="custom skill">
       <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability">
         ${ABILITIES.map((a) => `<option value="${a}" ${cs.ability === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
       </select>
-      <span class="skill__mod">${fmtMod(customSkillMod(cs, d))}</span>
+      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(customMod)}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${checkFormula(customMod)})">${fmtMod(customMod)}</button>
       <button type="button" class="rm" data-remove-custom="${i}" title="remove">x</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   const skillOptions = `
     <div class="skill-options">
       ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
@@ -285,17 +1056,43 @@ function page1(d) {
       <label class="skill-bonus"><span class="f__label">BONUS MODIFIER TO SKILL</span>
         <input type="number" data-path="proficiencies.skillBonus" value="${esc(character.proficiencies.skillBonus ?? 0)}" step="1">
       </label>
+      ${character.settings.showGlobalModifiers.skill ? `<label class="skill-bonus"><span class="f__label">GLOBAL SKILL MODIFIER</span><input type="number" data-path="settings.globalModifiers.skill" value="${esc(character.settings.globalModifiers.skill ?? 0)}" step="1"></label>` : ''}
     </div>`;
 
-  const resources = d.resources.map((r, i) => `
-    <div class="resource">
-      <input class="resource__name" type="text" data-path="resources.${i}.name" value="${esc(r.name || '')}" placeholder="other resources">
+  const realResourceCount = (character.resources || []).length;
+  const resources = d.resources.map((r, i) => {
+    const key = String(i);
+    const editing = resourceUi.editing.has(key);
+    const isReal = i < realResourceCount;   // backed by character.resources (vs padded empty slot)
+    const rname = (r.name || (isReal ? '(untitled resource)' : ''));
+    return `
+    <div class="resource${editing ? ' is-editing' : ''}">
+      <div class="resource__row">
+        <input class="resource__name" type="text" data-path="resources.${i}.name" value="${esc(r.name || '')}" placeholder="other resources">
+        <div class="resource__actions">
+          <button type="button" class="resource__settings" data-resource-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit resource" title="Settings">⚙</button>
+          ${editing && isReal ? `<button type="button" class="resource__remove" data-resource-remove="${key}" aria-label="Delete resource" title="Delete resource">${TRASH_SVG}</button>` : ''}
+        </div>
+      </div>
       <div class="resource__io">
         <input type="number" data-path="resources.${i}.current" value="${esc(r.current ?? '')}" placeholder="cur" class="num">
         <span>/</span>
         <input type="number" data-path="resources.${i}.max" value="${esc(r.max ?? '')}" placeholder="max" class="num">
       </div>
-    </div>`).join('');
+      ${editing ? `
+        <label class="resource__reset" title="Short-rest resources also reset on a long rest">
+          Reset on
+          <select data-path="resources.${i}.resetOn" aria-label="Resource reset timing">
+            <option value="none" ${r.resetOn === 'none' ? 'selected' : ''}>Never</option>
+            <option value="short" ${r.resetOn === 'short' ? 'selected' : ''}>Short rest</option>
+            <option value="long" ${r.resetOn === 'long' ? 'selected' : ''}>Long rest</option>
+          </select>
+        </label>
+        <input class="resource__notes" type="text" data-path="resources.${i}.notes" value="${esc(r.notes || '')}" placeholder="notes" aria-label="Resource notes">
+      ` : ''}
+    </div>`;
+  }).join('');
+  const resourcesBlock = `<div class="resources2x3">${resources}</div><button type="button" class="resource-add" data-action="add-resource" title="Add another resource window">+ add resource</button>`;
   const movement = movementValues(character, d.speed);
   const movementFields = [
     ['speed', 'Speed'], ['climb', 'Climb'], ['swim', 'Swim'], ['fly', 'Fly'], ['burrow', 'Burrow'],
@@ -334,7 +1131,7 @@ function page1(d) {
             <div class="col1-right box">
               <div class="insp">${inspirationsList(d)}</div>
               <div class="prof-bonus box"><span class="f__label">PROFICIENCY BONUS</span><div class="big">${fmtMod(d.proficiencyBonus)}</div></div>
-              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}</div>
+              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}${globalSaveOption}</div>
               <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div>${skillOptions}</div>
             </div>
           </div>
@@ -354,8 +1151,12 @@ function page1(d) {
       <!-- ===== COLUMN 2 ===== -->
       <div class="col col2">
         <div class="box combat combat--row">
-          <div class="combat__item"><span class="f__label">ARMOR CLASS</span>${numField('', d.ac.value, 'derivedOverrides.ac', `class="ac-in" placeholder="${10 + d.mods.dex}"`)}</div>
-          <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}</div>
+          <div class="combat__item"><span class="f__label">ARMOR CLASS</span>${numField('', d.ac.value, 'derivedOverrides.ac', `class="ac-in" placeholder="${10 + d.mods.dex}"`)}
+            ${character.settings.showGlobalModifiers.armorClass ? `<input class="combat__modifier" type="number" step="1" data-path="settings.globalModifiers.armorClass" value="${esc(character.settings.globalModifiers.armorClass ?? 0)}" aria-label="Global armor class modifier" title="Global armor class modifier">` : ''}
+          </div>
+          <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}
+            <button type="button" class="initiative-roll rollable" data-roll-formula="${checkFormula(d.initiative)}" data-roll-label="Initiative" data-roll-mode="${esc(character.settings.initiative.rollMode)}" title="Roll initiative (${checkFormula(d.initiative)})">Roll</button>
+          </div>
           <div class="combat__item combat__item--passive"><span class="f__label">PASSIVE PERCEPTION</span><div class="combat__num">${d.passivePerception}</div></div>
         </div>
         <div class="box speeds-section">
@@ -394,15 +1195,14 @@ function page1(d) {
             </div>
           </div>
           <div class="hp__row"><span class="f__label">HIT DICE</span><span class="hd">${d.hp.hitDiceTotal}</span><span class="f__label">Total</span></div>
-          <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}</div>
+          ${hitDiceMarkup()}
+          <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}
+            <button type="button" class="death-save-roll rollable" data-roll-formula="${checkFormula(character.settings.globalModifiers.deathSave)}" data-roll-label="Death saving throw" title="Roll death saving throw">Roll</button>
+          </div>
         </div>
 
         <div class="box attacks"><div class="section-title">ATTACKS</div>
-          <div class="wpn wpn--head"><span>NAME</span><span>ATK BONUS</span><span>DAMAGE/TYPE</span></div>
-          <div class="wpn"><input placeholder="name"><input placeholder="+0"><input placeholder="1d8 slashing"></div>
-          <div class="wpn"><input placeholder="name"><input placeholder="+0"><input placeholder="1d8 slashing"></div>
-          <div class="wpn"><input placeholder="name"><input placeholder="+0"><input placeholder="1d8 slashing"></div>
-          ${area('', '', '__attacks_extra')}
+          ${attacksBlock()}
         </div>
 
         <div class="box"><div class="section-title">EQUIPMENT</div>
@@ -413,12 +1213,12 @@ function page1(d) {
 
       <!-- ===== COLUMN 3 ===== -->
       <div class="col col3">
-        <div class="rests">
+        ${character.settings.shortLongRest !== false ? `<div class="rests">
           <button type="button" class="rest-btn" data-rest="short">Short Rest</button>
           <button type="button" class="rest-btn" data-rest="long">Long Rest</button>
-        </div>
+        </div>` : ''}
         <div class="section-title">OTHER RESOURCES</div>
-        <div class="resources2x3">${resources}</div>
+        ${resourcesBlock}
         <div class="box tall-features">${featuresList(d)}</div>
       </div>
     </div>
@@ -440,7 +1240,7 @@ function customSkillMod(cs, d) {
   const proficiency = cs.expertise ? 2 * d.proficiencyBonus : (proficient ? d.proficiencyBonus : (character.proficiencies.jackOfAllTrades ? Math.floor(d.proficiencyBonus / 2) : 0));
   const bonusRaw = Number(character.proficiencies.skillBonus);
   const bonus = Number.isFinite(bonusRaw) ? bonusRaw : 0;
-  return base + proficiency + bonus;
+  return base + proficiency + bonus + (Number(character.settings.globalModifiers.skill) || 0);
 }
 
 // ================= PAGE 2 (Background) =================
@@ -494,33 +1294,246 @@ function page3(d) {
     ${s.hasSpellcasting ? '' : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
     <div class="spells-layout">
       <div class="box"><div class="section-title">SPELL SLOTS</div><table class="slots"><thead><tr><th>LEVEL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody><tr><td>0</td><td>-</td><td>-</td></tr>${slotRows}</tbody></table></div>
-      <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div><ul class="spells">${s.known.length ? s.known.map((k) => `<li>${esc(k.name || k)}</li>`).join('') : '<li class="muted">No spells added.</li>'}</ul></div>
+      <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
     </div>
   </div>`);
 }
 
-// ================= PAGE 4 (Settings, user will list contents) =================
+// ---- spells known/prepared: split by spell level; each spell collapsible + settings ----
+const SPELL_LEVEL_LABELS = ['Cantrip', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+const SPELL_SCHOOL_NAMES = { A: 'Abjuration', C: 'Conjuration', D: 'Divination', E: 'Enchantment', V: 'Evocation', I: 'Illusion', N: 'Necromancy', T: 'Transmutation', P: 'Psionic', X: 'Custom', O: 'Other' };
+let spellUi = { expanded: new Set(), editing: new Set() };
+
+function spellSnapshot(k) { return (k && k.snapshot && typeof k.snapshot === 'object') ? k.snapshot : (k || {}); }
+
+function spellLevelOf(k) {
+  const sp = spellSnapshot(k);
+  const lvl = k.level ?? sp.level;
+  const n = Number(lvl);
+  return Number.isFinite(n) ? Math.max(0, Math.min(9, Math.trunc(n))) : null;
+}
+
+function spellsByLevel(s) {
+  const known = (Array.isArray(s.known) ? s.known : []);
+  const prepared = (Array.isArray(s.prepared) ? s.prepared : []);
+  // render known + prepared together, split by spell level
+  if (!known.length && !prepared.length) return '<p class="muted">No spells added.</p>';
+  // keep real known-array indices for data-path editing; prepared entries flagged
+  const entries = [
+    ...known.map((k, i) => ({ k, idx: i, list: 'known' })),
+    ...prepared.map((k, i) => ({ k, idx: i, list: 'prepared' })),
+  ];
+  // group by level
+  const groups = new Map();
+  for (const e of entries) { const lvl = spellLevelOf(e.k); const g = lvl == null ? 'Other' : SPELL_LEVEL_LABELS[lvl]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); }
+  const order = [...SPELL_LEVEL_LABELS, 'Other'].filter((g) => groups.has(g));
+  return order.map((g) => `
+    <div class="spell-level">
+      <div class="spell-level__title">${esc(g)}</div>
+      ${groups.get(g).map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
+    </div>`).join('');
+}
+
+function spellEntry(k, idx, list) {
+  const key = `${list}.${idx}`;
+  const sp = spellSnapshot(k);
+  const expanded = spellUi.expanded.has(key);
+  const editing = spellUi.editing.has(key);
+  const state = ['white', 'green', 'blue'].includes(k.trackingState) ? k.trackingState : 'white';
+  const name = k.name || sp.name || '(untitled spell)';
+  const source = k.source || sp.source || '';
+  const basePath = list === 'prepared' ? `spells.prepared.${idx}` : `spells.known.${idx}`;
+  const snapPath = `${basePath}.snapshot`;
+  const desc = expanded
+    ? rich((Array.isArray(sp.entries) ? sp.entries : []).map((e) => typeof e === 'string' ? e : '').filter(Boolean).join(' ')) || (() => { try { return renderEntries(sp.entries || []); } catch { return ''; } })()
+    : '';
+  return `
+  <section class="spell${expanded ? ' is-expanded' : ''}${editing ? ' is-editing' : ''}" data-spell-key="${key}">
+    <div class="spell__header">
+      ${stateCircle(state, 'spell-circle', key, `${name} tracking state`)}
+      <button type="button" class="spell__toggle" data-spell-toggle="${key}" aria-expanded="${expanded ? 'true' : 'false'}">
+        <span class="spell__chevron" aria-hidden="true">${expanded ? '▾' : '▸'}</span>
+        <span class="spell__title">${esc(name)}</span>
+        ${source ? `<span class="spell__subtitle">${esc(source)}</span>` : ''}
+      </button>
+      <div class="spell__actions">
+        <button type="button" class="spell__settings" data-spell-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Spell settings" title="Settings">⚙</button>
+        ${editing ? `<button type="button" class="spell__remove" data-spell-remove="${key}" data-spell-list="${list}" data-spell-idx="${idx}" aria-label="Delete spell" title="Delete spell">${TRASH_SVG}</button>` : ''}
+      </div>
+    </div>
+    ${expanded ? `<div class="spell__desc">${desc ? `<div class="spell__desc-body">${desc}</div>` : '<span class="muted">No description.</span>'}</div>` : ''}
+    ${editing ? spellSettings(sp, snapPath, key, list, idx, name) : ''}
+  </section>`;
+}
+
+function spellSettings(sp, snapPath, key, list, idx, name) {
+  const comp = (sp.components && typeof sp.components === 'object') ? sp.components : {};
+  const mText = componentMaterialText(comp.m) || (typeof comp.mText === 'string' ? comp.mText : '');
+  return `
+  <div class="spell__edit">
+    <label class="f__label">CASTING TIME</label><div class="spell__field">${esc(spellCastingTime(sp.time)) || '<span class="muted">—</span>'}</div>
+    <label class="f__label">RANGE</label><div class="spell__field">${esc(spellRange(sp.range)) || '<span class="muted">—</span>'}</div>
+    <label class="f__label">COMPONENTS</label>
+    <div class="spell__comps">
+      <label><input type="checkbox" data-path="${snapPath}.components.v" ${comp.v ? 'checked' : ''}> V</label>
+      <label><input type="checkbox" data-path="${snapPath}.components.s" ${comp.s ? 'checked' : ''}> S</label>
+      <label><input type="checkbox" data-path="${snapPath}.components.m" ${(comp.m != null && comp.m !== '' && comp.m !== false) ? 'checked' : ''}> M</label>
+      <input type="text" class="spell__m" data-path="${snapPath}.components.mText" value="${esc(mText)}" placeholder="material components" aria-label="Material components">
+    </div>
+    <label class="f__label">SCHOOL</label><div class="spell__field">${esc(spellSchool(sp.school)) || '<span class="muted">—</span>'}</div>
+    <label class="f__label">DURATION</label><div class="spell__field">${esc(spellDuration(sp.duration)) || '<span class="muted">—</span>'}</div>
+  </div>`;
+}
+
+function componentMaterialText(m) {
+  if (m == null || m === true || m === false || m === '') return '';
+  if (typeof m === 'string') return m;
+  if (typeof m === 'object') return m.text || m.material || '';
+  return String(m);
+}
+
+function spellCastingTime(time) {
+  if (!time) return '';
+  const arr = Array.isArray(time) ? time : [time];
+  return arr.map((t) => { const num = t.number ?? 1; const unit = t.unit || ''; const cond = t.condition ? ` (${t.condition})` : ''; return `${num} ${unit}${num === 1 ? '' : ''}${cond}`.trim(); }).join(', ');
+}
+
+function spellRange(range) {
+  if (!range) return '';
+  const type = range.type || '';
+  const d = range.distance || {};
+  if (type === 'self') return 'Self';
+  if (type === 'touch') return 'Touch';
+  if (type === 'sight') return 'Sight';
+  if (type === 'unlimited') return 'Unlimited';
+  if (d.type === 'feet' || d.type === 'miles') return `${d.amount} ${d.type}`;
+  if (d.type === 'self') return 'Self';
+  if (d.type === 'touch') return 'Touch';
+  if (type === 'point' && d.type) return `${d.amount ?? ''} ${d.type}`.trim();
+  if (d.type) return `${d.amount ? d.amount + ' ' : ''}${d.type}`;
+  return type || '';
+}
+
+function spellSchool(school) { if (!school) return ''; const s = String(school); return SPELL_SCHOOL_NAMES[s] || s; }
+
+function spellDuration(duration) {
+  if (!duration) return '';
+  const arr = Array.isArray(duration) ? duration : [duration];
+  return arr.map((d) => {
+    const type = d.type || '';
+    if (type === 'instant') return 'Instantaneous';
+    if (type === 'permanent') return 'Permanent';
+    if (type === 'special') return 'Special';
+    const dd = d.duration || {};
+    const base = `${dd.amount ?? ''} ${dd.type ?? type}`.trim();
+    const conc = d.concentration ? 'Concentration, ' : '';
+    return `${conc}${base}`.trim();
+  }).join(', ');
+}
+
+// ================= PAGE 4 (Settings) =================
 function page4(d) {
+  const settings = character.settings;
+  const globalModifierFields = [
+    ['savingThrow', 'Saving throw'], ['skill', 'Skill'], ['attack', 'Attack'],
+    ['damage', 'Damage'], ['armorClass', 'Armor Class'],
+  ].map(([key, label]) => `
+    <div class="sheet-setting__modifier">
+      ${check(`Show global ${label.toLowerCase()} modifier field`, !!settings.showGlobalModifiers[key], `settings.showGlobalModifiers.${key}`)}
+      <label class="sheet-setting__number">${label} modifier
+        <input type="number" step="1" data-path="settings.globalModifiers.${key}" value="${esc(settings.globalModifiers[key] ?? 0)}">
+      </label>
+    </div>`).join('');
+  const abilityModifiers = ABILITIES.map((ability) => `
+    <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
+      <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
+    </label>`).join('');
   return el(`
   <div class="page4">
-    <div class="section-title">ADDITIONAL SHEET SETTINGS</div>
+    <div class="section-title">SHEET SETTINGS</div>
     ${pageNav(4)}
+    <div class="grid2 sheet-settings">
+      <section class="box">
+        <div class="section-title">DICE &amp; ROLLS</div>
+        <label class="sheet-setting__number">Core die
+          <input type="text" data-path="settings.coreDie" value="${esc(settings.coreDie)}" pattern="\\d*d\\d+" title="Enter a dice expression such as 1d20">
+        </label>
+        <label>Roll queries
+          <select data-path="settings.rollQuery">
+            <option value="query" ${settings.rollQuery === 'query' ? 'selected' : ''}>Query advantage</option>
+            <option value="normal" ${settings.rollQuery === 'normal' ? 'selected' : ''}>Normal rolls</option>
+            <option value="advantage" ${settings.rollQuery === 'advantage' ? 'selected' : ''}>Always advantage</option>
+            <option value="disadvantage" ${settings.rollQuery === 'disadvantage' ? 'selected' : ''}>Always disadvantage</option>
+          </select>
+        </label>
+        ${check('Automatically roll damage when an attack is rolled', !!settings.autoDamageRoll, 'settings.autoDamageRoll')}
+        ${check('Enable short/long rest actions', settings.shortLongRest !== false, 'settings.shortLongRest')}
+        <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
+          <input type="number" min="0" max="20" step="1" data-path="settings.proficiencyBonus" value="${esc(settings.proficiencyBonus ?? '')}">
+        </label>
+        <label class="sheet-setting__number">Critical hit range
+          <input type="number" min="2" max="20" step="1" data-path="settings.criticalRange" value="${esc(settings.criticalRange ?? 20)}">
+        </label>
+        <p class="muted">Rolls are shown in the Compendium dice roller. GM whisper/chat output is not available in this local sheet.</p>
+      </section>
+      <section class="box">
+        <div class="section-title">GLOBAL MODIFIERS</div>
+        ${globalModifierFields}
+        <label class="sheet-setting__number">Magic attack modifier
+          <input type="number" step="1" data-path="settings.globalModifiers.magicAttack" value="${esc(settings.globalModifiers.magicAttack ?? 0)}">
+        </label>
+        <label class="sheet-setting__number">Spell save DC modifier
+          <input type="number" step="1" data-path="settings.globalModifiers.spellSaveDc" value="${esc(settings.globalModifiers.spellSaveDc ?? 0)}">
+        </label>
+        <label class="sheet-setting__number">Death save modifier
+          <input type="number" step="1" data-path="settings.globalModifiers.deathSave" value="${esc(settings.globalModifiers.deathSave ?? 0)}">
+        </label>
+      </section>
+      <section class="box">
+        <div class="section-title">ABILITY &amp; INITIATIVE</div>
+        <div class="sheet-settings__grid">${abilityModifiers}</div>
+        <label class="sheet-setting__number">Initiative modifier
+          <input type="number" step="1" data-path="settings.initiative.modifier" value="${esc(settings.initiative.modifier ?? 0)}">
+        </label>
+        <label>Initiative style
+          <select data-path="settings.initiative.rollMode">
+            <option value="normal" ${settings.initiative.rollMode === 'normal' ? 'selected' : ''}>Normal</option>
+            <option value="advantage" ${settings.initiative.rollMode === 'advantage' ? 'selected' : ''}>Advantage</option>
+            <option value="disadvantage" ${settings.initiative.rollMode === 'disadvantage' ? 'selected' : ''}>Disadvantage</option>
+          </select>
+        </label>
+        ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
+      </section>
+      <section class="box">
+        <div class="section-title">HIT DICE</div>
+        ${check('Track hit dice per class', !!settings.hitDice.trackPerClass, 'settings.hitDice.trackPerClass')}
+        <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
+          <select data-path="settings.hitDice.fallbackFaces">
+            ${[4, 6, 8, 10, 12, 20].map((faces) => `<option value="${faces}" ${Number(settings.hitDice.fallbackFaces) === faces ? 'selected' : ''}>d${faces}</option>`).join('')}
+          </select>
+        </label>
+        <p class="muted">Spend one class hit die per roll. A long rest restores half of spent dice (minimum one), up to the character's total. If class data is unavailable, the configured fallback die is used.</p>
+      </section>
+    </div>
+    <div class="section-title">CHARACTER SHEET</div>
     <div class="settings-actions">
-      <button type="button" data-action="export">Export JSON</button>
-      <button type="button" data-action="import">Import JSON</button>
+      <button type="button" data-action="export">Export sheet JSON</button>
+      <button type="button" data-action="import">Import sheet JSON</button>
+    </div>
+    <p class="muted">Export / import the entire character sheet as JSON.</p>
+    <div class="section-title">RACE</div>
+    <div class="settings-actions">
+      <button type="button" data-action="import-race">Import custom ancestry</button>
+    </div>
+    <p class="muted">Import a custom ancestry JSON (from the custom ancestry page) as a species; all of its abilities are added to Features &amp; Traits.</p>
+    <div class="settings-actions">
       <button type="button" data-action="reset">Reset sample</button>
     </div>
-    <p class="muted">Placeholder page. You will list the settings to include here.</p>
     <div class="grid2">
       <div class="box">${area('NOTES', character.identity.notes || '', 'identity.notes', 'class="tall"')}</div>
       <div class="box">
-        <div class="section-title">RESERVED</div>
-        <ul class="muted">
-          <li>Sheet-wide rules toggles (2014/2024 deprecated-readable, N1HB defaults)</li>
-          <li>Warnings / ignorable conflicts (rules engine, cl.6)</li>
-          <li>derivedOverrides + provenance</li>
-          <li>Short/Long rest behavior (rest buttons on Stats page)</li>
-        </ul>
+        <div class="section-title">ROLL20-ONLY OPTIONS</div>
+        <p class="muted">GM whisper rolls, character-sheet templates, API-driven ammo/encumbrance, and Roll20-specific class automation are not provided by the Compendium roller.</p>
       </div>
     </div>
   </div>`);
@@ -534,6 +1547,22 @@ function bindInputs(root) {
       if (path.startsWith('__')) return;
       let val = input.type === 'checkbox' ? input.checked : input.value;
       if (input.tagName === 'SELECT') val = input.value;
+      if (path === 'settings.coreDie' && !isSafeCoreDie(val)) {
+        input.setCustomValidity('Enter a dice expression such as 1d20 (1-50 dice, 2-1000 sides).');
+        input.reportValidity();
+        return;
+      }
+      if (path === 'settings.proficiencyBonus' && val !== '' && (Number(val) < 0 || Number(val) > 20)) {
+        input.setCustomValidity('Proficiency bonus must be between 0 and 20.');
+        input.reportValidity();
+        return;
+      }
+      if (path === 'settings.criticalRange' && (Number(val) < 2 || Number(val) > 20)) {
+        input.setCustomValidity('Critical hit range must be between 2 and 20.');
+        input.reportValidity();
+        return;
+      }
+      input.setCustomValidity('');
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
@@ -613,21 +1642,16 @@ function bindInputs(root) {
     character.updatedAt = new Date().toISOString();
     persist(); render();
   });
-  // requirement 3: delete a feature (when settings toggled on); requirement: warn before deleting
+  // requirement 3: delete a feature (when settings toggled on)
   root.querySelectorAll('[data-feature-remove]').forEach((btn) => btn.addEventListener('click', () => {
     const i = +btn.dataset.featureRemove;
     const list = Array.isArray(character.features) ? character.features : [];
     if (i < 0 || i >= list.length) return;
-    const name = (list[i] && list[i].name) || '(untitled feature)';
-    confirmDelete('Warning', `Delete feature "${name}"? This cannot be undone.`, () => {
-      // re-resolve index in case list changed while dialog open
-      if (i < 0 || i >= list.length) return;
-      list.splice(i, 1);
-      // re-index collapse/edit/hidden UI state (no stable ids; entries keep order otherwise)
-      reindexSet(featureUi.expanded, i); reindexSet(featureUi.editing, i);
-      character.updatedAt = new Date().toISOString();
-      persist(); render();
-    });
+    list.splice(i, 1);
+    // re-index collapse/edit/hidden UI state (no stable ids; entries keep order otherwise)
+    reindexSet(featureUi.expanded, i); reindexSet(featureUi.editing, i);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
   }));
   // requirement 7: per-entry eye hides/shows a feature
   root.querySelectorAll('[data-feature-hide]').forEach((btn) => btn.addEventListener('click', () => {
@@ -654,16 +1678,12 @@ function bindInputs(root) {
     itemUi.expanded.add(itemKey(idx)); itemUi.editing.add(itemKey(idx));
     character.updatedAt = new Date().toISOString(); persist(); render();
   });
-  // requirement 4: delete an item; requirement: warn before deleting
+  // requirement 4: delete an item
   root.querySelectorAll('[data-item-remove]').forEach((btn) => btn.addEventListener('click', () => {
     const i = +btn.dataset.itemRemove;
     const list = Array.isArray(character.inventory) ? character.inventory : [];
     if (i < 0 || i >= list.length) return;
-    const name = (list[i] && list[i].name) || '(untitled item)';
-    confirmDelete('Warning', `Delete item "${name}"? This cannot be undone.`, () => {
-      if (i < 0 || i >= list.length) return;
-      list.splice(i, 1); reindexSet(itemUi.expanded, i); reindexSet(itemUi.editing, i); character.updatedAt = new Date().toISOString(); persist(); render();
-    });
+    list.splice(i, 1); reindexSet(itemUi.expanded, i); reindexSet(itemUi.editing, i); character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
   // requirement 1: inspiration list add/remove
@@ -721,11 +1741,49 @@ function bindInputs(root) {
     character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
-  // rest buttons (functionality added later; emit event for host)
+  // Long rests also reset resources that recover on a short rest.
   root.querySelectorAll('[data-rest]').forEach((btn) => btn.addEventListener('click', () => {
     const type = btn.dataset.rest; // 'short' | 'long'
+    let didResetResource = false;
+    (Array.isArray(character.resources) ? character.resources : []).forEach((resource) => {
+      if (!resource) return;
+      const resetsOnRest = resource.resetOn === 'short' || (type === 'long' && resource.resetOn === 'long');
+      if (!resetsOnRest || resource.max == null || resource.max === '') return;
+      const max = Number(resource.max);
+      if (!Number.isFinite(max) || resource.current === max) return;
+      resource.current = max;
+      didResetResource = true;
+    });
+    if (type === 'long') {
+      const classes = Array.isArray(character.classes) ? character.classes : [];
+      const totalDice = classes.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
+      const spentByClass = character.hp.hitDiceSpent || (character.hp.hitDiceSpent = {});
+      const trackPerClass = character.settings.hitDice.trackPerClass !== false;
+      const spentTotal = trackPerClass
+        ? classes.reduce((sum, entry, index) => sum + Math.max(0, Number(spentByClass[hitDieKey(entry, index)]) || 0), 0)
+        : Math.max(0, Number(spentByClass.__all) || 0);
+      let recover = Math.min(spentTotal, totalDice ? Math.max(1, Math.floor(totalDice / 2)) : 0);
+      if (!trackPerClass && recover > 0) {
+        spentByClass.__all = spentTotal - recover;
+        didResetResource = true;
+      } else {
+        for (let i = 0; i < classes.length && recover > 0; i++) {
+          const key = hitDieKey(classes[i], i);
+          const spent = Math.max(0, Number(spentByClass[key]) || 0);
+          const restored = Math.min(spent, recover);
+          if (!restored) continue;
+          spentByClass[key] = spent - restored;
+          recover -= restored;
+          didResetResource = true;
+        }
+      }
+    }
+    if (didResetResource) {
+      character.updatedAt = new Date().toISOString();
+      persist();
+      render();
+    }
     window.dispatchEvent(new CustomEvent('nat1:rest', { detail: { type, character } }));
-    // no-op for now; do not change data silently
   }));
 
   // ignorable flags
@@ -737,7 +1795,10 @@ function bindInputs(root) {
   }));
 }
 
-async function persist() { await storage.save(character); }
+async function persist() {
+  await storage.save(character);
+  scheduleCreatorSheetSave();
+}
 
 // ---- Hit Points adjustment ----
 // action: 'heal' | 'harm' | 'resist' | 'undo'
@@ -789,30 +1850,6 @@ function applyHpAction(action, rawAmount) {
   persist(); render();
 }
 
-// ---- delete confirmation: present a warning before removing anything ----
-// In-page dialog (no native window.confirm; works in embedded/sandboxed contexts).
-function confirmDelete(title, message, onConfirm) {
-  const overlay = el(`
-    <div class="confirm-overlay">
-      <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
-        <div class="confirm__title" id="confirm-title"><span class="confirm__warn" aria-hidden="true">&#9888;</span>${esc(title || 'Warning')}</div>
-        <div class="confirm__msg" id="confirm-msg">${esc(message)}</div>
-        <div class="confirm__actions">
-          <button type="button" class="confirm__cancel" data-confirm-cancel>Cancel</button>
-          <button type="button" class="confirm__ok" data-confirm-ok>Delete</button>
-        </div>
-      </div>
-    </div>`);
-  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  overlay.querySelector('[data-confirm-cancel]').addEventListener('click', close);
-  overlay.querySelector('[data-confirm-ok]').addEventListener('click', () => { close(); onConfirm(); });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  document.addEventListener('keydown', onKey);
-  document.body.appendChild(overlay);
-  overlay.querySelector('[data-confirm-cancel]').focus();
-}
-
 function toggle(arr, v, on) { const i = arr.indexOf(v); if (on && i < 0) arr.push(v); if (!on && i >= 0) arr.splice(i, 1); }
 function setListState(list, variants, canonical, enabled) {
   const keys = new Set(variants.map((value) => String(value).toLowerCase()));
@@ -861,6 +1898,8 @@ function syncInspiration(c) {
 
 const PLUS_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
 const X_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
+// dustbin/trash icon for delete buttons (replaces the X on data-*-remove / data-insp-remove)
+const TRASH_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 const EYE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
 const SUN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" aria-label="successes"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 const SKULL_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" aria-label="failures"><path d="M12 3a8 8 0 00-8 8c0 3 1.7 5.6 4.2 7v2a1 1 0 001 1h5.6a1 1 0 001-1v-2c2.5-1.4 4.2-4 4.2-7a8 8 0 00-8-8z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/><path d="M10.5 16l1.5-2 1.5 2" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
@@ -889,7 +1928,7 @@ function inspRow(insp, i) {
   let del = '';
   if (!reserved) {
     // small delete button to the right of user-added entries
-    del = `<button type="button" class="insp-remove" data-insp-remove="${i}" aria-label="Remove inspiration type" title="Remove">${X_SVG}</button>`;
+    del = `<button type="button" class="insp-remove" data-insp-remove="${i}" aria-label="Remove inspiration type" title="Remove">${TRASH_SVG}</button>`;
   }
   return `<span class="c insp-row insp-row--${reserved ? insp.id : 'custom'}">${checkbox}${titleControl}${extra}${del}</span>`;
 }
@@ -1072,10 +2111,12 @@ function featureEntry(f, i) {
         </span>
       </button>
       <button type="button" class="feature__hide" data-feature-hide="${key}" aria-pressed="${f.hidden ? 'true' : 'false'}" aria-label="${f.hidden ? 'Show feature' : 'Hide feature'}" title="${f.hidden ? 'Show feature' : 'Hide feature'}">${EYE_SVG}</button>
-      <button type="button" class="feature__settings" data-feature-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit feature" title="Settings">
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
-      </button>
-      ${editing ? `<button type="button" class="feature__remove" data-feature-remove="${key}" aria-label="Delete feature" title="Delete feature">${X_SVG}</button>` : ''}
+      <div class="feature__actions">
+        <button type="button" class="feature__settings" data-feature-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit feature" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
+        </button>
+        ${editing ? `<button type="button" class="feature__remove" data-feature-remove="${key}" aria-label="Delete feature" title="Delete feature">${TRASH_SVG}</button>` : ''}
+      </div>
     </div>`;
   let body = '';
   if (editing) {
@@ -1133,10 +2174,12 @@ function itemEntry(f, i) {
           ${grantedBy ? `<span class="feature__subtitle">${esc(grantedBy)}</span>` : ''}
         </span>
       </button>
-      <button type="button" class="feature__settings" data-item-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit item" title="Settings">
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
-      </button>
-      ${editing ? `<button type="button" class="feature__remove" data-item-remove="${key}" aria-label="Delete item" title="Delete item">${X_SVG}</button>` : ''}
+      <div class="feature__actions">
+        <button type="button" class="feature__settings" data-item-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit item" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
+        </button>
+        ${editing ? `<button type="button" class="feature__remove" data-item-remove="${key}" aria-label="Delete item" title="Delete item">${TRASH_SVG}</button>` : ''}
+      </div>
     </div>`;
   let body = '';
   if (editing) {
@@ -1158,6 +2201,80 @@ function itemEntry(f, i) {
 function blankItem() {
   return { ref: null, snapshot: null, name: '', quantity: 1, equipped: false, attuned: false, containerId: null, grantedBy: '', source: '', appended: [], notes: '' };
 }
+
+// ================= ATTACKS (click-to-roll + editable entries) =================
+function attackKey(i) { return String(i); }
+
+function blankAttack() {
+  return { name: '', bonus: 0, damage: '', notes: '' };
+}
+
+function attacksBlock() {
+  const attacks = Array.isArray(character.attacks) ? character.attacks : [];
+  const rows = attacks.map((atk, i) => attackEntry(atk || {}, i)).join('');
+  return `<div class="attack-list" data-attack-list>
+      <div class="attack__global-modifiers">
+        ${character.settings.showGlobalModifiers.attack ? `<label>Global attack modifier <input type="number" step="1" data-path="settings.globalModifiers.attack" value="${esc(character.settings.globalModifiers.attack ?? 0)}"></label>` : ''}
+        ${character.settings.showGlobalModifiers.damage ? `<label>Global damage modifier <input type="number" step="1" data-path="settings.globalModifiers.damage" value="${esc(character.settings.globalModifiers.damage ?? 0)}"></label>` : ''}
+      </div>
+      <div class="attack__row attack__row--head">
+        <span>NAME</span><span>ATK BONUS</span><span>DAMAGE/TYPE</span><span aria-hidden="true"></span>
+      </div>
+      ${rows || '<div class="attack-empty">No attacks yet. Add one below.</div>'}
+      <div class="feature-footer">
+        <button type="button" class="feature-add" data-attack-add aria-label="Add attack" title="Add attack">${PLUS_SVG}</button>
+      </div>
+    </div>`;
+}
+
+function attackEntry(a, i) {
+  const key = attackKey(i);
+  const editing = attackUi.editing.has(key);
+  const name = a.name || '';
+  const bonus = normaliseMod(a.bonus);
+  const attackModifier = Number(character.settings.globalModifiers.attack) || 0;
+  const totalBonus = bonus + attackModifier;
+  const damage = a.damage || '';
+  const notes = a.notes || '';
+  const label = `${name || 'Attack'} attack`;
+  const damageLabel = `${name || 'Attack'} damage`;
+  const attackFormula = checkFormula(totalBonus);
+  const damageFormula = sanitizeDamageFormula(damage);
+  const displayName = name || '(unnamed attack)';
+  const title = esc(rollTitle(label, totalBonus));
+  return `<div class="attack${editing ? ' is-editing' : ''}" data-attack-key="${key}">
+    <div class="attack__row">
+      <button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="${attackFormula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-auto-damage-formula="${esc(damageFormula)}" data-damage-label="${esc(damageLabel)}" title="${title}" aria-label="Roll ${esc(label)} (${attackFormula})">${esc(displayName)}</button>
+      <button type="button" class="attack__bonus rollable" data-roll-kind="attack" data-roll-formula="${attackFormula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-auto-damage-formula="${esc(damageFormula)}" data-damage-label="${esc(damageLabel)}" title="${title}" aria-label="Roll ${esc(label)} (${attackFormula})">${fmtMod(totalBonus)}</button>
+      ${damageFormula
+        ? `<button type="button" class="attack__damage rollable" data-roll-damage="${esc(damageFormula)}" data-roll-label="${esc(damageLabel)}" title="Roll ${esc(damageLabel)} (${esc(damageFormula)})" aria-label="Roll ${esc(damageLabel)} (${esc(damageFormula)})">${esc(damage || damageFormula)}</button>`
+        : `<span class="attack__damage">${esc(damage)}</span>`}
+      <div class="attack__actions">
+        <button type="button" class="feature__settings" data-attack-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit attack" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
+        </button>
+        ${editing ? `<button type="button" class="feature__remove" data-attack-remove="${key}" aria-label="Delete attack" title="Delete attack">${TRASH_SVG}</button>` : ''}
+      </div>
+    </div>
+    ${editing ? `<div class="attack__edit">
+      <label class="f__label">Name</label>
+      <input class="f__input" data-path="attacks.${i}.name" value="${esc(name)}" placeholder="attack name">
+      <label class="f__label">Attack bonus</label>
+      <input class="f__input" type="number" step="1" data-path="attacks.${i}.bonus" value="${esc(bonus)}">
+      <label class="f__label">Damage / type</label>
+      <input class="f__input" data-path="attacks.${i}.damage" value="${esc(damage)}" placeholder="1d8 + 3 slashing">
+      <label class="f__label">Notes</label>
+      <textarea class="f__input attack__notes" data-path="attacks.${i}.notes" rows="3">${esc(notes)}</textarea>
+    </div>` : ''}
+  </div>`;
+}
+
+// Damage fields may include a type ("1d8 + 3 slashing"); only the leading dice expression is rollable.
+function sanitizeDamageFormula(text) {
+  const match = /^\s*([0-9dD+\-\s]+)/.exec(String(text || ''));
+  const formula = (match ? match[1] : '').trim();
+  return /d/i.test(formula) ? formula : '';
+}
 // ---- export / import (VTT-friendly; no presentation) ----
 function exportJson() {
   const blob = new Blob([serialize(character)], { type: 'application/json' });
@@ -1167,25 +2284,81 @@ async function importJson() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
     const file = inp.files && inp.files[0];
-    if (!file) return; // cancelled file picker
+    if (!file) return;
     let txt;
     try { txt = await file.text(); } catch (e) { window.alert(`Could not read "${file.name}".`); return; }
-    // sheet-core deserialize() migrates forward but never rejects parseable JSON; pre-check it's a character sheet
     let raw;
     try { raw = JSON.parse(txt); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
     const looksLikeCharacter = raw && typeof raw === 'object' && !Array.isArray(raw)
       && (raw.schemaVersion != null || raw.identity != null || raw.abilities != null);
-    if (!looksLikeCharacter) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
-    const c = deserialize(txt);
-    if (!c) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
-    character = applyCharacterDefaults(c);
+    if (!looksLikeCharacter) {
+      window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file. For a custom ancestry, use "Import custom ancestry".`);
+      return;
+    }
+    const imported = deserialize(txt);
+    if (!imported) { window.alert(`Could not import "${file.name}": not a valid character-sheet JSON file.`); return; }
+    character = applyCharacterDefaults(imported);
     hpUndoStack = [];
     capCurrentHp(character);
     character.updatedAt = new Date().toISOString();
-    await persist();   // save imported character immediately
+    await loadClassHitDice();
+    await persist();
     render();
   };
   inp.click();
 }
 
+async function importCustomAncestry() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    let raw;
+    try { raw = JSON.parse(await file.text()); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
+    if (!isCustomAncestryJson(raw)) { window.alert(`Could not import "${file.name}": not a valid custom-ancestry JSON file.`); return; }
+    const result = addEntryToCharacter(character, 'race', customAncestryToRace(raw));
+    character = applyCharacterDefaults(result.character);
+    capCurrentHp(character);
+    character.updatedAt = new Date().toISOString();
+    await persist();
+    render();
+  };
+  inp.click();
+}
+
+document.getElementById('creator-save-vault').addEventListener('click', () => withVaultBusy(saveCurrentToVault));
+const campaignInput = document.getElementById('creator-campaign');
+campaignInput?.addEventListener('input', () => {
+  if (!character) return;
+  character.campaign = campaignInput.value;
+  void persist();
+});
+campaignInput?.addEventListener('change', () => {
+  if (!character) return;
+  character.campaign = campaignInput.value.trim().slice(0, CAMPAIGN_LIMIT);
+  campaignInput.value = character.campaign;
+  void persist();
+});
+document.getElementById('creator-open-vault').addEventListener('click', () => {
+  const dialog = document.getElementById('sheet-vault-dialog');
+  if (!dialog.open) dialog.showModal();
+  withVaultBusy(refreshVault);
+});
+document.getElementById('sheet-vault-close').addEventListener('click', () => {
+  document.getElementById('sheet-vault-dialog').close();
+});
+window.addEventListener('message', (event) => {
+  if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
+      event.data?.type !== 'nat1:sheet-save') return;
+  withVaultBusy(saveCurrentToVault);
+});
+// Try to flush a pending debounced save when the creator is hidden or closed.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !creatorSaveDirty) return;
+  clearTimeout(creatorSaveTimer);
+  creatorSaveTimer = null;
+  void flushCreatorSheetSave();
+});
+
+configureVaultAccount();
 init();

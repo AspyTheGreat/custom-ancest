@@ -1041,3 +1041,32 @@ try { NavBar.init(); } catch (e) { /* index pages may lack #navbar/#navigation *
 	});
 })();
 
+// ---- sheet iframe -> compendium dice roller bridge ----
+// The portable character sheet posts {type: "nat1:roll"} when it cannot reach Renderer.dice directly
+// (e.g. a cross-origin embed). Same-origin sheets call Renderer.dice directly.
+(function () {
+	window.addEventListener("message", function (evt) {
+		try {
+			if (evt.origin && evt.origin !== window.location.origin) return;
+			const data = evt.data;
+			if (!data || data.type !== "nat1:roll") return;
+			const dice = window.Renderer && window.Renderer.dice;
+			if (!dice || typeof dice.pRoll2 !== "function") return;
+
+			const formula = String(data.formula || "1d20").trim().slice(0, 200);
+			// only allow plain dice expressions (no slash commands/macros)
+			if (!/^[0-9dDkhl+\-*/()\s]+$/i.test(formula)) return;
+
+			const rolledBy = {
+				isUser: true,
+				name: String(data.name || "Character").slice(0, 80),
+				label: String(data.label || "").slice(0, 120),
+			};
+			const run = () => Promise.resolve(dice.pRoll2(formula, rolledBy)).catch(function () {});
+			if (dice._wrpRoll) run();
+			else if (typeof dice._pInit === "function") dice._pInit().then(run).catch(run);
+			else run();
+		} catch (e) { /* never break the host page */ }
+	});
+})();
+
