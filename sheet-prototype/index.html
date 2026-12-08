@@ -19,6 +19,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <div class="creator-account__actions">
     <button class="tile" id="creator-save-vault" type="button" disabled>Save to vault</button>
     <button class="tile" id="creator-open-vault" type="button">Open vault</button>
+    <button class="tile" id="creator-share-sheet" type="button" hidden disabled>Sharing</button>
     <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
   </div>
   <label class="creator-campaign">Campaign
@@ -68,6 +69,36 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <p id="sheet-vault-dialog-status" role="status" aria-live="polite"></p>
   <div id="sheet-vault-list" class="sheet-vault-list"></div>
   <button class="sheet-vault-close" id="sheet-vault-close" type="button">Close</button>
+</dialog>
+<dialog class="sheet-vault-dialog" id="sheet-sharing-dialog" aria-labelledby="sheet-sharing-title">
+  <h2 id="sheet-sharing-title">Character sharing</h2>
+  <p id="sheet-sharing-character"></p>
+  <form id="sheet-sharing-settings">
+    <fieldset id="sheet-sharing-preferences" class="sheet-sharing-fields" disabled>
+      <legend>Discovery and assignment</legend>
+      <label for="sheet-sharing-scope">Who can add this character?</label>
+      <select id="sheet-sharing-scope">
+        <option value="private">Private</option>
+        <option value="room_members">My DMs (recommended)</option>
+        <option value="public">Public library</option>
+      </select>
+      <p>My DMs lets a room DM find this character when you belong to their room. Public library lets any authenticated DM add it. A room opens your original character, so authorized edits affect your sheet.</p>
+      <label><input type="checkbox" id="sheet-sharing-assignment"> Allow room DMs to assign this character to other players</label>
+      <p>Changing discovery leaves existing room access in place. Turning off DM assignments removes other player grants and keeps access for you and each room DM where eligible.</p>
+      <button class="sheet-vault-close" type="submit">Save sharing settings</button>
+    </fieldset>
+  </form>
+  <form id="sheet-sharing-room-form">
+    <fieldset id="sheet-sharing-room-fields" class="sheet-sharing-fields" disabled>
+      <legend>Share with a room</legend>
+      <label>Room <select id="sheet-sharing-room"></select></label>
+      <button class="sheet-vault-close" id="sheet-sharing-add" type="submit">Share with this room</button>
+    </fieldset>
+  </form>
+  <h3>Rooms with access</h3>
+  <div id="sheet-sharing-rooms" class="sheet-vault-list"></div>
+  <p id="sheet-sharing-status" role="status" aria-live="polite"></p>
+  <form method="dialog"><button class="sheet-vault-close" type="submit">Close</button></form>
 </dialog>
 <script type="module" src="./prototype.js"></script>
 </body>

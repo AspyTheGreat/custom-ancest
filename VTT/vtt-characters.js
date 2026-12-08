@@ -14,14 +14,19 @@
     const list = get("room-sheets");
     const status = get("characters-status");
     const management = get("character-management");
-    const importForm = get("character-import");
-    const campaign = get("character-campaign");
-    const choice = get("character-choice");
-    const importButton = get("character-import-button");
+    const librarySection = get("character-library");
+    const libraryTitle = get("character-library-title");
+    const libraryFilter = get("character-filter");
+    const libraryFilterLabel = get("character-filter-label");
+    const librarySearch = get("character-search");
+    const libraryRefresh = get("character-library-refresh");
+    const libraryStatus = get("character-library-status");
+    const libraryList = get("character-library-list");
     const assignmentForm = get("character-assignment");
     const managedSheet = get("character-room-choice");
     const assignees = get("character-roster");
     const assignmentSave = get("character-assignment-save");
+    const assignmentPolicy = get("character-assignment-policy");
     const remove = get("character-remove");
     const linkForm = get("sheet-link-form");
     const linkedSheet = get("sheet-link-choice");
@@ -42,9 +47,9 @@
     let catalog;
     let catalogRequest;
     let catalogError = "";
-    let owned = new Map();
-    let ownedRequest;
-    let ownedError = "";
+    let library = new Map();
+    let libraryRequest;
+    let libraryError = "";
     let roster;
     let rosterRequest;
     let rosterDirty = true;
@@ -57,7 +62,7 @@
     const supported = () => Boolean(room && board && Object.hasOwn(board, "character_revision"));
     const current = () => supported() && accessRevision >= Number(board.character_revision) && !readError;
     const knownSheet = id => {
-      const entry = refs.get(id) ?? owned.get(id);
+      const entry = refs.get(id);
       if (entry?.creator) {
         const [campaign, character] = id.split("/");
         return { ...entry, campaign, character, renderer: "sheet-prototype/index.html" };
@@ -150,32 +155,71 @@
       updateWindowStates(focused);
     }
 
-    function importGroups() {
-      const groups = new Map();
-      for (const entry of owned.values()) {
-        const key = `owned:${entry.campaignName}`;
-        if (!groups.has(key)) groups.set(key, { label: entry.campaignName, entries: [] });
-        groups.get(key).entries.push(entry);
+    function renderLibrary() {
+      librarySection.hidden = !supported();
+      if (librarySection.hidden) return;
+      libraryTitle.textContent = room.isOwner ? "Character library" : "My characters";
+      libraryFilterLabel.hidden = !room.isOwner;
+      libraryRefresh.disabled = Boolean(libraryRequest || saving);
+      const sources = { mine: "My character", room_members: "Shared with My DMs", public: "Public library",
+        room: "Shared with this room", repository: "Repository" };
+      const entries = [...library.values()];
+      if (room.isOwner) {
+        for (const entry of catalog?.sheets.values() ?? []) entries.push({ ...entry, source: "repository" });
+        for (const ref of refs.values()) {
+          if (ref.creator && !library.has(ref.id)) {
+            entries.push({ ...ref, source: "room" });
+          } else if (!ref.creator && !catalog?.sheets.has(ref.id)) {
+            entries.push({ id: ref.id, name: ref.id, source: "repository" });
+          }
+        }
       }
-      for (const item of catalog?.campaigns.values() ?? []) {
-        if (item.characters.length) groups.set(`catalog:${item.id}`, {
-          label: `${item.name} (repository)`, entries: item.characters,
+      const filter = room.isOwner ? libraryFilter.value : "mine";
+      const query = librarySearch.value.trim().toLocaleLowerCase();
+      const visible = entries.filter(entry => {
+        const associated = refs.has(entry.id);
+        return (filter === "all" || (filter === "associated" ? associated : entry.source === filter)) &&
+          [entry.name, entry.campaignName, entry.ownerName].some(value => value?.toLocaleLowerCase().includes(query));
+      }).sort(order);
+      libraryStatus.textContent = libraryError || (libraryRequest ? "Loading characters…" :
+        !visible.length ? "No characters match this view." : "");
+      libraryList.replaceChildren(...visible.map(entry => {
+        const associated = refs.has(entry.id);
+        const row = document.createElement("li");
+        const details = document.createElement("div");
+        const name = document.createElement("strong");
+        const meta = document.createElement("small");
+        name.textContent = entry.name;
+        meta.textContent = [entry.campaignName, entry.ownerName, sources[entry.source],
+          associated ? "In this room" : undefined,
+          associated && !knownSheet(entry.id) ? "Unavailable in the repository catalog" : undefined].filter(Boolean).join(" · ");
+        details.append(name, meta);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tile";
+        button.textContent = associated ? "Open sheet" : room.isOwner ? "Add to room" : "Share with this room";
+        button.disabled = !current() || saving || (associated && !knownSheet(entry.id)) ||
+          (entry.creator && !associated && entry.initiativeReady === false);
+        if (!associated && entry.creator && entry.initiativeReady === false) {
+          const help = document.createElement("small");
+          help.textContent = entry.source === "mine" ? "Save this sheet in the creator to initialize initiative."
+            : "The owner needs to save this sheet in the creator first.";
+          details.append(help);
+        }
+        button.addEventListener("click", () => {
+          if (associated) openSheet(entry.id);
+          else write(room.isOwner ? "sheet_import" : "sheet_share", { sheetId: entry.id }, entry);
         });
-      }
-      return groups;
-    }
-
-    function syncImport(groups = importGroups()) {
-      const entries = groups.get(campaign.value)?.entries ?? [];
-      setOptions(choice, entries.map(entry => [entry.name, entry.id]));
-      importButton.disabled = !current() || !choice.value || refs.has(choice.value) || saving;
-      importButton.textContent = refs.has(choice.value) ? "In this room" : "Add to room";
+        row.append(details, button);
+        return row;
+      }));
     }
 
     function syncAssignment() {
       const ref = refs.get(managedSheet.value);
       const baseline = ref?.assignedUserIds ?? [];
-      const key = JSON.stringify([ref?.id, baseline]);
+      const locked = ref?.allowDmAssignment === false;
+      const key = JSON.stringify([ref?.id, baseline, locked, ref?.ownerMemberId]);
       const checked = key === assignmentBaseline && memberChecks().length ? new Set(memberChecks().filter(input => input.checked).map(input => input.value))
         : new Set(baseline);
       assignmentBaseline = key;
@@ -186,19 +230,22 @@
         const input = document.createElement("input");
         input.type = "checkbox";
         input.value = member.id;
-        input.checked = checked.has(member.id);
+        input.checked = checked.has(member.id) || member.id === ref?.ownerMemberId;
+        input.disabled = locked || member.id === ref?.ownerMemberId;
         label.append(input, ` ${member.name}${names.get(member.name) > 1 ? ` · ${member.id.slice(0, 8)}` : ""}`);
         return label;
       }));
       if (!roster) assignees.textContent = rosterRequest ? "Loading room members…" : "Open Characters to load room members.";
-      assignmentSave.disabled = !ref || !current() || !roster || saving;
+      assignmentPolicy.hidden = !locked;
+      assignmentSave.disabled = locked || !ref || !current() || !roster || saving;
       remove.disabled = !ref || !current() || saving;
     }
 
     function syncLinkButtons() {
       const token = activeToken();
       const disabled = !token || !current() || saving;
-      alsoAssignField.hidden = !token?.assignedUserId || !knownSheet(linkedSheet.value);
+      alsoAssignField.hidden = !token?.assignedUserId || !knownSheet(linkedSheet.value) ||
+        refs.get(linkedSheet.value)?.allowDmAssignment === false;
       alsoAssign.disabled = disabled;
       linkSave.disabled = disabled || (linkedSheet.value === (token.characterSheetId ?? "") &&
         (alsoAssignField.hidden || !alsoAssign.checked));
@@ -225,15 +272,12 @@
       dock.hidden = !room;
       if (!room) return;
       management.hidden = !room.isOwner || !supported();
-      const groups = importGroups();
-      importForm.hidden = !groups.size;
       assignmentForm.hidden = !refs.size;
       status.textContent = !supported() ? "Run the updated VTT/supabase.sql to enable room character sheets."
-        : readError || notice || ownedError || (!current() ? "Loading room sheets…" : ownedRequest ? "Loading your characters…"
+        : readError || notice || (!current() ? "Loading room sheets…"
           : catalogError || (!refs.size ? (room.isOwner ? "This room has no shared characters." : "You have no assigned sheets.") : ""));
       renderDock();
-      setOptions(campaign, [...groups].map(([key, entry]) => [entry.label, key]));
-      syncImport(groups);
+      renderLibrary();
       setOptions(managedSheet, [...refs.keys()].map(id => [roomSheetLabel(id), id]));
       syncAssignment();
       syncLink();
@@ -253,20 +297,26 @@
       return catalogRequest;
     }
 
-    function loadOwned() {
-      if (!room?.isOwner || ownedRequest) return;
+    function loadLibrary() {
+      if (!supported() || !dock.open || libraryRequest) return;
       const activeRoom = room;
-      ownedError = "";
-      ownedRequest = activeRoom.listShareableSheets().then(entries => {
-        if (room === activeRoom) owned = new Map(entries.map(entry => [entry.id, entry]));
+      const revision = Number(board.character_revision);
+      libraryError = "";
+      const request = activeRoom.isOwner ? activeRoom.listShareableSheets() : activeRoom.listMyRoomSheets();
+      libraryRequest = request.then(entries => {
+        if (room === activeRoom) library = new Map(entries.map(entry => [entry.id, entry]));
       }).catch(error => {
-        if (room === activeRoom) ownedError = error.message || "Could not load your characters.";
+        if (room === activeRoom) {
+          library.clear();
+          libraryError = error.message || "Could not load characters.";
+        }
       }).finally(() => {
         if (room !== activeRoom) return;
-        ownedRequest = undefined;
-        render();
+        libraryRequest = undefined;
+        renderLibrary();
+        if (Number(board.character_revision) !== revision) loadLibrary();
       });
-      render();
+      renderLibrary();
     }
 
     function refresh() {
@@ -317,8 +367,8 @@
       syncAssignment();
     }
 
-    async function write(action, data) {
-      if (!current() || !room.isOwner || saving) return;
+    async function write(action, data, entry) {
+      if (!current() || saving || (!room.isOwner && (action !== "sheet_share" || entry?.source !== "mine"))) return;
       const activeRoom = room;
       const output = action === "sheet_link" ? linkStatus : status;
       saving = true;
@@ -327,18 +377,9 @@
       output.textContent = "Saving…";
       const revision = accessRevision;
       try {
-        if (action === "sheet_import") {
-          const entry = knownSheet(data.sheetId);
-          if (entry.creator) {
-            const record = await activeRoom.readOwnedSheet(entry.documentId);
-            if (!record || record.id !== entry.rowId || record.reference !== entry.id ||
-              !window.Nat1CharacterDocument.validCreatorDocument(record.raw_json, entry.documentId)) {
-              throw new Error("The saved character is unavailable or invalid.");
-            }
-            const { projectInitiative } = await import("../sheet-core/src/derive.js");
-            const projected = projectInitiative(record.raw_json);
-            data = { ...data, sheetRevision: Number(record.revision), initiativeModifier: projected.combat.initiativeModifier };
-          } else await activeRoom.syncCharacter("seed", data.sheetId);
+        if (action === "sheet_import" || action === "sheet_share") {
+          if (entry.creator) data = { ...data, sheetRevision: Number(entry.revision) };
+          else await activeRoom.syncCharacter("seed", data.sheetId);
         }
         if (room !== activeRoom) return;
         await sendChange(action, { ...data, characterRevision: revision });
@@ -346,12 +387,14 @@
         await refresh();
         if (room !== activeRoom) return;
         if (action === "sheet_link") linkStatus.textContent = "Link saved.";
-        else notice = action === "sheet_import" ? "Sheet added to room." : action === "sheet_remove" ? "Sheet removed." : "Assignments saved.";
+        else notice = action === "sheet_import" || action === "sheet_share" ? "Sheet added to room."
+          : action === "sheet_remove" ? "Sheet removed." : "Assignments saved.";
       } catch (error) {
         if (room !== activeRoom) return;
         const message = error.message || "Could not save character sheet changes.";
         if (action === "sheet_link") linkStatus.textContent = message;
         else notice = message;
+        if (entry) loadLibrary();
       } finally {
         if (room === activeRoom) { saving = false; render(); }
       }
@@ -359,24 +402,21 @@
 
     dock.addEventListener("toggle", () => {
       if (!dock.open || !supported()) return;
+      loadLibrary();
       if (room.isOwner) {
-        loadOwned();
         loadCatalog();
         if (!roster) rosterDirty = true;
         loadRoster();
       }
       refresh();
     });
-    campaign.addEventListener("change", () => syncImport());
-    choice.addEventListener("change", () => syncImport());
+    libraryFilter.addEventListener("change", renderLibrary);
+    librarySearch.addEventListener("input", renderLibrary);
+    libraryRefresh.addEventListener("click", loadLibrary);
     managedSheet.addEventListener("change", syncAssignment);
     linkedSheet.addEventListener("change", () => { alsoAssign.checked = false; syncLinkButtons(); });
     alsoAssign.addEventListener("change", syncLinkButtons);
     linkOpen.addEventListener("click", () => openSheet(activeToken()?.characterSheetId, selected));
-    importForm.addEventListener("submit", event => {
-      event.preventDefault();
-      if (!importButton.disabled && knownSheet(choice.value)) write("sheet_import", { sheetId: choice.value });
-    });
     assignmentForm.addEventListener("submit", event => {
       event.preventDefault();
       if (!assignmentSave.disabled) write("sheet_assign", { sheetId: managedSheet.value,
@@ -411,23 +451,26 @@
           refresh();
         }
         render();
+        loadLibrary();
       },
       refresh,
       selectToken(id) { selected = id; linkStatus.textContent = ""; syncLink(); },
-      rosterChanged() { rosterDirty = true; loadRoster(); },
+      rosterChanged() { rosterDirty = true; loadRoster(); loadLibrary(); },
       openToken(id) { return openSheet(board?.tokens[id]?.characterSheetId, id); },
       close() {
-        room = board = selected = roster = accessRequest = rosterRequest = ownedRequest = undefined;
+        room = board = selected = roster = accessRequest = rosterRequest = libraryRequest = undefined;
         accessRevision = -1;
         refs.clear();
-        owned.clear();
+        library.clear();
+        libraryFilter.value = "all";
+        librarySearch.value = "";
         dockButtons.clear();
         linkBaseline = assignmentBaseline = undefined;
         saving = false;
         rosterDirty = true;
         dock.open = false;
         dock.hidden = linkForm.hidden = true;
-        readError = notice = ownedError = linkStatus.textContent = "";
+        readError = notice = libraryError = linkStatus.textContent = "";
         windows.closeRoom();
       },
     };

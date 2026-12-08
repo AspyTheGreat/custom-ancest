@@ -195,6 +195,22 @@
     async sheetVaultDelete(owner, id) {
       return rpc(await session(owner), "vtt_creator_sheet_delete", { p_sheet_id: id });
     },
+    async sheetSharing(owner, id) {
+      return rpc(await session(owner), "vtt_creator_sharing", { p_sheet_id: id });
+    },
+    async setSheetSharing(owner, id, scope, allowDmAssignment) {
+      return rpc(await session(owner), "vtt_set_creator_sharing", {
+        p_sheet_id: id, p_scope: scope, p_allow_dm_assignment: allowDmAssignment,
+      });
+    },
+    async shareSheetWithRoom(owner, room, reference, revision, roomRevision) {
+      return rpc(await session(owner), "vtt_share_creator_in_room", {
+        p_room: room, p_reference: reference, p_sheet_revision: revision, p_character_revision: roomRevision,
+      });
+    },
+    async revokeSheetRoom(owner, id, room) {
+      return rpc(await session(owner), "vtt_revoke_creator_room", { p_sheet_id: id, p_room: room });
+    },
     watchCharacter,
     async discordNotice() {
       await clientInstance();

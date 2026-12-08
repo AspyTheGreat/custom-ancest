@@ -23,6 +23,7 @@ import {
 import { initCompendiumDrop } from './compendium-dnd.js';
 import { createCreatorCloud } from './creator-cloud.js';
 import { createLiveSheet } from './live.js';
+import { createSheetSharing } from './sharing.js';
 
 const sheetParams = new URLSearchParams(location.search);
 const LIVE = sheetParams.get('live') === '1';
@@ -145,6 +146,13 @@ const creatorCloud = account?.configured && !LIVE ? createCreatorCloud({
   },
 }) : null;
 
+const sharing = creatorCloud && !EMBED ? createSheetSharing(account, async (owner, id) => {
+  if (character?.id === id) {
+    const saved = await saveCurrentToVault(owner);
+    if (!saved) throw new Error('Resolve the character save in the creator before sharing.');
+  }
+}) : null;
+
 function bindCreatorDocument(owner = vaultUser?.id, options) {
   if (!character) return;
   creatorCloud?.bind(owner, character.id, options);
@@ -172,6 +180,7 @@ function configureVaultAccount() {
   }
   account.watch((user) => {
     vaultUser = user;
+    sharing?.accountChanged(user?.id);
     bindCreatorDocument(user?.id);
     updateVaultMode();
     const dialog = document.getElementById('sheet-vault-dialog');
@@ -188,13 +197,13 @@ function configureVaultAccount() {
   });
 }
 
-async function currentVaultUser() {
+async function currentVaultUser(expectedId) {
   if (!account?.configured) {
     vaultUser = null;
     updateVaultMode();
     return null;
   }
-  vaultUser = (await account.session()).user;
+  vaultUser = (await account.session(expectedId)).user;
   updateVaultMode();
   return vaultUser;
 }
@@ -209,6 +218,7 @@ function showVaultError(error) {
 function setVaultBusy(busy) {
   vaultBusy = busy;
   document.getElementById('creator-save-vault').disabled = busy || !character;
+  document.getElementById('creator-share-sheet').disabled = busy || !character;
   document.getElementById('creator-open-vault').disabled = busy;
   document.getElementById('sheet-vault-close').disabled = busy;
   document.querySelectorAll('#sheet-vault-list button').forEach((button) => { button.disabled = busy; });
@@ -293,7 +303,16 @@ function renderVaultEntries(entries, user) {
         document.getElementById('creator-vault-status').textContent = `Deleted "${entry.name}".`;
       });
     });
-    row.append(details, load, remove);
+    row.append(details, load);
+    if (user && sharing) {
+      const share = document.createElement('button');
+      share.type = 'button';
+      share.textContent = 'Sharing';
+      share.setAttribute('aria-label', `Sharing for ${entry.name}`);
+      share.addEventListener('click', () => withVaultBusy(() => sharing.open(user.id, entry.id, entry.name)));
+      row.append(share);
+    }
+    row.append(remove);
     list.append(row);
   }
 }
@@ -313,7 +332,7 @@ async function refreshVault() {
     : 'These sheets are saved only in this browser.';
 }
 
-async function saveCurrentToVault() {
+async function saveCurrentToVault(expectedOwner) {
   if (!character) throw new Error('The character sheet is still loading.');
   const name = character.name.trim();
   if (!name) {
@@ -329,13 +348,15 @@ async function saveCurrentToVault() {
   await storage.save(character);
   if (account?.configured) {
     clearTimeout(guestSaveTimer);
-    const user = await currentVaultUser();
+    const user = await currentVaultUser(expectedOwner);
     bindCreatorDocument(user.id);
-    if (await creatorCloud.save()) document.getElementById('creator-vault-status').textContent = `Saved "${name}" to your account vault.`;
+    if (!await creatorCloud.save()) return false;
+    document.getElementById('creator-vault-status').textContent = `Saved "${name}" to your account vault.`;
   } else {
     await localVault.save(character, name);
     document.getElementById('creator-vault-status').textContent = `Saved "${name}" in this browser because Supabase is not configured.`;
   }
+  return true;
 }
 
 function campaignName() {
@@ -395,6 +416,7 @@ async function init() {
   render();
   bindCreatorDocument();
   document.getElementById('creator-save-vault').disabled = false;
+  document.getElementById('creator-share-sheet').disabled = !sharing;
   // A freshly built sample is a new sheet; persist it locally (stable id) and to Supabase.
   if (builtNew) await persist();
   // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
@@ -2487,6 +2509,16 @@ function startLive() {
 
 function startCreator() {
   document.getElementById('creator-save-vault').addEventListener('click', () => withVaultBusy(saveCurrentToVault));
+  const share = document.getElementById('creator-share-sheet');
+  share.hidden = !sharing;
+  if (sharing) share.addEventListener('click', () => withVaultBusy(async () => {
+    const id = character.id;
+    const user = await currentVaultUser();
+    const saved = await account.sheetVaultRead(user.id, id);
+    if (character.id !== id) return;
+    if (!saved && !await saveCurrentToVault(user.id)) return;
+    if (character.id === id) await sharing.open(user.id, id, saved?.character_name ?? character.name);
+  }));
   creatorRetry.addEventListener('click', () => void creatorCloud?.retry());
   creatorDiscard.addEventListener('click', () => creatorCloud?.discard());
   campaignInput?.addEventListener('input', () => {

@@ -26,7 +26,7 @@ window.VTT_SUPABASE = {
 };
 ```
 
-The [character creator](../sheet-prototype/index.html) uses this same account configuration. Signed-in users and anonymous guests can save creator sheets to their Supabase accounts. **Save to vault** saves immediately, and named standalone drafts with a campaign autosave. A DM can share an owned sheet through **Characters** and grant access to room members. The room and creator edit the same revisioned document. Apply the latest [supabase.sql](supabase.sql) before publishing the frontend. [Character sharing and migration](character-sheet-integration.md)
+The [character creator](../sheet-prototype/index.html) uses this same account configuration. Signed-in users and anonymous guests can save sheets to their vault. Owners can keep a sheet private, share it with a specific room or their DMs, or list it publicly. DMs use the **Characters** library to find eligible sheets and can grant room access to other players when the creator allows it. The room and creator edit the same revisioned document. Apply the latest [supabase.sql](supabase.sql) before publishing the frontend. [Character sharing and migration](character-sheet-integration.md)
 
 For a local test, run this from the repository root and open [the VTT](http://127.0.0.1:8000/VTT/).
 
