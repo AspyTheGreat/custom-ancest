@@ -6,5 +6,8 @@
   "type": "module",
   "main": "src/index.js",
   "exports": { ".": "./src/index.js" },
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "test": "node --test",
+    "gen:class-hit-dice": "node tools/generate-class-hit-dice.js"
+  }
 }

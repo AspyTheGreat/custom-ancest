@@ -77,9 +77,123 @@ create table if not exists public.character_sheets (
   updated_at timestamptz not null default now(),
   last_synced_at timestamptz not null default now()
 );
+alter table public.character_sheets
+  add column if not exists creator_sheet boolean not null default false,
+  alter column github_sha drop not null,
+  alter column synced_hash drop not null;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.character_sheets'::regclass
+      and conname = 'character_sheets_repository_hashes_check'
+  ) then
+    alter table public.character_sheets add constraint character_sheets_repository_hashes_check
+      check (creator_sheet or (github_sha is not null and synced_hash is not null));
+  end if;
+end;
+$$;
 alter table public.character_sheets enable row level security;
 revoke all on public.character_sheets from public, anon, authenticated;
 grant select on public.character_sheets to authenticated;
+
+create or replace function public.vtt_creator_sheet_reference(p_sheet_id text, p_owner uuid)
+returns text language sql immutable set search_path = '' as $$
+  select 'creator-' || replace(p_owner::text, '-', '') || '/s-' || md5(p_sheet_id);
+$$;
+
+create or replace function public.vtt_creator_sheet_list()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare actor uuid := auth.uid();
+begin
+  if actor is null then raise exception 'An account session is required.' using errcode = '42501'; end if;
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', raw_json ->> 'id',
+      'name', character_name,
+      'campaignName', campaign_name,
+      'character', raw_json,
+      'createdBy', created_by,
+      'createdAt', created_at,
+      'updatedAt', updated_at
+    ) order by updated_at desc, reference), '[]'::jsonb)
+    from public.character_sheets
+    where created_by = actor and creator_sheet
+  );
+end;
+$$;
+
+create or replace function public.vtt_creator_sheet_save(p_document jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  sheet_id text := p_document ->> 'id';
+  sheet_name text := btrim(p_document ->> 'name');
+  campaign text := btrim(p_document ->> 'campaign');
+  reference_id text;
+  saved public.character_sheets%rowtype;
+begin
+  if actor is null then raise exception 'An account session is required.' using errcode = '42501'; end if;
+  if jsonb_typeof(p_document) is distinct from 'object'
+    or octet_length(p_document::text) > 131072
+    or p_document -> 'schemaVersion' is distinct from '1'::jsonb
+    or jsonb_typeof(p_document -> 'id') is distinct from 'string'
+    or jsonb_typeof(p_document -> 'name') is distinct from 'string'
+    or jsonb_typeof(p_document -> 'campaign') is distinct from 'string'
+    or sheet_id is null or char_length(sheet_id) not between 1 and 48
+    or sheet_id !~ '^[a-z0-9][a-z0-9_-]{0,47}$'
+    or sheet_name is null or char_length(sheet_name) not between 1 and 160
+    or campaign is null or char_length(campaign) not between 1 and 160 then
+    raise exception 'A valid character name, campaign name, and character sheet are required.' using errcode = '22023';
+  end if;
+  reference_id := public.vtt_creator_sheet_reference(sheet_id, actor);
+
+  insert into public.character_sheets (
+    reference, campaign_name, character_name, file_path, created_by, raw_json,
+    github_sha, synced_hash, creator_sheet
+  ) values (
+    reference_id, campaign, sheet_name,
+    'creator/' || actor::text || '/' || sheet_id || '.json',
+    actor, p_document, null, null, true
+  )
+  on conflict (reference) do update set
+    campaign_name = excluded.campaign_name,
+    character_name = excluded.character_name,
+    raw_json = excluded.raw_json,
+    updated_at = clock_timestamp()
+  where public.character_sheets.created_by = actor and public.character_sheets.creator_sheet
+  returning * into saved;
+
+  if not found then
+    raise exception 'This character reference is already in use.' using errcode = '23505';
+  end if;
+  return jsonb_build_object(
+    'id', saved.raw_json ->> 'id',
+    'name', saved.character_name,
+    'campaignName', saved.campaign_name,
+    'character', saved.raw_json,
+    'createdBy', saved.created_by,
+    'createdAt', saved.created_at,
+    'updatedAt', saved.updated_at
+  );
+end;
+$$;
+
+create or replace function public.vtt_creator_sheet_delete(p_sheet_id text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare actor uuid := auth.uid();
+begin
+  if actor is null then raise exception 'An account session is required.' using errcode = '42501'; end if;
+  if p_sheet_id is null or char_length(p_sheet_id) not between 1 and 48
+    or p_sheet_id !~ '^[a-z0-9][a-z0-9_-]{0,47}$' then
+    raise exception 'Invalid character sheet ID.' using errcode = '22023';
+  end if;
+  delete from public.character_sheets
+  where reference = public.vtt_creator_sheet_reference(p_sheet_id, actor)
+    and created_by = actor and creator_sheet;
+  return found;
+end;
+$$;
 
 create or replace function public.vtt_character_access(ref text)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -2541,6 +2655,12 @@ revoke all on function public.vtt_clean_player_name(text), public.vtt_discord_na
 grant execute on function public.vtt_can_read_player_name(uuid),
   public.vtt_get_player_identity(), public.vtt_set_player_name(text) to authenticated;
 
+revoke all on function public.vtt_creator_sheet_reference(text, uuid),
+  public.vtt_creator_sheet_list(), public.vtt_creator_sheet_save(jsonb),
+  public.vtt_creator_sheet_delete(text) from public, anon, authenticated;
+grant execute on function public.vtt_creator_sheet_list(),
+  public.vtt_creator_sheet_save(jsonb), public.vtt_creator_sheet_delete(text) to authenticated;
+
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
@@ -2557,6 +2677,7 @@ grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
   public.vtt_can_upload_media(text), public.vtt_can_delete_media(text, uuid), public.vtt_map_placement_limit() to authenticated;
 
+-- Legacy vault schema; current creator clients save to character_sheets instead.
 create table if not exists public.vtt_character_vault (
   owner_id uuid not null references auth.users(id) on delete cascade,
   sheet_id text not null check (char_length(sheet_id) between 1 and 120),

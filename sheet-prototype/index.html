@@ -24,7 +24,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <button class="tile" id="creator-open-vault" type="button">Open vault</button>
     <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
   </div>
+  <label class="creator-campaign">Campaign
+    <input id="creator-campaign" type="text" maxlength="160" autocomplete="off" placeholder="Required for saving" aria-describedby="creator-cloud-status">
+  </label>
   <p id="creator-vault-status" role="status" aria-live="polite">Checking account storage…</p>
+  <p id="creator-cloud-status" role="status" aria-live="polite"></p>
   <form class="account-name" id="display-name-form" hidden>
     <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
     <button class="tile" id="save-display-name" type="submit" disabled>Save</button>

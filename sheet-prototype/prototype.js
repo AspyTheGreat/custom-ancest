@@ -46,6 +46,14 @@ let classHitDiceErrors = new Map();
 const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 let vaultUser;
 let vaultBusy = false;
+// Automatic Supabase persistence of every named, campaign-linked creator sheet.
+// The manual vault controls also use the creator rows in character_sheets.
+const CREATOR_SAVE_DELAY = 1200;
+const CAMPAIGN_LIMIT = 160;
+let creatorSaveTimer = null;
+let creatorSaveInFlight = null;
+let creatorSaveDirty = false;
+let creatorSaveFailed = false;
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
 // Keyed by array index (no reorder/delete in this phase); entries stay in order.
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
@@ -71,8 +79,12 @@ function updateVaultMode() {
   status.textContent = vaultUser === undefined
     ? 'Checking account storage…'
     : vaultUser && !vaultUser.is_anonymous
-      ? 'Vault is linked to your signed-in account.'
-      : 'Vault is cached in this browser. Sign in with Discord to use it across devices.';
+      ? 'Vault is linked to your signed-in account. Sheet edits save to Supabase.'
+      : vaultUser
+        ? 'Using a guest account. Sheets save to Supabase under this guest ID; link Discord to use them on other devices.'
+        : account?.configured
+          ? 'Continue as a guest or sign in to save sheets to Supabase.'
+          : 'Supabase is not configured. The vault is cached in this browser.';
 }
 
 function configureVaultAccount() {
@@ -103,9 +115,9 @@ async function currentVaultUser() {
     updateVaultMode();
     return null;
   }
-  vaultUser = await account.current();
+  vaultUser = (await account.session()).user;
   updateVaultMode();
-  return vaultUser && !vaultUser.is_anonymous ? vaultUser : null;
+  return vaultUser;
 }
 
 function showVaultError(error) {
@@ -163,15 +175,20 @@ function renderVaultEntries(entries, user) {
     details.className = 'sheet-vault-entry__details';
     const name = document.createElement('strong');
     name.textContent = entry.name;
-    const updated = document.createElement('span');
-    updated.textContent = entry.updatedAt ? `Updated ${new Date(entry.updatedAt).toLocaleString()}` : 'Saved character';
-    details.append(name, updated);
+    const metadata = document.createElement('span');
+    const campaign = entry.campaignName ? `Campaign: ${entry.campaignName}` : 'No campaign';
+    const updated = entry.updatedAt ? ` · Updated ${new Date(entry.updatedAt).toLocaleString()}` : '';
+    metadata.textContent = campaign + updated;
+    details.append(name, metadata);
 
     const load = document.createElement('button');
     load.type = 'button';
     load.textContent = 'Load';
     load.addEventListener('click', () => withVaultBusy(async () => {
       character = applyCharacterDefaults(entry.character);
+      character.campaign = entry.campaignName || character.campaign || '';
+      const campaignInput = document.getElementById('creator-campaign');
+      if (campaignInput) campaignInput.value = character.campaign;
       capCurrentHp(character);
       hpUndoStack = [];
       hpAdjustAmount = '';
@@ -206,8 +223,8 @@ async function refreshVault() {
   const list = document.getElementById('sheet-vault-list');
   dialogStatus.textContent = 'Loading saved sheets…';
   list.replaceChildren();
-  const user = await currentVaultUser();
-  const entries = user
+  const user = account?.configured ? await currentVaultUser() : null;
+  const entries = account?.configured
     ? (await account.sheetVaultList(user.id)).map(normalizedRemoteEntry)
     : await localVault.list();
   renderVaultEntries(entries, user);
@@ -218,26 +235,129 @@ async function refreshVault() {
 
 async function saveCurrentToVault() {
   if (!character) throw new Error('The character sheet is still loading.');
+  const name = character.name.trim();
+  if (!name) {
+    document.querySelector('[data-path="name"]')?.focus();
+    throw new Error('Enter a character name before saving this sheet.');
+  }
+  const campaign = campaignName();
+  if (!campaign) {
+    document.getElementById('creator-campaign')?.focus();
+    throw new Error('Enter a campaign name before saving this character sheet.');
+  }
+  character.campaign = campaign;
   await persist();
-  const name = character.name.trim() || 'Unnamed character';
-  const user = await currentVaultUser();
-  if (user) {
-    await account.sheetVaultSave(user.id, character.id, name, character);
+  if (account?.configured) {
+    clearTimeout(creatorSaveTimer);
+    creatorSaveTimer = null;
+    creatorSaveDirty = false;
+    if (creatorSaveInFlight) await creatorSaveInFlight;
+    const user = await currentVaultUser();
+    await account.sheetVaultSave(user.id, character);
+    creatorSaveDirty = false;
+    creatorSaveFailed = false;
     document.getElementById('creator-vault-status').textContent = `Saved "${name}" to your account vault.`;
   } else {
     await localVault.save(character, name);
-    document.getElementById('creator-vault-status').textContent = `Saved "${name}" in this browser.`;
+    document.getElementById('creator-vault-status').textContent = `Saved "${name}" in this browser because Supabase is not configured.`;
+  }
+}
+
+function campaignName() {
+  const value = typeof character?.campaign === 'string' ? character.campaign : '';
+  return value.trim().slice(0, CAMPAIGN_LIMIT);
+}
+
+function setCreatorSaveStatus(message, isError = false) {
+  const status = document.getElementById('creator-cloud-status');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('is-error', isError);
+}
+
+function setCampaignRequirement() {
+  setCreatorSaveStatus('Enter a campaign name to save to Supabase.', true);
+}
+
+function scheduleCreatorSheetSave(delay = CREATOR_SAVE_DELAY) {
+  // Embedded VTT sheets are live documents owned by the room, not creator builds.
+  if (EMBED || !account?.configured || !character) return;
+  if (!character.name.trim()) {
+    creatorSaveDirty = false;
+    setCreatorSaveStatus('Enter a character name to save to Supabase.', true);
+    return;
+  }
+  if (!campaignName()) {
+    creatorSaveDirty = false;
+    setCampaignRequirement();
+    return;
+  }
+  creatorSaveDirty = true;
+  creatorSaveFailed = false;
+  setCreatorSaveStatus('Saving to Supabase…');
+  clearTimeout(creatorSaveTimer);
+  creatorSaveTimer = setTimeout(() => {
+    creatorSaveTimer = null;
+    void flushCreatorSheetSave();
+  }, delay);
+}
+
+async function flushCreatorSheetSave() {
+  if (EMBED || !account?.configured || !character || !creatorSaveDirty) return;
+  const campaign = campaignName();
+  if (!character.name.trim()) {
+    creatorSaveDirty = false;
+    setCreatorSaveStatus('Enter a character name to save to Supabase.', true);
+    return;
+  }
+  if (!campaign) {
+    creatorSaveDirty = false;
+    setCampaignRequirement();
+    return;
+  }
+  if (creatorSaveInFlight) return creatorSaveInFlight;
+  creatorSaveDirty = false;
+  // Snapshot immediately so later edits queue another save instead of mutating this one.
+  const snapshot = deserialize(serialize(character)) || character;
+  // Store the normalized campaign name with the saved document.
+  snapshot.campaign = campaign;
+  creatorSaveInFlight = (async () => {
+    try {
+      const user = await account.current();
+      await account.characterSheetSave(user?.id ?? null, snapshot);
+      creatorSaveFailed = false;
+      setCreatorSaveStatus('Saved to Supabase.');
+    } catch (error) {
+      creatorSaveFailed = true;
+      creatorSaveDirty = true;
+      setCreatorSaveStatus(
+        `Could not save to Supabase: ${error?.message || 'unknown error'}`,
+        true,
+      );
+    }
+  })();
+  try {
+    await creatorSaveInFlight;
+  } finally {
+    creatorSaveInFlight = null;
+    // Only retry automatically after a successful save. A failed save is retried
+    // by the next write so a persistent permission/network error cannot loop.
+    if (creatorSaveDirty && !creatorSaveFailed) scheduleCreatorSheetSave(0);
   }
 }
 
 async function init() {
   const saved = await storage.load();
+  const builtNew = !saved;
   character = applyCharacterDefaults(saved || await buildSampleCharacter());
   compendiumProvider = createFetchProvider(new URL('../compendium', location.href).href);
-  await loadClassHitDice();
+  const campaignInput = document.getElementById('creator-campaign');
+  if (campaignInput) campaignInput.value = campaignName();
   if (capCurrentHp(character)) await storage.save(character);
   render();
   document.getElementById('creator-save-vault').disabled = false;
+  // A freshly built sample is a new sheet; persist it locally (stable id) and to Supabase.
+  if (builtNew) await persist();
   // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
   initCompendiumDrop(document.getElementById('proto-root') || document.body, {
     getCharacter: () => character,
@@ -245,6 +365,11 @@ async function init() {
     persist,
     render: async () => { await loadClassHitDice(); render(); },
     compendiumBaseUrl: new URL('../compendium', location.href).href,
+    provider: compendiumProvider,
+  });
+  void loadClassHitDice().then(render).catch((error) => {
+    classHitDiceErrors = new Map([[0, String(error)]]);
+    render();
   });
 }
 
@@ -284,6 +409,10 @@ function isCustomAncestryJson(raw) {
 }
 
 function applyCharacterDefaults(c) {
+  if (!c.id || typeof c.id !== 'string') c.id = createCharacter().id;
+  if (typeof c.name !== 'string') c.name = '';
+  if (typeof c.campaign !== 'string') c.campaign = '';
+  else c.campaign = c.campaign.trim().slice(0, CAMPAIGN_LIMIT);
   c.proficiencies = c.proficiencies || {};
   c.proficiencies.skills = c.proficiencies.skills || [];
   c.proficiencies.saves = c.proficiencies.saves || [];
@@ -313,23 +442,51 @@ function mergeSheetSettings(settings = {}) {
   };
 }
 
-async function loadClassHitDice() {
-  classHitDice = new Map();
-  classHitDiceErrors = new Map();
-  for (const [index, classEntry] of (character.classes || []).entries()) {
-    const ref = classEntry.ref || {};
-    let entity = ref.snapshot || null;
-    if (!entity && compendiumProvider && ref.name) {
+let classHitDiceQueue = Promise.resolve();
+
+function validClassHitDiceFaces(value) {
+  const faces = Number(value);
+  return Number.isInteger(faces) && faces >= 2 && faces <= 100 ? faces : null;
+}
+
+function loadClassHitDice() {
+  const run = classHitDiceQueue.then(readClassHitDice);
+  classHitDiceQueue = run.catch(() => {});
+  return run;
+}
+
+async function readClassHitDice() {
+  const classes = Array.isArray(character && character.classes) ? character.classes : [];
+  const results = await Promise.all(classes.map(async (classEntry, index) => {
+    const ref = (classEntry && classEntry.ref) || {};
+    const snapshot = ref.snapshot || null;
+    let faces = snapshot ? validClassHitDiceFaces(snapshot.hd && snapshot.hd.faces) : null;
+    let error = null;
+    if (!snapshot && compendiumProvider && ref.name) {
       try {
-        entity = await compendiumProvider.get('class', ref.name, ref.source || undefined)
-          || await compendiumProvider.get('class', ref.name);
-      } catch (error) {
-        classHitDiceErrors.set(index, String(error));
+        if (typeof compendiumProvider.getClassHitDiceFaces === 'function') {
+          faces = await compendiumProvider.getClassHitDiceFaces(ref.name, ref.source || undefined);
+        } else {
+          const entity = await compendiumProvider.get('class', ref.name, ref.source || undefined)
+            || await compendiumProvider.get('class', ref.name);
+          faces = entity ? validClassHitDiceFaces(entity.hd && entity.hd.faces) : null;
+        }
+      } catch (e) {
+        error = String(e);
       }
     }
-    const faces = Number(entity && entity.hd && entity.hd.faces);
-    if (Number.isInteger(faces) && faces >= 2 && faces <= 100) classHitDice.set(index, faces);
+    faces = validClassHitDiceFaces(faces);
+    return { index, faces, error };
+  }));
+
+  const nextHitDice = new Map();
+  const nextErrors = new Map();
+  for (const result of results) {
+    if (result.error) nextErrors.set(result.index, result.error);
+    if (result.faces != null) nextHitDice.set(result.index, result.faces);
   }
+  classHitDice = nextHitDice;
+  classHitDiceErrors = nextErrors;
 }
 
 function capCurrentHp(c) {
@@ -802,7 +959,7 @@ function render() {
     persist(); render();
   }));
   root.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', browseCompendium));
-  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = await buildSampleCharacter(); await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; await loadClassHitDice(); render(); }));
+  root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = applyCharacterDefaults(await buildSampleCharacter()); if (campaignInput) campaignInput.value = ''; await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; await loadClassHitDice(); render(); await persist(); }));
 }
 
 function toolbar() {
@@ -1160,8 +1317,7 @@ function spellsByLevel(s) {
   const known = (Array.isArray(s.known) ? s.known : []);
   const prepared = (Array.isArray(s.prepared) ? s.prepared : []);
   // render known + prepared together, split by spell level
-  const items = [...known, ...prepared];
-  if (!items.length) return '<p class="muted">No spells added.</p>';
+  if (!known.length && !prepared.length) return '<p class="muted">No spells added.</p>';
   // keep real known-array indices for data-path editing; prepared entries flagged
   const entries = [
     ...known.map((k, i) => ({ k, idx: i, list: 'known' })),
@@ -1188,7 +1344,9 @@ function spellEntry(k, idx, list) {
   const source = k.source || sp.source || '';
   const basePath = list === 'prepared' ? `spells.prepared.${idx}` : `spells.known.${idx}`;
   const snapPath = `${basePath}.snapshot`;
-  const desc = rich((Array.isArray(sp.entries) ? sp.entries : []).map((e) => typeof e === 'string' ? e : '').filter(Boolean).join(' ')) || (() => { try { return renderEntries(sp.entries || []); } catch { return ''; } })();
+  const desc = expanded
+    ? rich((Array.isArray(sp.entries) ? sp.entries : []).map((e) => typeof e === 'string' ? e : '').filter(Boolean).join(' ')) || (() => { try { return renderEntries(sp.entries || []); } catch { return ''; } })()
+    : '';
   return `
   <section class="spell${expanded ? ' is-expanded' : ''}${editing ? ' is-editing' : ''}" data-spell-key="${key}">
     <div class="spell__header">
@@ -1637,7 +1795,10 @@ function bindInputs(root) {
   }));
 }
 
-async function persist() { await storage.save(character); }
+async function persist() {
+  await storage.save(character);
+  scheduleCreatorSheetSave();
+}
 
 // ---- Hit Points adjustment ----
 // action: 'heal' | 'harm' | 'resist' | 'undo'
@@ -2166,6 +2327,18 @@ async function importCustomAncestry() {
 }
 
 document.getElementById('creator-save-vault').addEventListener('click', () => withVaultBusy(saveCurrentToVault));
+const campaignInput = document.getElementById('creator-campaign');
+campaignInput?.addEventListener('input', () => {
+  if (!character) return;
+  character.campaign = campaignInput.value;
+  void persist();
+});
+campaignInput?.addEventListener('change', () => {
+  if (!character) return;
+  character.campaign = campaignInput.value.trim().slice(0, CAMPAIGN_LIMIT);
+  campaignInput.value = character.campaign;
+  void persist();
+});
 document.getElementById('creator-open-vault').addEventListener('click', () => {
   const dialog = document.getElementById('sheet-vault-dialog');
   if (!dialog.open) dialog.showModal();
@@ -2178,6 +2351,13 @@ window.addEventListener('message', (event) => {
   if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
       event.data?.type !== 'nat1:sheet-save') return;
   withVaultBusy(saveCurrentToVault);
+});
+// Try to flush a pending debounced save when the creator is hidden or closed.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !creatorSaveDirty) return;
+  clearTimeout(creatorSaveTimer);
+  creatorSaveTimer = null;
+  void flushCreatorSheetSave();
 });
 
 configureVaultAccount();

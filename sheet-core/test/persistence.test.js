@@ -16,7 +16,7 @@ function memoryStorage() {
 
 test('local character vault upserts by character id and removes saved entries', async () => {
   const vault = createLocalVaultAdapter(memoryStorage());
-  const character = createCharacter({ name: 'Sable' });
+  const character = createCharacter({ name: 'Sable', campaign: 'Into the Wilds' });
 
   await vault.save(character);
   await vault.save({ ...character, name: 'Sable, Revised' });
@@ -24,6 +24,7 @@ test('local character vault upserts by character id and removes saved entries', 
   const entries = await vault.list();
   assert.equal(entries.length, 1);
   assert.equal(entries[0].id, character.id);
+  assert.equal(entries[0].campaignName, 'Into the Wilds');
   assert.equal(entries[0].character.name, 'Sable, Revised');
   assert.equal(await vault.remove(character.id), true);
   assert.deepEqual(await vault.list(), []);

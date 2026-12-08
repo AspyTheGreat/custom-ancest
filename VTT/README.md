@@ -26,7 +26,7 @@ window.VTT_SUPABASE = {
 };
 ```
 
-The [character creator](../sheet-prototype/index.html) uses this same account configuration. **Save to vault** stores sheets in the private account vault for signed-in Discord users, or in this browser for guests and signed-out users. Run the latest [supabase.sql](supabase.sql) to create the account vault table and RPCs.
+The [character creator](../sheet-prototype/index.html) uses this same account configuration. With Supabase configured, signed-in users and anonymous guests save creator sheets in `public.character_sheets`; `character_name`, `campaign_name`, and `created_by` record the sheet name, campaign, and owner UUID. **Save to vault** saves immediately, and sheet edits are also saved automatically. Browser-local vault storage is used only when Supabase is not configured. Run the latest [supabase.sql](supabase.sql) to enable the creator-specific, owner-scoped RPCs.
 
 For a local test, run this from the repository root and open [the VTT](http://127.0.0.1:8000/VTT/).
 

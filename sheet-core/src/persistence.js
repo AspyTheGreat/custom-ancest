@@ -62,6 +62,7 @@ export function createLocalVaultAdapter(storage, key = 'nat1.sheet-vault.v1') {
       return {
         id: character.id,
         name: record.name,
+        campaignName: typeof character.campaign === 'string' ? character.campaign : '',
         character,
         createdAt: typeof record.createdAt === 'string' ? record.createdAt : null,
         updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
@@ -87,6 +88,7 @@ export function createLocalVaultAdapter(storage, key = 'nat1.sheet-vault.v1') {
       const record = {
         id: value.id,
         name: displayName,
+        campaignName: typeof value.campaign === 'string' ? value.campaign : '',
         character: migrate(value),
         createdAt: existing?.createdAt || now,
         updatedAt: now,

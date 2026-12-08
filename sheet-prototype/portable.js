@@ -31,7 +31,7 @@ export function eraseCharacterDataUnlessLoggedIn() {
 
 export function saveSheet() {
   // sheet-core sheet already persists; emit save; notify host; NOT clearing tag.
-  try { const iframe = document.getElementById('nat1-portable-iframe'); if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage({ type: 'nat1:sheet-save' }, '*'); } catch (e) {}
+  forwardToSheet({ type: 'nat1:sheet-save' });
   try { window.dispatchEvent(new CustomEvent('nat1:sheet-save', { detail: { savedAt: new Date().toISOString() } })); } catch (e) {}
 }
 
@@ -170,6 +170,50 @@ function bindDockResize(dock) {
 const FLOPPY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h14l4 4v14H3V3zm2 2v14h14V9.83L14.17 5H5zm3 0h6v4H8V5zm0 8h8v6H8v-6z"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
 
+let portableSheetSrc = '';
+let sheetReady = false;
+let pendingSheetMessages = [];
+let sheetReadySetup = false;
+
+function sheetIframe() { return document.getElementById('nat1-portable-iframe'); }
+
+function loadPortableSheet() {
+  const iframe = sheetIframe();
+  if (!iframe || !portableSheetSrc) return iframe;
+  const currentSrc = iframe.getAttribute('src') || '';
+  if (currentSrc === '' || currentSrc === 'about:blank') {
+    sheetReady = false;
+    iframe.src = portableSheetSrc;
+  }
+  return iframe;
+}
+
+function forwardToSheet(message) {
+  try {
+    const iframe = loadPortableSheet();
+    if (!iframe || !iframe.contentWindow) return;
+    if (sheetReady) iframe.contentWindow.postMessage(message, '*');
+    else pendingSheetMessages.push(message);
+  } catch (e) { /* never break host */ }
+}
+
+function setupSheetReady() {
+  if (sheetReadySetup) return;
+  sheetReadySetup = true;
+  window.addEventListener('message', (evt) => {
+    try {
+      if (!evt || !evt.data || evt.data.type !== 'nat1:sheet-ready') return;
+      const iframe = sheetIframe();
+      if (!iframe || !iframe.contentWindow) return;
+      if (evt.source && evt.source !== iframe.contentWindow) return;
+      sheetReady = true;
+      const pending = pendingSheetMessages;
+      pendingSheetMessages = [];
+      for (const message of pending) iframe.contentWindow.postMessage(message, '*');
+    } catch (e) { /* noop */ }
+  });
+}
+
 /** Inject the portable shell on the current page. No-op unless tag active (or force). */
 export function initPortableSheet(opts = {}) {
   if (typeof document === 'undefined') return null;
@@ -178,9 +222,11 @@ export function initPortableSheet(opts = {}) {
   if (document.getElementById('nat1-portable-tab')) return document.getElementById('nat1-portable-tab');
   if (!isTagActive()) setTag(true);
 
-  // sheet url: sheet-prototype sibling of compendium (or provided)
+  // sheet url: sheet-prototype sibling of compendium (or provided); loaded only when first opened
   const sheetUrl = opts.sheetUrl || (isInsideCompendium() ? '../sheet-prototype/index.html' : './index.html');
-  const src = sheetUrl + (sheetUrl.includes('?') ? '&' : '?') + 'embed=1';
+  portableSheetSrc = sheetUrl + (sheetUrl.includes('?') ? '&' : '?') + 'embed=1';
+  sheetReady = false;
+  pendingSheetMessages = [];
 
   // styles
   if (!document.getElementById('nat1-portable-css')) {
@@ -197,7 +243,7 @@ export function initPortableSheet(opts = {}) {
   dock.id = 'nat1-portable-dock'; dock.className = 'nat1-portable-dock'; dock.hidden = true;
   dock.classList.add('is-minimized');
   dock.innerHTML = `<div class="nat1-portable-drag-handle" title="Drag to move the character sheet">Character Sheet</div>
-    <div class="nat1-portable-content"><iframe id="nat1-portable-iframe" class="nat1-portable-iframe" title="Character sheet" src="${src}"></iframe></div>
+    <div class="nat1-portable-content"><iframe id="nat1-portable-iframe" class="nat1-portable-iframe" title="Character sheet" src="about:blank"></iframe></div>
     <div class="nat1-portable-resize-handle" data-edge="n" aria-hidden="true"></div>
     <div class="nat1-portable-resize-handle" data-edge="s" aria-hidden="true"></div>
     <div class="nat1-portable-resize-handle" data-edge="e" aria-hidden="true"></div>
@@ -228,6 +274,7 @@ export function initPortableSheet(opts = {}) {
     setTab(isOpening);
 
     if (isOpening) {
+      loadPortableSheet();
       dock.hidden = false;
       requestAnimationFrame(() => dock.classList.remove('is-minimized'));
       return;
@@ -237,6 +284,7 @@ export function initPortableSheet(opts = {}) {
   });
 
   bindDockCompendiumDrop(dock);
+  setupSheetReady();
 
   document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel);
   setupLeaveWarning();
@@ -260,16 +308,17 @@ function bindDockCompendiumDrop(dock) {
       const raw = evt.dataTransfer && evt.dataTransfer.getData('application/json');
       if (!raw) return;
       const payload = JSON.parse(raw);
-      const iframe = dock.querySelector('#nat1-portable-iframe') || document.getElementById('nat1-portable-iframe');
-      if (!iframe || !iframe.contentWindow) return;
       evt.preventDefault();
-      iframe.contentWindow.postMessage({ type: 'nat1:drop', payload }, '*');
+      forwardToSheet({ type: 'nat1:drop', payload });
     } catch (e) { /* never break host */ }
   });
 }
 
 export function removePortable() {
   ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
+  portableSheetSrc = '';
+  sheetReady = false;
+  pendingSheetMessages = [];
 }
 
 let _leaveSetup = false;
