@@ -194,5 +194,73 @@
     }
   });
 
+  function rollDie(sides) {
+    if (window.crypto?.getRandomValues) {
+      const array = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / sides) * sides;
+      let value;
+      do {
+        window.crypto.getRandomValues(array);
+        value = array[0];
+      } while (value >= limit);
+      return (value % sides) + 1;
+    }
+    return Math.floor(Math.random() * sides) + 1;
+  }
+
+  function evaluateRollFormula(formula) {
+    const cleaned = String(formula || "").replace(/\s+/g, "");
+    if (!cleaned || !/^[+-]?(\d+d\d+|\d+)([+-](\d+d\d+|\d+))*$/i.test(cleaned)) return null;
+    const tokens = cleaned.match(/[+-]?(\d+d\d+|\d+)/gi);
+    if (!tokens) return null;
+    let total = 0;
+    const parts = [];
+    for (const token of tokens) {
+      const sign = token.startsWith("-") ? -1 : 1;
+      const body = token.replace(/^[+-]/, "");
+      const diceMatch = body.match(/^(\d+)d(\d+)$/i);
+      if (diceMatch) {
+        const count = Number(diceMatch[1]);
+        const sides = Number(diceMatch[2]);
+        if (count < 1 || count > 100 || sides < 2 || sides > 1000) return null;
+        const rolls = [];
+        for (let i = 0; i < count; i += 1) rolls.push(rollDie(sides));
+        const sum = rolls.reduce((acc, n) => acc + n, 0);
+        total += sign * sum;
+        const prefix = parts.length ? (sign < 0 ? " - " : " + ") : (sign < 0 ? "-" : "");
+        parts.push(`${prefix}[${rolls.join(", ")}]`);
+      } else {
+        const value = Number(body);
+        total += sign * value;
+        const prefix = parts.length ? (sign < 0 ? " - " : " + ") : (sign < 0 ? "-" : "");
+        parts.push(`${prefix}${value}`);
+      }
+    }
+    return { total, detail: parts.join("") };
+  }
+
+  window.addEventListener("message", async (event) => {
+    if (event.origin !== location.origin) return;
+    const data = event.data;
+    if (!data || data.type !== "nat1:roll" || !ready || !chat) return;
+    const formula = String(data.formula || "").trim();
+    const label = String(data.label || "Roll").trim();
+    const name = String(data.name || "Character").trim();
+    const evaluated = evaluateRollFormula(formula);
+    const rawText = evaluated
+      ? `${name} rolled ${label} (${formula}): ${evaluated.detail} = ${evaluated.total}`
+      : `${name} rolled ${label}: ${formula}`;
+    const text = rawText.slice(0, 300);
+    const activeChat = chat;
+    try {
+      const posted = await activeChat.post(crypto.randomUUID(), text);
+      if (chat !== activeChat) return;
+      addMessages([posted], true);
+      log.scrollTop = log.scrollHeight;
+    } catch (error) {
+      if (chat === activeChat) feedback.textContent = error.message || "Could not post character roll.";
+    }
+  });
+
   window.VttChat = { open, clearThrough, close, initiativeFormula };
 })();
