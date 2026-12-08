@@ -18,13 +18,31 @@ import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
-  addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT,
+  addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
+import { createCreatorCloud } from './creator-cloud.js';
+import { createLiveSheet } from './live.js';
+import { createSheetSharing } from './sharing.js';
 
-const EMBED = new URLSearchParams(location.search).get('embed') === '1';
-const localVault = createLocalVaultAdapter();
+const sheetParams = new URLSearchParams(location.search);
+const LIVE = sheetParams.get('live') === '1';
+const EMBED = LIVE || sheetParams.get('embed') === '1' || sheetParams.get('embedded') === '1';
+if (!LIVE) {
+  try {
+    await import('../VTT/supabase-config.js');
+    await import('../Shared/account-discord.js');
+    await import('../Shared/account.js');
+    await import('../Shared/account-ui.js');
+  } catch (error) {
+    console.error('Could not initialize character creator accounts.', error);
+  }
+}
+const localVault = LIVE ? null : createLocalVaultAdapter();
 const account = window.Nat1Account;
+const documentFields = window.Nat1CharacterDocument;
+const root = document.getElementById('proto-root');
+let live;
 
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
@@ -43,17 +61,15 @@ let healthSettingsOpen = false;
 let compendiumProvider = null;
 let classHitDice = new Map();
 let classHitDiceErrors = new Map();
-const storage = createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
+const storage = LIVE ? null : createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 let vaultUser;
 let vaultBusy = false;
 // Automatic Supabase persistence of every named, campaign-linked creator sheet.
 // The manual vault controls also use the creator rows in character_sheets.
 const CREATOR_SAVE_DELAY = 1200;
 const CAMPAIGN_LIMIT = 160;
-let creatorSaveTimer = null;
-let creatorSaveInFlight = null;
-let creatorSaveDirty = false;
-let creatorSaveFailed = false;
+let guestSaveTimer;
+const fieldStates = new WeakMap();
 // Features & Traits per-entry UI state (collapse / edit mode); NOT persisted.
 // Keyed by array index (no reorder/delete in this phase); entries stay in order.
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
@@ -72,6 +88,75 @@ let hpUndoStack = [];
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rich(s) { return renderInline(s); }
+
+function focusedField() {
+  const input = document.activeElement;
+  const state = fieldStates.get(input);
+  if (!state || !root.contains(input) || input.type === 'checkbox') return null;
+  return { path: input.dataset.path, value: input.value, before: state.before,
+    dirty: input.value !== state.value, start: input.selectionStart, end: input.selectionEnd };
+}
+
+function restoreField(previous) {
+  if (!previous) return;
+  const input = root.querySelector(`[data-path="${CSS.escape(previous.path)}"]`);
+  if (!input || input.disabled) return;
+  if (previous.dirty) {
+    input.value = previous.value;
+    fieldStates.get(input).before = previous.before;
+  }
+  input.focus({ preventScroll: true });
+  if (previous.start != null && previous.end != null) input.setSelectionRange(previous.start, previous.end);
+}
+
+function creatorSnapshot() {
+  return deserialize(serialize(character));
+}
+
+function comparableCreatorDocument(value) {
+  const normalized = migrate(value);
+  const { updatedAt, combat, ...rest } = normalized;
+  const { initiativeModifier, ...otherCombat } = combat ?? {};
+  return documentFields.canonical({ ...rest, ...(Object.keys(otherCombat).length && { combat: otherCombat }) });
+}
+
+const creatorCloud = account?.configured && !LIVE ? createCreatorCloud({
+  account,
+  snapshot: creatorSnapshot,
+  prepare(document) {
+    document.campaign = campaignName();
+    if (!document.name.trim() || !document.campaign) throw new Error('Enter a character name and campaign before saving.');
+    // The room RPC requires a valid projection. Creator-only sheets can use wider homebrew modifiers.
+    return projectInitiative(document, { required: false });
+  },
+  equivalent: (left, right) => comparableCreatorDocument(left) === comparableCreatorDocument(right),
+  hydrate(document) {
+    character = applyCharacterDefaults(migrate(structuredClone(document)));
+    campaignInput.value = character.campaign;
+    render();
+    void storage.save(character);
+    void loadClassHitDice().then(render);
+  },
+  editing: () => Boolean(focusedField()?.dirty),
+  report(state, message, hasSaved) {
+    setCreatorSaveStatus(message, state === 'error' || state === 'conflict');
+    creatorRetry.hidden = state !== 'error' && state !== 'conflict';
+    creatorRetry.textContent = state === 'conflict' ? 'Save my version' : 'Retry save';
+    creatorDiscard.hidden = !hasSaved || (state !== 'error' && state !== 'conflict');
+  },
+}) : null;
+
+const sharing = creatorCloud && !EMBED ? createSheetSharing(account, async (owner, id) => {
+  if (character?.id === id) {
+    const saved = await saveCurrentToVault(owner);
+    if (!saved) throw new Error('Resolve the character save in the creator before sharing.');
+  }
+}) : null;
+
+function bindCreatorDocument(owner = vaultUser?.id, options) {
+  if (!character) return;
+  creatorCloud?.bind(owner, character.id, options);
+}
 
 function updateVaultMode() {
   const status = document.getElementById('creator-vault-status');
@@ -95,12 +180,15 @@ function configureVaultAccount() {
   }
   account.watch((user) => {
     vaultUser = user;
+    sharing?.accountChanged(user?.id);
+    bindCreatorDocument(user?.id);
     updateVaultMode();
     const dialog = document.getElementById('sheet-vault-dialog');
     if (dialog.open) refreshVault().catch(showVaultError);
   });
   account.current().then((user) => {
     if (vaultUser === undefined) vaultUser = user;
+    bindCreatorDocument();
     updateVaultMode();
   }).catch((error) => {
     vaultUser = undefined;
@@ -109,13 +197,13 @@ function configureVaultAccount() {
   });
 }
 
-async function currentVaultUser() {
+async function currentVaultUser(expectedId) {
   if (!account?.configured) {
     vaultUser = null;
     updateVaultMode();
     return null;
   }
-  vaultUser = (await account.session()).user;
+  vaultUser = (await account.session(expectedId)).user;
   updateVaultMode();
   return vaultUser;
 }
@@ -130,6 +218,7 @@ function showVaultError(error) {
 function setVaultBusy(busy) {
   vaultBusy = busy;
   document.getElementById('creator-save-vault').disabled = busy || !character;
+  document.getElementById('creator-share-sheet').disabled = busy || !character;
   document.getElementById('creator-open-vault').disabled = busy;
   document.getElementById('sheet-vault-close').disabled = busy;
   document.querySelectorAll('#sheet-vault-list button').forEach((button) => { button.disabled = busy; });
@@ -194,8 +283,9 @@ function renderVaultEntries(entries, user) {
       hpAdjustAmount = '';
       page = 1;
       await loadClassHitDice();
-      await persist();
       render();
+      await storage.save(character);
+      bindCreatorDocument(user?.id, { preferRemote: true, replace: true });
       document.getElementById('sheet-vault-dialog').close();
       document.getElementById('creator-vault-status').textContent = `Loaded "${entry.name}".`;
     }));
@@ -213,7 +303,16 @@ function renderVaultEntries(entries, user) {
         document.getElementById('creator-vault-status').textContent = `Deleted "${entry.name}".`;
       });
     });
-    row.append(details, load, remove);
+    row.append(details, load);
+    if (user && sharing) {
+      const share = document.createElement('button');
+      share.type = 'button';
+      share.textContent = 'Sharing';
+      share.setAttribute('aria-label', `Sharing for ${entry.name}`);
+      share.addEventListener('click', () => withVaultBusy(() => sharing.open(user.id, entry.id, entry.name)));
+      row.append(share);
+    }
+    row.append(remove);
     list.append(row);
   }
 }
@@ -233,7 +332,7 @@ async function refreshVault() {
     : 'These sheets are saved only in this browser.';
 }
 
-async function saveCurrentToVault() {
+async function saveCurrentToVault(expectedOwner) {
   if (!character) throw new Error('The character sheet is still loading.');
   const name = character.name.trim();
   if (!name) {
@@ -246,21 +345,18 @@ async function saveCurrentToVault() {
     throw new Error('Enter a campaign name before saving this character sheet.');
   }
   character.campaign = campaign;
-  await persist();
+  await storage.save(character);
   if (account?.configured) {
-    clearTimeout(creatorSaveTimer);
-    creatorSaveTimer = null;
-    creatorSaveDirty = false;
-    if (creatorSaveInFlight) await creatorSaveInFlight;
-    const user = await currentVaultUser();
-    await account.sheetVaultSave(user.id, character);
-    creatorSaveDirty = false;
-    creatorSaveFailed = false;
+    clearTimeout(guestSaveTimer);
+    const user = await currentVaultUser(expectedOwner);
+    bindCreatorDocument(user.id);
+    if (!await creatorCloud.save()) return false;
     document.getElementById('creator-vault-status').textContent = `Saved "${name}" to your account vault.`;
   } else {
     await localVault.save(character, name);
     document.getElementById('creator-vault-status').textContent = `Saved "${name}" in this browser because Supabase is not configured.`;
   }
+  return true;
 }
 
 function campaignName() {
@@ -279,71 +375,34 @@ function setCampaignRequirement() {
   setCreatorSaveStatus('Enter a campaign name to save to Supabase.', true);
 }
 
-function scheduleCreatorSheetSave(delay = CREATOR_SAVE_DELAY) {
-  // Embedded VTT sheets are live documents owned by the room, not creator builds.
-  if (EMBED || !account?.configured || !character) return;
+function scheduleCreatorSheetSave() {
+  if (EMBED || !creatorCloud || !character) return;
+  clearTimeout(guestSaveTimer);
   if (!character.name.trim()) {
-    creatorSaveDirty = false;
     setCreatorSaveStatus('Enter a character name to save to Supabase.', true);
     return;
   }
   if (!campaignName()) {
-    creatorSaveDirty = false;
     setCampaignRequirement();
     return;
   }
-  creatorSaveDirty = true;
-  creatorSaveFailed = false;
-  setCreatorSaveStatus('Saving to Supabase…');
-  clearTimeout(creatorSaveTimer);
-  creatorSaveTimer = setTimeout(() => {
-    creatorSaveTimer = null;
-    void flushCreatorSheetSave();
-  }, delay);
-}
-
-async function flushCreatorSheetSave() {
-  if (EMBED || !account?.configured || !character || !creatorSaveDirty) return;
-  const campaign = campaignName();
-  if (!character.name.trim()) {
-    creatorSaveDirty = false;
-    setCreatorSaveStatus('Enter a character name to save to Supabase.', true);
+  if (vaultUser?.id) {
+    bindCreatorDocument();
+    creatorCloud.queue(CREATOR_SAVE_DELAY);
     return;
   }
-  if (!campaign) {
-    creatorSaveDirty = false;
-    setCampaignRequirement();
-    return;
-  }
-  if (creatorSaveInFlight) return creatorSaveInFlight;
-  creatorSaveDirty = false;
-  // Snapshot immediately so later edits queue another save instead of mutating this one.
-  const snapshot = deserialize(serialize(character)) || character;
-  // Store the normalized campaign name with the saved document.
-  snapshot.campaign = campaign;
-  creatorSaveInFlight = (async () => {
+  const id = character.id;
+  guestSaveTimer = setTimeout(async () => {
     try {
-      const user = await account.current();
-      await account.characterSheetSave(user?.id ?? null, snapshot);
-      creatorSaveFailed = false;
-      setCreatorSaveStatus('Saved to Supabase.');
+      if (character.id !== id || !character.name.trim() || !campaignName()) return;
+      const user = await currentVaultUser();
+      if (character.id !== id) return;
+      bindCreatorDocument(user.id);
+      creatorCloud.queue(0);
     } catch (error) {
-      creatorSaveFailed = true;
-      creatorSaveDirty = true;
-      setCreatorSaveStatus(
-        `Could not save to Supabase: ${error?.message || 'unknown error'}`,
-        true,
-      );
+      if (character.id === id) setCreatorSaveStatus(error.message || 'Could not start the account session.', true);
     }
-  })();
-  try {
-    await creatorSaveInFlight;
-  } finally {
-    creatorSaveInFlight = null;
-    // Only retry automatically after a successful save. A failed save is retried
-    // by the next write so a persistent permission/network error cannot loop.
-    if (creatorSaveDirty && !creatorSaveFailed) scheduleCreatorSheetSave(0);
-  }
+  }, CREATOR_SAVE_DELAY);
 }
 
 async function init() {
@@ -355,7 +414,9 @@ async function init() {
   if (campaignInput) campaignInput.value = campaignName();
   if (capCurrentHp(character)) await storage.save(character);
   render();
+  bindCreatorDocument();
   document.getElementById('creator-save-vault').disabled = false;
+  document.getElementById('creator-share-sheet').disabled = !sharing;
   // A freshly built sample is a new sheet; persist it locally (stable id) and to Supabase.
   if (builtNew) await persist();
   // compendium drag-and-drop -> add spells/items/feats/background/species/features as ContentRefs
@@ -690,7 +751,7 @@ async function rollHitDie(classIndex) {
   character.hp.current = hp.max == null ? next : Math.min(Number(hp.max), next);
   character.hp.hitDiceSpent[key] = spent + 1;
   character.updatedAt = new Date().toISOString();
-  await storage.save(character);
+  await persist();
   showRollToast(`Hit die: ${total}; HP ${current} to ${character.hp.current}`);
   render();
 }
@@ -715,7 +776,7 @@ function hitDiceMarkup() {
     const faces = classHitDice.get(index) || Number(character.settings.hitDice.fallbackFaces) || 10;
     const name = entry.ref?.name || `Class ${index + 1}`;
     const isAvailable = trackPerClass ? spent < level : totalSpent < totalLevel;
-    return `<button type="button" class="hit-die-roll" data-roll-hit-die="${index}" ${isAvailable ? '' : 'disabled'} title="Roll and spend one ${name} hit die">${esc(name)} d${faces} ${trackPerClass ? `(${Math.max(0, level - spent)}/${level})` : ''}</button>`;
+    return `<button type="button" class="hit-die-roll" data-roll-hit-die="${index}" ${isAvailable ? '' : 'disabled'} title="Roll and spend one ${esc(name)} hit die">${esc(name)} d${faces} ${trackPerClass ? `(${Math.max(0, level - spent)}/${level})` : ''}</button>`;
   }).join('');
   if (!classes.length) return '<div class="hit-dice-empty">Add a class to roll hit dice.</div>';
   const warnings = [...classHitDiceErrors.values()].length
@@ -858,11 +919,53 @@ function area(label, value, path, extra = '') {
   return `<label class="f f--area"><span class="f__label">${label}</span><textarea class="f__input" data-path="${path}" ${extra}>${esc(value ?? '')}</textarea></label>`;
 }
 
+function bindViewControls() {
+  root.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => {
+    page = +button.dataset.page;
+    render();
+  }));
+  for (const [key, state] of [['spellToggle', spellUi], ['featureToggle', featureUi], ['itemToggle', itemUi]]) {
+    const attribute = key.replace('Toggle', '-toggle');
+    root.querySelectorAll(`[data-${attribute}]`).forEach(button => button.addEventListener('click', () => {
+      toggleSet(state.expanded, button.dataset[key]);
+      render();
+    }));
+  }
+  root.querySelector('[data-health-settings]')?.addEventListener('click', () => {
+    healthSettingsOpen = !healthSettingsOpen;
+    render();
+  });
+  root.querySelector('[data-feature-showhidden]')?.addEventListener('click', () => {
+    featureUi.showHidden = !featureUi.showHidden;
+    render();
+  });
+  root.querySelectorAll('[data-prof-tab]').forEach(button => button.addEventListener('click', () => {
+    profTab = button.dataset.profTab;
+    render();
+  }));
+}
+
+function bindLiveControls(previous, scroll) {
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle]';
+  root.querySelectorAll('button, input, select, textarea').forEach(control => {
+    if (control.dataset.rollLabel === 'Initiative') {
+      control.addEventListener('click', () => live.roll());
+    } else if (!control.matches(viewControls) && !(control.dataset.path && live.canEdit(control.dataset.path.split('.')))) {
+      control.disabled = true;
+      control.title ||= 'Available in the standalone character creator.';
+    }
+  });
+  restoreField(previous);
+  window.scrollTo(scroll.x, scroll.y);
+}
+
 function render() {
+  if (!character) return;
+  const previous = focusedField();
+  const scroll = { x: window.scrollX, y: window.scrollY };
   ensureInspirations(character);   // requirement 1: reserved bardic + heroic + user-added types
   ensureDeathSaves(character);     // requirement 3: 3-slot white/red/black tracks, sheet-core counts synced
   const d = derive(character);
-  const root = document.getElementById('proto-root');
   root.innerHTML = '';
   if (!EMBED) root.appendChild(toolbar());
   const sheet = el(`<div class="sheet sheet--page${page} ${EMBED ? 'sheet--embed' : ''}"></div>`);
@@ -872,7 +975,11 @@ function render() {
   else sheet.appendChild(page4(d));
   root.appendChild(sheet);
   bindInputs(root);
-  root.querySelectorAll('[data-page]').forEach((btn) => btn.addEventListener('click', () => { page = +btn.dataset.page; render(); }));
+  bindViewControls();
+  if (LIVE) {
+    bindLiveControls(previous, scroll);
+    return;
+  }
   // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller)
   root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
     rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
@@ -930,7 +1037,6 @@ function render() {
     persist(); render();
   });
   // spells (page 3): collapsible + settings
-  root.querySelectorAll('[data-spell-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.expanded, btn.dataset.spellToggle); render(); }));
   root.querySelectorAll('[data-spell-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.editing, btn.dataset.spellSettings); render(); }));
   root.querySelectorAll('[data-spell-circle]').forEach((btn) => btn.addEventListener('click', () => {
     const [list, rawIndex] = btn.dataset.spellCircle.split('.');
@@ -960,6 +1066,8 @@ function render() {
   }));
   root.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', browseCompendium));
   root.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', async () => { character = applyCharacterDefaults(await buildSampleCharacter()); if (campaignInput) campaignInput.value = ''; await storage.remove(); hpUndoStack = []; hpAdjustAmount = ''; await loadClassHitDice(); render(); await persist(); }));
+  restoreField(previous);
+  if (previous) window.scrollTo(scroll.x, scroll.y);
 }
 
 function toolbar() {
@@ -999,7 +1107,7 @@ function page1(d) {
         <span class="ability__name">${ABILITY_LABEL[a]}</span>
         <span class="ability__mod">${fmtMod(d.mods[a])}</span>
       </button>
-      <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${d.scores[a]}" min="1" max="30">
+      <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${esc(d.scores[a])}" min="1" max="30">
     </div>`;
   }).join('');
   const saveOptions = `
@@ -1182,8 +1290,8 @@ function page1(d) {
             </label>
           </div>
           <div class="hp__ct">
-            <label class="hp__field"><input class="hp__big" type="number" data-path="hp.current" value="${d.hp.current ?? ''}" aria-label="Current hit points"><span class="f__label hp__under">current</span></label>
-            <label class="hp__field"><input class="hp__big" type="number" data-path="hp.temp" value="${d.hp.temp ?? 0}" aria-label="Temporary hit points"><span class="f__label hp__under">temp</span></label>
+            <label class="hp__field"><input class="hp__big" type="number" data-path="hp.current" value="${esc(d.hp.current ?? '')}" aria-label="Current hit points"><span class="f__label hp__under">current</span></label>
+            <label class="hp__field"><input class="hp__big" type="number" data-path="hp.temp" value="${esc(d.hp.temp ?? 0)}" aria-label="Temporary hit points"><span class="f__label hp__under">temp</span></label>
             <div class="hp__adjust">
               <label class="hp__field"><input class="hp__big hp__amount" type="number" data-hp-amount value="${esc(hpAdjustAmount)}" aria-label="Modify: amount to heal, harm, or resist"><span class="f__label hp__under">modify</span></label>
               <div class="hp__actions">
@@ -1206,7 +1314,7 @@ function page1(d) {
         </div>
 
         <div class="box"><div class="section-title">EQUIPMENT</div>
-          <div class="currency">${['cp','sp','ep','gp','pp'].map((c) => `<label class="cur"><span>${c.toUpperCase()}</span><input type="number" data-path="currency.${c}" value="${d.currency[c] || 0}"></label>`).join('')}</div>
+          <div class="currency">${['cp','sp','ep','gp','pp'].map((c) => `<label class="cur"><span>${c.toUpperCase()}</span><input type="number" data-path="currency.${c}" value="${esc(d.currency[c] || 0)}"></label>`).join('')}</div>
           ${itemsList(d)}
         </div>
       </div>
@@ -1276,7 +1384,7 @@ function page2(d) {
 function page3(d) {
   const s = d.spellcasting;
   const slots = s.slots.filter((x) => x.level >= 1);
-  const slotRows = slots.map((x) => `<tr><td>${x.level}</td><td><input type="number" value="${x.totalTracked ?? x.total ?? 0}"></td><td><input type="number" value="${x.used ?? 0}"></td></tr>`).join('');
+  const slotRows = slots.map((x) => `<tr><td>${x.level}</td><td><input type="number" value="${esc(x.totalTracked ?? x.total ?? 0)}"></td><td><input type="number" value="${x.used ?? 0}"></td></tr>`).join('');
   return el(`
   <div class="page3">
     <div class="spellcast-top">
@@ -1285,7 +1393,7 @@ function page3(d) {
         <label class="f sc-ability"><span class="f__label">SPELLCASTING ABILITY</span><input class="f__input" data-path="spells.spellcastingAbility" value="${esc((s.spellcastingAbility || '').toUpperCase())}"></label>
       </div>
       <div class="sc-right">
-        <div class="box stat"><span class="f__label">SPELL SAVE DC</span><div class="big">${s.spellSaveDC}</div></div>
+        <div class="box stat"><span class="f__label">SPELL SAVE DC</span><div class="big">${esc(s.spellSaveDC)}</div></div>
         <div class="box stat"><span class="f__label">SPELL ATTACK BONUS</span><div class="big">${fmtMod(s.spellAttackBonus)}</div></div>
       </div>
     </div>
@@ -1542,9 +1650,12 @@ function page4(d) {
 // ---- data binding ----
 function bindInputs(root) {
   root.querySelectorAll('[data-path]').forEach((input) => {
+    const path = input.dataset.path;
+    const livePath = path.split('.');
+    const state = { value: input.value, before: LIVE ? live.value(livePath) : undefined };
+    fieldStates.set(input, state);
     input.addEventListener('change', async () => {
-      const path = input.dataset.path;
-      if (path.startsWith('__')) return;
+      if (input.disabled || path.startsWith('__')) return;
       let val = input.type === 'checkbox' ? input.checked : input.value;
       if (input.tagName === 'SELECT') val = input.value;
       if (path === 'settings.coreDie' && !isSafeCoreDie(val)) {
@@ -1566,6 +1677,16 @@ function bindInputs(root) {
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
+      if (LIVE) {
+        const previous = state.value;
+        state.value = input.value;
+        if (!live.edit(livePath, state.before, val)) {
+          state.value = previous;
+          input.setCustomValidity('Enter a valid value for this shared field.');
+          input.reportValidity();
+        }
+        return;
+      }
       const movementField = path.match(/^movement\.(speed|climb|swim|fly|burrow)$/);
       if (movementField && val != null) {
         const multiplier = character.movement.doubleSpeed ? 2 : 1;
@@ -1587,10 +1708,12 @@ function bindInputs(root) {
       if (path === 'derivedOverrides.ac' && val == null) delete character.derivedOverrides.ac;
       if (path === 'derivedOverrides.initiative' && val == null) delete character.derivedOverrides.initiative;
       character.updatedAt = new Date().toISOString();
-      await storage.save(character);
+      state.value = input.value;
+      await persist();
       render();
     });
   });
+  if (LIVE) return;
 
   root.querySelectorAll('[data-save-circle]').forEach((btn) => btn.addEventListener('click', () => {
     const ability = btn.dataset.saveCircle;
@@ -1626,9 +1749,6 @@ function bindInputs(root) {
   }));
 
   // Features & Traits: collapse / settings(edit) / add. Feature field edits reuse [data-path="features.N.<field>"].
-  root.querySelectorAll('[data-feature-toggle]').forEach((btn) => btn.addEventListener('click', () => {
-    toggleSet(featureUi.expanded, btn.dataset.featureToggle); render();
-  }));
   root.querySelectorAll('[data-feature-settings]').forEach((btn) => btn.addEventListener('click', () => {
     toggleSet(featureUi.editing, btn.dataset.featureSettings); render();
   }));
@@ -1664,11 +1784,8 @@ function bindInputs(root) {
     }
   }));
   // requirement 7: show-hidden toggle (beneath Features & Traits, opposite side of plus)
-  const showHiddenBtn = root.querySelector('[data-feature-showhidden]');
-  if (showHiddenBtn) showHiddenBtn.addEventListener('click', () => { featureUi.showHidden = !featureUi.showHidden; render(); });
 
   // requirement 4: Items list (sheet-core inventory) collapse / settings / add / delete
-  root.querySelectorAll('[data-item-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(itemUi.expanded, btn.dataset.itemToggle); render(); }));
   root.querySelectorAll('[data-item-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(itemUi.editing, btn.dataset.itemSettings); render(); }));
   const addItemBtn = root.querySelector('[data-item-add]');
   if (addItemBtn) addItemBtn.addEventListener('click', () => {
@@ -1716,15 +1833,12 @@ function bindInputs(root) {
   // ---- Hit Points adjustment: amount box + Heal / Harm / Resist / Undo ----
   const hpAmountInput = root.querySelector('[data-hp-amount]');
   if (hpAmountInput) hpAmountInput.addEventListener('input', () => { hpAdjustAmount = hpAmountInput.value; });
-  const hpSettings = root.querySelector('[data-health-settings]');
-  if (hpSettings) hpSettings.addEventListener('click', () => { healthSettingsOpen = !healthSettingsOpen; render(); });
   root.querySelectorAll('[data-hp-action]').forEach((btn) => btn.addEventListener('click', () => {
     const amount = hpAmountInput ? hpAmountInput.value : hpAdjustAmount;
     applyHpAction(btn.dataset.hpAction, amount);
   }));
 
   // ---- Other proficiencies: tabs + per-entry tri-state circular checkbox + add ----
-  root.querySelectorAll('[data-prof-tab]').forEach((btn) => btn.addEventListener('click', () => { profTab = btn.dataset.profTab; render(); }));
   root.querySelectorAll('[data-prof-circle]').forEach((btn) => btn.addEventListener('click', () => {
     const [cat, id] = btn.dataset.profCircle.split('.');
     const lists = ensureProfLists(character);
@@ -1796,7 +1910,9 @@ function bindInputs(root) {
 }
 
 async function persist() {
+  if (LIVE) return;
   await storage.save(character);
+  bindCreatorDocument();
   scheduleCreatorSheetSave();
 }
 
@@ -2326,39 +2442,122 @@ async function importCustomAncestry() {
   inp.click();
 }
 
-document.getElementById('creator-save-vault').addEventListener('click', () => withVaultBusy(saveCurrentToVault));
 const campaignInput = document.getElementById('creator-campaign');
-campaignInput?.addEventListener('input', () => {
-  if (!character) return;
-  character.campaign = campaignInput.value;
-  void persist();
-});
-campaignInput?.addEventListener('change', () => {
-  if (!character) return;
-  character.campaign = campaignInput.value.trim().slice(0, CAMPAIGN_LIMIT);
-  campaignInput.value = character.campaign;
-  void persist();
-});
-document.getElementById('creator-open-vault').addEventListener('click', () => {
-  const dialog = document.getElementById('sheet-vault-dialog');
-  if (!dialog.open) dialog.showModal();
-  withVaultBusy(refreshVault);
-});
-document.getElementById('sheet-vault-close').addEventListener('click', () => {
-  document.getElementById('sheet-vault-dialog').close();
-});
-window.addEventListener('message', (event) => {
-  if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
-      event.data?.type !== 'nat1:sheet-save') return;
-  withVaultBusy(saveCurrentToVault);
-});
-// Try to flush a pending debounced save when the creator is hidden or closed.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'hidden' || !creatorSaveDirty) return;
-  clearTimeout(creatorSaveTimer);
-  creatorSaveTimer = null;
-  void flushCreatorSheetSave();
-});
+const creatorRetry = document.getElementById('creator-save-retry');
+const creatorDiscard = document.getElementById('creator-save-discard');
 
-configureVaultAccount();
-init();
+function startLive() {
+  document.querySelector('.creator-account').hidden = true;
+  document.getElementById('live-sheet-controls').hidden = false;
+  const status = document.getElementById('live-sheet-status');
+  const retry = document.getElementById('live-sheet-retry');
+  const discard = document.getElementById('live-sheet-discard');
+  const repository = document.getElementById('live-sheet-repository');
+  const repositoryStatus = document.getElementById('live-sheet-repository-status');
+  const initiative = document.getElementById('live-sheet-initiative');
+  const syncButtons = Object.fromEntries(['check', 'import', 'export'].map(action =>
+    [action, document.getElementById(`live-sheet-${action}`)]));
+  compendiumProvider = createFetchProvider(new URL('../compendium', location.href).href);
+  let classKey;
+
+  live = createLiveSheet(window, documentFields, {
+    onData(data) {
+      character = applyCharacterDefaults(migrate(structuredClone(data)));
+      const key = serialize(character.classes);
+      render();
+      if (classKey !== key) {
+        classKey = key;
+        void loadClassHitDice().then(render);
+      }
+      document.getElementById('live-sheet-scope').hidden = false;
+    },
+    onSave({ state, message, retry: canRetry, discard: canDiscard }) {
+      const labels = { saved: 'Saved to the room.', saving: 'Saving…', error: 'Save failed.', conflict: 'Conflicting edits.' };
+      status.textContent = message || labels[state];
+      retry.textContent = state === 'conflict' ? 'Keep my edits' : character ? 'Retry save' : 'Retry loading';
+      retry.hidden = !canRetry;
+      discard.hidden = !canDiscard;
+    },
+    onSync(data) {
+      repository.hidden = false;
+      const labels = { unavailable: 'Repository status unavailable.', 'in-sync': 'In sync with GitHub.',
+        'database-changed': 'Room edits are ahead of JSON.', 'github-changed': 'GitHub JSON has changed.',
+        'both-changed': 'The room and GitHub both changed.' };
+      repositoryStatus.textContent = data.message || labels[data.state];
+      syncButtons.check.disabled = data.busy;
+      syncButtons.import.disabled = syncButtons.export.disabled = !data.canManage || data.busy || data.editing;
+      syncButtons.export.textContent = data.reconcile ? 'Record synchronization' : 'Update JSON';
+    },
+    onInitiative({ message, choices }) {
+      initiative.textContent = message;
+      if (choices.length) initiative.textContent = 'Choose a token for initiative. ';
+      for (const choice of choices) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tile';
+        button.textContent = choice.name;
+        button.addEventListener('click', () => { initiative.textContent = 'Rolling…'; live.roll(choice.tokenId); });
+        initiative.append(button);
+      }
+    },
+  });
+  retry.addEventListener('click', () => live.retry());
+  discard.addEventListener('click', () => live.discard());
+  for (const [action, button] of Object.entries(syncButtons)) button.addEventListener('click', () => live.sync(action));
+  live.start();
+}
+
+function startCreator() {
+  document.getElementById('creator-save-vault').addEventListener('click', () => withVaultBusy(saveCurrentToVault));
+  const share = document.getElementById('creator-share-sheet');
+  share.hidden = !sharing;
+  if (sharing) share.addEventListener('click', () => withVaultBusy(async () => {
+    const id = character.id;
+    const user = await currentVaultUser();
+    const saved = await account.sheetVaultRead(user.id, id);
+    if (character.id !== id) return;
+    if (!saved && !await saveCurrentToVault(user.id)) return;
+    if (character.id === id) await sharing.open(user.id, id, saved?.character_name ?? character.name);
+  }));
+  creatorRetry.addEventListener('click', () => void creatorCloud?.retry());
+  creatorDiscard.addEventListener('click', () => creatorCloud?.discard());
+  campaignInput?.addEventListener('input', () => {
+    if (!character) return;
+    character.campaign = campaignInput.value;
+    void persist();
+  });
+  campaignInput?.addEventListener('change', () => {
+    if (!character) return;
+    character.campaign = campaignInput.value.trim().slice(0, CAMPAIGN_LIMIT);
+    campaignInput.value = character.campaign;
+    void persist();
+  });
+  document.getElementById('creator-open-vault').addEventListener('click', () => {
+    const dialog = document.getElementById('sheet-vault-dialog');
+    if (!dialog.open) dialog.showModal();
+    withVaultBusy(refreshVault);
+  });
+  document.getElementById('sheet-vault-close').addEventListener('click', () => {
+    document.getElementById('sheet-vault-dialog').close();
+  });
+  window.addEventListener('message', (event) => {
+    if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
+        event.data?.type !== 'nat1:sheet-save') return;
+    withVaultBusy(saveCurrentToVault);
+  });
+  // Try to flush a pending debounced save when the creator is hidden or closed.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void creatorCloud?.flush();
+  });
+  window.addEventListener('pagehide', () => {
+    clearTimeout(guestSaveTimer);
+    creatorCloud?.close();
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) bindCreatorDocument(); });
+
+  configureVaultAccount();
+  void init();
+}
+
+if (LIVE) startLive();
+else startCreator();

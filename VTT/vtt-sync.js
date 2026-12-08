@@ -313,22 +313,18 @@
         requireOpenRoom();
         return result;
       },
+      listShareableSheets: () => roomRpc("vtt_list_shareable_sheets"),
+      listMyRoomSheets: () => roomRpc("vtt_list_my_room_sheets"),
       readCharacter: reference => roomRpc("vtt_read_live_character", { p_reference: reference }),
       saveCharacter: (reference, revision, document) => roomRpc("vtt_save_live_character", {
         p_reference: reference, p_revision: revision, p_document: document,
       }),
       watchCharacter(sheetId, receive, reconnect) {
         requireOpenRoom();
-        let active = true;
-        const channel = client.channel(`vtt-character-${channelSuffix}-${crypto.randomUUID()}`)
-          .on("postgres_changes", { event: "UPDATE", schema: "public", table: "character_sheets", filter: `id=eq.${sheetId}` },
-            ({ new: record }) => { if (active && !closed) receive(record); })
-          .subscribe(status => { if (active && !closed && status === "SUBSCRIBED") reconnect(); });
+        const unsubscribe = auth.watchCharacter(client, sheetId,
+          record => { if (!closed) receive(record); }, () => { if (!closed) reconnect(); });
         const stop = () => {
-          if (!active) return;
-          active = false;
-          sheetSubscriptions.delete(stop);
-          client.removeChannel(channel);
+          if (sheetSubscriptions.delete(stop)) unsubscribe();
         };
         sheetSubscriptions.add(stop);
         return stop;
@@ -460,6 +456,12 @@
         return code;
       },
       async change(action, data) {
+        if (action === "sheet_share") {
+          return observeState(await roomRpc("vtt_share_creator_in_room", {
+            p_reference: data.sheetId, p_sheet_revision: data.sheetRevision,
+            p_character_revision: data.characterRevision,
+          }));
+        }
         return observeState(await roomRpc("vtt_change", { p_action: action, p_data: data }));
       },
       async upload(file, { map = false } = {}) {

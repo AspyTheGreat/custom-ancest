@@ -4,7 +4,7 @@
 // Derivation engine. Pure. Conservative: applies only unambiguous data;
 // anything uncertain is FLAGGED, never blocking. User derivedOverrides win.
 // Full rules-validation engine is a later phase (cl.6).
-import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod } from './schema.js';
+import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod, migrate } from './schema.js';
 
 // Standard full-caster spell slot table (level -> slots per spell level 1..9). 2024 unchanged.
 export const FULL_CASTER_SLOTS = [
@@ -175,6 +175,18 @@ export function derive(character, resolved = {}) {
 }
 
 function normSkill(s) { return SKILL_NAME_TO_ID[String(s).toLowerCase()] || String(s); }
+
+/** Materialize the same integer modifier used by sheet rolls for the VTT transaction. */
+export function projectInitiative(character, { required = true } = {}) {
+  const modifier = Math.trunc(Number(derive(migrate(character)).initiative));
+  if (!Number.isSafeInteger(modifier) || modifier < -1000 || modifier > 1000) {
+    if (required) throw new Error('The calculated initiative modifier must be between −1000 and 1000.');
+    if (!Object.hasOwn(character.combat ?? {}, 'initiativeModifier')) return character;
+    const { initiativeModifier, ...combat } = character.combat;
+    return { ...character, combat };
+  }
+  return { ...character, combat: { ...character.combat, initiativeModifier: modifier } };
+}
 
 function normalizeResources(resources) {
   const arr = Array.isArray(resources) ? resources : [];

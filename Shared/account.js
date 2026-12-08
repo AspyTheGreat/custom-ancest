@@ -120,6 +120,19 @@
     return (await readSession(await clientInstance()))?.user ?? null;
   }
 
+  function watchCharacter(client, rowId, receive, reconnect) {
+    let active = true;
+    const channel = client.channel(`nat1-character-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "character_sheets", filter: `id=eq.${rowId}` },
+        ({ new: record }) => { if (active) receive(record); })
+      .subscribe(status => { if (active && status === "SUBSCRIBED") reconnect(); });
+    return () => {
+      if (!active) return;
+      active = false;
+      client.removeChannel(channel);
+    };
+  }
+
   async function signInWithDiscord() {
     const client = await clientInstance();
     const active = await readSession(client);
@@ -171,17 +184,34 @@
     async sheetVaultList(owner) {
       return rpc(await session(owner), "vtt_creator_sheet_list");
     },
-    async sheetVaultSave(owner, character) {
+    async sheetVaultRead(owner, id) {
+      return rpc(await session(owner), "vtt_creator_sheet_read", { p_sheet_id: id });
+    },
+    async sheetVaultSave(owner, character, revision) {
       return rpc(await session(owner), "vtt_creator_sheet_save", {
-        p_document: character,
+        p_document: character, p_revision: revision,
       });
     },
     async sheetVaultDelete(owner, id) {
       return rpc(await session(owner), "vtt_creator_sheet_delete", { p_sheet_id: id });
     },
-    async characterSheetSave(owner, character) {
-      return rpc(await session(owner), "vtt_creator_sheet_save", { p_document: character });
+    async sheetSharing(owner, id) {
+      return rpc(await session(owner), "vtt_creator_sharing", { p_sheet_id: id });
     },
+    async setSheetSharing(owner, id, scope, allowDmAssignment) {
+      return rpc(await session(owner), "vtt_set_creator_sharing", {
+        p_sheet_id: id, p_scope: scope, p_allow_dm_assignment: allowDmAssignment,
+      });
+    },
+    async shareSheetWithRoom(owner, room, reference, revision, roomRevision) {
+      return rpc(await session(owner), "vtt_share_creator_in_room", {
+        p_room: room, p_reference: reference, p_sheet_revision: revision, p_character_revision: roomRevision,
+      });
+    },
+    async revokeSheetRoom(owner, id, room) {
+      return rpc(await session(owner), "vtt_revoke_creator_room", { p_sheet_id: id, p_room: room });
+    },
+    watchCharacter,
     async discordNotice() {
       await clientInstance();
       return discordResult;

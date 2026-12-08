@@ -66,6 +66,7 @@
     url.searchParams.set("character", entry.character);
     if (embedded) url.searchParams.set("embedded", "1");
     if (live) url.searchParams.set("live", "1");
+    if (entry.creator) url.searchParams.set("row", entry.rowId);
     return url;
   }
 

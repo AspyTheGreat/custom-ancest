@@ -11,6 +11,9 @@
 @font-face { font-family:Roboto; src:url("../compendium/fonts/Roboto-Regular.woff2") format("woff2"); }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:Roboto, sans-serif; }
 .creator-account { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:7px 12px; background:#1a1a24; color:#f0f0ff; }
+.creator-account[hidden] { display:none; }
+#live-sheet-scope { font-size:.8rem; color:#d6c6ff; }
+#live-sheet-initiative:empty { display:none; }
 .creator-account__actions { display:flex; flex-wrap:wrap; gap:6px; }
 .creator-account .tile { font:inherit; cursor:pointer; border:1px solid #444; border-radius:5px; background:#2a2a38; color:#fff; padding:5px 10px; }
 .creator-account #creator-vault-status { margin:0 auto 0 0; color:#d6c6ff; font-size:.8rem; }
@@ -26,6 +29,9 @@ body { margin:0; background:var(--bg); color:var(--ink); font-family:Roboto, san
 .sheet-vault-entry button,.sheet-vault-close { font:inherit; cursor:pointer; border:1px solid var(--accent); border-radius:5px; background:#fff; color:var(--accent); padding:5px 10px; }
 .sheet-vault-entry button:disabled,.sheet-vault-close:disabled { opacity:.6; cursor:default; }
 .sheet-vault-dialog p:empty { display:none; }
+.sheet-sharing-fields { margin-block:.65rem; min-inline-size:0; display:grid; justify-items:start; gap:.4rem; }
+.sheet-sharing-fields p { margin:0; color:var(--muted); font-size:.85rem; }
+.sheet-sharing-fields select { max-inline-size:100%; font:inherit; }
 .toolbar { display:flex; align-items:center; gap:12px; padding:8px 14px; background:#1a1a24; color:#f0f0ff; }
 .toolbar__title { font-weight:700; }
 .toolbar__right { margin-left:auto; display:flex; gap:6px; }

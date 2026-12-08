@@ -26,7 +26,7 @@ window.VTT_SUPABASE = {
 };
 ```
 
-The [character creator](../sheet-prototype/index.html) uses this same account configuration. With Supabase configured, signed-in users and anonymous guests save creator sheets in `public.character_sheets`; `character_name`, `campaign_name`, and `created_by` record the sheet name, campaign, and owner UUID. **Save to vault** saves immediately, and sheet edits are also saved automatically. Browser-local vault storage is used only when Supabase is not configured. Run the latest [supabase.sql](supabase.sql) to enable the creator-specific, owner-scoped RPCs.
+The [character creator](../sheet-prototype/index.html) uses this same account configuration. Signed-in users and anonymous guests can save sheets to their vault. Owners can keep a sheet private, share it with a specific room or their DMs, or list it publicly. DMs use the **Characters** library to find eligible sheets and can grant room access to other players when the creator allows it. The room and creator edit the same revisioned document. Apply the latest [supabase.sql](supabase.sql) before publishing the frontend. [Character sharing and migration](character-sheet-integration.md)
 
 For a local test, run this from the repository root and open [the VTT](http://127.0.0.1:8000/VTT/).
 
@@ -124,7 +124,7 @@ Apply the updated [supabase.sql](supabase.sql) before publishing the frontend. T
 
 ### Character sheet integration
 
-The floating sheet controls are paused pending the compendium renderer's live mode. The existing Supabase schema and `characterSync` Netlify Function support revision-checked saves and repository synchronization. [Character sheet integration guide](character-sheet-integration.md)
+Link a shared character through **Edit token** and double-click the token to open its sheet. The room editor supports selected health, name, ability, and initiative fields. Creator-owned sheets share a Supabase working copy with the standalone creator. Repository sync is available for explicitly mapped sheets. [Character sheet integration guide](character-sheet-integration.md)
 
 ## Turn tracker
 

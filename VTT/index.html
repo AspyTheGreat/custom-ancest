@@ -38,6 +38,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-movement-collision.js" defer></script>
   <script src="vtt-token-motion.js" defer></script>
   <script src="vtt-turn-tracker.js" defer></script>
+  <script src="vtt-character-catalog.js" defer></script>
+  <script src="vtt-character-document.js" defer></script>
+  <script src="vtt-live-characters.js" defer></script>
+  <script src="vtt-sheet-windows.js" defer></script>
+  <script src="vtt-characters.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="../Shared/account-ui.js" defer></script>
 </head>
@@ -501,17 +506,29 @@ SPDX-License-Identifier: AGPL-3.0-or-later
               <div class="vtt-characters-panel">
                 <ul class="vtt-character-list" id="room-sheets" aria-label="Available character sheets"></ul>
                 <p id="characters-status" role="status"></p>
+                <section id="character-library" hidden>
+                  <h2 id="character-library-title">Character library</h2>
+                  <div class="vtt-character-library-controls">
+                    <label id="character-filter-label">Show <select id="character-filter">
+                      <option value="all">All available</option>
+                      <option value="mine">My characters</option>
+                      <option value="room_members">Shared by room members</option>
+                      <option value="public">Public library</option>
+                      <option value="associated">In this room</option>
+                      <option value="repository">Repository</option>
+                    </select></label>
+                    <label>Search <input id="character-search" type="search" placeholder="Name, campaign or owner"></label>
+                    <button class="tile" id="character-library-refresh" type="button">Refresh</button>
+                  </div>
+                  <p id="character-library-status" role="status"></p>
+                  <ul class="vtt-character-library-list" id="character-library-list" aria-labelledby="character-library-title"></ul>
+                </section>
                 <section id="character-management" hidden>
-                  <form id="character-import">
-                    <h2>Import from library</h2>
-                    <label>Campaign <select id="character-campaign"></select></label>
-                    <label>Character <select id="character-choice"></select></label>
-                    <button class="tile" id="character-import-button" type="submit">Import sheet</button>
-                  </form>
                   <form id="character-assignment" hidden>
                     <h2>Room access</h2>
-                    <label>Imported sheet <select id="character-room-choice"></select></label>
+                    <label>Room sheet <select id="character-room-choice"></select></label>
                     <fieldset id="character-assignees"><legend>Room members</legend><div id="character-roster"></div></fieldset>
+                    <p id="character-assignment-policy" hidden>The owner has disabled DM assignments.</p>
                     <div class="vtt-character-actions">
                       <button class="tile" id="character-assignment-save" type="submit">Save assignments</button>
                       <button class="tile" id="character-remove" type="button">Remove from room</button>

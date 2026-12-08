@@ -60,6 +60,7 @@ create table if not exists public.vtt_room_sheets (
 );
 alter table public.vtt_room_sheets enable row level security;
 revoke all on public.vtt_room_sheets from public, anon, authenticated;
+create index if not exists vtt_room_sheets_reference_idx on public.vtt_room_sheets (id);
 
 create table if not exists public.character_sheets (
   id uuid primary key default gen_random_uuid(),
@@ -79,6 +80,10 @@ create table if not exists public.character_sheets (
 );
 alter table public.character_sheets
   add column if not exists creator_sheet boolean not null default false,
+  add column if not exists sharing_scope text not null default 'private'
+    check (sharing_scope in ('private', 'room_members', 'public')),
+  add column if not exists allow_dm_assignment boolean not null default true,
+  alter column file_path drop not null,
   alter column github_sha drop not null,
   alter column synced_hash drop not null;
 do $$
@@ -93,9 +98,21 @@ begin
   end if;
 end;
 $$;
+alter table public.character_sheets drop constraint if exists character_sheets_repository_path_check;
+alter table public.character_sheets add constraint character_sheets_repository_path_check
+  check (creator_sheet or file_path is not null);
 alter table public.character_sheets enable row level security;
 revoke all on public.character_sheets from public, anon, authenticated;
 grant select on public.character_sheets to authenticated;
+
+-- An owner can revoke an individual room even when the character stays discoverable elsewhere.
+create table if not exists public.vtt_creator_room_exclusions (
+  character_id uuid not null references public.character_sheets(id) on delete cascade,
+  room_id uuid not null references public.vtt_rooms(id) on delete cascade,
+  primary key (character_id, room_id)
+);
+alter table public.vtt_creator_room_exclusions enable row level security;
+revoke all on public.vtt_creator_room_exclusions from public, anon, authenticated;
 
 create or replace function public.vtt_creator_sheet_reference(p_sheet_id text, p_owner uuid)
 returns text language sql immutable set search_path = '' as $$
@@ -113,6 +130,9 @@ begin
       'name', character_name,
       'campaignName', campaign_name,
       'character', raw_json,
+      'rowId', id,
+      'reference', reference,
+      'revision', revision,
       'createdBy', created_by,
       'createdAt', created_at,
       'updatedAt', updated_at
@@ -123,7 +143,16 @@ begin
 end;
 $$;
 
-create or replace function public.vtt_creator_sheet_save(p_document jsonb)
+create or replace function public.vtt_creator_sheet_read(p_sheet_id text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select to_jsonb(sheet) from public.character_sheets sheet
+  where sheet.reference = public.vtt_creator_sheet_reference(p_sheet_id, auth.uid())
+    and sheet.created_by = auth.uid() and sheet.creator_sheet;
+$$;
+
+-- Drop the unversioned overload so cached clients cannot bypass the shared revision.
+drop function if exists public.vtt_creator_sheet_save(jsonb);
+create or replace function public.vtt_creator_sheet_save(p_document jsonb, p_revision bigint)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   actor uuid := auth.uid();
@@ -134,64 +163,45 @@ declare
   saved public.character_sheets%rowtype;
 begin
   if actor is null then raise exception 'An account session is required.' using errcode = '42501'; end if;
-  if jsonb_typeof(p_document) is distinct from 'object'
-    or octet_length(p_document::text) > 131072
-    or p_document -> 'schemaVersion' is distinct from '1'::jsonb
-    or jsonb_typeof(p_document -> 'id') is distinct from 'string'
-    or jsonb_typeof(p_document -> 'name') is distinct from 'string'
-    or jsonb_typeof(p_document -> 'campaign') is distinct from 'string'
-    or sheet_id is null or char_length(sheet_id) not between 1 and 48
-    or sheet_id !~ '^[a-z0-9][a-z0-9_-]{0,47}$'
-    or sheet_name is null or char_length(sheet_name) not between 1 and 160
-    or campaign is null or char_length(campaign) not between 1 and 160 then
-    raise exception 'A valid character name, campaign name, and character sheet are required.' using errcode = '22023';
-  end if;
+  perform public.vtt_validate_creator_character(p_document, sheet_id);
   reference_id := public.vtt_creator_sheet_reference(sheet_id, actor);
 
-  insert into public.character_sheets (
-    reference, campaign_name, character_name, file_path, created_by, raw_json,
-    github_sha, synced_hash, creator_sheet
-  ) values (
-    reference_id, campaign, sheet_name,
-    'creator/' || actor::text || '/' || sheet_id || '.json',
-    actor, p_document, null, null, true
-  )
-  on conflict (reference) do update set
-    campaign_name = excluded.campaign_name,
-    character_name = excluded.character_name,
-    raw_json = excluded.raw_json,
-    updated_at = clock_timestamp()
-  where public.character_sheets.created_by = actor and public.character_sheets.creator_sheet
-  returning * into saved;
-
-  if not found then
-    raise exception 'This character reference is already in use.' using errcode = '23505';
+  if p_revision is null then
+    insert into public.character_sheets (reference, campaign_name, character_name, created_by, raw_json, creator_sheet)
+      values (reference_id, campaign, sheet_name, actor, p_document, true)
+      on conflict (reference) do nothing returning * into saved;
+    if found then return jsonb_build_object('conflict', false, 'record', to_jsonb(saved)); end if;
   end if;
-  return jsonb_build_object(
-    'id', saved.raw_json ->> 'id',
-    'name', saved.character_name,
-    'campaignName', saved.campaign_name,
-    'character', saved.raw_json,
-    'createdBy', saved.created_by,
-    'createdAt', saved.created_at,
-    'updatedAt', saved.updated_at
-  );
+  select * into saved from public.character_sheets
+    where reference = reference_id and created_by = actor and creator_sheet for update;
+  if not found then raise exception 'This saved character is no longer available.' using errcode = 'PT409'; end if;
+  if saved.revision = p_revision and exists (select 1 from public.vtt_room_sheets where id = reference_id) then
+    perform public.vtt_character_projection(p_document);
+  end if;
+  return public.vtt_commit_character(saved, p_revision, p_document);
 end;
 $$;
 
 create or replace function public.vtt_creator_sheet_delete(p_sheet_id text)
 returns boolean language plpgsql security definer set search_path = '' as $$
-declare actor uuid := auth.uid();
+declare
+  actor uuid := auth.uid();
+  sheet public.character_sheets%rowtype;
 begin
   if actor is null then raise exception 'An account session is required.' using errcode = '42501'; end if;
   if p_sheet_id is null or char_length(p_sheet_id) not between 1 and 48
     or p_sheet_id !~ '^[a-z0-9][a-z0-9_-]{0,47}$' then
     raise exception 'Invalid character sheet ID.' using errcode = '22023';
   end if;
-  delete from public.character_sheets
+  select * into sheet from public.character_sheets
   where reference = public.vtt_creator_sheet_reference(p_sheet_id, actor)
-    and created_by = actor and creator_sheet;
-  return found;
+    and created_by = actor and creator_sheet for update;
+  if not found then return false; end if;
+  if exists (select 1 from public.vtt_room_sheets where id = sheet.reference) then
+    raise exception 'Remove this character from its VTT rooms before deleting it.' using errcode = 'PT409';
+  end if;
+  delete from public.character_sheets where id = sheet.id;
+  return true;
 end;
 $$;
 
@@ -207,7 +217,7 @@ revoke all on function public.vtt_character_access(text) from public, anon, auth
 grant execute on function public.vtt_character_access(text) to authenticated;
 drop policy if exists vtt_character_read on public.character_sheets;
 create policy vtt_character_read on public.character_sheets for select to authenticated
-  using (public.vtt_character_access(reference));
+  using ((creator_sheet and created_by = (select auth.uid())) or public.vtt_character_access(reference));
 
 create or replace function public.vtt_character_room_access(p_room uuid, p_actor uuid, p_reference text, p_seed boolean)
 returns boolean language plpgsql stable set search_path = '' as $$
@@ -216,8 +226,10 @@ begin
   select r.owner_id = p_actor into owner from public.vtt_rooms r join public.vtt_members m on m.room_id = r.id
     where r.id = p_room and m.user_id = p_actor;
   if not found or not (p_seed and owner) and not exists (
-    select 1 from public.vtt_room_sheets s where s.room_id = p_room and s.id = p_reference
-      and (owner or p_actor = any(s.assigned_users))
+    select 1 from public.vtt_room_sheets s
+    left join public.character_sheets sheet on sheet.reference = s.id
+    where s.room_id = p_room and s.id = p_reference
+      and (owner or p_actor = any(s.assigned_users) or (sheet.creator_sheet and sheet.created_by = p_actor))
   ) then raise exception 'Character sheet access denied.' using errcode = '42501'; end if;
   return owner;
 end;
@@ -233,12 +245,12 @@ returns boolean language sql stable set search_path = '' as $$
   );
 $$;
 
-create or replace function public.vtt_validate_character(p_reference text, p_document jsonb)
+create or replace function public.vtt_validate_character_document(p_id text, p_document jsonb)
 returns void language plpgsql immutable set search_path = '' as $$
 begin
   if jsonb_typeof(p_document) is distinct from 'object' or octet_length(p_document::text) > 131072
     or p_document -> 'schemaVersion' is distinct from '1'::jsonb
-    or p_document -> 'id' is distinct from to_jsonb(split_part(p_reference, '/', 2))
+    or p_document -> 'id' is distinct from to_jsonb(p_id)
     or jsonb_typeof(p_document -> 'name') is distinct from 'string'
     or char_length(btrim(p_document ->> 'name')) not between 1 and 160 then
     raise exception 'Invalid or oversized character document.';
@@ -257,6 +269,66 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_validate_character(p_reference text, p_document jsonb)
+returns void language sql immutable set search_path = '' as $$
+  select public.vtt_validate_character_document(split_part(p_reference, '/', 2), p_document);
+$$;
+
+create or replace function public.vtt_validate_creator_character(p_document jsonb, p_id text)
+returns void language plpgsql immutable set search_path = '' as $$
+begin
+  if p_id is null or p_id !~ '^[a-z0-9][a-z0-9_-]{0,47}$'
+    or jsonb_typeof(p_document -> 'campaign') is distinct from 'string'
+    or char_length(btrim(p_document ->> 'campaign')) not between 1 and 160 then
+    raise exception 'A valid character ID and campaign name are required.' using errcode = '22023';
+  end if;
+  perform public.vtt_validate_character_document(p_id, p_document);
+end;
+$$;
+
+create or replace function public.vtt_character_projected_modifier(p_document jsonb)
+returns integer language plpgsql immutable set search_path = '' as $$
+declare
+  projected jsonb := p_document #> '{combat,initiativeModifier}';
+  modifier numeric;
+begin
+  if jsonb_typeof(projected) = 'number' then
+    modifier := projected::text::numeric;
+    if modifier = trunc(modifier) and modifier between -1000 and 1000 then return modifier::integer; end if;
+  end if;
+  return null;
+end;
+$$;
+
+create or replace function public.vtt_character_projection(p_document jsonb)
+returns integer language plpgsql immutable set search_path = '' as $$
+declare modifier integer := public.vtt_character_projected_modifier(p_document);
+begin
+  if modifier is null then
+    raise exception 'The character owner must save the sheet in the creator to initialize initiative before sharing.' using errcode = '22023';
+  end if;
+  return modifier;
+end;
+$$;
+
+-- Both editors call this after authorizing the operation and locking the same row.
+create or replace function public.vtt_commit_character(sheet public.character_sheets, p_revision bigint, p_document jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+begin
+  if p_revision is distinct from sheet.revision then
+    return jsonb_build_object('conflict', true, 'record', to_jsonb(sheet));
+  end if;
+  if p_document is distinct from sheet.raw_json then
+    update public.character_sheets set raw_json = p_document,
+      character_name = case when sheet.creator_sheet then btrim(p_document ->> 'name') else p_document ->> 'name' end,
+      campaign_name = case when sheet.creator_sheet then btrim(p_document ->> 'campaign') else sheet.campaign_name end,
+      revision = revision + 1, updated_at = clock_timestamp()
+      where id = sheet.id returning * into sheet;
+  end if;
+  return jsonb_build_object('conflict', false, 'record', to_jsonb(sheet));
+end;
+$$;
+
 create or replace function public.vtt_read_live_character(p_room uuid, p_reference text)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -267,20 +339,45 @@ $$;
 
 create or replace function public.vtt_save_live_character(p_room uuid, p_reference text, p_revision bigint, p_document jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare sheet public.character_sheets%rowtype;
+declare
+  sheet public.character_sheets%rowtype;
+  before_edit jsonb;
+  after_edit jsonb;
+  field_path text;
 begin
   perform 1 from public.vtt_rooms where id = p_room for key share;
   perform public.vtt_character_room_access(p_room, auth.uid(), p_reference, false);
-  perform public.vtt_validate_character(p_reference, p_document);
   select * into sheet from public.character_sheets where reference = p_reference for update;
   if not found then raise exception 'Initialize the working character sheet first.'; end if;
-  if p_revision is distinct from sheet.revision then return jsonb_build_object('conflict', true, 'record', to_jsonb(sheet)); end if;
-  if p_document is distinct from sheet.raw_json then
-    update public.character_sheets set raw_json = p_document, character_name = p_document ->> 'name',
-      revision = revision + 1, updated_at = clock_timestamp()
-      where id = sheet.id returning * into sheet;
+  if p_revision = sheet.revision then
+    if sheet.creator_sheet then
+      perform public.vtt_validate_creator_character(p_document, sheet.raw_json ->> 'id');
+      perform public.vtt_character_projection(p_document);
+      if p_document -> 'campaign' is distinct from sheet.raw_json -> 'campaign' then
+        raise exception 'Change the campaign in the character creator.' using errcode = '22023';
+      end if;
+      before_edit := sheet.raw_json;
+      after_edit := p_document;
+      foreach field_path in array array[
+        'name', 'hp.current', 'hp.temp', 'hp.maxOverride', 'hp.bonusMax',
+        'abilities.scores.str', 'abilities.scores.dex', 'abilities.scores.con',
+        'abilities.scores.int', 'abilities.scores.wis', 'abilities.scores.cha',
+        'settings.initiative.modifier', 'settings.initiative.addDex', 'settings.initiative.rollMode',
+        'settings.abilityModifiers.dex', 'derivedOverrides.initiative', 'combat.initiativeModifier'
+      ] loop
+        before_edit := before_edit #- string_to_array(field_path, '.');
+        after_edit := after_edit #- string_to_array(field_path, '.');
+      end loop;
+      if before_edit -> 'combat' = '{}'::jsonb then before_edit := before_edit - 'combat'; end if;
+      if after_edit -> 'combat' = '{}'::jsonb then after_edit := after_edit - 'combat'; end if;
+      if before_edit is distinct from after_edit then
+        raise exception 'This character change is available only in the standalone creator.' using errcode = '22023';
+      end if;
+    else
+      perform public.vtt_validate_character(p_reference, p_document);
+    end if;
   end if;
-  return jsonb_build_object('conflict', false, 'record', to_jsonb(sheet));
+  return public.vtt_commit_character(sheet, p_revision, p_document);
 end;
 $$;
 
@@ -299,6 +396,7 @@ begin
   owner := public.vtt_character_room_access(p_room, p_actor, p_reference, p_action in ('seed', 'read-seed'));
   if p_action in ('read', 'read-seed') then
     select * into sheet from public.character_sheets where reference = p_reference;
+    if found and sheet.creator_sheet then raise exception 'Character sheet access denied.' using errcode = '42501'; end if;
     if found and p_action = 'read-seed' and not public.vtt_character_seed_access(p_room, p_actor, sheet) then
       raise exception 'Character sheet access denied.' using errcode = '42501';
     end if;
@@ -314,12 +412,12 @@ begin
         (select r.owner_id from public.vtt_rooms r where r.id = p_room))
       on conflict (reference) do nothing;
     select * into sheet from public.character_sheets where reference = p_reference;
-    if not public.vtt_character_seed_access(p_room, p_actor, sheet) then
+    if sheet.creator_sheet or not public.vtt_character_seed_access(p_room, p_actor, sheet) then
       raise exception 'Character sheet access denied.' using errcode = '42501';
     end if;
   else
     select * into sheet from public.character_sheets where reference = p_reference for update;
-    if not found then raise exception 'Initialize the working character sheet first.'; end if;
+    if not found or sheet.creator_sheet then raise exception 'Initialize the repository character sheet first.'; end if;
     if p_data -> 'syncRevision' is distinct from to_jsonb(sheet.sync_revision)
       or (p_action = 'import' and p_data -> 'revision' is distinct from to_jsonb(sheet.revision)) then
       return jsonb_build_object('conflict', true, 'record', to_jsonb(sheet));
@@ -339,6 +437,9 @@ end;
 $$;
 
 revoke all on function public.vtt_character_room_access(uuid, uuid, text, boolean), public.vtt_validate_character(text, jsonb),
+  public.vtt_validate_character_document(text, jsonb), public.vtt_validate_creator_character(jsonb, text),
+  public.vtt_character_projected_modifier(jsonb), public.vtt_character_projection(jsonb),
+  public.vtt_commit_character(public.character_sheets, bigint, jsonb),
   public.vtt_character_seed_access(uuid, uuid, public.character_sheets),
   public.vtt_read_live_character(uuid, text), public.vtt_save_live_character(uuid, text, bigint, jsonb),
   public.vtt_git_character(uuid, uuid, text, text, jsonb) from public, anon, authenticated;
@@ -967,10 +1068,256 @@ begin
     select 1 from public.vtt_members m where m.room_id = r.id and m.user_id = caller
   );
   if not found then raise exception 'Join the room before opening character sheets.'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', s.id) || case when board.owner_id = caller
-    then jsonb_build_object('assignedUserIds', s.assigned_users) else '{}'::jsonb end order by s.id), '[]') into sheets
-  from public.vtt_room_sheets s where s.room_id = p_room and (board.owner_id = caller or caller = any(s.assigned_users));
+  select coalesce(jsonb_agg(
+    jsonb_build_object('id', s.id) ||
+    case when sheet.creator_sheet then jsonb_build_object(
+      'creator', true, 'rowId', sheet.id, 'documentId', sheet.raw_json ->> 'id',
+      'name', sheet.character_name, 'campaignName', sheet.campaign_name,
+      'allowDmAssignment', sheet.allow_dm_assignment)
+    else '{}'::jsonb end ||
+    case when board.owner_id = caller then jsonb_build_object('assignedUserIds', s.assigned_users,
+      'ownerMemberId', case when sheet.creator_sheet and exists (
+        select 1 from public.vtt_members m where m.room_id = p_room and m.user_id = sheet.created_by
+      ) then sheet.created_by end)
+    else '{}'::jsonb end order by s.id), '[]') into sheets
+  from public.vtt_room_sheets s left join public.character_sheets sheet on sheet.reference = s.id
+  where s.room_id = p_room and (board.owner_id = caller or caller = any(s.assigned_users) or
+    (sheet.creator_sheet and sheet.created_by = caller));
   return jsonb_build_object('revision', board.character_revision, 'sheets', sheets);
+end;
+$$;
+
+-- Discovery is eligibility to establish an association. Document reads still require room access.
+create or replace function public.vtt_creator_can_import(sheet public.character_sheets, p_room uuid, p_actor uuid)
+returns boolean language sql stable set search_path = '' as $$
+  select sheet.creator_sheet and sheet.created_by is not null and (
+    sheet.created_by = p_actor or (
+      not exists (select 1 from public.vtt_creator_room_exclusions x where x.room_id = p_room and x.character_id = sheet.id)
+      and (sheet.sharing_scope = 'public' or (sheet.sharing_scope = 'room_members' and exists (
+        select 1 from public.vtt_members m where m.room_id = p_room and m.user_id = sheet.created_by
+      )))
+    )
+  );
+$$;
+
+create or replace function public.vtt_creator_library_entry(
+  sheet public.character_sheets, p_actor uuid, p_room uuid, p_associated boolean
+)
+returns jsonb language plpgsql stable set search_path = '' as $$
+begin
+  return jsonb_build_object(
+    'id', sheet.reference, 'rowId', sheet.id, 'revision', sheet.revision,
+    'name', sheet.character_name, 'campaignName', sheet.campaign_name, 'creator', true,
+    'ownerName', coalesce(public.vtt_player_identity(sheet.created_by) ->> 'name', 'Former member'),
+    'source', case
+      when sheet.created_by = p_actor then 'mine'
+      when sheet.sharing_scope = 'room_members' and exists (
+        select 1 from public.vtt_members m where m.room_id = p_room and m.user_id = sheet.created_by
+      ) then 'room_members'
+      when sheet.sharing_scope = 'public' then 'public'
+      else 'room'
+    end,
+    'associated', p_associated,
+    'initiativeReady', public.vtt_character_projected_modifier(sheet.raw_json) is not null
+  );
+end;
+$$;
+
+create or replace function public.vtt_list_shareable_sheets(p_room uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare actor uuid := auth.uid();
+begin
+  if not exists (
+    select 1 from public.vtt_rooms r join public.vtt_members m on m.room_id = r.id
+    where r.id = p_room and r.owner_id = actor and m.user_id = actor
+  ) then raise exception 'Only the DM can list characters to share.' using errcode = '42501'; end if;
+  return (
+    select coalesce(jsonb_agg(public.vtt_creator_library_entry(sheet, actor, p_room, s.id is not null)
+      order by sheet.campaign_name, sheet.character_name, sheet.reference), '[]')
+    from public.character_sheets sheet
+    left join public.vtt_room_sheets s on s.room_id = p_room and s.id = sheet.reference
+    where sheet.creator_sheet and (s.id is not null or public.vtt_creator_can_import(sheet, p_room, actor))
+  );
+end;
+$$;
+
+create or replace function public.vtt_list_my_room_sheets(p_room uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare actor uuid := auth.uid();
+begin
+  if not exists (select 1 from public.vtt_members where room_id = p_room and user_id = actor) then
+    raise exception 'Join this room before sharing characters.' using errcode = '42501';
+  end if;
+  return (
+    select coalesce(jsonb_agg(public.vtt_creator_library_entry(sheet, actor, p_room, s.id is not null)
+      order by sheet.campaign_name, sheet.character_name, sheet.reference), '[]')
+    from public.character_sheets sheet
+    left join public.vtt_room_sheets s on s.room_id = p_room and s.id = sheet.reference
+    where sheet.creator_sheet and sheet.created_by = actor
+  );
+end;
+$$;
+
+-- Callers authorize the actor and lock the room before inserting or removing an association.
+create or replace function public.vtt_insert_room_sheet(
+  board public.vtt_rooms, p_reference text, p_assigned uuid[]
+)
+returns jsonb language plpgsql set search_path = '' as $$
+begin
+  if (select count(*) from public.vtt_room_sheets where room_id = board.id) >= 64 then
+    raise exception 'A room can import up to 64 character sheets.';
+  end if;
+  insert into public.vtt_room_sheets (room_id, id, assigned_users) values (board.id, p_reference, p_assigned);
+  update public.vtt_rooms set revision = revision + 1, character_revision = character_revision + 1,
+    last_activity_at = clock_timestamp() where id = board.id returning * into board;
+  return to_jsonb(board);
+end;
+$$;
+
+create or replace function public.vtt_remove_room_sheet(board public.vtt_rooms, p_reference text)
+returns jsonb language plpgsql set search_path = '' as $$
+begin
+  delete from public.vtt_room_sheets where room_id = board.id and id = p_reference;
+  if not found then return to_jsonb(board); end if;
+  update public.vtt_rooms set revision = revision + 1, character_revision = character_revision + 1,
+    tokens = (select coalesce(jsonb_object_agg(key, case when value ->> 'characterSheetId' = p_reference
+      then value - 'characterSheetId' else value end), '{}') from jsonb_each(board.tokens)),
+    last_activity_at = clock_timestamp() where id = board.id returning * into board;
+  return to_jsonb(board);
+end;
+$$;
+
+create or replace function public.vtt_check_creator_import(
+  sheet public.character_sheets, p_revision jsonb
+)
+returns void language plpgsql set search_path = '' as $$
+begin
+  if p_revision is distinct from to_jsonb(sheet.revision) then
+    raise exception 'The character changed. Reload the library and try again.' using errcode = 'PT409';
+  end if;
+  perform public.vtt_validate_creator_character(sheet.raw_json, sheet.raw_json ->> 'id');
+  perform public.vtt_character_projection(sheet.raw_json);
+end;
+$$;
+
+create or replace function public.vtt_share_creator_in_room(
+  p_room uuid, p_reference text, p_sheet_revision bigint, p_character_revision bigint
+)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  board public.vtt_rooms%rowtype;
+  sheet public.character_sheets%rowtype;
+begin
+  select * into board from public.vtt_rooms where id = p_room for update;
+  if not found or not exists (select 1 from public.vtt_members where room_id = p_room and user_id = actor) then
+    raise exception 'Join this room before sharing characters.' using errcode = '42501';
+  end if;
+  select * into sheet from public.character_sheets
+    where reference = p_reference and creator_sheet and created_by = actor for update;
+  if not found then raise exception 'Only the owner can share this character.' using errcode = '42501'; end if;
+  if exists (select 1 from public.vtt_room_sheets where room_id = p_room and id = p_reference) then
+    return to_jsonb(board);
+  end if;
+  if p_character_revision is distinct from board.character_revision then
+    raise exception 'Room character sheets changed. Reload the room choices and try again.' using errcode = 'PT409';
+  end if;
+  perform public.vtt_check_creator_import(sheet, to_jsonb(p_sheet_revision));
+  delete from public.vtt_creator_room_exclusions where room_id = p_room and character_id = sheet.id;
+  return public.vtt_insert_room_sheet(board, p_reference, array[actor]);
+end;
+$$;
+
+create or replace function public.vtt_creator_sharing(p_sheet_id text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  sheet public.character_sheets%rowtype;
+begin
+  select * into sheet from public.character_sheets
+    where reference = public.vtt_creator_sheet_reference(p_sheet_id, actor) and creator_sheet and created_by = actor;
+  if not found then raise exception 'Only the owner can manage sharing for this character.' using errcode = '42501'; end if;
+  return jsonb_build_object('reference', sheet.reference, 'revision', sheet.revision, 'scope', sheet.sharing_scope,
+    'allowDmAssignment', sheet.allow_dm_assignment, 'rooms', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', r.id, 'characterRevision', r.character_revision, 'associated', s.id is not null,
+        'canShare', m.user_id is not null,
+        'label', case when m.user_id is not null then nullif(r.map ->> 'name', '') end
+      ) order by r.last_activity_at desc nulls last, r.id), '[]')
+      from public.vtt_rooms r
+      left join public.vtt_members m on m.room_id = r.id and m.user_id = actor
+      left join public.vtt_room_sheets s on s.room_id = r.id and s.id = sheet.reference
+      where m.user_id is not null or s.id is not null
+    ));
+end;
+$$;
+
+create or replace function public.vtt_set_creator_sharing(
+  p_sheet_id text, p_scope text, p_allow_dm_assignment boolean
+)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  ref text := public.vtt_creator_sheet_reference(p_sheet_id, actor);
+  sheet public.character_sheets%rowtype;
+  room_id_to_lock uuid;
+  locked_rooms uuid[] := '{}';
+begin
+  if p_scope is null or p_scope not in ('private', 'room_members', 'public') or p_allow_dm_assignment is null then
+    raise exception 'Choose a sharing scope and assignment preference.' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.character_sheets where reference = ref and creator_sheet and created_by = actor) then
+    raise exception 'Only the owner can change character sharing.' using errcode = '42501';
+  end if;
+  -- Keep the room-to-sheet lock order used by imports, edits and initiative. If a new association
+  -- appeared while locking the rooms, retry rather than taking another room lock out of order.
+  for room_id_to_lock in
+    select r.id from public.vtt_rooms r join public.vtt_room_sheets s on s.room_id = r.id
+    where s.id = ref order by r.id for update of r
+  loop
+    locked_rooms := array_append(locked_rooms, room_id_to_lock);
+  end loop;
+  select * into sheet from public.character_sheets
+    where reference = ref and creator_sheet and created_by = actor for update;
+  if not found then raise exception 'This character is no longer available.' using errcode = '42501'; end if;
+  if p_scope <> 'private' then perform public.vtt_character_projection(sheet.raw_json); end if;
+  if p_allow_dm_assignment is distinct from sheet.allow_dm_assignment then
+    if exists (select 1 from public.vtt_room_sheets where id = ref and not (room_id = any(locked_rooms))) then
+      raise exception 'Room sharing changed. Review the rooms and try again.' using errcode = 'PT409';
+    end if;
+    if not p_allow_dm_assignment then
+      update public.vtt_room_sheets s set assigned_users = array(
+        select m.user_id from public.vtt_members m where m.room_id = s.room_id and m.user_id = actor
+      ) where s.id = ref;
+    end if;
+    update public.vtt_rooms r set revision = revision + 1, character_revision = character_revision + 1
+    where r.id = any(locked_rooms) and exists (
+      select 1 from public.vtt_room_sheets s where s.room_id = r.id and s.id = ref
+    );
+  end if;
+  update public.character_sheets set sharing_scope = p_scope, allow_dm_assignment = p_allow_dm_assignment
+    where id = sheet.id and (sharing_scope, allow_dm_assignment) is distinct from (p_scope, p_allow_dm_assignment);
+  return public.vtt_creator_sharing(p_sheet_id);
+end;
+$$;
+
+create or replace function public.vtt_revoke_creator_room(p_sheet_id text, p_room uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  board public.vtt_rooms%rowtype;
+  sheet public.character_sheets%rowtype;
+begin
+  select * into board from public.vtt_rooms where id = p_room for update;
+  select * into sheet from public.character_sheets
+    where reference = public.vtt_creator_sheet_reference(p_sheet_id, actor) and creator_sheet and created_by = actor for update;
+  if not found then raise exception 'Only the owner can revoke character sharing.' using errcode = '42501'; end if;
+  if board.id is null or not exists (select 1 from public.vtt_room_sheets where room_id = p_room and id = sheet.reference) then
+    return false;
+  end if;
+  insert into public.vtt_creator_room_exclusions (character_id, room_id) values (sheet.id, p_room) on conflict do nothing;
+  perform public.vtt_remove_room_sheet(board, sheet.reference);
+  return true;
 end;
 $$;
 
@@ -987,7 +1334,11 @@ declare
   token_player uuid;
   sheets_changed boolean := false;
   live_sheet public.character_sheets%rowtype;
+  owner_member uuid;
 begin
+  if not exists (select 1 from public.vtt_members where room_id = board.id and user_id = board.owner_id) then
+    raise exception 'Join this room before managing character sheets.' using errcode = '42501';
+  end if;
   if octet_length(data::text) > 16000 then raise exception 'Invalid character sheet update.'; end if;
   if data -> 'characterRevision' is distinct from to_jsonb(board.character_revision) then
     raise exception 'Room character sheets changed. Try again with the current list.';
@@ -998,28 +1349,30 @@ begin
 
   if action = 'sheet_import' then
     if exists (select 1 from public.vtt_room_sheets where room_id = board.id and id = sheet_id) then return to_jsonb(board); end if;
-    select * into live_sheet from public.character_sheets where reference = sheet_id;
-    if not found then raise exception 'Initialize the working character sheet first.'; end if;
-    if not public.vtt_character_seed_access(board.id, board.owner_id, live_sheet) then
+    select * into live_sheet from public.character_sheets where reference = sheet_id for update;
+    if not found then raise exception 'This character is unavailable to this room.' using errcode = '42501'; end if;
+    if live_sheet.creator_sheet then
+      if not public.vtt_creator_can_import(live_sheet, board.id, board.owner_id) then
+        raise exception 'This character is unavailable to this room.' using errcode = '42501';
+      end if;
+      perform public.vtt_check_creator_import(live_sheet, data -> 'sheetRevision');
+      select user_id into owner_member from public.vtt_members where room_id = board.id and user_id = live_sheet.created_by;
+      if found then assigned := array[owner_member]; end if;
+    elsif not public.vtt_character_seed_access(board.id, board.owner_id, live_sheet) then
       raise exception 'The DM does not have permission to share this working character with a new room.';
     end if;
-    if (select count(*) from public.vtt_room_sheets where room_id = board.id) >= 64 then
-      raise exception 'A room can import up to 64 character sheets.';
-    end if;
-    insert into public.vtt_room_sheets (room_id, id) values (board.id, sheet_id);
-    sheets_changed := true;
+    return public.vtt_insert_room_sheet(board, sheet_id, assigned);
   elsif action = 'sheet_remove' then
-    delete from public.vtt_room_sheets where room_id = board.id and id = sheet_id;
-    sheets_changed := found;
-    if sheets_changed then
-      select coalesce(jsonb_object_agg(key, case when value ->> 'characterSheetId' = sheet_id
-        then value - 'characterSheetId' else value end), '{}') into next_tokens from jsonb_each(board.tokens);
-    end if;
+    return public.vtt_remove_room_sheet(board, sheet_id);
   else
     if sheet_id is not null and not exists (select 1 from public.vtt_room_sheets where room_id = board.id and id = sheet_id) then
       raise exception 'Import that character sheet into this room first.';
     end if;
     if action = 'sheet_assign' then
+      select * into live_sheet from public.character_sheets where reference = sheet_id;
+      if live_sheet.creator_sheet and not live_sheet.allow_dm_assignment then
+        raise exception 'The character owner has disabled DM assignments.' using errcode = '42501';
+      end if;
       if jsonb_typeof(data -> 'assignedUserIds') is distinct from 'array' then raise exception 'Choose room members for this sheet.'; end if;
       if jsonb_array_length(data -> 'assignedUserIds') > 200 then raise exception 'Choose up to 200 room members per sheet.'; end if;
       for requested_user in select value from jsonb_array_elements(data -> 'assignedUserIds') loop
@@ -1032,7 +1385,12 @@ begin
       if exists (select 1 from unnest(assigned) as users(user_id) where not exists (
         select 1 from public.vtt_members m where m.room_id = board.id and m.user_id = users.user_id
       )) then raise exception 'A selected player is no longer in this room.'; end if;
+      if live_sheet.creator_sheet then
+        select user_id into owner_member from public.vtt_members where room_id = board.id and user_id = live_sheet.created_by;
+        if found then assigned := assigned || owner_member; end if;
+      end if;
       select coalesce(array_agg(distinct user_id order by user_id), '{}') into assigned from unnest(assigned) as users(user_id);
+      if cardinality(assigned) > 200 then raise exception 'Choose up to 200 room members per sheet.'; end if;
       update public.vtt_room_sheets set assigned_users = assigned
         where room_id = board.id and id = sheet_id and assigned_users is distinct from assigned;
       sheets_changed := found;
@@ -1046,6 +1404,10 @@ begin
         raise exception 'Invalid character sheet assignment option.';
       end if;
       if data -> 'assignToTokenPlayer' = 'true'::jsonb then
+        select * into live_sheet from public.character_sheets where reference = sheet_id;
+        if live_sheet.creator_sheet and not live_sheet.allow_dm_assignment then
+          raise exception 'The character owner has disabled DM assignments.' using errcode = '42501';
+        end if;
         if data -> 'expectedAssignedUserId' is distinct from token -> 'assignedUserId' then
           raise exception 'The token’s assigned player changed. Check the current assignment and try again.';
         end if;
@@ -1163,6 +1525,8 @@ declare
   token jsonb := board.tokens -> id;
   reference_id text := data ->> 'reference';
   sheet jsonb;
+  sheet_is_creator boolean;
+  sheet_revision bigint;
   target integer;
   next_index integer;
   entry_count integer := jsonb_array_length(entries);
@@ -1200,9 +1564,14 @@ begin
           raise exception 'The token is no longer linked to this character sheet.';
         end if;
         perform public.vtt_character_room_access(board.id, actor, reference_id, false);
-        select raw_json into sheet from public.character_sheets where reference = reference_id;
+        select raw_json, creator_sheet, revision into sheet, sheet_is_creator, sheet_revision
+        from public.character_sheets where reference = reference_id for share;
         if not found then raise exception 'Initialize the working character sheet first.'; end if;
-        modifier := public.vtt_initiative_modifier(sheet);
+        if (sheet_is_creator or data ? 'sheetRevision') and data -> 'sheetRevision' is distinct from to_jsonb(sheet_revision) then
+          raise exception 'The character changed. Wait for the sheet to update and roll again.' using errcode = 'PT409';
+        end if;
+        modifier := case when sheet_is_creator then public.vtt_character_projection(sheet)
+          else public.vtt_initiative_modifier(sheet) end;
       else
         modifier := public.vtt_integer(data, 'value', -1000, 1000);
       end if;
@@ -2646,8 +3015,14 @@ grant execute on function public.vtt_clear_exploration(uuid, uuid) to authentica
 revoke all on function public.vtt_apply_room_sheet(public.vtt_rooms, text, jsonb),
   public.vtt_apply_initiative(public.vtt_rooms, jsonb, uuid), public.vtt_roll_dice(integer, integer),
   public.vtt_prune_initiative(jsonb, jsonb), public.vtt_prune_token_initiative(), public.vtt_initiative_modifier(jsonb),
-  public.vtt_read_room_sheets(uuid) from public, anon, authenticated;
-grant execute on function public.vtt_read_room_sheets(uuid) to authenticated;
+  public.vtt_creator_can_import(public.character_sheets, uuid, uuid),
+  public.vtt_creator_library_entry(public.character_sheets, uuid, uuid, boolean),
+  public.vtt_insert_room_sheet(public.vtt_rooms, text, uuid[]), public.vtt_remove_room_sheet(public.vtt_rooms, text),
+  public.vtt_check_creator_import(public.character_sheets, jsonb),
+  public.vtt_read_room_sheets(uuid), public.vtt_list_shareable_sheets(uuid), public.vtt_list_my_room_sheets(uuid),
+  public.vtt_share_creator_in_room(uuid, text, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.vtt_read_room_sheets(uuid), public.vtt_list_shareable_sheets(uuid),
+  public.vtt_list_my_room_sheets(uuid), public.vtt_share_creator_in_room(uuid, text, bigint, bigint) to authenticated;
 
 revoke all on function public.vtt_clean_player_name(text), public.vtt_discord_name(jsonb),
   public.vtt_player_identity(uuid), public.vtt_can_read_player_name(uuid),
@@ -2656,10 +3031,14 @@ grant execute on function public.vtt_can_read_player_name(uuid),
   public.vtt_get_player_identity(), public.vtt_set_player_name(text) to authenticated;
 
 revoke all on function public.vtt_creator_sheet_reference(text, uuid),
-  public.vtt_creator_sheet_list(), public.vtt_creator_sheet_save(jsonb),
-  public.vtt_creator_sheet_delete(text) from public, anon, authenticated;
+  public.vtt_creator_sheet_list(), public.vtt_creator_sheet_read(text), public.vtt_creator_sheet_save(jsonb, bigint),
+  public.vtt_creator_sheet_delete(text), public.vtt_creator_sharing(text),
+  public.vtt_set_creator_sharing(text, text, boolean), public.vtt_revoke_creator_room(text, uuid)
+  from public, anon, authenticated;
 grant execute on function public.vtt_creator_sheet_list(),
-  public.vtt_creator_sheet_save(jsonb), public.vtt_creator_sheet_delete(text) to authenticated;
+  public.vtt_creator_sheet_read(text), public.vtt_creator_sheet_save(jsonb, bigint),
+  public.vtt_creator_sheet_delete(text), public.vtt_creator_sharing(text),
+  public.vtt_set_creator_sharing(text, text, boolean), public.vtt_revoke_creator_room(text, uuid) to authenticated;
 
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
