@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function createChatFixture() {
+  const listeners = new Map();
+  const sent = [];
+  let setStatus;
+  const replies = [];
+  const sheetWindow = { postMessage(message, origin) { replies.push({ message, origin }); } };
+  const wrapper = { dataset: { sheetId: "creator-owner/s-character" } };
+  const frame = {
+    contentWindow: sheetWindow,
+    closest(selector) { assert.equal(selector, ".vtt-sheet-window"); return wrapper; },
+  };
+  const element = () => {
+    const children = [];
+    return {
+      dataset: {},
+      addEventListener() {},
+      setAttribute() {},
+      replaceChildren() { children.length = 0; },
+      append(...items) { children.push(...items); },
+      insertBefore(item, next) {
+        const index = next ? children.indexOf(next) : -1;
+        if (index < 0) children.push(item);
+        else children.splice(index, 0, item);
+      },
+      classList: { toggle() {} },
+      get children() { return children; },
+      get firstElementChild() { return children[0] || null; },
+      get lastElementChild() { return children[children.length - 1] || null; },
+      scrollHeight: 0,
+      scrollTop: 0,
+      clientHeight: 1,
+    };
+  };
+  const elements = new Map([
+    ["room-chat", { ...element(), open: false }],
+    ["pin-chat", { ...element(), getAttribute: () => "false" }],
+    ["chat-log", element()],
+    ["chat-form", element()],
+    ["chat-message", { ...element(), value: "" }],
+    ["chat-send", element()],
+    ["chat-connection", { ...element(), textContent: "" }],
+    ["chat-status", { ...element(), textContent: "" }],
+  ]);
+  const context = vm.createContext({
+    document: {
+      getElementById: id => elements.get(id),
+      createElement: element,
+      querySelectorAll: selector => selector === ".vtt-sheet-window iframe" ? [frame] : [],
+      addEventListener() {},
+    },
+    window: {
+      VttDiceEffects: { enable() {}, clear() {}, play() {} },
+      addEventListener(type, listener) { listeners.set(type, listener); },
+      clearTimeout() {},
+      setTimeout() {},
+    },
+    location: { origin: "https://nat1.test" },
+    localStorage: { getItem: () => null, setItem() {} },
+    crypto: { randomUUID: () => "request-id" },
+    matchMedia: () => ({ matches: true }),
+    console,
+  });
+  vm.runInContext(readFileSync(resolve(__dirname, "../vtt-chat.js"), "utf8"), context);
+  context.window.VttChat.open({
+    watch(_messages, onStatus) { setStatus = onStatus; },
+    async postCharacterRoll(request, roll) {
+      sent.push({ request, roll });
+      return {
+        id: "1",
+        body: roll.label,
+        display_name: "Player",
+        roll: {
+          kind: "character", character: roll.name, label: roll.label,
+          formula: roll.formula, total: 20, terms: [{ sign: 1, faces: [16, 20], keptFaces: [16] }],
+        },
+      };
+    },
+  });
+
+  return {
+    sent,
+    replies,
+    receive(source = sheetWindow) {
+      listeners.get("message")({
+        origin: "https://nat1.test",
+        source,
+        data: {
+          namespace: "nat1-character-sheet",
+          version: 1,
+          type: "roll-request",
+          characterId: wrapper.dataset.sheetId,
+          data: {
+            requestId: "30000000-0000-4000-8000-000000000001",
+            formula: "2d20kh1+4", label: "Perception", name: "Sable",
+          },
+        },
+      });
+    },
+    markReady() { setStatus(null); },
+  };
+}
+
+test("VTT accepts roll requests only from the matching open sheet and queues until chat is ready", async () => {
+  const fixture = createChatFixture();
+  fixture.receive({});
+  assert.equal(fixture.sent.length, 0);
+
+  fixture.receive();
+  assert.equal(fixture.sent.length, 0);
+  fixture.markReady();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(fixture.sent.length, 1);
+  assert.equal(fixture.sent[0].request, "request-id");
+  assert.deepEqual({ ...fixture.sent[0].roll }, {
+    requestId: "30000000-0000-4000-8000-000000000001",
+    formula: "2d20kh1+4",
+    label: "Perception",
+    name: "Sable",
+  });
+  assert.equal(fixture.replies[0].message.type, "roll-result");
+  assert.equal(fixture.replies[0].message.data.requestId, "30000000-0000-4000-8000-000000000001");
+  assert.equal(fixture.replies[0].message.data.total, 20);
+});

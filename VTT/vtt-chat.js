@@ -19,6 +19,8 @@
   let chat;
   let ready = false;
   let sending = false;
+  let processingCharacterRolls = false;
+  const pendingCharacterRolls = [];
   let draft;
   let clearedThrough = 0;
 
@@ -68,6 +70,16 @@
     if (message.roll.kind === "initiative") {
       result.textContent = message.body;
       breakdown.textContent = initiativeFormula(message.roll);
+    } else if (message.roll.kind === "character") {
+      result.textContent = `${message.roll.character} · ${message.roll.label}: ${total}`;
+      breakdown.textContent = `${message.roll.formula}: ${message.roll.terms.map(term => {
+        const sign = term.sign < 0 ? "−" : "+";
+        if (Object.hasOwn(term, "modifier")) return `${sign} ${term.modifier}`;
+        const kept = term.keptFaces.length !== term.faces.length
+          ? ` (kept ${term.keptFaces.join(", ")})`
+          : "";
+        return `${sign} [${term.faces.join(", ")}]${kept}`;
+      }).join(" ")} = ${total}`;
     } else {
       result.textContent = `Rolled ${count}d${sides} → ${total}`;
       breakdown.textContent = faces.join(", ");
@@ -125,6 +137,10 @@
     ready = false;
     sending = false;
     draft = null;
+    for (const request of pendingCharacterRolls) {
+      replyCharacterRoll(request, { error: "The VTT room closed before the roll was sent." });
+    }
+    pendingCharacterRolls.length = 0;
     clearedThrough = 0;
     messageInput.value = "";
     feedback.textContent = "";
@@ -150,6 +166,7 @@
       setSendAvailability();
       if (!error) {
         connection.textContent = "";
+        processCharacterRolls();
       } else if (error.code === "PGRST205" || error.code === "42P01") {
         connection.textContent = "Chat needs the latest VTT/supabase.sql applied in Supabase.";
       } else {
@@ -194,77 +211,90 @@
     }
   });
 
-  function rollDie(sides) {
-    if (window.crypto?.getRandomValues) {
-      const array = new Uint32Array(1);
-      const limit = Math.floor(0x100000000 / sides) * sides;
-      let value;
-      do {
-        window.crypto.getRandomValues(array);
-        value = array[0];
-      } while (value >= limit);
-      return (value % sides) + 1;
+  async function processCharacterRolls() {
+    if (processingCharacterRolls || !ready || !chat) return;
+    processingCharacterRolls = true;
+    try {
+      while (ready && chat && pendingCharacterRolls.length) {
+        const request = pendingCharacterRolls.shift();
+        const { roll } = request;
+        const activeChat = chat;
+        try {
+          const posted = await activeChat.postCharacterRoll(crypto.randomUUID(), roll);
+          if (typeof posted?.roll?.total !== "number" || !Number.isFinite(posted.roll.total)) {
+            throw new Error("The VTT did not return a character roll result.");
+          }
+          if (chat !== activeChat) {
+            replyCharacterRoll(request, { total: posted.roll.total });
+            continue;
+          }
+          panel.open = true;
+          addMessages([posted], true);
+          log.scrollTop = log.scrollHeight;
+          replyCharacterRoll(request, { total: posted.roll.total });
+        } catch (error) {
+          if (chat === activeChat) feedback.textContent = error.message || "Could not post character roll.";
+          replyCharacterRoll(request, { error: error.message || "Could not post character roll." });
+        }
+      }
+    } finally {
+      processingCharacterRolls = false;
+      if (ready && chat && pendingCharacterRolls.length) processCharacterRolls();
     }
-    return Math.floor(Math.random() * sides) + 1;
   }
 
-  function evaluateRollFormula(formula) {
-    const cleaned = String(formula || "").replace(/\s+/g, "");
-    if (!cleaned || !/^[+-]?(\d+d\d+(?:k[hl]\d+)?|\d+)([+-](\d+d\d+(?:k[hl]\d+)?|\d+))*$/i.test(cleaned)) return null;
-    const tokens = cleaned.match(/[+-]?(\d+d\d+(?:k[hl]\d+)?|\d+)/gi);
-    if (!tokens) return null;
-    let total = 0;
-    const parts = [];
-    for (const token of tokens) {
-      const sign = token.startsWith("-") ? -1 : 1;
-      const body = token.replace(/^[+-]/, "");
-      const diceMatch = body.match(/^(\d+)d(\d+)(?:k([hl])(\d+))?$/i);
-      if (diceMatch) {
-        const count = Number(diceMatch[1]);
-        const sides = Number(diceMatch[2]);
-        const keepKind = diceMatch[3]?.toLowerCase();
-        const keepCount = diceMatch[4] ? Number(diceMatch[4]) : count;
-        if (count < 1 || count > 100 || sides < 2 || sides > 1000 || keepCount < 1) return null;
-        const rolls = [];
-        for (let i = 0; i < count; i += 1) rolls.push(rollDie(sides));
-        const kept = keepKind
-          ? [...rolls].sort((a, b) => (keepKind === "h" ? b - a : a - b)).slice(0, Math.min(keepCount, count))
-          : rolls;
-        const sum = kept.reduce((acc, n) => acc + n, 0);
-        total += sign * sum;
-        const prefix = parts.length ? (sign < 0 ? " - " : " + ") : (sign < 0 ? "-" : "");
-        parts.push(`${prefix}[${rolls.join(", ")}]`);
-      } else {
-        const value = Number(body);
-        total += sign * value;
-        const prefix = parts.length ? (sign < 0 ? " - " : " + ") : (sign < 0 ? "-" : "");
-        parts.push(`${prefix}${value}`);
-      }
-    }
-    return { total, detail: parts.join("") };
+  function replyCharacterRoll(request, result) {
+    request.source.postMessage({
+      namespace: "nat1-character-sheet",
+      version: 1,
+      type: "roll-result",
+      characterId: request.characterId,
+      data: { requestId: request.roll.requestId, ...result },
+    }, location.origin);
+  }
+
+  function isOpenSheetRoll(event, data) {
+    if (event.origin !== location.origin || !event.source ||
+        data.namespace !== "nat1-character-sheet" || data.version !== 1 ||
+        data.type !== "roll-request" || typeof data.characterId !== "string" ||
+        Object.keys(data).length !== 5 || !data.data || typeof data.data !== "object" ||
+        Array.isArray(data.data)) return false;
+    const { requestId, formula, label, name } = data.data;
+    if (Object.keys(data.data).length !== 4 || typeof requestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId) ||
+        typeof formula !== "string" || formula.length > 200 ||
+        typeof label !== "string" || !label.trim() || label.length > 100 ||
+        typeof name !== "string" || !name.trim() || name.length > 160) return false;
+    return [...document.querySelectorAll(".vtt-sheet-window iframe")].some(frame =>
+      frame.contentWindow === event.source &&
+      frame.closest(".vtt-sheet-window")?.dataset.sheetId === data.characterId);
   }
 
   window.addEventListener("message", async (event) => {
-    if (event.origin !== location.origin) return;
     const data = event.data;
-    if (!data || data.type !== "nat1:roll" || !ready || !chat) return;
-    const formula = String(data.formula || "").trim();
-    const label = String(data.label || "Roll").trim();
-    const name = String(data.name || "Character").trim();
-    const evaluated = evaluateRollFormula(formula);
-    const rawText = evaluated
-      ? `${name} rolled ${label} (${formula}): ${evaluated.detail} = ${evaluated.total}`
-      : `${name} rolled ${label}: ${formula}`;
-    const text = rawText.slice(0, 300);
-    const activeChat = chat;
-    try {
-      const posted = await activeChat.post(crypto.randomUUID(), text);
-      if (chat !== activeChat) return;
-      addMessages([posted], true);
-      log.scrollTop = log.scrollHeight;
-    } catch (error) {
-      if (chat === activeChat) feedback.textContent = error.message || "Could not post character roll.";
+    if (!data || !isOpenSheetRoll(event, data)) return;
+    const request = {
+      characterId: data.characterId,
+      source: event.source,
+      roll: {
+        requestId: data.data.requestId,
+        formula: data.data.formula.trim(),
+        label: data.data.label.trim(),
+        name: data.data.name.trim(),
+      },
+    };
+    if (!chat) {
+      feedback.textContent = "Join a room before rolling from a character sheet.";
+      replyCharacterRoll(request, { error: feedback.textContent });
+      return;
     }
+    if (pendingCharacterRolls.length >= 20) {
+      feedback.textContent = "Character roll queue is full. Wait for chat to reconnect.";
+      replyCharacterRoll(request, { error: feedback.textContent });
+      return;
+    }
+    pendingCharacterRolls.push(request);
+    processCharacterRolls();
   });
 
   window.VttChat = { open, clearThrough, close, initiativeFormula };

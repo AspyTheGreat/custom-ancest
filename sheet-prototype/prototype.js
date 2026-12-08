@@ -43,6 +43,25 @@ const account = window.Nat1Account;
 const documentFields = window.Nat1CharacterDocument;
 const root = document.getElementById('proto-root');
 let live;
+const pendingVttRolls = new Map();
+const LIVE_CHARACTER_ID = `${sheetParams.get('campaign') || ''}/${sheetParams.get('character') || ''}`;
+
+if (LIVE) {
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (event.origin !== location.origin || event.source !== window.parent ||
+        message?.namespace !== 'nat1-character-sheet' || message.version !== 1 ||
+        message.type !== 'roll-result' || message.characterId !== LIVE_CHARACTER_ID ||
+        typeof message.data?.requestId !== 'string') return;
+    const pending = pendingVttRolls.get(message.data.requestId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingVttRolls.delete(message.data.requestId);
+    pending.resolve(typeof message.data.total === 'number' && Number.isFinite(message.data.total)
+      ? message.data.total
+      : null);
+  });
+}
 
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
@@ -656,9 +675,9 @@ async function rollCheck(label, mod, forcedMode, kind = 'check') {
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
     const total = await pending;
-    if (Number.isFinite(Number(total))) {
-      rememberRoll(label, Number(total) - safe, safe, Number(total));
-      notifyCriticalRoll(label, Number(total), safe, kind);
+    if (typeof total === 'number' && Number.isFinite(total)) {
+      rememberRoll(label, total - safe, safe, total);
+      notifyCriticalRoll(label, total, safe, kind);
     }
     else showRollToast(`${label}: the Compendium roller did not return a result.`);
     return;
@@ -678,6 +697,23 @@ function notifyCriticalRoll(label, total, modifier, kind) {
 
 function sendToCompendiumDiceRoller(formula, label) {
   const name = (character && character.name) || 'Character';
+  if (LIVE && window.parent && window.parent !== window) {
+    return new Promise(resolve => {
+      const requestId = crypto.randomUUID();
+      const timer = window.setTimeout(() => {
+        pendingVttRolls.delete(requestId);
+        resolve(null);
+      }, 15000);
+      pendingVttRolls.set(requestId, { resolve, timer });
+      window.parent.postMessage({
+        namespace: 'nat1-character-sheet',
+        version: 1,
+        type: 'roll-request',
+        characterId: LIVE_CHARACTER_ID,
+        data: { requestId, formula, label, name },
+      }, location.origin);
+    });
+  }
   try {
     const parentWin = window.parent;
     if (parentWin && parentWin !== window) {
@@ -740,7 +776,7 @@ async function rollHitDie(classIndex) {
     return;
   }
   const total = pending ? await pending : rollLocalFormula(formula);
-  if (!Number.isFinite(Number(total))) {
+  if (typeof total !== 'number' || !Number.isFinite(total)) {
     showRollToast('Hit die result unavailable; no die was spent.');
     return;
   }

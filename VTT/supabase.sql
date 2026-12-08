@@ -2706,6 +2706,135 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_post_character_roll(
+  p_room uuid, p_request uuid, p_formula text, p_label text, p_character_name text
+)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  entry public.vtt_chat_messages%rowtype;
+  actor_name text;
+  activity_at timestamptz;
+  pruned_at timestamptz;
+  prune_due boolean;
+  formula text := regexp_replace(coalesce(p_formula, ''), '[[:space:]]', '', 'g');
+  part text[];
+  body text;
+  sign integer;
+  dice_match text[];
+  dice_count integer;
+  sides integer;
+  keep_kind text;
+  keep_count integer;
+  dice_faces integer[];
+  kept_faces integer[];
+  roll_result jsonb;
+  term_total integer;
+  roll_total bigint := 0;
+  total_dice integer := 0;
+  term_count integer := 0;
+  first_sides integer;
+  uniform_sides boolean := true;
+  terms jsonb := '[]'::jsonb;
+  all_faces integer[] := '{}';
+  roll_data jsonb;
+  character_name text := btrim(coalesce(p_character_name, ''));
+  label text := btrim(coalesce(p_label, ''));
+begin
+  if caller is null or not exists (
+    select 1 from public.vtt_members where room_id = p_room and user_id = caller
+  ) then raise exception 'Join the room to use chat.'; end if;
+  if p_request is null then raise exception 'Missing message ID.'; end if;
+
+  select last_activity_at, chat_pruned_at into activity_at, pruned_at
+    from public.vtt_rooms where id = p_room for no key update;
+  if not found then raise exception 'This room is no longer available.'; end if;
+  select * into entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
+  if found then return to_jsonb(entry); end if;
+  if exists (select 1 from public.vtt_chat_receipts
+    where room_id = p_room and request_id = p_request and expires_at > now()) then
+    return jsonb_build_object('cleared', true);
+  end if;
+  if char_length(formula) not between 1 and 200
+    or formula !~* '^[+-]?([0-9]{0,3}d[0-9]{1,4}(k[hl][0-9]{1,3})?|[0-9]{1,7})([+-]([0-9]{0,3}d[0-9]{1,4}(k[hl][0-9]{1,3})?|[0-9]{1,7}))*$'
+    or char_length(label) not between 1 and 100
+    or char_length(character_name) not between 1 and 160 then
+    raise exception 'Invalid character roll.' using errcode = '22023';
+  end if;
+
+  for part in
+    select regexp_matches(formula, '([+-]?)([0-9]{0,3}d[0-9]{1,4}(k[hl][0-9]{1,3})?|[0-9]{1,7})', 'gi')
+  loop
+    term_count := term_count + 1;
+    if term_count > 12 then raise exception 'Character rolls can contain up to 12 terms.' using errcode = '22023'; end if;
+    sign := case when part[1] = '-' then -1 else 1 end;
+    body := part[2];
+    if body ~* 'd' then
+      dice_match := regexp_match(body, '^([0-9]{0,3})d([0-9]{1,4})(?:k([hl])([0-9]{1,3}))?$', 'i');
+      dice_count := coalesce(nullif(dice_match[1], '')::integer, 1);
+      sides := dice_match[2]::integer;
+      keep_kind := lower(dice_match[3]);
+      keep_count := coalesce(nullif(dice_match[4], '')::integer, dice_count);
+      if dice_count not between 1 and 100 or sides not between 2 and 1000
+        or keep_count not between 1 and dice_count then
+        raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
+      end if;
+
+      roll_result := public.vtt_roll_dice(dice_count, sides);
+      select array_agg(value::integer) into dice_faces
+        from jsonb_array_elements_text(roll_result -> 'faces') as rolled(value);
+      if keep_kind is null then
+        kept_faces := dice_faces;
+      else
+        select array_agg(value order by
+          case when keep_kind = 'h' then value end desc,
+          case when keep_kind = 'l' then value end asc)
+          into kept_faces
+          from (select face as value from unnest(dice_faces) as rolled(face) order by
+            case when keep_kind = 'h' then face end desc,
+            case when keep_kind = 'l' then face end asc limit keep_count) kept;
+      end if;
+      select coalesce(sum(value), 0)::integer into term_total from unnest(kept_faces) as kept(value);
+      roll_total := roll_total + sign * term_total;
+      total_dice := total_dice + dice_count;
+      all_faces := all_faces || dice_faces;
+      if first_sides is null then first_sides := sides;
+      elsif first_sides <> sides then uniform_sides := false;
+      end if;
+      terms := terms || jsonb_build_array(jsonb_build_object(
+        'sign', sign, 'count', dice_count, 'sides', sides, 'faces', dice_faces,
+            'keptFaces', kept_faces, 'keep', keep_kind, 'total', term_total
+      ));
+    else
+      term_total := body::integer;
+      roll_total := roll_total + sign * term_total;
+      terms := terms || jsonb_build_array(jsonb_build_object('sign', sign, 'modifier', term_total));
+    end if;
+  end loop;
+
+  if total_dice = 0 then raise exception 'A character roll must include at least one die.' using errcode = '22023'; end if;
+  actor_name := left(public.vtt_player_identity(caller) ->> 'name', 24);
+  roll_data := jsonb_build_object(
+    'kind', 'character', 'character', character_name, 'label', label,
+    'formula', formula, 'total', roll_total, 'terms', terms,
+    'count', total_dice,
+    'sides', case when uniform_sides then first_sides end,
+    'faces', case when uniform_sides then to_jsonb(all_faces) else '[]'::jsonb end
+  );
+  insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
+  values (p_room, p_request, actor_name, label, roll_data, clock_timestamp())
+  returning * into entry;
+  prune_due := pruned_at is null or pruned_at <= entry.created_at - interval '10 minutes';
+  if prune_due then perform public.vtt_prune_chat(p_room); end if;
+  if prune_due or activity_at is null or activity_at <= entry.created_at - interval '1 minute' then
+    update public.vtt_rooms set last_activity_at = entry.created_at,
+      chat_pruned_at = case when prune_due then entry.created_at else pruned_at end
+    where id = p_room;
+  end if;
+  return to_jsonb(entry);
+end;
+$$;
+
 -- Preserve cached clients during the frontend update. All authors come from the authenticated session.
 create or replace function public.vtt_post_chat(p_room uuid, p_request uuid, p_name text, p_body text)
 returns jsonb language sql set search_path = '' as $$
@@ -3043,6 +3172,7 @@ grant execute on function public.vtt_creator_sheet_list(),
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
+  public.vtt_post_character_roll(uuid, uuid, text, text, text),
   public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
@@ -3051,6 +3181,7 @@ revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
 grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
+  public.vtt_post_character_roll(uuid, uuid, text, text, text),
   public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
