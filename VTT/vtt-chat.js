@@ -210,22 +210,27 @@
 
   function evaluateRollFormula(formula) {
     const cleaned = String(formula || "").replace(/\s+/g, "");
-    if (!cleaned || !/^[+-]?(\d+d\d+|\d+)([+-](\d+d\d+|\d+))*$/i.test(cleaned)) return null;
-    const tokens = cleaned.match(/[+-]?(\d+d\d+|\d+)/gi);
+    if (!cleaned || !/^[+-]?(\d+d\d+(?:k[hl]\d+)?|\d+)([+-](\d+d\d+(?:k[hl]\d+)?|\d+))*$/i.test(cleaned)) return null;
+    const tokens = cleaned.match(/[+-]?(\d+d\d+(?:k[hl]\d+)?|\d+)/gi);
     if (!tokens) return null;
     let total = 0;
     const parts = [];
     for (const token of tokens) {
       const sign = token.startsWith("-") ? -1 : 1;
       const body = token.replace(/^[+-]/, "");
-      const diceMatch = body.match(/^(\d+)d(\d+)$/i);
+      const diceMatch = body.match(/^(\d+)d(\d+)(?:k([hl])(\d+))?$/i);
       if (diceMatch) {
         const count = Number(diceMatch[1]);
         const sides = Number(diceMatch[2]);
-        if (count < 1 || count > 100 || sides < 2 || sides > 1000) return null;
+        const keepKind = diceMatch[3]?.toLowerCase();
+        const keepCount = diceMatch[4] ? Number(diceMatch[4]) : count;
+        if (count < 1 || count > 100 || sides < 2 || sides > 1000 || keepCount < 1) return null;
         const rolls = [];
         for (let i = 0; i < count; i += 1) rolls.push(rollDie(sides));
-        const sum = rolls.reduce((acc, n) => acc + n, 0);
+        const kept = keepKind
+          ? [...rolls].sort((a, b) => (keepKind === "h" ? b - a : a - b)).slice(0, Math.min(keepCount, count))
+          : rolls;
+        const sum = kept.reduce((acc, n) => acc + n, 0);
         total += sign * sum;
         const prefix = parts.length ? (sign < 0 ? " - " : " + ") : (sign < 0 ? "-" : "");
         parts.push(`${prefix}[${rolls.join(", ")}]`);
