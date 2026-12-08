@@ -4,11 +4,17 @@
 
 const { execSync } = require('child_process');
 
-const padToCol = (currentStr, targetCol, nextStr) => {
-  if (!nextStr) return currentStr;
-  const gap = Math.max(1, targetCol - currentStr.length);
-  return `${currentStr}${' '.repeat(gap)}${nextStr}`;
-};
+// In GitHub Actions, GITHUB_REPOSITORY is set automatically (e.g. "owner/repo").
+// Replace 'OWNER/REPO' below if you also run this locally without that env var.
+const REPO = process.env.GITHUB_REPOSITORY || 'OWNER/REPO';
+const BRANCH = process.env.PR_BUNNY_BRANCH || 'main';
+const ASSETS_BASE_URL = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/.github/assets`;
+
+function getBunnyGif(total) {
+  if (total <= 200) return 'happy.gif';
+  if (total <= 400) return 'sweating.gif';
+  return 'flip.gif';
+}
 
 function formatStats(adds, dels, total) {
   const base = `+${adds} / -${dels}`;
@@ -39,79 +45,14 @@ function generatePrBunny(adds, dels) {
   dels = Math.max(0, Number(dels) || 0);
   const total = adds + dels;
 
-  const barLen = 6;
-  let addLen = Math.floor(barLen / 2);
-  if (total > 0) {
-    if (adds === 0) addLen = 0;
-    else if (dels === 0) addLen = barLen;
-    else addLen = Math.min(barLen - 1, Math.max(1, Math.round((adds / total) * barLen)));
-  }
-  const delLen = barLen - addLen;
-  const sheet = `|${'#'.repeat(addLen)}${'-'.repeat(delLen)}|`;
-  const blankSheet = ' '.repeat(sheet.length);
-
-  const mainH = total === 0 ? 0 : total <= 100 ? 1 : total <= 200 ? 2 : total <= 400 ? 4 : 5;
-  const leftH = total <= 400 ? 0 : total <= 600 ? 1 : total <= 800 ? 2 : 3;
-
-  const smallTableTop = '+----+';
-  const smallTableLegs = '|    |';
-
-  const lines = [];
-
-  if (total === 0) {
-    const bunnyCol = 2;
-    const bunnyFace = '( ^.^ )/';
-    const tableCol = bunnyCol + bunnyFace.length + 1;
-
-    lines.push(padToCol('', bunnyCol, '(\\(\\'));
-    lines.push(padToCol(padToCol('', bunnyCol, bunnyFace), tableCol, smallTableTop));
-    lines.push(padToCol(padToCol('', bunnyCol, 'o_(")(")'), tableCol, smallTableLegs));
-  } else if (total <= 400) {
-    const bunnyCol = 12;
-    const bunnyFace = total <= 200 ? '( ^.^ )/' : '( T_T )/~';
-    const tableCol = bunnyCol + bunnyFace.length + 1;
-    const rows = Math.max(mainH, 3);
-
-    for (let r = rows; r >= 1; r--) {
-      const leftPart = `  ${r <= mainH ? sheet : blankSheet}`;
-      if (r === 3) {
-        lines.push(padToCol(leftPart, bunnyCol, '(\\(\\'));
-      } else if (r === 2) {
-        lines.push(padToCol(padToCol(leftPart, bunnyCol, bunnyFace), tableCol, smallTableTop));
-      } else if (r === 1) {
-        lines.push(padToCol(padToCol(leftPart, bunnyCol, 'o_(")(")'), tableCol, smallTableLegs));
-      } else {
-        lines.push(leftPart);
-      }
-    }
-  } else {
-    const flipCol = 21;
-    const rows = Math.max(mainH, leftH, 1);
-    const flipArt = total >= 800 ? '(╯°□°)╯︵ ┻━┻' : '(╯°□°)╯  ┬─┬';
-
-    for (let r = rows; r >= 1; r--) {
-      const leftCell = r <= leftH ? sheet : blankSheet;
-      const mainCell = r <= mainH ? sheet : blankSheet;
-      const stacksPart = `  ${leftCell} ${mainCell}`;
-
-      if (r === 1) {
-        lines.push(padToCol(stacksPart, flipCol, flipArt));
-      } else {
-        lines.push(stacksPart);
-      }
-    }
-  }
-
-  const floorWidth = Math.max(...lines.map((l) => l.length)) + 2;
-  lines.push('='.repeat(floorWidth));
+  const gifFile = getBunnyGif(total);
+  const gifUrl = `${ASSETS_BASE_URL}/${gifFile}`;
 
   return [
     '### PR Bunny',
-    '```text',
-    ...lines,
-    '```',
+    `![PR Bunny](${gifUrl})`,
     formatStats(adds, dels, total),
-  ].join('\n');
+  ].join('\n\n');
 }
 
 if (require.main === module) {
@@ -133,4 +74,4 @@ if (require.main === module) {
   console.log(generatePrBunny(adds, dels));
 }
 
-module.exports = { generatePrBunny };
+module.exports = { generatePrBunny, formatStats, getBunnyGif };
