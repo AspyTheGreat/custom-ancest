@@ -976,11 +976,7 @@ function render() {
   root.appendChild(sheet);
   bindInputs(root);
   bindViewControls();
-  if (LIVE) {
-    bindLiveControls(previous, scroll);
-    return;
-  }
-  // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller)
+  // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller or VTT room chat)
   root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
     rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
   }));
@@ -994,6 +990,10 @@ function render() {
   root.querySelectorAll('[data-roll-formula][data-auto-damage-formula]').forEach((btn) => btn.addEventListener('click', () => {
     if (character.settings.autoDamageRoll) rollDamage(btn.dataset.damageLabel || 'Damage', btn.dataset.autoDamageFormula);
   }));
+  if (LIVE) {
+    bindLiveControls(previous, scroll);
+    return;
+  }
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
   root.querySelectorAll('[data-action="import-race"]').forEach((b) => b.addEventListener('click', importCustomAncestry));
