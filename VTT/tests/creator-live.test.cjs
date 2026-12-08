@@ -1,0 +1,165 @@
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
+const { test } = require("node:test");
+const fields = require("../vtt-character-document.js");
+
+function loadAdapter(file) {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype", file));
+  return import(`data:text/javascript;base64,${source.toString("base64")}`);
+}
+
+const owner = "10000000-0000-0000-0000-000000000001";
+const rowId = "20000000-0000-0000-0000-000000000001";
+const reference = "creator-10000000000000000000000000000001/s-12345678901234567890123456789012";
+const document = { schemaVersion: 1, id: "ch_original_id", name: "Fixture", campaign: "Campaign",
+  hp: { current: 10, temp: 0 }, derivedOverrides: {} };
+const withHp = value => ({ ...document, hp: { ...document.hp, current: value } });
+
+test("creator documents retain their IDs and can edit only approved live fields", () => {
+  const copy = structuredClone(document);
+  assert.equal(fields.validCreatorDocument(copy, "ch_original_id"), true);
+  assert.equal(fields.validCreatorDocument(copy, reference.split("/")[1]), false);
+  assert.equal(fields.validDocument(copy, reference), false);
+  assert.equal(fields.applyLive(copy, { path: ["hp", "current"], value: 7 }), true);
+  assert.equal(fields.applyLive(copy, { path: ["derivedOverrides", "initiative"], value: 0 }), true);
+  assert.equal(fields.applyLive(copy, { path: ["campaign"], value: "Unrelated campaign" }), false);
+  assert.equal(fields.applyLive(copy, { path: ["hp.current"], value: 7 }), false);
+  assert.equal(fields.applyLive(copy, { path: ["hp", "__proto__"], value: 7 }), false);
+  assert.equal(copy.hp.current, 7);
+  assert.equal(copy.derivedOverrides.initiative, 0);
+});
+
+test("live renderer authenticates its parent and hydrates without echoing a save", async () => {
+  const { createLiveSheet } = await loadAdapter("live.js");
+  const messages = [], views = [], statuses = [];
+  const origin = "https://fixture.test";
+  const parent = { postMessage(message, target) { messages.push({ message, target }); } };
+  const host = {
+    parent, location: new URL(`${origin}/sheet-prototype/?campaign=${reference.split("/")[0]}&character=${reference.split("/")[1]}&row=${rowId}`),
+    addEventListener(type, receive) { assert.equal(type, "message"); this.receive = receive; },
+  };
+  const live = createLiveSheet(host, fields, {
+    onData: data => views.push(data.hp.current), onSave: status => statuses.push(status), onSync() {}, onInitiative() {},
+  });
+  live.start();
+  assert.equal(messages[0].message.type, "ready");
+  assert.equal(messages[0].target, origin);
+  const receive = (data, source = parent, eventOrigin = origin, characterId = reference) => host.receive({
+    origin: eventOrigin, source,
+    data: { namespace: "nat1-character-sheet", version: 1, type: "character-data", characterId, data },
+  });
+  const initial = { character: document, creator: true, rowId, documentId: document.id, campaign: document.campaign,
+    revision: 2, editSequence: 0 };
+  receive(initial, {});
+  receive(initial, parent, "https://elsewhere.test");
+  receive(initial, parent, origin, "different/ref");
+  assert.deepEqual(views, []);
+  receive({ ...initial, documentId: "wrong_id" });
+  assert.equal(statuses.at(-1).state, "error");
+  receive(initial);
+  assert.deepEqual(views, [10]);
+  assert.equal(messages.length, 1);
+
+  assert.equal(live.edit(["hp", "current"], 10, 8), true);
+  assert.deepEqual(messages.at(-1).message.data, {
+    path: ["hp", "current"], before: 10, value: 8, revision: 2, sequence: 1, text: false, items: [],
+  });
+  receive({ ...initial, character: withHp(9), revision: 3 });
+  assert.equal(views.at(-1), 8);
+  receive({ ...initial, character: withHp(8), revision: 4, editSequence: 1 });
+  live.roll();
+  assert.equal(messages.at(-1).message.type, "initiative-roll-request");
+  assert.equal(Object.hasOwn(messages.at(-1).message, "data"), false);
+  assert.equal(messages.filter(({ message }) => message.type === "character-update").length, 1);
+});
+
+test("creator submits the last observed revision and handles external updates and cleanup", async () => {
+  const { createCreatorCloud } = await loadAdapter("creator-cloud.js");
+  let current = document, receive;
+  let unsubscribed = 0;
+  const writes = [], statuses = [];
+  const row = (raw_json, revision) => ({ id: rowId, creator_sheet: true, created_by: owner, raw_json, revision });
+  const account = {
+    async client() { return {}; },
+    async sheetVaultRead() { return row(document, 2); },
+    async sheetVaultSave(actor, saved, revision) {
+      writes.push({ actor, saved, revision });
+      return { conflict: false, record: row(saved, revision + 1) };
+    },
+    watchCharacter(_client, id, listener) {
+      assert.equal(id, rowId);
+      receive = listener;
+      return () => { unsubscribed++; };
+    },
+  };
+  const sync = createCreatorCloud({ account, snapshot: () => current, prepare: value => value,
+    equivalent: (a, b) => fields.canonical(a) === fields.canonical(b), hydrate: value => { current = value; },
+    editing: () => false, report: state => statuses.push(state) });
+  sync.bind(owner, document.id);
+  await new Promise(resolve => setImmediate(resolve));
+  receive(row(withHp(7), 3));
+  assert.equal(current.hp.current, 7);
+  assert.equal(writes.length, 0);
+  current = withHp(5);
+  sync.queue(60_000);
+  assert.equal(await sync.flush(), true);
+  assert.deepEqual(writes.map(write => [write.actor, write.saved.hp.current, write.revision]), [[owner, 5, 3]]);
+  receive(row(withHp(6), 3));
+  assert.equal(current.hp.current, 5);
+  assert.equal(statuses.at(-1), "saved");
+  sync.close();
+  assert.equal(unsubscribed, 1);
+});
+
+test("stale creator saves retain the draft until the user explicitly discards or retries", async () => {
+  const { createCreatorCloud } = await loadAdapter("creator-cloud.js");
+  let current = document;
+  const revisions = [], statuses = [];
+  const row = (raw_json, revision) => ({ id: rowId, creator_sheet: true, created_by: owner, raw_json, revision });
+  const account = {
+    async client() { return {}; },
+    async sheetVaultRead() { return row(document, 2); },
+    async sheetVaultSave(_actor, saved, revision) {
+      revisions.push(revision);
+      return revision === 2 ? { conflict: true, record: row(withHp(9), 3) }
+        : { conflict: false, record: row(saved, 4) };
+    },
+    watchCharacter() { return () => {}; },
+  };
+  const sync = createCreatorCloud({ account, snapshot: () => current, prepare: value => value,
+    equivalent: (a, b) => fields.canonical(a) === fields.canonical(b), hydrate: value => { current = value; },
+    editing: () => false, report: state => statuses.push(state) });
+  sync.bind(owner, document.id);
+  current = withHp(4);
+  assert.equal(await sync.save(), false);
+  assert.equal(current.hp.current, 4);
+  assert.equal(statuses.at(-1), "conflict");
+  assert.equal(await sync.flush(), false);
+  assert.deepEqual(revisions, [2]);
+  assert.equal(await sync.retry(), true);
+  assert.deepEqual(revisions, [2, 3]);
+  assert.equal(current.hp.current, 4);
+  sync.close();
+});
+
+test("initiative projects sheet-core bonuses and preserves explicit zero and negative overrides", async () => {
+  const { createCharacter, projectInitiative } = await import("../../sheet-core/src/index.js");
+  const character = createCharacter();
+  character.abilities.scores.dex = 14;
+  character.abilities.appendedBonuses.push({ ability: "dex", value: 2 });
+  character.settings.abilityModifiers.dex = 1;
+  character.settings.initiative.modifier = -6;
+  assert.equal(projectInitiative(character).combat.initiativeModifier, -2);
+  assert.equal(character.combat, undefined);
+  character.derivedOverrides.initiative = 0;
+  assert.equal(projectInitiative(character).combat.initiativeModifier, 0);
+  character.derivedOverrides.initiative = -8;
+  assert.equal(projectInitiative(character).combat.initiativeModifier, -8);
+  character.derivedOverrides.initiative = 1001;
+  assert.throws(() => projectInitiative(character), /−1000 and 1000/);
+  assert.equal(projectInitiative(character, { required: false }).combat, undefined);
+});

@@ -12,10 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <title>Nat1 Sheet Core — Prototype</title>
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="../css/account.css">
-<script src="../VTT/supabase-config.js" defer></script>
-<script src="../Shared/account-discord.js" defer></script>
-<script src="../Shared/account.js" defer></script>
-<script src="../Shared/account-ui.js" defer></script>
+<script src="../VTT/vtt-character-document.js" defer></script>
 </head>
 <body>
 <header class="creator-account account-controls">
@@ -29,12 +26,27 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   </label>
   <p id="creator-vault-status" role="status" aria-live="polite">Checking account storage…</p>
   <p id="creator-cloud-status" role="status" aria-live="polite"></p>
+  <button class="tile" id="creator-save-retry" type="button" hidden>Retry save</button>
+  <button class="tile" id="creator-save-discard" type="button" hidden>Use saved version</button>
   <form class="account-name" id="display-name-form" hidden>
     <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
     <button class="tile" id="save-display-name" type="submit" disabled>Save</button>
     <span id="display-name-status" role="status"></span>
   </form>
 </header>
+<section id="live-sheet-controls" class="creator-account" aria-label="Shared character" hidden>
+  <span id="live-sheet-status" role="status" aria-live="polite">Loading character sheet…</span>
+  <button class="tile" id="live-sheet-retry" type="button" hidden>Retry save</button>
+  <button class="tile" id="live-sheet-discard" type="button" hidden>Discard pending edits</button>
+  <span id="live-sheet-scope" hidden>Edit health, name, ability scores and initiative in this room.</span>
+  <div id="live-sheet-repository" hidden>
+    <button class="tile" id="live-sheet-check" type="button">Check</button>
+    <button class="tile" id="live-sheet-export" type="button">Update JSON</button>
+    <button class="tile" id="live-sheet-import" type="button">Sync from JSON</button>
+    <span id="live-sheet-repository-status" role="status"></span>
+  </div>
+  <div id="live-sheet-initiative" aria-live="polite"></div>
+</section>
 <div id="proto-root"></div>
 <dialog class="account-dialog" id="creator-account-dialog" data-account-dialog aria-labelledby="account-title">
   <h2 id="account-title">Account</h2>

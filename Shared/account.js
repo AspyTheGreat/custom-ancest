@@ -120,6 +120,19 @@
     return (await readSession(await clientInstance()))?.user ?? null;
   }
 
+  function watchCharacter(client, rowId, receive, reconnect) {
+    let active = true;
+    const channel = client.channel(`nat1-character-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "character_sheets", filter: `id=eq.${rowId}` },
+        ({ new: record }) => { if (active) receive(record); })
+      .subscribe(status => { if (active && status === "SUBSCRIBED") reconnect(); });
+    return () => {
+      if (!active) return;
+      active = false;
+      client.removeChannel(channel);
+    };
+  }
+
   async function signInWithDiscord() {
     const client = await clientInstance();
     const active = await readSession(client);
@@ -171,17 +184,18 @@
     async sheetVaultList(owner) {
       return rpc(await session(owner), "vtt_creator_sheet_list");
     },
-    async sheetVaultSave(owner, character) {
+    async sheetVaultRead(owner, id) {
+      return rpc(await session(owner), "vtt_creator_sheet_read", { p_sheet_id: id });
+    },
+    async sheetVaultSave(owner, character, revision) {
       return rpc(await session(owner), "vtt_creator_sheet_save", {
-        p_document: character,
+        p_document: character, p_revision: revision,
       });
     },
     async sheetVaultDelete(owner, id) {
       return rpc(await session(owner), "vtt_creator_sheet_delete", { p_sheet_id: id });
     },
-    async characterSheetSave(owner, character) {
-      return rpc(await session(owner), "vtt_creator_sheet_save", { p_document: character });
-    },
+    watchCharacter,
     async discordNotice() {
       await clientInstance();
       return discordResult;

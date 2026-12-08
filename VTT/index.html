@@ -38,6 +38,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-movement-collision.js" defer></script>
   <script src="vtt-token-motion.js" defer></script>
   <script src="vtt-turn-tracker.js" defer></script>
+  <script src="vtt-character-catalog.js" defer></script>
+  <script src="vtt-character-document.js" defer></script>
+  <script src="vtt-live-characters.js" defer></script>
+  <script src="vtt-sheet-windows.js" defer></script>
+  <script src="vtt-characters.js" defer></script>
   <script src="vtt.js" defer></script>
   <script src="../Shared/account-ui.js" defer></script>
 </head>
@@ -503,10 +508,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <p id="characters-status" role="status"></p>
                 <section id="character-management" hidden>
                   <form id="character-import">
-                    <h2>Import from library</h2>
+                    <h2>Add a character</h2>
                     <label>Campaign <select id="character-campaign"></select></label>
                     <label>Character <select id="character-choice"></select></label>
-                    <button class="tile" id="character-import-button" type="submit">Import sheet</button>
+                    <button class="tile" id="character-import-button" type="submit">Add to room</button>
                   </form>
                   <form id="character-assignment" hidden>
                     <h2>Room access</h2>

@@ -5,6 +5,9 @@
   "use strict";
 
   const reference = /^[a-z0-9][a-z0-9-]{0,47}\/[a-z0-9][a-z0-9-]{0,47}$/;
+  const creatorReference = /^creator-[a-f0-9]{32}\/s-[a-f0-9]{32}$/;
+  const creatorId = /^[a-z0-9][a-z0-9_-]{0,47}$/;
+  const rowId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
   const maxBytes = 131072;
 
   function canonical(value) {
@@ -16,12 +19,24 @@
   }
 
   function validDocument(data, id) {
-    if (!reference.test(id) || data?.schemaVersion !== 1 || data.id !== id.split("/")[1] ||
-      typeof data.name !== "string" || !data.name.trim() || data.name.length > 160) return false;
+    return typeof id === "string" && reference.test(id) && validContent(data, id.split("/")[1]);
+  }
+
+  function validCreatorDocument(data, id) {
+    return typeof id === "string" && creatorId.test(id) && validContent(data, id) &&
+      typeof data.campaign === "string" && Boolean(data.campaign.trim()) && [...data.campaign.trim()].length <= 160;
+  }
+
+  function validContent(data, id) {
+    if (!data || Array.isArray(data) || data.schemaVersion !== 1 || data.id !== id ||
+      typeof data.name !== "string" || !data.name.trim() || [...data.name.trim()].length > 160) return false;
     function validValue(value, depth) {
       if (depth > 48) return false;
-      if (value && typeof value === "object") return Object.values(value).every(item => validValue(item, depth + 1));
-      return typeof value !== "number" || Number.isFinite(value);
+      if (value && typeof value === "object") {
+        return Object.entries(value).every(([key, item]) =>
+          !["__proto__", "prototype", "constructor"].includes(key) && validValue(item, depth + 1));
+      }
+      return scalar(value);
     }
     return validValue(data, 0) && new TextEncoder().encode(JSON.stringify(data)).length <= maxBytes;
   }
@@ -71,7 +86,37 @@
     return identities;
   }
 
-  const api = { reference, maxBytes, canonical, validDocument, validPath, scalar, field, initiativeModifier, apply, arrayItems };
+  const number = value => value === null || Number.isFinite(value);
+  const nonnegative = value => number(value) && (value === null || value >= 0);
+  const ability = value => Number.isInteger(value) && value >= 1 && value <= 30;
+  const liveFields = new Map([
+    ["name", value => typeof value === "string" && Boolean(value.trim()) && [...value.trim()].length <= 160],
+    ["hp.current", number], ["hp.temp", nonnegative], ["hp.maxOverride", nonnegative], ["hp.bonusMax", nonnegative],
+    ...["str", "dex", "con", "int", "wis", "cha"].map(key => [`abilities.scores.${key}`, ability]),
+    ["settings.abilityModifiers.dex", number], ["settings.initiative.modifier", number],
+    ["settings.initiative.addDex", value => typeof value === "boolean"],
+    ["settings.initiative.rollMode", value => ["normal", "advantage", "disadvantage"].includes(value)],
+    ["derivedOverrides.initiative", number],
+  ]);
+
+  function liveValidator(data, path) {
+    if (!validPath(path) || path.some(key => typeof key !== "string" || key.includes("."))) return null;
+    const parent = field(data, path.slice(0, -1));
+    if (!parent || typeof parent !== "object" || Array.isArray(parent)) return null;
+    return liveFields.get(path.join(".")) ?? null;
+  }
+
+  const liveValue = (data, path) => field(data, path) ?? null;
+
+  function applyLive(data, edit) {
+    const validate = liveValidator(data, edit.path);
+    if (!validate?.(edit.value) || !scalar(liveValue(data, edit.path))) return false;
+    field(data, edit.path.slice(0, -1))[edit.path.at(-1)] = edit.value;
+    return true;
+  }
+
+  const api = { reference, creatorReference, rowId, maxBytes, canonical, validDocument, validCreatorDocument,
+    validPath, scalar, field, initiativeModifier, apply, arrayItems, liveValidator, liveValue, applyLive };
   if (typeof module === "object" && module.exports) module.exports = api;
   else window.Nat1CharacterDocument = api;
 })();

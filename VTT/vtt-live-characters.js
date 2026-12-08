@@ -16,6 +16,17 @@
   };
 
   function create(room, entry, allowed, send) {
+    const actualSheet = entry.creator || entry.renderer === "sheet-prototype/index.html";
+    const apply = actualSheet ? fields.applyLive : fields.apply;
+    const valueAt = actualSheet ? fields.liveValue : fields.field;
+    const validDocument = data => entry.creator ? fields.validCreatorDocument(data, entry.documentId)
+      : fields.validDocument(data, entry.id);
+    const needsProjection = data => actualSheet && (entry.creator || data.abilities?.scores);
+    async function project(data) {
+      if (!needsProjection(data)) return data;
+      const { projectInitiative } = await import("../sheet-core/src/derive.js");
+      return projectInitiative(data);
+    }
     let record;
     let documentHash;
     let read;
@@ -41,7 +52,8 @@
 
     function saveStatus() {
       report("character-save-status", { state: conflict ? "conflict" : loadError || saveError ? "error" : dirty() ? "saving" : "saved",
-        message: loadError || saveError, retry: Boolean(loadError || saveError) && conflict !== "items", discard: Boolean(conflict) });
+        message: loadError || saveError, retry: Boolean(loadError || saveError) && conflict !== "items",
+        discard: Boolean(conflict || (saveError && pending.size)) });
     }
 
     function syncStatus() {
@@ -53,7 +65,7 @@
         state = documentHash === repository ? "in-sync" : databaseChanged && githubChanged ? "both-changed"
           : databaseChanged ? "database-changed" : "github-changed";
       }
-      report("character-sync-status", { state, busy: gitBusy, canManage: Boolean(lastCheck?.canManage),
+      report("character-sync-status", { state, repository: !entry.creator, busy: gitBusy, canManage: Boolean(lastCheck?.canManage),
         editing: dirty(), checkedAt: lastCheck?.checkedAt ?? null, message: gitError || warning,
         reconcile: state === "in-sync" && (record.github_sha !== lastCheck.repositorySha || record.synced_hash !== repository) });
     }
@@ -61,22 +73,26 @@
     function paint() {
       if (record) {
         const data = structuredClone(record.raw_json);
-        for (const edit of sending?.values() ?? []) if (sameItems(data, edit)) fields.apply(data, edit);
-        for (const edit of pending.values()) if (sameItems(data, edit)) fields.apply(data, edit);
-        report("character-data", { character: data, campaign: entry.campaignName, revision: Number(record.revision), editSequence });
+        for (const edit of sending?.values() ?? []) if (sameItems(data, edit)) apply(data, edit);
+        for (const edit of pending.values()) if (sameItems(data, edit)) apply(data, edit);
+        report("character-data", { character: data, campaign: record.campaign_name ?? entry.campaignName,
+          creator: Boolean(entry.creator), rowId: record.id, documentId: record.raw_json.id,
+          revision: Number(record.revision), editSequence });
       }
       saveStatus();
       syncStatus();
     }
 
     function accept(next) {
-      if (closed || !next || next.reference !== entry.id || !fields.validDocument(next.raw_json, entry.id) ||
+      if (closed || !next || next.reference !== entry.id ||
+        (entry.creator ? next.creator_sheet !== true || next.id !== entry.rowId : next.creator_sheet === true) ||
+        !validDocument(next.raw_json) ||
         !Number.isSafeInteger(Number(next.revision)) || !Number.isSafeInteger(Number(next.sync_revision)) ||
         (record && (Number(next.revision) < Number(record.revision) || Number(next.sync_revision) < Number(record.sync_revision)))) return;
       const newDocument = !record || Number(next.revision) !== Number(record.revision);
       record = next;
       loadError = "";
-      if (newDocument) {
+      if (newDocument && !entry.creator) {
         documentHash = undefined;
         const revision = Number(next.revision);
         digest(next.raw_json).then(result => {
@@ -96,7 +112,7 @@
       read = (async () => {
         let next = await room.readCharacter(entry.id);
         if (!active()) return;
-        if (!next && initialize) next = (await room.syncCharacter("seed", entry.id)).record;
+        if (!next && initialize && !entry.creator) next = (await room.syncCharacter("seed", entry.id)).record;
         if (!active()) return;
         if (!next) throw new Error("The live character sheet is unavailable.");
         accept(next);
@@ -128,7 +144,7 @@
       clearTimeout(timer);
       const next = structuredClone(record.raw_json);
       for (const edit of pending.values()) {
-        const current = fields.field(next, edit.path);
+        const current = valueAt(next, edit.path);
         if (!sameItems(next, edit) || !fields.scalar(current)) {
           conflict = "items";
           saveError = "An edited field or list entry moved or changed. Use the database version and edit it again.";
@@ -136,7 +152,7 @@
           return;
         }
         if (current === edit.value) continue;
-        if (current !== edit.before || !fields.apply(next, edit)) {
+        if (current !== edit.before || !apply(next, edit)) {
           conflict = "field";
           saveError = "Another editor changed the same field. Keep your edits or use the database values.";
           paint();
@@ -148,17 +164,15 @@
         paint();
         return;
       }
-      if (!fields.validDocument(next, entry.id)) {
-        saveError = "The edited document is invalid or too large. Revise the value and retry.";
-        saveStatus();
-        return;
-      }
+      const revision = Number(record.revision);
       const batch = pending;
       pending = new Map();
       sending = batch;
       saveStatus();
       try {
-        const result = await room.saveCharacter(entry.id, Number(record.revision), next);
+        const document = await project(next);
+        if (!validDocument(document)) throw new Error("The edited document is invalid or too large. Revise the value and retry.");
+        const result = await room.saveCharacter(entry.id, revision, document);
         if (closed) return;
         sending = undefined;
         if (result.conflict) {
@@ -184,11 +198,13 @@
         !Array.isArray(change.items) || change.items.length !== change.path.filter(key => typeof key === "number").length ||
         change.items.some(value => typeof value !== "string" || value.length > 500) ||
         change.revision > Number(record.revision) || (typeof change.value === "string" && change.value.length > fields.maxBytes)) return;
+      if (actualSheet && !fields.liveValidator(record.raw_json, change.path)?.(change.value)) return;
       const key = JSON.stringify(change.path);
       editSequence = change.sequence;
       const before = pending.has(key) ? pending.get(key).before : change.before;
       if (before === change.value) pending.delete(key);
       else pending.set(key, { ...change, before });
+      if (saveError && !conflict && !loadError) saveError = "";
       saveStatus();
       syncStatus();
       clearTimeout(timer);
@@ -197,7 +213,7 @@
     }
 
     async function synchronize(action, explicit = true) {
-      if (!active() || !record || gitBusy || (!explicit && performance.now() - lastAttempt < checkCooldown)) return;
+      if (entry.creator || !active() || !record || gitBusy || (!explicit && performance.now() - lastAttempt < checkCooldown)) return;
       if (action !== "check" && (dirty() || !lastCheck?.canManage)) return;
       gitBusy = true;
       gitError = warning = "";
@@ -232,20 +248,34 @@
     }
 
     return { ready, edit, dirty,
+      async initiativeRevision() {
+        if (!active() || !record || dirty() || saveError || loadError) {
+          throw new Error("Wait until the character is saved before rolling initiative.");
+        }
+        const current = record;
+        const document = await project(current.raw_json);
+        if (!active() || record !== current || dirty()) throw new Error("The sheet changed. Roll again.");
+        if (needsProjection(document) && document.combat.initiativeModifier !== current.raw_json.combat?.initiativeModifier) {
+          const result = await room.saveCharacter(entry.id, Number(current.revision), document);
+          accept(result.record);
+          if (result.conflict || dirty() || !active()) throw new Error("The sheet changed. Roll again.");
+        }
+        return Number(record.revision);
+      },
       focus() { if (record) synchronize("check", false); },
       synchronize,
       retry() {
         if (!active() || sending || conflict === "items") return;
         if (!record) { ready(); return; }
         if (conflict) {
-          for (const edit of pending.values()) edit.before = fields.field(record.raw_json, edit.path);
+          for (const edit of pending.values()) edit.before = valueAt(record.raw_json, edit.path);
         }
         conflict = "";
         saveError = loadError = "";
         if (pending.size) flush();
         else refresh();
       },
-      discard() { if (!conflict || sending) return; pending.clear(); conflict = ""; saveError = ""; paint(); },
+      discard() { if (sending) return; pending.clear(); conflict = ""; saveError = ""; paint(); },
       suspend() { inactive = true; unsubscribe?.(); unsubscribe = undefined; },
       resume() {
         if (!inactive || closed) return;
