@@ -89,6 +89,7 @@
   const number = value => value === null || Number.isFinite(value);
   const nonnegative = value => number(value) && (value === null || value >= 0);
   const ability = value => Number.isInteger(value) && value >= 1 && value <= 30;
+  const abilityKey = value => value === null || ["str", "dex", "con", "int", "wis", "cha"].includes(value);
   const liveFields = new Map([
     ["name", value => typeof value === "string" && Boolean(value.trim()) && [...value.trim()].length <= 160],
     ["hp.current", number], ["hp.temp", nonnegative], ["hp.maxOverride", nonnegative], ["hp.bonusMax", nonnegative],
@@ -103,6 +104,7 @@
     if (!validPath(path) || path.some(key => typeof key !== "string" || key.includes("."))) return null;
     const parent = field(data, path.slice(0, -1));
     if (!parent || typeof parent !== "object" || Array.isArray(parent)) return null;
+    if (path.length === 3 && path[0] === "proficiencies" && path[1] === "skillAbilityOverrides") return abilityKey;
     return liveFields.get(path.join(".")) ?? null;
   }
 
