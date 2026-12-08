@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { test } = require("node:test");
+const vm = require("node:vm");
 const fields = require("../vtt-character-document.js");
 
 function loadAdapter(file) {
@@ -75,6 +76,34 @@ test("live renderer authenticates its parent and hydrates without echoing a save
   assert.equal(messages.at(-1).message.type, "initiative-roll-request");
   assert.equal(Object.hasOwn(messages.at(-1).message, "data"), false);
   assert.equal(messages.filter(({ message }) => message.type === "character-update").length, 1);
+});
+
+test("live renderer leaves check, damage, and hit-die rolls enabled", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function bindLiveControls(");
+  const end = source.indexOf("\nfunction render()", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const controls = [
+    { attribute: "data-roll-formula" },
+    { attribute: "data-roll-damage" },
+    { attribute: "data-roll-hit-die" },
+    { dataset: { rollLabel: "Initiative" } },
+    { dataset: {} },
+  ].map(({ attribute, dataset = {} }) => ({
+    dataset, disabled: false, title: "",
+    matches(selector) { return selector.split(", ").includes(attribute ? `[${attribute}]` : ""); },
+    addEventListener() {},
+  }));
+  const bindLiveControls = vm.runInNewContext(`(${source.slice(start, end)})`, {
+    root: { querySelectorAll: () => controls },
+    live: { canEdit: () => false, roll() {} },
+    restoreField() {},
+    window: { scrollTo() {} },
+  });
+
+  bindLiveControls(null, { x: 0, y: 0 });
+  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, false, true]);
 });
 
 test("creator submits the last observed revision and handles external updates and cleanup", async () => {

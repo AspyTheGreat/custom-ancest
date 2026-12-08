@@ -57,9 +57,12 @@ if (LIVE) {
     if (!pending) return;
     clearTimeout(pending.timer);
     pendingVttRolls.delete(message.data.requestId);
-    pending.resolve(typeof message.data.total === 'number' && Number.isFinite(message.data.total)
-      ? message.data.total
-      : null);
+    pending.resolve({
+      total: typeof message.data.total === 'number' && Number.isFinite(message.data.total)
+        ? message.data.total
+        : null,
+      error: typeof message.data.error === 'string' ? message.data.error.slice(0, 250) : null,
+    });
   });
 }
 
@@ -674,12 +677,13 @@ async function rollCheck(label, mod, forcedMode, kind = 'check') {
   const pending = sendToCompendiumDiceRoller(formula, label);
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
-    const total = await pending;
+    const response = await pending;
+    const total = typeof response === 'number' ? response : response?.total;
     if (typeof total === 'number' && Number.isFinite(total)) {
       rememberRoll(label, total - safe, safe, total);
       notifyCriticalRoll(label, total, safe, kind);
     }
-    else showRollToast(`${label}: the Compendium roller did not return a result.`);
+    else showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
     return;
   }
   const total = rollLocalFormula(formula);
@@ -702,16 +706,22 @@ function sendToCompendiumDiceRoller(formula, label) {
       const requestId = crypto.randomUUID();
       const timer = window.setTimeout(() => {
         pendingVttRolls.delete(requestId);
-        resolve(null);
+        resolve({ total: null, error: 'The VTT did not respond. Check the room connection and try again.' });
       }, 15000);
       pendingVttRolls.set(requestId, { resolve, timer });
-      window.parent.postMessage({
-        namespace: 'nat1-character-sheet',
-        version: 1,
-        type: 'roll-request',
-        characterId: LIVE_CHARACTER_ID,
-        data: { requestId, formula, label, name },
-      }, location.origin);
+      try {
+        window.parent.postMessage({
+          namespace: 'nat1-character-sheet',
+          version: 1,
+          type: 'roll-request',
+          characterId: LIVE_CHARACTER_ID,
+          data: { requestId, formula, label, name },
+        }, location.origin);
+      } catch (error) {
+        clearTimeout(timer);
+        pendingVttRolls.delete(requestId);
+        resolve({ total: null, error: error.message || 'Could not contact the VTT room.' });
+      }
     });
   }
   try {
@@ -748,8 +758,10 @@ async function rollDamage(label, damageText) {
   const pending = sendToCompendiumDiceRoller(formula, label);
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
-    // The compendium roller already renders the result inline; nothing else to show.
-    await pending;
+    const response = await pending;
+    if (typeof response !== 'number' && !Number.isFinite(response?.total)) {
+      showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
+    }
     return;
   }
   const total = rollLocalFormula(formula);
@@ -775,9 +787,10 @@ async function rollHitDie(classIndex) {
     showRollToast('Hit die rolled, but the result could not be returned to update HP.');
     return;
   }
-  const total = pending ? await pending : rollLocalFormula(formula);
+  const response = pending ? await pending : null;
+  const total = pending ? typeof response === 'number' ? response : response?.total : rollLocalFormula(formula);
   if (typeof total !== 'number' || !Number.isFinite(total)) {
-    showRollToast('Hit die result unavailable; no die was spent.');
+    showRollToast(`${response?.error || 'Hit die result unavailable'}; no die was spent.`);
     return;
   }
   const healed = Math.max(0, Number(total));
@@ -983,10 +996,12 @@ function bindViewControls() {
 
 function bindLiveControls(previous, scroll) {
   const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle]';
+  const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
       control.addEventListener('click', () => live.roll());
-    } else if (!control.matches(viewControls) && !(control.dataset.path && live.canEdit(control.dataset.path.split('.')))) {
+    } else if (!control.matches(viewControls) && !control.matches(rollControls) &&
+      !(control.dataset.path && live.canEdit(control.dataset.path.split('.')))) {
       control.disabled = true;
       control.title ||= 'Available in the standalone character creator.';
     }

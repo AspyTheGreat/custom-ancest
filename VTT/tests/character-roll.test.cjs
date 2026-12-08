@@ -7,7 +7,7 @@ const { resolve } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function createChatFixture() {
+function createChatFixture(postCharacterRoll) {
   const listeners = new Map();
   const sent = [];
   let setStatus;
@@ -74,6 +74,7 @@ function createChatFixture() {
     watch(_messages, onStatus) { setStatus = onStatus; },
     async postCharacterRoll(request, roll) {
       sent.push({ request, roll });
+      if (postCharacterRoll) return postCharacterRoll(request, roll);
       return {
         id: "1",
         body: roll.label,
@@ -130,4 +131,14 @@ test("VTT accepts roll requests only from the matching open sheet and queues unt
   assert.equal(fixture.replies[0].message.type, "roll-result");
   assert.equal(fixture.replies[0].message.data.requestId, "30000000-0000-4000-8000-000000000001");
   assert.equal(fixture.replies[0].message.data.total, 20);
+});
+
+test("VTT returns a posting error to the character sheet", async () => {
+  const fixture = createChatFixture(async () => { throw new Error("The room rejected the roll."); });
+  fixture.receive();
+  fixture.markReady();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(fixture.replies[0].message.type, "roll-result");
+  assert.equal(fixture.replies[0].message.data.error, "The room rejected the roll.");
 });
