@@ -211,7 +211,7 @@
       item.rolling = true;
       let result;
       try {
-        result = await requestInitiative(item.entry.id, item.state.tokenId, choice);
+        result = await requestInitiative(item.entry.id, item.state.tokenId, choice, item.live.initiativeRevision);
       } catch (error) {
         result = { message: error.message || "Could not roll initiative." };
       } finally {

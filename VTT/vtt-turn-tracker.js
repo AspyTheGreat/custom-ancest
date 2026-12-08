@@ -206,7 +206,7 @@
         paintSoon();
       },
       visibilityChanged: paintSoon,
-      rollSheet(tokenId, reference) { return change("roll_sheet", { tokenId, reference }); },
+      rollSheet(tokenId, reference, sheetRevision) { return change("roll_sheet", { tokenId, reference, sheetRevision }); },
       close() {
         room = board = rowsKey = choicesKey = undefined;
         saving = false;

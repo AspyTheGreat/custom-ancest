@@ -111,7 +111,7 @@
   const inertMapSiblings = [];
   const defaultFeetPerCell = feetInput.valueAsNumber;
   const characters = window.VttCharacters?.create(sendChange, {
-    rollInitiative: (tokenId, reference) => turnTracker.rollSheet(tokenId, reference),
+    rollInitiative: (tokenId, reference, revision) => turnTracker.rollSheet(tokenId, reference, revision),
   });
   const turnTracker = window.VttTurnTracker.create({
     sendChange, inspectToken: inspectTrackedToken, focusToken: focusTrackedToken,
