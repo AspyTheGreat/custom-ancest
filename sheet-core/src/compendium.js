@@ -3,7 +3,7 @@
 
 // CompendiumProvider: read-only resolution against existing 5etools data.
 // No compendium schema changes. Sheet edits never write back.
-import { keyOf, applyAppended } from './content-ref.js';
+import { keyOf, applyAppended, featureKeyOf, parseClassFeatureRef, parseSubclassFeatureRef } from './content-ref.js';
 
 // 5etools entity kind -> { file(s), listKey }
 export const KINDS = {
@@ -24,16 +24,49 @@ export const KINDS = {
 
 export const SPELL_LEVELS = [0,1,2,3,4,5,6,7,8,9];
 
+function eqText(a, b) {
+  return String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
+}
+
+function findEntityInList(list, { name, source, className, classSource, subclassShortName, subclassSource, level } = {}) {
+  const matches = (e) => (
+    (!name || eqText(e.name, name))
+    && (!source || eqText(e.source, source))
+    && (className == null || eqText(e.className, className))
+    && (classSource == null || eqText(e.classSource, classSource))
+    && (subclassShortName == null || eqText(e.subclassShortName, subclassShortName))
+    && (subclassSource == null || eqText(e.subclassSource, subclassSource))
+    && (level == null || Number(e.level) === Number(level))
+  );
+  return (list || []).find((e) => !e._copy && matches(e)) || (list || []).find(matches) || null;
+}
+
+function findFeatureInList(list, kind, parsed) {
+  if (!parsed || !parsed.name) return null;
+  const wanted = featureKeyOf(parsed, kind);
+  return (list || []).find((e) => featureKeyOf(e, kind) === wanted)
+    || findEntityInList(list, {
+      name: parsed.name,
+      className: parsed.className,
+      classSource: parsed.classSource,
+      subclassShortName: parsed.subclassShortName,
+      subclassSource: parsed.subclassSource,
+      level: parsed.level,
+    });
+}
+
 /** In-memory provider (tests, VTT, preloaded data). */
 export function createMemoryProvider(data = {}) {
   // data: { kind: [entities...] }
+  const lists = {};
   const index = {};
   for (const [kind, list] of Object.entries(data)) {
+    lists[kind] = list || [];
     index[kind] = new Map((list || []).map((e) => [keyOf(e), e]));
   }
   return {
     kind: 'memory',
-    async list(kind) { return [...(index[kind] || new Map()).values()]; },
+    async list(kind) { return [...(lists[kind] || [])]; },
     async get(type, name, source) {
       const m = index[type];
       if (!m) return null;
@@ -41,6 +74,20 @@ export function createMemoryProvider(data = {}) {
       // find any source if none specified
       for (const [k, v] of m) if (k.startsWith(`${name.toLowerCase()}|`)) return v;
       return null;
+    },
+    async getClassBundle(name, source) {
+      return findEntityInList(lists.class, { name, source });
+    },
+    async getSubclassBundle(name, source, { className, classSource } = {}) {
+      return findEntityInList(lists.subclass, { name, source, className, classSource });
+    },
+    async getClassFeature(ref, { classEntity } = {}) {
+      const parsed = parseClassFeatureRef(ref, classEntity);
+      return findFeatureInList(lists.classfeature, 'classfeature', parsed);
+    },
+    async getSubclassFeature(ref, { subclassEntity, classEntity } = {}) {
+      const parsed = parseSubclassFeatureRef(ref, subclassEntity, classEntity);
+      return findFeatureInList(lists.subclassfeature, 'subclassfeature', parsed);
     },
   };
 }
@@ -125,6 +172,51 @@ export function createFetchProvider(baseUrl, { fetchImpl } = {}) {
     return pool.find((e) => nameMatches(e, name)) || null;
   }
 
+  let classDataPromise = null;
+  let classFeatureDataPromise = null;
+
+  async function classData() {
+    if (!classDataPromise) {
+      classDataPromise = (async () => {
+        const out = [];
+        for (const file of await classFiles()) {
+          const json = await loadJson(`data/class/${file}`);
+          if (json) out.push(json);
+        }
+        return out;
+      })();
+    }
+    return classDataPromise;
+  }
+
+  async function classFeatureData() {
+    if (!classFeatureDataPromise) {
+      classFeatureDataPromise = classData().then((files) => {
+        const classFeatures = [];
+        const subclassFeatures = [];
+        for (const json of files) {
+          if (Array.isArray(json.classFeature)) classFeatures.push(...json.classFeature);
+          if (Array.isArray(json.subclassFeature)) subclassFeatures.push(...json.subclassFeature);
+        }
+        return { classFeatures, subclassFeatures };
+      });
+    }
+    return classFeatureDataPromise;
+  }
+
+  // 5etools `_copy` is a shallow inherited entity. This covers the common case used by
+  // class/subclass data; `_mod` transformations are not applied here.
+  function resolveEntityCopy(entity, list, seen = new Set()) {
+    if (!entity || !entity._copy || seen.has(entity)) return entity;
+    seen.add(entity);
+    const parent = findEntityInList(list, entity._copy);
+    if (!parent || parent === entity) return entity;
+    const base = resolveEntityCopy(parent, list, seen);
+    const merged = { ...base, ...entity };
+    delete merged._copy;
+    return merged;
+  }
+
   function validHitDiceFaces(value) {
     const faces = Number(value);
     return Number.isInteger(faces) && faces >= 2 && faces <= 100 ? faces : null;
@@ -136,6 +228,30 @@ export function createFetchProvider(baseUrl, { fetchImpl } = {}) {
     async get(type, name, source) {
       const list = await listKind(type);
       return findEntity(list, name, source);
+    },
+    async getClassBundle(name, source) {
+      const list = await listKind('class');
+      const entity = findEntityInList(list, { name, source });
+      return entity ? resolveEntityCopy(entity, list) : null;
+    },
+    async getSubclassBundle(name, source, { className, classSource } = {}) {
+      const list = await listKind('subclass');
+      const entity = findEntityInList(list, { name, source, className, classSource });
+      return entity ? resolveEntityCopy(entity, list) : null;
+    },
+    async getClassFeature(ref, { classEntity } = {}) {
+      const parsed = parseClassFeatureRef(ref, classEntity);
+      if (!parsed) return null;
+      const { classFeatures } = await classFeatureData();
+      const entity = findFeatureInList(classFeatures, 'classfeature', parsed);
+      return entity ? resolveEntityCopy(entity, classFeatures) : null;
+    },
+    async getSubclassFeature(ref, { subclassEntity, classEntity } = {}) {
+      const parsed = parseSubclassFeatureRef(ref, subclassEntity, classEntity);
+      if (!parsed) return null;
+      const { subclassFeatures } = await classFeatureData();
+      const entity = findFeatureInList(subclassFeatures, 'subclassfeature', parsed);
+      return entity ? resolveEntityCopy(entity, subclassFeatures) : null;
     },
     async getClassHitDiceFaces(name, source) {
       const generated = await loadJson('data/class/class-hit-dice.json');
