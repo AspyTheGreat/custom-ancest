@@ -826,7 +826,7 @@ function hitDieKey(classEntry, index) {
   return `${ref.name || `class-${index}`}|${ref.source || ''}`;
 }
 
-function hitDiceMarkup() {
+function classHitDiceMarkup() {
   const classes = Array.isArray(character.classes) ? character.classes : [];
   const spentByClass = character.hp.hitDiceSpent || {};
   const trackPerClass = character.settings.hitDice.trackPerClass !== false;
@@ -1887,6 +1887,14 @@ function summonsList() {
       </div>
     </div>`;
 }
+function page4(d) {
+  return el(`
+  <div class="page4 summons-page">
+    ${pageNav(4)}
+    ${summonsList()}
+  </div>`);
+}
+// ================= PAGE 5 (Settings, user will list contents) =================
 function page5(d) {
   const settings = character.settings;
   const globalModifierFields = [
@@ -1903,14 +1911,6 @@ function page5(d) {
     <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
       <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
     </label>`).join('');
-  return el(`
-  <div class="page4 summons-page">
-    ${pageNav(4)}
-    ${summonsList()}
-  </div>`);
-}
-/ ================= PAGE 5 (Settings, user will list contents) =================
-function page5(d) {
   return el(`
   <div class="page5">
     <div class="section-title">ADDITIONAL SHEET SETTINGS</div>
@@ -2166,48 +2166,6 @@ function bindInputs(root) {
   root.querySelectorAll('[data-feature-toggle]').forEach((btn) => btn.addEventListener('click', () => {
     toggleSet(featureUi.expanded, btn.dataset.featureToggle); render();
   }));
-  // Summons: collapsible monster stat blocks; per-entry edit; saving throws; token upload.
-  root.querySelectorAll('[data-summon-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(summonUi.expanded, btn.dataset.summonToggle); render(); }));
-  root.querySelectorAll('[data-summon-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(summonUi.editing, btn.dataset.summonSettings); render(); }));
-  const addSummonBtn = root.querySelector('[data-summon-add]');
-  if (addSummonBtn) addSummonBtn.addEventListener('click', () => {
-    const list = ensureSummons(character);
-    const idx = list.length;
-    list.push(blankSummon());
-    summonUi.expanded.add(summonKey(idx));   // new blank entry opens expanded...
-    summonUi.editing.add(summonKey(idx));    // ...and in edit mode for editing
-    character.updatedAt = new Date().toISOString();
-    persist(); render();
-  });
-  root.querySelectorAll('[data-summon-save]').forEach((btn) => btn.addEventListener('click', () => {
-    const [indexRaw, ability] = String(btn.dataset.summonSave || '').split('.');
-    const i = Number(indexRaw);
-    const list = ensureSummons(character);
-    const summon = list[i];
-    if (!summon || !ABILITIES.includes(ability)) return;
-    summon.savingThrows[ability] = !summon.savingThrows[ability];
-    character.updatedAt = new Date().toISOString(); persist(); render();
-  }));
-  root.querySelectorAll('[data-summon-token]').forEach((input) => input.addEventListener('change', async () => {
-    const key = input.dataset.summonToken;
-    const i = Number(key);
-    const list = ensureSummons(character);
-    const summon = list[i];
-    if (!summon) return;
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const isImage = file.type ? file.type.startsWith('image/') : /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name || '');
-    if (!isImage) { summonUi.tokenErrors[key] = 'Choose an image file.'; render(); return; }
-    try {
-      summon.tokenImage = await readFileAsDataUrl(file);
-      delete summonUi.tokenErrors[key];
-      character.updatedAt = new Date().toISOString();
-      await persist(); render();
-    } catch (err) {
-      summonUi.tokenErrors[key] = 'Could not read that image.'; render();
-    }
-  }));
-
   // Features & Traits: collapse / settings(edit) / add. Feature field edits reuse [data-path="features.N.<field>"].
   root.querySelectorAll('[data-feature-settings]').forEach((btn) => btn.addEventListener('click', () => {
     toggleSet(featureUi.editing, btn.dataset.featureSettings); render();
