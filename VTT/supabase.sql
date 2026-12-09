@@ -2706,6 +2706,148 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_roll_dice_term(p_count integer, p_sides integer, p_mods text)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  faces integer[] := '{}';
+  dropped boolean[] := '{}';
+  exploded boolean[] := '{}';
+  kept_faces integer[] := '{}';
+  matching_indexes integer[] := '{}';
+  ordered_indexes integer[] := '{}';
+  retained_indexes integer[] := '{}';
+  suffix_match text[];
+  suffix_scanned text := '';
+  modifier text;
+  kind text;
+  comparison text;
+  threshold integer;
+  requested integer;
+  keep_count integer;
+  keep_high boolean;
+  face integer;
+  die integer;
+  i integer;
+  j integer;
+  len integer;
+begin
+  for die in 1..p_count loop
+    face := 1 + floor(random() * p_sides)::integer;
+    faces := array_append(faces, face);
+    dropped := array_append(dropped, false);
+    exploded := array_append(exploded, false);
+  end loop;
+
+  for suffix_match in
+    select regexp_matches(coalesce(p_mods, ''), '(k[hl][0-9]*|!|(ro|rr|ra)[<>][0-9]+)', 'gi')
+  loop
+    modifier := lower(suffix_match[1]);
+    suffix_scanned := suffix_scanned || suffix_match[1];
+
+    if left(modifier, 2) in ('kh', 'kl') then
+      requested := coalesce(nullif(substr(modifier, 3), '')::integer, 1);
+      keep_high := left(modifier, 2) = 'kh';
+      retained_indexes := '{}';
+      for i in 1..cardinality(faces) loop
+        if not dropped[i] then retained_indexes := array_append(retained_indexes, i); end if;
+      end loop;
+      if keep_high then
+        select array_agg(i order by faces[i] desc, i) into ordered_indexes
+          from unnest(retained_indexes) as item(i);
+      else
+        select array_agg(i order by faces[i] asc, i) into ordered_indexes
+          from unnest(retained_indexes) as item(i);
+      end if;
+      ordered_indexes := coalesce(ordered_indexes, '{}');
+      for i in 1..cardinality(retained_indexes) loop dropped[retained_indexes[i]] := true; end loop;
+      keep_count := least(cardinality(retained_indexes), greatest(1, requested));
+      for i in 1..keep_count loop dropped[ordered_indexes[i]] := false; end loop;
+    elsif modifier = '!' then
+      loop
+        matching_indexes := '{}';
+        len := cardinality(faces);
+        for i in 1..len loop
+          if not dropped[i] and not exploded[i] and faces[i] = p_sides then
+            matching_indexes := array_append(matching_indexes, i);
+          end if;
+        end loop;
+        exit when cardinality(matching_indexes) = 0;
+        for j in 1..cardinality(matching_indexes) loop
+          i := matching_indexes[j];
+          exploded[i] := true;
+          face := 1 + floor(random() * p_sides)::integer;
+          faces := array_append(faces, face);
+          dropped := array_append(dropped, false);
+          exploded := array_append(exploded, false);
+        end loop;
+      end loop;
+    else
+      kind := left(modifier, 2);
+      comparison := substr(modifier, 3, 1);
+      threshold := substr(modifier, 4)::integer;
+      if kind = 'ro' then
+        for i in 1..cardinality(faces) loop
+          if not dropped[i] and (
+            (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+          ) then
+            dropped[i] := true;
+            face := 1 + floor(random() * p_sides)::integer;
+            faces := array_append(faces, face);
+            dropped := array_append(dropped, false);
+            exploded := array_append(exploded, false);
+            exit;
+          end if;
+        end loop;
+      elsif kind = 'rr' then
+        matching_indexes := '{}';
+        len := cardinality(faces);
+        for i in 1..len loop
+          if not dropped[i] and (
+            (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+          ) then matching_indexes := array_append(matching_indexes, i); end if;
+        end loop;
+        for j in 1..cardinality(matching_indexes) loop
+          i := matching_indexes[j];
+          dropped[i] := true;
+          face := 1 + floor(random() * p_sides)::integer;
+          faces := array_append(faces, face);
+          dropped := array_append(dropped, false);
+          exploded := array_append(exploded, false);
+        end loop;
+      elsif kind = 'ra' then
+        loop
+          matching_indexes := '{}';
+          len := cardinality(faces);
+          for i in 1..len loop
+            if not dropped[i] and (
+              (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+            ) then matching_indexes := array_append(matching_indexes, i); end if;
+          end loop;
+          exit when cardinality(matching_indexes) = 0;
+          for j in 1..cardinality(matching_indexes) loop
+            i := matching_indexes[j];
+            dropped[i] := true;
+            face := 1 + floor(random() * p_sides)::integer;
+            faces := array_append(faces, face);
+            dropped := array_append(dropped, false);
+            exploded := array_append(exploded, false);
+          end loop;
+        end loop;
+      end if;
+    end if;
+  end loop;
+
+  if lower(suffix_scanned) <> lower(coalesce(p_mods, '')) then
+    raise exception 'Unsupported dice modifier.' using errcode = '22023';
+  end if;
+
+  for i in 1..cardinality(faces) loop
+    if not dropped[i] then kept_faces := array_append(kept_faces, faces[i]); end if;
+  end loop;
+  return jsonb_build_object('faces', to_jsonb(faces), 'keptFaces', to_jsonb(kept_faces));
+end;
+$$;
+
 create or replace function public.vtt_post_character_roll(
   p_room uuid, p_request uuid, p_formula text, p_label text, p_character_name text
 )
@@ -2720,11 +2862,14 @@ declare
   formula text := regexp_replace(coalesce(p_formula, ''), '[[:space:]]', '', 'g');
   part text[];
   body text;
+  consumed text := '';
   sign integer;
   dice_match text[];
   dice_count integer;
   sides integer;
+  dice_mods text;
   keep_kind text;
+  keep_match text[];
   keep_count integer;
   dice_faces integer[];
   kept_faces integer[];
@@ -2740,6 +2885,10 @@ declare
   roll_data jsonb;
   character_name text := btrim(coalesce(p_character_name, ''));
   label text := btrim(coalesce(p_label, ''));
+  suffix_pattern text := '(k[hl][0-9]{0,3}|!|(ro|rr|ra)[<>][0-9]{1,4})*';
+  dice_term_pattern text := '[0-9]{0,3}d[0-9]{1,4}' || suffix_pattern;
+  full_term_pattern text := '(' || dice_term_pattern || '|[0-9]{1,7})';
+  scan_pattern text;
 begin
   if caller is null or not exists (
     select 1 from public.vtt_members where room_id = p_room and user_id = caller
@@ -2756,47 +2905,48 @@ begin
     return jsonb_build_object('cleared', true);
   end if;
   if char_length(formula) not between 1 and 200
-    or formula !~* '^[+-]?([0-9]{0,3}d[0-9]{1,4}(k[hl][0-9]{1,3})?|[0-9]{1,7})([+-]([0-9]{0,3}d[0-9]{1,4}(k[hl][0-9]{1,3})?|[0-9]{1,7}))*$'
     or char_length(label) not between 1 and 100
     or char_length(character_name) not between 1 and 160 then
     raise exception 'Invalid character roll.' using errcode = '22023';
   end if;
 
-  for part in
-    select regexp_matches(formula, '([+-]?)([0-9]{0,3}d[0-9]{1,4}(k[hl][0-9]{1,3})?|[0-9]{1,7})', 'gi')
-  loop
+  scan_pattern := '([+-]?)' || full_term_pattern;
+  for part in select regexp_matches(formula, scan_pattern, 'gi') loop
     term_count := term_count + 1;
     if term_count > 12 then raise exception 'Character rolls can contain up to 12 terms.' using errcode = '22023'; end if;
+    consumed := consumed || part[1] || part[2];
     sign := case when part[1] = '-' then -1 else 1 end;
     body := part[2];
     if body ~* 'd' then
-      dice_match := regexp_match(body, '^([0-9]{0,3})d([0-9]{1,4})(?:k([hl])([0-9]{1,3}))?$', 'i');
+      dice_match := regexp_match(body, '^([0-9]{0,3})d([0-9]{1,4})(.*)$', 'i');
       dice_count := coalesce(nullif(dice_match[1], '')::integer, 1);
       sides := dice_match[2]::integer;
-      keep_kind := lower(dice_match[3]);
-      keep_count := coalesce(nullif(dice_match[4], '')::integer, dice_count);
-      if dice_count not between 1 and 100 or sides not between 2 and 1000
-        or keep_count not between 1 and dice_count then
+      dice_mods := coalesce(dice_match[3], '');
+      if dice_count not between 1 and 100 or sides not between 2 and 1000 then
         raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
       end if;
+      keep_match := regexp_match(dice_mods, 'k[hl]([0-9]+)', 'i');
+      if keep_match is not null then
+        keep_count := keep_match[1]::integer;
+        if keep_count not between 1 and dice_count then
+          raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
+        end if;
+      end if;
+      if dice_mods ~* 'kh' then keep_kind := 'h';
+      elsif dice_mods ~* 'kl' then keep_kind := 'l';
+      else keep_kind := null;
+      end if;
 
-      roll_result := public.vtt_roll_dice(dice_count, sides);
+      roll_result := public.vtt_roll_dice_term(dice_count, sides, dice_mods);
       select array_agg(value::integer) into dice_faces
         from jsonb_array_elements_text(roll_result -> 'faces') as rolled(value);
-      if keep_kind is null then
-        kept_faces := dice_faces;
-      else
-        select array_agg(value order by
-          case when keep_kind = 'h' then value end desc,
-          case when keep_kind = 'l' then value end asc)
-          into kept_faces
-          from (select face as value from unnest(dice_faces) as rolled(face) order by
-            case when keep_kind = 'h' then face end desc,
-            case when keep_kind = 'l' then face end asc limit keep_count) kept;
-      end if;
+      select array_agg(value::integer) into kept_faces
+        from jsonb_array_elements_text(roll_result -> 'keptFaces') as rolled(value);
+      kept_faces := coalesce(kept_faces, '{}');
+      dice_faces := coalesce(dice_faces, '{}');
       select coalesce(sum(value), 0)::integer into term_total from unnest(kept_faces) as kept(value);
       roll_total := roll_total + sign * term_total;
-      total_dice := total_dice + dice_count;
+      total_dice := total_dice + cardinality(dice_faces);
       all_faces := all_faces || dice_faces;
       if first_sides is null then first_sides := sides;
       elsif first_sides <> sides then uniform_sides := false;
@@ -2812,6 +2962,9 @@ begin
     end if;
   end loop;
 
+  if lower(consumed) <> lower(formula) or char_length(consumed) <> char_length(formula) then
+    raise exception 'Invalid character roll.' using errcode = '22023';
+  end if;
   if total_dice = 0 then raise exception 'A character roll must include at least one die.' using errcode = '22023'; end if;
   actor_name := left(public.vtt_player_identity(caller) ->> 'name', 24);
   roll_data := jsonb_build_object(
@@ -3143,6 +3296,7 @@ revoke all on function public.vtt_clear_exploration(uuid, uuid) from public, ano
 grant execute on function public.vtt_clear_exploration(uuid, uuid) to authenticated;
 revoke all on function public.vtt_apply_room_sheet(public.vtt_rooms, text, jsonb),
   public.vtt_apply_initiative(public.vtt_rooms, jsonb, uuid), public.vtt_roll_dice(integer, integer),
+  public.vtt_roll_dice_term(integer, integer, text),
   public.vtt_prune_initiative(jsonb, jsonb), public.vtt_prune_token_initiative(), public.vtt_initiative_modifier(jsonb),
   public.vtt_creator_can_import(public.character_sheets, uuid, uuid),
   public.vtt_creator_library_entry(public.character_sheets, uuid, uuid, boolean),

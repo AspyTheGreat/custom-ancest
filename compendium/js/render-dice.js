@@ -837,9 +837,15 @@ Renderer.dice = class {
 			Renderer.dice._showMessage(
 				`<ul class="rll__list">
 					<li>Keep highest; <span class="out-roll-item-code">4d6kh3</span></li>
+					<li>Keep highest X; <span class="out-roll-item-code">4d6kh3</span>, or <span class="out-roll-item-code">4d6kh</span> for X=1</li>
 					<li>Drop lowest; <span class="out-roll-item-code">4d6dl1</span></li>
 					<li>Drop highest; <span class="out-roll-item-code">3d4dh1</span></li>
 					<li>Keep lowest; <span class="out-roll-item-code">3d4kl1</span></li>
+					<li>Exploding; <span class="out-roll-item-code">1d6!</span> rerolls maximums recursively, adding every result</li>
+
+					<li>Reroll first matching result once; <span class="out-roll-item-code">1d4ro&lt;2</span>, <span class="out-roll-item-code">1d4ro&gt;3</span></li>
+					<li>Reroll all matching results in the initial result once; <span class="out-roll-item-code">4d6rr&lt;3</span>, <span class="out-roll-item-code">4d6rr&gt;4</span></li>
+					<li>Reroll all matching results recursively, including matching rerolls; <span class="out-roll-item-code">4d6ra&lt;3</span>, <span class="out-roll-item-code">4d6ra&gt;4</span></li>
 
 					<li>Reroll equal; <span class="out-roll-item-code">2d4r1</span></li>
 					<li>Reroll less; <span class="out-roll-item-code">2d4r&lt;2</span></li>
@@ -1089,7 +1095,7 @@ Renderer.dice.lang = class {
 	// region Lexer
 	static _M_NUMBER_CHAR = /[0-9.]/;
 
-	static _M_SYMBOL_CHAR = /[-+/*^=><florceidhkxunavgsmpbtqw,]/;
+	static _M_SYMBOL_CHAR = /[-+/*^=><!florceidhkxunavgsmpbtqw,]/;
 
 	static _M_NUMBER = /^[\d.,]+$/;
 
@@ -1230,6 +1236,12 @@ Renderer.dice.lang = class {
 			case "dl": self.tokenStack.push(Renderer.dice.tk.DROP_LOWEST); break;
 			case "kl": self.tokenStack.push(Renderer.dice.tk.KEEP_LOWEST); break;
 			case "r": self.tokenStack.push(Renderer.dice.tk.REROLL_EXACT); break;
+			case "ro<": self.tokenStack.push(Renderer.dice.tk.REROLL_ONCE_LT); break;
+			case "ro>": self.tokenStack.push(Renderer.dice.tk.REROLL_ONCE_GT); break;
+			case "rr<": self.tokenStack.push(Renderer.dice.tk.REROLL_ALL_INITIAL_LT); break;
+			case "rr>": self.tokenStack.push(Renderer.dice.tk.REROLL_ALL_INITIAL_GT); break;
+			case "ra<": self.tokenStack.push(Renderer.dice.tk.REROLL_ALL_RECURSIVE_LT); break;
+			case "ra>": self.tokenStack.push(Renderer.dice.tk.REROLL_ALL_RECURSIVE_GT); break;
 			case "r>": self.tokenStack.push(Renderer.dice.tk.REROLL_GT); break;
 			case "r>=": self.tokenStack.push(Renderer.dice.tk.REROLL_GTEQ); break;
 			case "r<": self.tokenStack.push(Renderer.dice.tk.REROLL_LT); break;
@@ -1239,6 +1251,7 @@ Renderer.dice.lang = class {
 			case "x>=": self.tokenStack.push(Renderer.dice.tk.EXPLODE_GTEQ); break;
 			case "x<": self.tokenStack.push(Renderer.dice.tk.EXPLODE_LT); break;
 			case "x<=": self.tokenStack.push(Renderer.dice.tk.EXPLODE_LTEQ); break;
+			case "!": self.tokenStack.push(Renderer.dice.tk.EXPLODE_MAX); break;
 			case "cs=": self.tokenStack.push(Renderer.dice.tk.COUNT_SUCCESS_EXACT); break;
 			case "cs>": self.tokenStack.push(Renderer.dice.tk.COUNT_SUCCESS_GT); break;
 			case "cs>=": self.tokenStack.push(Renderer.dice.tk.COUNT_SUCCESS_GTEQ); break;
@@ -1442,6 +1455,12 @@ Renderer.dice.lang = class {
 			|| this._parse3_match(self, Renderer.dice.tk.DROP_LOWEST)
 			|| this._parse3_match(self, Renderer.dice.tk.KEEP_LOWEST)
 			|| this._parse3_match(self, Renderer.dice.tk.REROLL_EXACT)
+			|| this._parse3_match(self, Renderer.dice.tk.REROLL_ONCE_LT)
+			|| this._parse3_match(self, Renderer.dice.tk.REROLL_ONCE_GT)
+			|| this._parse3_match(self, Renderer.dice.tk.REROLL_ALL_INITIAL_LT)
+			|| this._parse3_match(self, Renderer.dice.tk.REROLL_ALL_INITIAL_GT)
+			|| this._parse3_match(self, Renderer.dice.tk.REROLL_ALL_RECURSIVE_LT)
+			|| this._parse3_match(self, Renderer.dice.tk.REROLL_ALL_RECURSIVE_GT)
 			|| this._parse3_match(self, Renderer.dice.tk.REROLL_GT)
 			|| this._parse3_match(self, Renderer.dice.tk.REROLL_GTEQ)
 			|| this._parse3_match(self, Renderer.dice.tk.REROLL_LT)
@@ -1451,6 +1470,7 @@ Renderer.dice.lang = class {
 			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_GTEQ)
 			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_LT)
 			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_LTEQ)
+			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_MAX)
 			|| this._parse3_match(self, Renderer.dice.tk.COUNT_SUCCESS_EXACT)
 			|| this._parse3_match(self, Renderer.dice.tk.COUNT_SUCCESS_GT)
 			|| this._parse3_match(self, Renderer.dice.tk.COUNT_SUCCESS_GTEQ)
@@ -1463,7 +1483,9 @@ Renderer.dice.lang = class {
 			|| this._parse3_match(self, Renderer.dice.tk.MARGIN_SUCCESS_LTEQ)
 		) {
 			const nxtSym = this._parse3_nextSym(self);
-			const nxtFactor = this._parse3__dice_modifiers_nxtFactor(self, nxtSym);
+			const nxtFactor = nxtSym.type === Renderer.dice.tk.EXPLODE_MAX.type
+				? new Renderer.dice.parsed.Factor(Renderer.dice.tk.NUMBER(1))
+				: this._parse3__dice_modifiers_nxtFactor(self, nxtSym);
 
 			if (nxtSym.isSuccessMode) modsMeta.isSuccessMode = true;
 			modsMeta.mods.push({modSym: nxtSym, numSym: nxtFactor});
@@ -1604,6 +1626,12 @@ Renderer.dice.tk.KEEP_HIGHEST = Renderer.dice.tk._new("KH", "kh", {isDiceModifie
 Renderer.dice.tk.DROP_LOWEST = Renderer.dice.tk._new("DL", "dl", {isDiceModifier: true, diceModifierImplicit: 1});
 Renderer.dice.tk.KEEP_LOWEST = Renderer.dice.tk._new("KL", "kl", {isDiceModifier: true, diceModifierImplicit: 1});
 Renderer.dice.tk.REROLL_EXACT = Renderer.dice.tk._new("REROLL", "r", {isDiceModifier: true});
+Renderer.dice.tk.REROLL_ONCE_LT = Renderer.dice.tk._new("REROLL_ONCE_LT", "ro<", {isDiceModifier: true});
+Renderer.dice.tk.REROLL_ONCE_GT = Renderer.dice.tk._new("REROLL_ONCE_GT", "ro>", {isDiceModifier: true});
+Renderer.dice.tk.REROLL_ALL_INITIAL_LT = Renderer.dice.tk._new("REROLL_ALL_INITIAL_LT", "rr<", {isDiceModifier: true});
+Renderer.dice.tk.REROLL_ALL_INITIAL_GT = Renderer.dice.tk._new("REROLL_ALL_INITIAL_GT", "rr>", {isDiceModifier: true});
+Renderer.dice.tk.REROLL_ALL_RECURSIVE_LT = Renderer.dice.tk._new("REROLL_ALL_RECURSIVE_LT", "ra<", {isDiceModifier: true});
+Renderer.dice.tk.REROLL_ALL_RECURSIVE_GT = Renderer.dice.tk._new("REROLL_ALL_RECURSIVE_GT", "ra>", {isDiceModifier: true});
 Renderer.dice.tk.REROLL_GT = Renderer.dice.tk._new("REROLL_GT", "r>", {isDiceModifier: true});
 Renderer.dice.tk.REROLL_GTEQ = Renderer.dice.tk._new("REROLL_GTEQ", "r>=", {isDiceModifier: true});
 Renderer.dice.tk.REROLL_LT = Renderer.dice.tk._new("REROLL_LT", "r<", {isDiceModifier: true});
@@ -1613,6 +1641,7 @@ Renderer.dice.tk.EXPLODE_GT = Renderer.dice.tk._new("EXPLODE_GT", "x>", {isDiceM
 Renderer.dice.tk.EXPLODE_GTEQ = Renderer.dice.tk._new("EXPLODE_GTEQ", "x>=", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_LT = Renderer.dice.tk._new("EXPLODE_LT", "x<", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_LTEQ = Renderer.dice.tk._new("EXPLODE_LTEQ", "x<=", {isDiceModifier: true});
+Renderer.dice.tk.EXPLODE_MAX = Renderer.dice.tk._new("EXPLODE_MAX", "!", {isDiceModifier: true});
 Renderer.dice.tk.COUNT_SUCCESS_EXACT = Renderer.dice.tk._new("COUNT_SUCCESS_EXACT", "cs=", {isDiceModifier: true, isSuccessMode: true});
 Renderer.dice.tk.COUNT_SUCCESS_GT = Renderer.dice.tk._new("COUNT_SUCCESS_GT", "cs>", {isDiceModifier: true, isSuccessMode: true});
 Renderer.dice.tk.COUNT_SUCCESS_GTEQ = Renderer.dice.tk._new("COUNT_SUCCESS_GTEQ", "cs>=", {isDiceModifier: true, isSuccessMode: true});
@@ -1702,6 +1731,50 @@ Renderer.dice.parsed = class {
 					break;
 				}
 
+				case Renderer.dice.tk.REROLL_ONCE_LT.type:
+				case Renderer.dice.tk.REROLL_ONCE_GT.type: {
+					const fnPartition = mod.modSym.type === Renderer.dice.tk.REROLL_ONCE_LT.type
+						? Renderer.dice.parsed._PARTITION_LT
+						: Renderer.dice.parsed._PARTITION_GT;
+					const first = displayVals.find(val => !val.isDropped && fnPartition(val.val, modNum));
+					if (first) {
+						first.isDropped = true;
+						const nuVals = opts.fnGetRerolls([first]);
+						vals.push(...nuVals);
+						displayVals.push(...nuVals);
+					}
+					break;
+				}
+
+				case Renderer.dice.tk.REROLL_ALL_INITIAL_LT.type:
+				case Renderer.dice.tk.REROLL_ALL_INITIAL_GT.type: {
+					const fnPartition = mod.modSym.type === Renderer.dice.tk.REROLL_ALL_INITIAL_LT.type
+						? Renderer.dice.parsed._PARTITION_LT
+						: Renderer.dice.parsed._PARTITION_GT;
+					const toReroll = valsAlive.filter(val => fnPartition(val.val, modNum));
+					toReroll.forEach(val => val.isDropped = true);
+					const nuVals = opts.fnGetRerolls(toReroll);
+					vals.push(...nuVals);
+					displayVals.push(...nuVals);
+					break;
+				}
+
+				case Renderer.dice.tk.REROLL_ALL_RECURSIVE_LT.type:
+				case Renderer.dice.tk.REROLL_ALL_RECURSIVE_GT.type: {
+					const fnPartition = mod.modSym.type === Renderer.dice.tk.REROLL_ALL_RECURSIVE_LT.type
+						? Renderer.dice.parsed._PARTITION_LT
+						: Renderer.dice.parsed._PARTITION_GT;
+					let toRerollNext = valsAlive.filter(val => fnPartition(val.val, modNum));
+					while (toRerollNext.length) {
+						toRerollNext.forEach(val => val.isDropped = true);
+						const nuVals = opts.fnGetRerolls(toRerollNext);
+						vals.push(...nuVals);
+						displayVals.push(...nuVals);
+						toRerollNext = nuVals.filter(val => fnPartition(val.val, modNum));
+					}
+					break;
+				}
+
 				case Renderer.dice.tk.REROLL_EXACT.type:
 				case Renderer.dice.tk.REROLL_GT.type:
 				case Renderer.dice.tk.REROLL_GTEQ.type:
@@ -1724,6 +1797,20 @@ Renderer.dice.parsed = class {
 
 					vals.push(...nuVals);
 					displayVals.push(...nuVals);
+					break;
+				}
+
+				case Renderer.dice.tk.EXPLODE_MAX.type: {
+					let toExplodeNext = valsAlive;
+					while (true) {
+						const toExplode = toExplodeNext.filter(roll => !roll.isExploded && roll.val === opts.faces);
+						if (!toExplode.length) break;
+						toExplode.forEach(roll => roll.isExploded = true);
+						const nuVals = opts.fnGetExplosions(toExplode);
+						toExplodeNext = nuVals;
+						vals.push(...nuVals);
+						displayVals.push(...nuVals);
+					}
 					break;
 				}
 
@@ -2178,7 +2265,10 @@ Renderer.dice.parsed = class {
 
 			for (let i = 2; i < this._nodes.length; ++i) {
 				const n = this._nodes[i];
-				if (n.isDiceModifierGroup) out += n.mods.map(it => `${it.modSym.toString()}${it.numSym.toString()}`).join("");
+				if (n.isDiceModifierGroup) out += n.mods.map(it => {
+					if (it.modSym.type === Renderer.dice.tk.EXPLODE_MAX.type) return it.modSym.toString();
+					return `${it.modSym.toString()}${it.numSym.toString()}`;
+				}).join("");
 				else out += `d${n.toString()}`;
 			}
 

@@ -834,31 +834,83 @@ function hitDiceMarkup() {
   return `<div class="hit-dice">${warnings}${trackPerClass ? rows : `<div class="hit-dice__summary">Available: ${Math.max(0, totalLevel - totalSpent)} / ${totalLevel}</div>${rows}`}</div>`;
 }
 
-// Minimal local evaluator for damage formulas (NdM terms plus flat modifiers) used when the sheet
-// is opened standalone. The compendium roller handles the full grammar when embedded.
+// Minimal local evaluator for dice formulas (NdM terms plus flat modifiers) used when the sheet
+// is opened standalone. The compendium roller handles any additional grammar when embedded.
 function rollLocalFormula(formula) {
   const cleaned = String(formula || '').replace(/\s+/g, '');
-  if (!cleaned || !/^[0-9dDkhlKHL+\-]+$/.test(cleaned)) return null;
+  if (!cleaned || !/^[0-9dDkhlKHLroar+\-<>!]+$/i.test(cleaned)) return null;
   const tokens = cleaned.match(/[+-]?[^+-]+/g) || [];
   let total = 0;
   for (const token of tokens) {
     const sign = token.startsWith('-') ? -1 : 1;
     const body = token.replace(/^[+-]/, '');
-    const dice = /^(\d*)d(\d+)(?:k([hl])(\d+))?$/i.exec(body);
-    if (dice) {
-      const count = Math.min(100, Math.max(1, Number(dice[1] || 1)));
-      const faces = Math.max(2, Number(dice[2]) || 0);
-      const rolls = Array.from({ length: count }, () => secureRandomInt(faces) + 1);
-      if (dice[3]) {
-        const keep = Math.min(count, Math.max(1, Number(dice[4]) || 1));
-        rolls.sort((a, b) => dice[3].toLowerCase() === 'h' ? b - a : a - b);
-        total += sign * rolls.slice(0, keep).reduce((sum, roll) => sum + roll, 0);
-      } else total += sign * rolls.reduce((sum, roll) => sum + roll, 0);
-    } else if (/^\d+$/.test(body)) {
-      total += sign * Number(body);
-    } else return null;
+    const dice = /^(\d*)d(\d+)((?:k[hl]\d*|!|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
+    if (dice) total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3]);
+    else if (/^\d+$/.test(body)) total += sign * Number(body);
+    else return null;
   }
   return total;
+}
+
+function rollDiceWithModifiers(countText, facesText, modifierText) {
+  const count = Math.min(100, Math.max(1, Number(countText || 1)));
+  const faces = Math.max(2, Number(facesText) || 0);
+  const rollDie = () => ({ val: secureRandomInt(faces) + 1 });
+  const rolls = Array.from({ length: count }, rollDie);
+  const suffix = String(modifierText || '');
+  const modifierPattern = /k[hl]\d*|!|(?:ro|rr|ra)[<>]\d+/gi;
+  const modifiers = [...suffix.matchAll(modifierPattern)].map(match => match[0]);
+  const matching = (roll, comparison, threshold) => comparison === '<' ? roll.val < threshold : roll.val > threshold;
+  const retained = () => rolls.filter(roll => !roll.isDropped);
+
+  function addRoll() { return rollDie(); }
+  function reroll(marked) {
+    marked.forEach(roll => { roll.isDropped = true; });
+    return marked.map(() => addRoll());
+  }
+  function applyKeep(kind, requested) {
+    const available = retained();
+    const keep = Math.max(1, Math.min(available.length, Number(requested || 1)));
+    const kept = new Set([...available].sort((a, b) => kind === 'kh' ? b.val - a.val : a.val - b.val).slice(0, keep));
+    available.forEach(roll => { if (!kept.has(roll)) roll.isDropped = true; });
+  }
+
+  for (const rawModifier of modifiers) {
+    const modifier = rawModifier.toLowerCase();
+    if (modifier === '!') {
+      let toExplodeNext = retained();
+      while (toExplodeNext.length) {
+        const toExplode = toExplodeNext.filter(roll => !roll.isExploded && roll.val === faces);
+        if (!toExplode.length) break;
+        toExplode.forEach(roll => { roll.isExploded = true; });
+        const added = toExplode.map(addRoll);
+        rolls.push(...added);
+        toExplodeNext = added;
+      }
+    } else if (modifier.startsWith('kh')) applyKeep('kh', modifier.slice(2));
+    else if (modifier.startsWith('kl')) applyKeep('kl', modifier.slice(2));
+    else {
+      const kind = modifier.slice(0, 2);
+      const comparison = modifier[2];
+      const threshold = Number(modifier.slice(3));
+      const snapshot = retained();
+      if (kind === 'ro') {
+        const first = snapshot.find(roll => matching(roll, comparison, threshold));
+        if (first) rolls.push(...reroll([first]));
+      } else if (kind === 'rr') {
+        rolls.push(...reroll(snapshot.filter(roll => matching(roll, comparison, threshold))));
+      } else if (kind === 'ra') {
+        let toRerollNext = snapshot.filter(roll => matching(roll, comparison, threshold));
+        while (toRerollNext.length) {
+          const added = reroll(toRerollNext);
+          rolls.push(...added);
+          toRerollNext = added.filter(roll => matching(roll, comparison, threshold));
+        }
+      }
+    }
+  }
+
+  return retained().map(roll => roll.val).reduce((sum, value) => sum + value, 0);
 }
 
 function secureRandomInt(maxExclusive) {
@@ -2438,7 +2490,7 @@ function attackEntry(a, i) {
 
 // Damage fields may include a type ("1d8 + 3 slashing"); only the leading dice expression is rollable.
 function sanitizeDamageFormula(text) {
-  const match = /^\s*([0-9dD+\-\s]+)/.exec(String(text || ''));
+  const match = /^\s*([0-9dDkhlKHLroarROAR+\-\s<>!]+)/.exec(String(text || ''));
   const formula = (match ? match[1] : '').trim();
   return /d/i.test(formula) ? formula : '';
 }
