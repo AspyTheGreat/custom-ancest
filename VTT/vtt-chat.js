@@ -48,6 +48,17 @@
     return `1d20 (${faces[0]}) ${modifier < 0 ? "−" : "+"} ${Math.abs(modifier)} = ${total}`;
   }
 
+  function rollTermsBreakdown(roll) {
+    return `${roll.formula}: ${roll.terms.map(term => {
+      const sign = term.sign < 0 ? "−" : "+";
+      if (Object.hasOwn(term, "modifier")) return `${sign} ${term.modifier}`;
+      const kept = term.keptFaces.length !== term.faces.length
+        ? ` (kept ${term.keptFaces.join(", ")})`
+        : "";
+      return `${sign} [${term.faces.join(", ")}]${kept}`;
+    }).join(" ")}`;
+  }
+
   function renderMessage(message) {
     const item = document.createElement("li");
     item.dataset.id = String(message.id);
@@ -72,14 +83,10 @@
       breakdown.textContent = initiativeFormula(message.roll);
     } else if (message.roll.kind === "character") {
       result.textContent = `${message.roll.character} · ${message.roll.label}: ${total}`;
-      breakdown.textContent = `${message.roll.formula}: ${message.roll.terms.map(term => {
-        const sign = term.sign < 0 ? "−" : "+";
-        if (Object.hasOwn(term, "modifier")) return `${sign} ${term.modifier}`;
-        const kept = term.keptFaces.length !== term.faces.length
-          ? ` (kept ${term.keptFaces.join(", ")})`
-          : "";
-        return `${sign} [${term.faces.join(", ")}]${kept}`;
-      }).join(" ")} = ${total}`;
+      breakdown.textContent = `${rollTermsBreakdown(message.roll)} = ${total}`;
+    } else if (message.roll.kind === "scripted") {
+      result.textContent = `Rolled ${message.roll.formula}: ${total}`;
+      breakdown.textContent = `${rollTermsBreakdown(message.roll)} = ${total}`;
     } else {
       result.textContent = `Rolled ${count}d${sides} → ${total}`;
       breakdown.textContent = faces.join(", ");

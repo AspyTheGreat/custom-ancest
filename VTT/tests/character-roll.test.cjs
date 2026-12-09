@@ -11,6 +11,7 @@ function createChatFixture(postCharacterRoll) {
   const listeners = new Map();
   const sent = [];
   let setStatus;
+  let receiveMessages;
   const replies = [];
   const sheetWindow = { postMessage(message, origin) { replies.push({ message, origin }); } };
   const wrapper = { dataset: { sheetId: "creator-owner/s-character" } };
@@ -40,10 +41,11 @@ function createChatFixture(postCharacterRoll) {
       clientHeight: 1,
     };
   };
+  const log = element();
   const elements = new Map([
     ["room-chat", { ...element(), open: false }],
     ["pin-chat", { ...element(), getAttribute: () => "false" }],
-    ["chat-log", element()],
+    ["chat-log", log],
     ["chat-form", element()],
     ["chat-message", { ...element(), value: "" }],
     ["chat-send", element()],
@@ -71,7 +73,7 @@ function createChatFixture(postCharacterRoll) {
   });
   vm.runInContext(readFileSync(resolve(__dirname, "../vtt-chat.js"), "utf8"), context);
   context.window.VttChat.open({
-    watch(_messages, onStatus) { setStatus = onStatus; },
+    watch(onMessages, onStatus) { receiveMessages = onMessages; setStatus = onStatus; },
     async postCharacterRoll(request, roll) {
       sent.push({ request, roll });
       if (postCharacterRoll) return postCharacterRoll(request, roll);
@@ -107,8 +109,17 @@ function createChatFixture(postCharacterRoll) {
       });
     },
     markReady() { setStatus(null); },
+    emit(messages) { receiveMessages(messages); },
+    log,
   };
 }
+
+test("Supabase accepts live roll-mode edits and routes room dice through the shared formula parser", () => {
+  const sql = readFileSync(resolve(__dirname, "../supabase.sql"), "utf8");
+  assert.match(sql, /'settings\.rollQuery'/);
+  assert.match(sql, /create or replace function public\.vtt_roll_formula\(p_formula text\)/);
+  assert.match(sql, /result := public\.vtt_roll_formula\(dice\[1\]\) \|\| jsonb_build_object\('kind', 'scripted'\)/);
+});
 
 test("VTT accepts roll requests only from the matching open sheet and queues until chat is ready", async () => {
   const fixture = createChatFixture();
@@ -141,4 +152,30 @@ test("VTT returns a posting error to the character sheet", async () => {
 
   assert.equal(fixture.replies[0].message.type, "roll-result");
   assert.equal(fixture.replies[0].message.data.error, "The room rejected the roll.");
+});
+
+test("room chat renders scripted formulas and kept dice details", () => {
+  const fixture = createChatFixture();
+  fixture.markReady();
+  fixture.emit([{
+    id: "2",
+    body: "/roll 2d20kh1+4",
+    display_name: "Player",
+    roll: {
+      kind: "scripted",
+      formula: "2d20kh1+4",
+      total: 24,
+      count: 2,
+      sides: 20,
+      faces: [20, 8],
+      terms: [
+        { sign: 1, faces: [20, 8], keptFaces: [20] },
+        { sign: 1, modifier: 4 },
+      ],
+    },
+  }]);
+
+  const [, result, breakdown] = fixture.log.children[0].children;
+  assert.equal(result.textContent, "Rolled 2d20kh1+4: 24");
+  assert.equal(breakdown.textContent, "2d20kh1+4: + [20, 8] (kept 20) + 4 = 24");
 });
