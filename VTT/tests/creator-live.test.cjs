@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { test } = require("node:test");
+const vm = require("node:vm");
 const fields = require("../vtt-character-document.js");
 
 function loadAdapter(file) {
@@ -31,6 +32,34 @@ test("creator documents retain their IDs and can edit only approved live fields"
   assert.equal(fields.applyLive(copy, { path: ["hp", "__proto__"], value: 7 }), false);
   assert.equal(copy.hp.current, 7);
   assert.equal(copy.derivedOverrides.initiative, 0);
+});
+
+test("live sheets can sync normal, advantage, and disadvantage roll settings", () => {
+  const copy = { ...structuredClone(document), settings: { rollQuery: "query" } };
+  const validate = fields.liveValidator(copy, ["settings", "rollQuery"]);
+  assert.equal(validate("normal"), true);
+  assert.equal(validate("advantage"), true);
+  assert.equal(validate("disadvantage"), true);
+  assert.equal(validate("query"), false);
+  assert.equal(fields.applyLive(copy, { path: ["settings", "rollQuery"], value: "advantage" }), true);
+  assert.equal(copy.settings.rollQuery, "advantage");
+});
+
+test("sheet roll modes never wait for an embedded browser prompt", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function rollModeFor(");
+  const end = source.indexOf("\nfunction formulaForMode(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const context = {
+    character: { settings: { rollQuery: "query" } },
+    window: { prompt() { throw new Error("Rolls must not prompt."); } },
+  };
+  const rollModeFor = vm.runInNewContext(`(${source.slice(start, end)})`, context);
+  assert.equal(rollModeFor(), "normal");
+  assert.equal(rollModeFor("normal"), "normal");
+  context.character.settings.rollQuery = "advantage";
+  assert.equal(rollModeFor(), "advantage");
 });
 
 test("live renderer authenticates its parent and hydrates without echoing a save", async () => {
@@ -75,6 +104,35 @@ test("live renderer authenticates its parent and hydrates without echoing a save
   assert.equal(messages.at(-1).message.type, "initiative-roll-request");
   assert.equal(Object.hasOwn(messages.at(-1).message, "data"), false);
   assert.equal(messages.filter(({ message }) => message.type === "character-update").length, 1);
+});
+
+test("live renderer leaves check, damage, and hit-die rolls enabled", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function bindLiveControls(");
+  const end = source.indexOf("\nfunction render()", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const controls = [
+    { attribute: "data-roll-formula" },
+    { attribute: "data-roll-damage" },
+    { attribute: "data-roll-hit-die" },
+    { attribute: "data-roll-mode" },
+    { dataset: { rollLabel: "Initiative" } },
+    { dataset: {} },
+  ].map(({ attribute, dataset = {} }) => ({
+    dataset, disabled: false, title: "",
+    matches(selector) { return selector.split(", ").includes(attribute ? `[${attribute}]` : ""); },
+    addEventListener() {},
+  }));
+  const bindLiveControls = vm.runInNewContext(`(${source.slice(start, end)})`, {
+    root: { querySelectorAll: () => controls },
+    live: { canEdit: () => false, roll() {} },
+    restoreField() {},
+    window: { scrollTo() {} },
+  });
+
+  bindLiveControls(null, { x: 0, y: 0 });
+  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, false, false, true]);
 });
 
 test("creator submits the last observed revision and handles external updates and cleanup", async () => {

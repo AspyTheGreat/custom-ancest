@@ -44,6 +44,28 @@ const account = window.Nat1Account;
 const documentFields = window.Nat1CharacterDocument;
 const root = document.getElementById('proto-root');
 let live;
+const pendingVttRolls = new Map();
+const LIVE_CHARACTER_ID = `${sheetParams.get('campaign') || ''}/${sheetParams.get('character') || ''}`;
+
+if (LIVE) {
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (event.origin !== location.origin || event.source !== window.parent ||
+        message?.namespace !== 'nat1-character-sheet' || message.version !== 1 ||
+        message.type !== 'roll-result' || message.characterId !== LIVE_CHARACTER_ID ||
+        typeof message.data?.requestId !== 'string') return;
+    const pending = pendingVttRolls.get(message.data.requestId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingVttRolls.delete(message.data.requestId);
+    pending.resolve({
+      total: typeof message.data.total === 'number' && Number.isFinite(message.data.total)
+        ? message.data.total
+        : null,
+      error: typeof message.data.error === 'string' ? message.data.error.slice(0, 250) : null,
+    });
+  });
+}
 
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
@@ -668,17 +690,10 @@ function safeCoreDie() {
   return isSafeCoreDie(value) ? value : '1d20';
 }
 
-function rollModeFor(label, forcedMode) {
-  if (forcedMode === 'advantage' || forcedMode === 'disadvantage') return forcedMode;
-  const mode = character.settings.rollQuery || 'query';
-  if (mode === 'advantage' || mode === 'disadvantage') return mode;
-  if (mode !== 'query') return 'normal';
-  const answer = window.prompt(`${label}: roll normally, with advantage, or with disadvantage? Enter normal, advantage, or disadvantage.`, 'normal');
-  if (answer == null) return null;
-  const normalized = answer.trim().toLowerCase();
-  return ['advantage', 'adv'].includes(normalized) ? 'advantage'
-    : ['disadvantage', 'dis'].includes(normalized) ? 'disadvantage'
-      : 'normal';
+function rollModeFor(forcedMode) {
+  if (['normal', 'advantage', 'disadvantage'].includes(forcedMode)) return forcedMode;
+  const mode = character.settings.rollQuery;
+  return mode === 'advantage' || mode === 'disadvantage' ? mode : 'normal';
 }
 
 function formulaForMode(mod, mode) {
@@ -713,19 +728,19 @@ function rememberRoll(label, die, mod, total) {
 
 async function rollCheck(label, mod, forcedMode, kind = 'check') {
   const safe = normaliseMod(mod);
-  const mode = rollModeFor(label, forcedMode);
-  if (!mode) return;
+  const mode = rollModeFor(forcedMode);
   const formula = formulaForMode(safe, mode);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, label);
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
-    const total = await pending;
-    if (Number.isFinite(Number(total))) {
-      rememberRoll(label, Number(total) - safe, safe, Number(total));
-      notifyCriticalRoll(label, Number(total), safe, kind);
+    const response = await pending;
+    const total = typeof response === 'number' ? response : response?.total;
+    if (typeof total === 'number' && Number.isFinite(total)) {
+      rememberRoll(label, total - safe, safe, total);
+      notifyCriticalRoll(label, total, safe, kind);
     }
-    else showRollToast(`${label}: the Compendium roller did not return a result.`);
+    else showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
     return;
   }
   const total = rollLocalFormula(formula);
@@ -743,6 +758,29 @@ function notifyCriticalRoll(label, total, modifier, kind) {
 
 function sendToCompendiumDiceRoller(formula, label) {
   const name = (character && character.name) || 'Character';
+  if (LIVE && window.parent && window.parent !== window) {
+    return new Promise(resolve => {
+      const requestId = crypto.randomUUID();
+      const timer = window.setTimeout(() => {
+        pendingVttRolls.delete(requestId);
+        resolve({ total: null, error: 'The VTT did not respond. Check the room connection and try again.' });
+      }, 15000);
+      pendingVttRolls.set(requestId, { resolve, timer });
+      try {
+        window.parent.postMessage({
+          namespace: 'nat1-character-sheet',
+          version: 1,
+          type: 'roll-request',
+          characterId: LIVE_CHARACTER_ID,
+          data: { requestId, formula, label, name },
+        }, location.origin);
+      } catch (error) {
+        clearTimeout(timer);
+        pendingVttRolls.delete(requestId);
+        resolve({ total: null, error: error.message || 'Could not contact the VTT room.' });
+      }
+    });
+  }
   try {
     const parentWin = window.parent;
     if (parentWin && parentWin !== window) {
@@ -777,8 +815,10 @@ async function rollDamage(label, damageText) {
   const pending = sendToCompendiumDiceRoller(formula, label);
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
-    // The compendium roller already renders the result inline; nothing else to show.
-    await pending;
+    const response = await pending;
+    if (typeof response !== 'number' && !Number.isFinite(response?.total)) {
+      showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
+    }
     return;
   }
   const total = rollLocalFormula(formula);
@@ -804,9 +844,10 @@ async function rollHitDie(classIndex) {
     showRollToast('Hit die rolled, but the result could not be returned to update HP.');
     return;
   }
-  const total = pending ? await pending : rollLocalFormula(formula);
-  if (!Number.isFinite(Number(total))) {
-    showRollToast('Hit die result unavailable; no die was spent.');
+  const response = pending ? await pending : null;
+  const total = pending ? typeof response === 'number' ? response : response?.total : rollLocalFormula(formula);
+  if (typeof total !== 'number' || !Number.isFinite(total)) {
+    showRollToast(`${response?.error || 'Hit die result unavailable'}; no die was spent.`);
     return;
   }
   const healed = Math.max(0, Number(total));
@@ -850,31 +891,83 @@ function classHitDiceMarkup() {
   return `<div class="hit-dice">${warnings}${trackPerClass ? rows : `<div class="hit-dice__summary">Available: ${Math.max(0, totalLevel - totalSpent)} / ${totalLevel}</div>${rows}`}</div>`;
 }
 
-// Minimal local evaluator for damage formulas (NdM terms plus flat modifiers) used when the sheet
-// is opened standalone. The compendium roller handles the full grammar when embedded.
+// Minimal local evaluator for dice formulas (NdM terms plus flat modifiers) used when the sheet
+// is opened standalone. The compendium roller handles any additional grammar when embedded.
 function rollLocalFormula(formula) {
   const cleaned = String(formula || '').replace(/\s+/g, '');
-  if (!cleaned || !/^[0-9dDkhlKHL+\-]+$/.test(cleaned)) return null;
+  if (!cleaned || !/^[0-9dDkhlKHLroar+\-<>!]+$/i.test(cleaned)) return null;
   const tokens = cleaned.match(/[+-]?[^+-]+/g) || [];
   let total = 0;
   for (const token of tokens) {
     const sign = token.startsWith('-') ? -1 : 1;
     const body = token.replace(/^[+-]/, '');
-    const dice = /^(\d*)d(\d+)(?:k([hl])(\d+))?$/i.exec(body);
-    if (dice) {
-      const count = Math.min(100, Math.max(1, Number(dice[1] || 1)));
-      const faces = Math.max(2, Number(dice[2]) || 0);
-      const rolls = Array.from({ length: count }, () => secureRandomInt(faces) + 1);
-      if (dice[3]) {
-        const keep = Math.min(count, Math.max(1, Number(dice[4]) || 1));
-        rolls.sort((a, b) => dice[3].toLowerCase() === 'h' ? b - a : a - b);
-        total += sign * rolls.slice(0, keep).reduce((sum, roll) => sum + roll, 0);
-      } else total += sign * rolls.reduce((sum, roll) => sum + roll, 0);
-    } else if (/^\d+$/.test(body)) {
-      total += sign * Number(body);
-    } else return null;
+    const dice = /^(\d*)d(\d+)((?:k[hl]\d*|!|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
+    if (dice) total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3]);
+    else if (/^\d+$/.test(body)) total += sign * Number(body);
+    else return null;
   }
   return total;
+}
+
+function rollDiceWithModifiers(countText, facesText, modifierText) {
+  const count = Math.min(100, Math.max(1, Number(countText || 1)));
+  const faces = Math.max(2, Number(facesText) || 0);
+  const rollDie = () => ({ val: secureRandomInt(faces) + 1 });
+  const rolls = Array.from({ length: count }, rollDie);
+  const suffix = String(modifierText || '');
+  const modifierPattern = /k[hl]\d*|!|(?:ro|rr|ra)[<>]\d+/gi;
+  const modifiers = [...suffix.matchAll(modifierPattern)].map(match => match[0]);
+  const matching = (roll, comparison, threshold) => comparison === '<' ? roll.val < threshold : roll.val > threshold;
+  const retained = () => rolls.filter(roll => !roll.isDropped);
+
+  function addRoll() { return rollDie(); }
+  function reroll(marked) {
+    marked.forEach(roll => { roll.isDropped = true; });
+    return marked.map(() => addRoll());
+  }
+  function applyKeep(kind, requested) {
+    const available = retained();
+    const keep = Math.max(1, Math.min(available.length, Number(requested || 1)));
+    const kept = new Set([...available].sort((a, b) => kind === 'kh' ? b.val - a.val : a.val - b.val).slice(0, keep));
+    available.forEach(roll => { if (!kept.has(roll)) roll.isDropped = true; });
+  }
+
+  for (const rawModifier of modifiers) {
+    const modifier = rawModifier.toLowerCase();
+    if (modifier === '!') {
+      let toExplodeNext = retained();
+      while (toExplodeNext.length) {
+        const toExplode = toExplodeNext.filter(roll => !roll.isExploded && roll.val === faces);
+        if (!toExplode.length) break;
+        toExplode.forEach(roll => { roll.isExploded = true; });
+        const added = toExplode.map(addRoll);
+        rolls.push(...added);
+        toExplodeNext = added;
+      }
+    } else if (modifier.startsWith('kh')) applyKeep('kh', modifier.slice(2));
+    else if (modifier.startsWith('kl')) applyKeep('kl', modifier.slice(2));
+    else {
+      const kind = modifier.slice(0, 2);
+      const comparison = modifier[2];
+      const threshold = Number(modifier.slice(3));
+      const snapshot = retained();
+      if (kind === 'ro') {
+        const first = snapshot.find(roll => matching(roll, comparison, threshold));
+        if (first) rolls.push(...reroll([first]));
+      } else if (kind === 'rr') {
+        rolls.push(...reroll(snapshot.filter(roll => matching(roll, comparison, threshold))));
+      } else if (kind === 'ra') {
+        let toRerollNext = snapshot.filter(roll => matching(roll, comparison, threshold));
+        while (toRerollNext.length) {
+          const added = reroll(toRerollNext);
+          rolls.push(...added);
+          toRerollNext = added.filter(roll => matching(roll, comparison, threshold));
+        }
+      }
+    }
+  }
+
+  return retained().map(roll => roll.val).reduce((sum, value) => sum + value, 0);
 }
 
 function secureRandomInt(maxExclusive) {
@@ -1108,14 +1201,36 @@ function bindViewControls() {
     profTab = button.dataset.profTab;
     render();
   }));
+  root.querySelectorAll('[data-roll-mode]').forEach(button => button.addEventListener('click', async () => {
+    const mode = button.dataset.rollMode;
+    if (!['normal', 'advantage', 'disadvantage'].includes(mode)) return;
+    const previous = character.settings.rollQuery;
+    if (LIVE) {
+      if (!live.edit(['settings', 'rollQuery'], previous, mode)) {
+        showRollToast('Could not update the shared roll mode.');
+      }
+      return;
+    }
+    character.settings.rollQuery = mode;
+    character.updatedAt = new Date().toISOString();
+    try {
+      await persist();
+    } catch (error) {
+      character.settings.rollQuery = previous;
+      showRollToast(`Could not save the roll mode: ${error.message || error}`);
+    }
+    render();
+  }));
 }
 
 function bindLiveControls(previous, scroll) {
-  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle]';
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode]';
+  const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
       control.addEventListener('click', () => live.roll());
-    } else if (!control.matches(viewControls) && !(control.dataset.path && live.canEdit(control.dataset.path.split('.')))) {
+    } else if (!control.matches(viewControls) && !control.matches(rollControls) &&
+      !(control.dataset.path && live.canEdit(control.dataset.path.split('.')))) {
       control.disabled = true;
       control.title ||= 'Available in the standalone character creator.';
     }
@@ -1143,11 +1258,7 @@ function render() {
   root.appendChild(sheet);
   bindInputs(root);
   bindViewControls();
-  if (LIVE) {
-    bindLiveControls(previous, scroll);
-    return;
-  }
-  // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller)
+  // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller or VTT room chat)
   root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
     rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
   }));
@@ -1161,6 +1272,10 @@ function render() {
   root.querySelectorAll('[data-roll-formula][data-auto-damage-formula]').forEach((btn) => btn.addEventListener('click', () => {
     if (character.settings.autoDamageRoll) rollDamage(btn.dataset.damageLabel || 'Damage', btn.dataset.autoDamageFormula);
   }));
+  if (LIVE) {
+    bindLiveControls(previous, scroll);
+    return;
+  }
   root.querySelectorAll('[data-action="export"]').forEach((b) => b.addEventListener('click', exportJson));
   root.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener('click', importJson));
   root.querySelectorAll('[data-action="import-race"]').forEach((b) => b.addEventListener('click', importCustomAncestry));
@@ -1897,6 +2012,7 @@ function page4(d) {
 // ================= PAGE 5 (Settings, user will list contents) =================
 function page5(d) {
   const settings = character.settings;
+  const rollMode = ['advantage', 'disadvantage'].includes(settings.rollQuery) ? settings.rollQuery : 'normal';
   const globalModifierFields = [
     ['savingThrow', 'Saving throw'], ['skill', 'Skill'], ['attack', 'Attack'],
     ['damage', 'Damage'], ['armorClass', 'Armor Class'],
@@ -1921,14 +2037,14 @@ function page5(d) {
         <label class="sheet-setting__number">Core die
           <input type="text" data-path="settings.coreDie" value="${esc(settings.coreDie)}" pattern="\\d*d\\d+" title="Enter a dice expression such as 1d20">
         </label>
-        <label>Roll queries
-          <select data-path="settings.rollQuery">
-            <option value="query" ${settings.rollQuery === 'query' ? 'selected' : ''}>Query advantage</option>
-            <option value="normal" ${settings.rollQuery === 'normal' ? 'selected' : ''}>Normal rolls</option>
-            <option value="advantage" ${settings.rollQuery === 'advantage' ? 'selected' : ''}>Always advantage</option>
-            <option value="disadvantage" ${settings.rollQuery === 'disadvantage' ? 'selected' : ''}>Always disadvantage</option>
-          </select>
-        </label>
+        <div class="sheet-setting__roll-mode">
+          <span class="f__label">Default roll mode</span>
+          <div class="roll-mode-toggle" role="group" aria-label="Default roll mode">
+            ${[['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']].map(([value, label]) =>
+              `<button type="button" data-roll-mode="${value}" aria-pressed="${rollMode === value ? 'true' : 'false'}">${label}</button>`).join('')}
+          </div>
+          <small class="muted">Applies to checks, attacks, and death saves. Initiative uses its separate setting.</small>
+        </div>
         ${check('Automatically roll damage when an attack is rolled', !!settings.autoDamageRoll, 'settings.autoDamageRoll')}
         ${check('Enable short/long rest actions', settings.shortLongRest !== false, 'settings.shortLongRest')}
         <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
@@ -1937,7 +2053,7 @@ function page5(d) {
         <label class="sheet-setting__number">Critical hit range
           <input type="number" min="2" max="20" step="1" data-path="settings.criticalRange" value="${esc(settings.criticalRange ?? 20)}">
         </label>
-        <p class="muted">Rolls are shown in the Compendium dice roller. GM whisper/chat output is not available in this local sheet.</p>
+        <p class="muted">Rolls appear in the room chat when opened in a VTT room, or in the Compendium dice roller elsewhere.</p>
       </section>
       <section class="box">
         <div class="section-title">GLOBAL MODIFIERS</div>
@@ -2841,7 +2957,7 @@ function attackEntry(a, i) {
 
 // Damage fields may include a type ("1d8 + 3 slashing"); only the leading dice expression is rollable.
 function sanitizeDamageFormula(text) {
-  const match = /^\s*([0-9dD+\-\s]+)/.exec(String(text || ''));
+  const match = /^\s*([0-9dDkhlKHLroarROAR+\-\s<>!]+)/.exec(String(text || ''));
   const formula = (match ? match[1] : '').trim();
   return /d/i.test(formula) ? formula : '';
 }

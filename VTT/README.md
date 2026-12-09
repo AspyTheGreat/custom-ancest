@@ -251,8 +251,24 @@ For a smoke test, use disposable rooms in a Supabase test project. Reuse a map a
 
 ## Room chat and dice
 
-Apply the latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat in new and existing rooms. Open **Room chat** in the bottom-right corner to send a message using your account display name. The chat shows the latest 50 messages for room members.
+Apply the full latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat and scripted dice in new and existing rooms. Open **Room chat** in the bottom-right corner to send a message using your account display name. The chat shows the latest 50 messages for room members.
 
-Send a command such as `/roll 2d6` or `/roll 20d40` to roll dice. Each command supports 1 to 100 dice with 2 to 1,000 sides. Supabase gives everyone in the room the same total and individual rolls.
+Send a command such as `/roll 2d6` or `/roll 2d20kh1+4`. Room chat and embedded character sheets use the same dice formula parser. Supabase gives everyone in the room the same total and individual rolls.
+
+### Character-sheet dice
+
+Rolls from an embedded character sheet use the sheet’s formula. In addition to `+`, `-`, `khX`, `klX`, `kh`, and `kl`, sheet dice support:
+
+Choose **Normal**, **Advantage**, or **Disadvantage** under the character sheet’s **Settings → Dice & Rolls**. Sheet rolls are posted to room chat using the selected mode; initiative keeps its separate style setting.
+
+- `khX` / `klX`: keep the highest or lowest `X` results. `kh` / `kl` keep one. `khX` is written `kh3`, not `khx`.
+- `!`: explode maximum results recursively, adding every generated result, e.g. `1d6!`.
+- `ro<x`, `ro>x`: reroll the first result less than or greater than `x`, once.
+- `rr<x`, `rr>x`: reroll every matching result in the initial result, once.
+- `ra<x`, `ra>x`: reroll every matching result recursively, including matching rerolls.
+
+Modifiers can be combined in order on a dice term. Scripted rolls allow up to 12 terms; each dice term allows 1 to 100 dice, 2 to 1,000 sides, `kh`/`kl` counts from 1 to the dice count, and formula length up to 200.
+
+Run the full updated [supabase.sql](supabase.sql) after upgrading the frontend so the database accepts the expanded formulas and live roll-mode setting.
 
 New rolls show a short 3D dice throw, with up to six dice on screen. The chat lists every result. Use **Roll sound** in the chat to mute the clatter. Browsers enable sound after an interaction with the page, and the animation follows your system's reduced-motion preference.

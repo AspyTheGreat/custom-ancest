@@ -395,6 +395,14 @@
         async post(request, message) {
           return roomRpc("vtt_post_chat", { p_request: request, p_body: message });
         },
+        async postCharacterRoll(request, roll) {
+          return roomRpc("vtt_post_character_roll", {
+            p_request: request,
+            p_formula: roll.formula,
+            p_label: roll.label,
+            p_character_name: roll.name,
+          });
+        },
         watch(onMessages, onStatus) {
           let reading = false;
           let loaded = false;
