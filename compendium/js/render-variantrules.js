@@ -3,6 +3,7 @@
 class RenderVariantRules {
 	static getRenderedVariantRule (rule) {
 		const cpy = MiscUtil.copy(rule);
+		const displayRule = {...rule, source: PageFilterVariantRules.getConsolidatedSource(rule)};
 		delete cpy.name;
 
 		Renderer.get().setFirstSection(true);
@@ -13,7 +14,7 @@ class RenderVariantRules {
 		return veT`
 		${Renderer.utils.getBorderTr()}
 		${Renderer.utils.getExcludedTr({entity: rule, dataProp: "variantrule"})}
-		${Renderer.utils.getNameTr(rule, {page: UrlUtil.PG_VARIANTRULES})}
+		${Renderer.utils.getNameTr(displayRule, {page: UrlUtil.PG_VARIANTRULES})}
 		<tr><td colspan="6">${textStack.join("")}</td></tr>
 		${Renderer.utils.getPageTr(rule)}
 		${Renderer.utils.getBorderTr()}`;

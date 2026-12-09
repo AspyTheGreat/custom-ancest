@@ -58,11 +58,18 @@ export function createFetchProvider(baseUrl, { fetchImpl } = {}) {
 
   async function loadJson(rel) {
     if (cache.has(rel)) return cache.get(rel);
-    const res = await f(`${root}/${rel}`);
-    if (!res.ok) { cache.set(rel, null); return null; }
-    const json = await res.json();
-    cache.set(rel, json);
-    return json;
+    const pending = (async () => {
+      const res = await f(`${root}/${rel}`);
+      if (!res.ok) return null;
+      return res.json();
+    })();
+    cache.set(rel, pending);
+    try {
+      return await pending;
+    } catch (e) {
+      if (cache.get(rel) === pending) cache.delete(rel);
+      throw e;
+    }
   }
 
   async function classFiles() {
@@ -100,14 +107,51 @@ export function createFetchProvider(baseUrl, { fetchImpl } = {}) {
     return json && Array.isArray(json[meta.listKey]) ? json[meta.listKey] : [];
   }
 
+  function nameMatches(entity, name) {
+    return (entity.name || '').toLowerCase() === String(name || '').toLowerCase();
+  }
+
+  function sourceMatches(entity, source) {
+    return (entity.source || '').toLowerCase() === String(source || '').toLowerCase();
+  }
+
+  function findEntity(list, name, source, { copyFilter = true } = {}) {
+    // prefer entities that carry their own data; 5etools `_copy` variants are inherited elsewhere
+    const pool = copyFilter && list.some((e) => !e._copy) ? list.filter((e) => !e._copy) : list;
+    if (source) {
+      const withSource = pool.find((e) => nameMatches(e, name) && sourceMatches(e, source));
+      if (withSource) return withSource;
+    }
+    return pool.find((e) => nameMatches(e, name)) || null;
+  }
+
+  function validHitDiceFaces(value) {
+    const faces = Number(value);
+    return Number.isInteger(faces) && faces >= 2 && faces <= 100 ? faces : null;
+  }
+
   return {
     kind: 'fetch',
     async list(kind) { return listKind(kind); },
     async get(type, name, source) {
       const list = await listKind(type);
-      const ln = (name || '').toLowerCase();
-      if (source) return list.find((e) => e.name.toLowerCase() === ln && (e.source || '').toLowerCase() === source.toLowerCase()) || null;
-      return list.find((e) => e.name.toLowerCase() === ln) || null;
+      return findEntity(list, name, source);
+    },
+    async getClassHitDiceFaces(name, source) {
+      const generated = await loadJson('data/class/class-hit-dice.json');
+      if (Array.isArray(generated)) {
+        const pool = generated
+          .map((e) => ({ ...e, source: e.source || '' }))
+          .filter((e) => validHitDiceFaces(e.faces) != null);
+        const hit = findEntity(pool, name, source);
+        const generatedFaces = hit ? validHitDiceFaces(hit.faces) : null;
+        if (generatedFaces != null) return generatedFaces;
+      }
+
+      // Backward-compatible fallback for checkouts without the generated summary or newly added classes.
+      const list = await listKind('class');
+      const hit = findEntity(list, name, source);
+      return hit ? validHitDiceFaces(hit.hd && hit.hd.faces) : null;
     },
   };
 }

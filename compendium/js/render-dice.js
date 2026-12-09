@@ -743,8 +743,6 @@ Renderer.dice = class {
 			const ptTitle = [
 				rolledBy.name,
 				lbl,
-				formula,
-				fullText,
 			]
 				.filter(Boolean)
 				.join(" \u2014 ");
@@ -765,14 +763,15 @@ Renderer.dice = class {
 							.vee.focus();
 					});
 
+				// Result first, then formula, then the per-die breakdown (e.g. "84 2d100 + 8 ⇒ [5]+[71] + 8")
 				veT`<div class="out-roll-item" title="${ptTitle.qq()}">
-					<div>
+					<div class="out-roll-item__result">
 						${lbl ? `<span class="roll-label">${lbl}: </span>` : ""}
 						${totalPart}
 						${ptTarget}
-						<span class="ve-muted ve-italic ve-small">${formula.qq()}</span>
-						\u21d2
-						<span class="ve-muted">${fullHtml}</span>
+						<span class="ve-muted ve-italic ve-small roll-result__formula">${formula.qq()}</span>
+						<span class="roll-result__sep">\u21d2</span>
+						<span class="ve-muted roll-result__breakdown">${fullHtml}</span>
 						${message ? `<span class="message">${message}</span>` : ""}
 					</div>
 					<div class="out-roll-item-button-wrp">${btnCopyToInput}</div>

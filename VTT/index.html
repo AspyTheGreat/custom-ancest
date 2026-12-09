@@ -13,24 +13,52 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <link rel="icon" href="../assets/favicon.ico">
   <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/forgore">
   <link rel="stylesheet" href="../css/main_styles.css">
+  <link rel="stylesheet" href="../css/account.css">
   <link rel="stylesheet" href="vtt.css">
+  <link rel="stylesheet" href="vtt-characters.css">
   <script src="supabase-config.js" defer></script>
-  <script src="vtt-discord.js" defer></script>
+  <script src="../Shared/account-discord.js" defer></script>
+  <script src="../Shared/account.js" defer></script>
   <script src="vtt-sync.js" defer></script>
   <script src="vtt-management.js" defer></script>
   <script src="vtt-lobby.js" defer></script>
   <script src="vtt-maps.js" defer></script>
+  <script src="vtt-map-layout.js" defer></script>
+  <script src="vtt-attachments.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
+  <script src="vtt-battlefield-grid.js" defer></script>
+  <script src="vtt-camera.js" defer></script>
+  <script src="vtt-measurements.js" defer></script>
+  <script src="vtt-visibility-geometry.js" defer></script>
+  <script src="vtt-ambient-regions.js" defer></script>
+  <script src="vtt-exploration.js" defer></script>
+  <script src="vtt-visibility-editor.js" defer></script>
+  <script src="vtt-visibility.js" defer></script>
+  <script src="vtt-movement-collision.js" defer></script>
+  <script src="vtt-token-motion.js" defer></script>
+  <script src="vtt-turn-tracker.js" defer></script>
+  <script src="vtt-character-catalog.js" defer></script>
+  <script src="vtt-character-document.js" defer></script>
+  <script src="vtt-live-characters.js" defer></script>
+  <script src="vtt-sheet-windows.js" defer></script>
+  <script src="vtt-characters.js" defer></script>
   <script src="vtt.js" defer></script>
-  <script src="vtt-auth.js" defer></script>
+  <script src="../Shared/account-ui.js" defer></script>
 </head>
 <body class="vtt">
   <main class="vtt-layout">
     <header class="vtt-header">
       <a class="back" id="vtt-back" href="../index.html">Back to archive</a>
-      <h1>Virtual Tabletop</h1>
-      <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
+      <h1>Virtual Tabletop eh</h1>
+      <div class="vtt-header-account account-controls">
+        <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
+        <form class="account-name" id="display-name-form" hidden>
+          <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
+          <button class="tile" id="save-display-name" type="submit" disabled>Save</button>
+          <span id="display-name-status" role="status"></span>
+        </form>
+      </div>
     </header>
 
     <div class="vtt-lobby" id="vtt-lobby" hidden>
@@ -72,13 +100,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       <p id="room-status" role="status"></p>
     </section>
 
-    <dialog class="vtt-account-dialog" id="vtt-account" aria-labelledby="account-title">
+    <dialog class="account-dialog" id="vtt-account" data-account-dialog aria-labelledby="account-title">
       <h2 id="account-title">Account</h2>
-      <div class="vtt-account-identity">
+      <div class="account-identity">
         <img id="account-avatar" alt="" referrerpolicy="no-referrer" hidden>
         <p id="account-identity"></p>
       </div>
-      <div class="vtt-management-actions" id="account-actions" hidden>
+      <div class="account-actions" id="account-actions" hidden>
         <button class="tile" id="link-discord" type="button" hidden>Link Discord account</button>
         <button class="tile" id="sign-in-discord" type="button">Sign in with Discord</button>
         <button class="tile" id="account-library" type="button" hidden>Manage rooms and storage</button>
@@ -148,38 +176,278 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </dialog>
 
     <template id="shared-room-template">
-      <div class="vtt-tools">
-        <div class="vtt-map-picker">
-          <label for="map-file">Map file</label>
-          <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm" disabled>
-        </div>
+      <div class="vtt-tools" id="board-tools" role="group" aria-label="DM tools" hidden>
+        <details class="vtt-tool-menu" id="map-menu" name="board-tool-menu">
+          <summary class="tile">Maps</summary>
+          <div class="vtt-tool-menu-panel">
+            <div class="vtt-map-picker">
+              <label for="map-file">Base map file</label>
+              <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm" disabled>
+              <div class="vtt-management-actions">
+                <button class="tile" id="attach-map" type="button" aria-haspopup="dialog" hidden>Attach map</button>
+                <button class="tile" id="scale-base-map" type="button" aria-haspopup="dialog" hidden>Scale base map</button>
+              </div>
+            </div>
+            <form class="vtt-off-map-settings" id="off-map-settings">
+              <label><input id="off-map-enabled" type="checkbox"> Allow off-map movement</label>
+              <label>Maximum cells beyond map <input id="off-map-cells" type="number" min="1" max="500" step="1" value="100" required></label>
+              <button class="tile" type="submit">Apply movement bounds</button>
+              <p id="off-map-status" role="status"></p>
+            </form>
+            <details class="vtt-attachments" id="attached-maps" hidden>
+              <summary id="attached-map-count">Attached maps (0)</summary>
+              <ul class="vtt-managed-list" id="attached-map-list"></ul>
+              <p id="attached-map-status" role="status"></p>
+            </details>
+          </div>
+        </details>
 
         <fieldset class="vtt-grid-settings" id="grid-settings" disabled>
-          <legend>Grid (image pixels)</legend>
-          <label>Cell size <input id="cell-size" type="number" value="50" min="1" step="1"></label>
-          <label>X offset <input id="offset-x" type="number" value="0" step="1"></label>
-          <label>Y offset <input id="offset-y" type="number" value="0" step="1"></label>
-          <button class="tile" id="apply-grid" type="button" hidden>Apply grid</button>
-          <button class="tile" id="open-grid-appearance" type="button" aria-haspopup="dialog">Appearance</button>
+          <legend class="vtt-tool-legend">Grid</legend>
+          <label>Grid <input id="cell-size" type="number" value="50" min="1" step="1" aria-label="Grid cell size in pixels"></label>
+          <label>X <input id="offset-x" type="number" value="0" step="1" aria-label="X offset in pixels"></label>
+          <label>Y <input id="offset-y" type="number" value="0" step="1" aria-label="Y offset in pixels"></label>
+          <label>ft/cell <input id="grid-feet" type="number" value="5" min="0.01" max="10000" step="0.01" aria-label="Feet per cell" required></label>
+          <button class="tile" id="apply-grid" type="button" aria-label="Apply grid" hidden>Apply</button>
+          <button class="tile" id="open-grid-appearance" type="button" aria-label="Grid appearance" aria-haspopup="dialog">Style</button>
         </fieldset>
 
         <form class="vtt-token-form" id="token-form">
-          <label>Token label
-            <input id="token-label" type="text" maxlength="8" autocomplete="off" placeholder="Optional" disabled>
+          <label>Token
+            <input id="token-label" type="text" maxlength="8" autocomplete="off" placeholder="Label" aria-label="Token label" disabled>
           </label>
-          <button class="tile" id="add-token" type="submit" disabled>Add token</button>
+          <button class="tile" id="add-token" type="submit" aria-label="Add token" disabled>Add</button>
         </form>
 
-        <fieldset class="vtt-image-settings" id="token-image-settings" disabled>
-          <legend>Selected token</legend>
-          <label for="token-image-file" id="token-image-label">Select a token</label>
-          <input id="token-image-file" type="file" accept="image/png,image/jpeg,image/webp">
-          <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
-          <label class="vtt-token-size">Size (%)
-            <input id="token-size" type="number" min="25" max="300" step="1" value="100">
-          </label>
-        </fieldset>
+        <details class="vtt-tool-menu vtt-token-menu" id="token-menu" name="board-tool-menu" hidden>
+          <summary class="tile">Edit token</summary>
+          <div class="vtt-tool-menu-panel">
+            <fieldset class="vtt-image-settings" id="token-image-settings" disabled>
+              <legend class="vtt-tool-legend">Selected token</legend>
+              <label for="token-image-file" id="token-image-label">Select a token</label>
+              <input id="token-image-file" type="file" accept="image/png,image/jpeg,image/webp">
+              <label class="vtt-token-size">Size (%)
+                <input id="token-size" type="number" min="25" max="300" step="1" value="100">
+              </label>
+              <button class="tile" id="remove-token-image" type="button" disabled>Remove image</button>
+              <button class="tile" id="delete-token" type="button">Delete token</button>
+            </fieldset>
+            <form class="vtt-token-vision" id="token-vision" hidden>
+              <label><input id="token-vision-enabled" type="checkbox"> Enable vision</label>
+              <label>Range (ft) <input id="token-vision-range" type="number" min="0" max="10000" step="0.01" value="60" required></label>
+              <label>Assigned player <select id="token-vision-player"><option value="">Unassigned</option></select></label>
+              <button class="tile" id="token-vision-save" type="submit">Save vision</button>
+              <button class="tile" id="clear-token-exploration" type="button" disabled>Clear exploration memory</button>
+              <p class="vtt-visibility-status" id="token-vision-status" role="status"></p>
+            </form>
+            <form class="vtt-sheet-link" id="sheet-link-form" hidden>
+              <label>Linked character sheet <select id="sheet-link-choice"></select></label>
+              <label id="sheet-link-assign-field" hidden><input id="sheet-link-assign" type="checkbox"> Also assign sheet to the token’s assigned player</label>
+              <div class="vtt-character-actions">
+                <button class="tile" id="sheet-link-save" type="submit">Save link</button>
+                <button class="tile" id="sheet-link-open" type="button">Open character sheet</button>
+              </div>
+              <p id="sheet-link-status" role="status"></p>
+            </form>
+          </div>
+        </details>
+
+        <details class="vtt-tool-menu vtt-visibility-menu" id="visibility-menu" name="board-tool-menu">
+          <summary class="tile">Visibility</summary>
+          <div class="vtt-tool-menu-panel vtt-visibility-panel">
+            <fieldset id="visibility-settings" disabled>
+              <legend class="vtt-tool-legend">Player visibility</legend>
+              <label title="Limit the visible board to manually revealed areas"><input id="fog-enabled" type="checkbox"> Fog of war</label>
+              <label title="Limit the visible board to areas tokens can see"><input id="lighting-enabled" type="checkbox"> Dynamic lighting</label>
+              <label title="Give all players vision from every vision-enabled token"><input id="shared-vision" type="checkbox"> Shared vision</label>
+              <label><input id="exploration-enabled" type="checkbox"> Exploration memory</label>
+              <label title="Block token movement at enabled solid barriers, regardless of their vision direction"><input id="wall-collision-enabled" type="checkbox"> Solid wall movement collision</label>
+              <div class="vtt-visibility-actions">
+                <label>Ambient illumination <select id="ambient-preset">
+                  <option value="0">Daylight</option>
+                  <option value="25">Overcast</option>
+                  <option value="50">Dusk</option>
+                  <option value="85">Night</option>
+                  <option value="100" selected>Dungeon</option>
+                  <option value="custom" disabled>Custom</option>
+                </select></label>
+                <label>Unseen terrain darkness <input id="unseen-terrain-darkness" type="range" min="0" max="100" step="1" value="100"></label>
+                <output id="unseen-terrain-value" for="unseen-terrain-darkness" aria-live="off">100%</output>
+                <label>Explored terrain darkness <input id="explored-terrain-darkness" type="range" min="0" max="100" step="1" value="55"></label>
+                <output id="explored-terrain-value" for="explored-terrain-darkness" aria-live="off">55%</output>
+                <button class="tile" id="apply-terrain-darkness" type="button" disabled>Apply darkness</button>
+              </div>
+            </fieldset>
+            <label>DM preview
+              <select id="visibility-preview">
+                <option value="dm">Full board</option>
+                <option value="shared">Shared vision</option>
+                <option value="player">Player vision</option>
+                <option value="token">Selected token vision</option>
+              </select>
+            </label>
+            <label id="visibility-player-field" hidden>Preview as <select id="visibility-player"></select></label>
+            <label>Edit on board
+              <select id="visibility-mode">
+                <option value="">Off</option>
+                <option value="fog">Fog</option>
+                <option value="barriers">Barriers</option>
+                <option value="ambient">Ambient regions</option>
+              </select>
+            </label>
+            <fieldset id="fog-tools" hidden>
+              <legend>Fog</legend>
+              <div class="vtt-visibility-actions">
+                <label>Paint <select id="fog-action"><option value="reveal">Reveal</option><option value="hide">Hide</option></select></label>
+                <label>Shape <select id="fog-tool"><option value="brush">Brush</option><option value="rectangle">Rectangle</option><option value="polygon">Polygon</option></select></label>
+                <label id="fog-brush-field">Brush (px) <input id="fog-brush" type="number" min="8" max="4096" step="1" value="100"></label>
+              </div>
+              <div class="vtt-visibility-actions">
+                <button class="tile" id="fog-reveal-all" type="button">Reveal all</button>
+                <button class="tile" id="fog-hide-all" type="button">Hide all</button>
+                <button class="tile" id="fog-undo" type="button">Undo</button>
+              </div>
+            </fieldset>
+            <fieldset id="barrier-tools" hidden>
+              <legend>Barriers</legend>
+              <div class="vtt-visibility-actions">
+                <label>Tool <select id="barrier-tool">
+                  <option value="line">Line</option>
+                  <option value="polyline">Connected lines</option>
+                  <option value="rectangle">Rectangle</option>
+                  <option value="polygon">Polygon</option>
+                  <option value="freehand">Freehand line</option>
+                  <option value="freehand-loop">Freehand loop</option>
+                  <option value="curve">Smooth curve</option>
+                  <option value="select">Select / move endpoint</option>
+                </select></label>
+                <label title="Place wall endpoints or curve control points at grid intersections"><input id="barrier-snap" type="checkbox" checked> Snap to grid</label>
+                <label id="barrier-endpoint-snap-field" title="Join nearby endpoints exactly. Takes priority over grid snapping."><input id="barrier-endpoint-snap" type="checkbox"> Snap to existing endpoints</label>
+                <label>Barrier type <select id="barrier-type">
+                  <option value="solid">Solid wall</option>
+                  <option value="concealment">Concealment</option>
+                  <option value="" disabled>Mixed</option>
+                </select></label>
+                <label title="Left and right are relative to the drawing direction. Arrows point from the blocking side toward the wall.">Blocks from <select id="barrier-direction">
+                  <option value="both">Both sides</option>
+                  <option value="left">Left of the stroke</option>
+                  <option value="right">Right of the stroke</option>
+                  <option value="" disabled>Mixed</option>
+                </select></label>
+                <label><input id="barrier-enabled" type="checkbox" checked> Enabled</label>
+              </div>
+              <div class="vtt-visibility-actions" id="barrier-path-tools" hidden>
+                <label>Detail <select id="barrier-detail">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select></label>
+                <label id="barrier-smoothing-field">Smoothing <select id="barrier-smoothing">
+                  <option value="off">Off</option>
+                  <option value="light">Light</option>
+                  <option value="medium">Medium</option>
+                </select></label>
+                <label id="barrier-curve-closed-field" hidden><input id="barrier-curve-closed" type="checkbox"> Close curve</label>
+              </div>
+              <div class="vtt-visibility-actions" id="barrier-select-tools" hidden>
+                <label title="Select walls that share endpoints with this wall or its neighbors"><input id="barrier-select-connected" type="checkbox"> Select connected walls</label>
+                <label title="Move all wall endpoints at the selected vertex together"><input id="barrier-keep-joined" type="checkbox" checked> Keep joined endpoints</label>
+                <button class="tile" id="barrier-reverse" type="button" disabled title="Swap the blocking and open sides of the selected walls">Reverse direction</button>
+              </div>
+              <div class="vtt-visibility-actions">
+                <button class="tile" id="barrier-delete" type="button">Delete selected</button>
+                <button class="tile" id="barrier-undo" type="button">Undo</button>
+                <button class="tile" id="barrier-clear" type="button">Clear all</button>
+              </div>
+              <output class="vtt-barrier-usage vtt-visibility-status" id="barrier-usage" aria-live="off"></output>
+            </fieldset>
+            <fieldset id="ambient-tools" hidden>
+              <legend>Ambient regions</legend>
+              <div class="vtt-visibility-actions">
+                <label title="Highest precedence first. Later-created regions win ties.">Region <select id="ambient-region"></select></label>
+                <label>Shape <select id="ambient-shape"><option value="rectangle">Rectangle</option><option value="polygon">Polygon</option></select></label>
+                <label>Name <input id="ambient-name" type="text" maxlength="64" size="12"></label>
+                <label title="Higher priorities override lower priorities where regions overlap.">Priority <input id="ambient-priority" type="number" min="-100" max="100" step="1" value="0" required></label>
+                <label><input id="ambient-enabled" type="checkbox" checked> Enabled</label>
+              </div>
+              <div class="vtt-visibility-actions">
+                <label>Preset <select id="ambient-preset-region">
+                  <option value="0">Daylight</option>
+                  <option value="25">Overcast</option>
+                  <option value="50">Dusk</option>
+                  <option value="85">Night</option>
+                  <option value="100" selected>Dungeon</option>
+                  <option value="custom" disabled>Custom</option>
+                </select></label>
+                <label>Darkness <input id="ambient-opacity" type="range" min="0" max="100" step="1" value="100"></label>
+                <output id="ambient-value" for="ambient-opacity" aria-live="off">100%</output>
+              </div>
+              <div class="vtt-visibility-actions">
+                <button class="tile" id="ambient-save" type="button">Apply settings</button>
+                <button class="tile" id="ambient-delete" type="button">Delete region</button>
+                <button class="tile" id="ambient-undo" type="button">Undo</button>
+                <button class="tile" id="ambient-clear" type="button">Clear all</button>
+              </div>
+            </fieldset>
+            <div class="vtt-visibility-actions" id="visibility-edit-actions" hidden>
+              <button class="tile" id="visibility-finish" type="button">Finish shape</button>
+              <button class="tile" id="visibility-exit" type="button">Exit editing</button>
+            </div>
+            <p class="vtt-visibility-status" id="visibility-hint"></p>
+            <p class="vtt-visibility-status" id="visibility-status" role="status"></p>
+          </div>
+        </details>
       </div>
+
+      <dialog class="account-dialog vtt-attachment-dialog" id="attachment-dialog" aria-labelledby="attachment-title">
+        <form id="attachment-form">
+          <h2 id="attachment-title">Attach map</h2>
+          <fieldset id="attachment-controls">
+            <div class="vtt-attachment-sources" id="attachment-sources">
+              <p id="attachment-count" role="status"></p>
+              <label for="attachment-saved">Saved map</label>
+              <select id="attachment-saved">
+                <option value="">Choose a saved map</option>
+              </select>
+              <label for="attachment-file">Or upload a map</label>
+              <input id="attachment-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm">
+            </div>
+            <div class="vtt-attachment-placement" id="attachment-placement" hidden>
+              <label for="attachment-scale">Scale (%)</label>
+              <input id="attachment-scale" type="number" min="1" max="1000" step="0.01" value="100" required disabled>
+              <div class="vtt-attachment-direction" id="attachment-direction">
+                <label for="attachment-side">Place map</label>
+                <select id="attachment-side">
+                  <option value="above">Above</option>
+                  <option value="below">Below</option>
+                  <option value="left">Left</option>
+                  <option value="right" selected>Right</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+              <div class="vtt-attachment-offsets" id="attachment-offsets" hidden>
+                <label for="attachment-x">X offset (px)</label>
+                <input id="attachment-x" type="number" step="1" required disabled>
+                <input id="attachment-x-range" type="range" step="1" aria-label="Horizontal offset">
+                <label for="attachment-y">Y offset (px)</label>
+                <input id="attachment-y" type="number" step="1" required disabled>
+                <input id="attachment-y-range" type="range" step="1" aria-label="Vertical offset">
+              </div>
+              <figure class="vtt-attachment-preview">
+                <div class="vtt-attachment-preview-stage" aria-hidden="true">
+                  <div id="attachment-diagram"></div>
+                </div>
+                <figcaption id="attachment-preview-label"></figcaption>
+              </figure>
+            </div>
+          </fieldset>
+          <p id="attachment-status" role="status"></p>
+          <div class="vtt-management-actions">
+            <button class="tile" id="attachment-cancel" type="button">Cancel</button>
+            <button class="tile vtt-primary" id="attachment-save" type="submit" disabled>Attach map</button>
+          </div>
+        </form>
+      </dialog>
 
       <dialog class="vtt-grid-appearance" id="grid-appearance" aria-labelledby="grid-appearance-title">
         <form id="grid-appearance-form">
@@ -203,22 +471,134 @@ SPDX-License-Identifier: AGPL-3.0-or-later
           <ul id="map-library-list" aria-label="Saved maps"></ul>
         </details>
         <div class="vtt-workspace" id="map-workspace">
-          <div class="vtt-map-controls" id="map-controls" hidden>
+          <div class="vtt-map-controls is-mapless" id="map-controls" hidden>
+            <details class="vtt-characters vtt-turn-tracker" id="turn-tracker" hidden>
+              <summary class="tile">Turn tracker</summary>
+              <div class="vtt-characters-panel vtt-turn-panel">
+                <p class="vtt-turn-round"><strong id="turn-round">Round 1</strong> <span id="turn-current"></span></p>
+                <ul class="vtt-turn-list" id="turn-entries" aria-label="Initiative order"></ul>
+                <p id="turn-empty">No tracked turns.</p>
+                <section id="turn-management" aria-label="Manage initiative" hidden>
+                  <form id="turn-entry-form">
+                    <label>Token <select id="turn-token" required></select></label>
+                    <label>Initiative or modifier <input id="turn-value" type="number" min="-1020" max="1020" step="1" value="0" required></label>
+                    <div class="vtt-character-actions">
+                      <button class="tile" type="submit" value="set">Set initiative</button>
+                      <button class="tile" type="submit" value="roll_manual">Roll d20</button>
+                    </div>
+                  </form>
+                  <div class="vtt-character-actions vtt-turn-actions">
+                    <button class="tile" type="button" data-turn-op="start">Start combat</button>
+                    <button class="tile" type="button" data-turn-op="end" hidden>End combat</button>
+                    <button class="tile" type="button" data-turn-op="previous">Previous turn</button>
+                    <button class="tile" type="button" data-turn-op="next">Next turn</button>
+                    <button class="tile" type="button" data-turn-op="sort">Sort initiative</button>
+                    <button class="tile" type="button" data-turn-op="reset">Reset round</button>
+                    <button class="tile" type="button" data-turn-op="clear">Clear tracker</button>
+                  </div>
+                  <label class="vtt-turn-visibility"><input id="turn-hide-npcs" type="checkbox" checked> Hide unseen NPCs from turn tracker</label>
+                </section>
+                <p id="turn-status" role="status"></p>
+              </div>
+            </details>
+            <details class="vtt-characters" id="characters-dock" hidden>
+              <summary class="tile">Characters</summary>
+              <div class="vtt-characters-panel">
+                <ul class="vtt-character-list" id="room-sheets" aria-label="Available character sheets"></ul>
+                <p id="characters-status" role="status"></p>
+                <section id="character-library" hidden>
+                  <h2 id="character-library-title">Character library</h2>
+                  <div class="vtt-character-library-controls">
+                    <label id="character-filter-label">Show <select id="character-filter">
+                      <option value="all">All available</option>
+                      <option value="mine">My characters</option>
+                      <option value="room_members">Shared by room members</option>
+                      <option value="public">Public library</option>
+                      <option value="associated">In this room</option>
+                      <option value="repository">Repository</option>
+                    </select></label>
+                    <label>Search <input id="character-search" type="search" placeholder="Name, campaign or owner"></label>
+                    <button class="tile" id="character-library-refresh" type="button">Refresh</button>
+                  </div>
+                  <p id="character-library-status" role="status"></p>
+                  <ul class="vtt-character-library-list" id="character-library-list" aria-labelledby="character-library-title"></ul>
+                </section>
+                <section id="character-management" hidden>
+                  <form id="character-assignment" hidden>
+                    <h2>Room access</h2>
+                    <label>Room sheet <select id="character-room-choice"></select></label>
+                    <fieldset id="character-assignees"><legend>Room members</legend><div id="character-roster"></div></fieldset>
+                    <p id="character-assignment-policy" hidden>The owner has disabled DM assignments.</p>
+                    <div class="vtt-character-actions">
+                      <button class="tile" id="character-assignment-save" type="submit">Save assignments</button>
+                      <button class="tile" id="character-remove" type="button">Remove from room</button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            </details>
             <button class="tile" id="map-fullscreen" type="button">Fullscreen map</button>
             <button class="tile" id="map-playback" type="button" hidden>Play map video</button>
+            <button class="tile" id="map-media-retry" type="button" hidden>Retry media</button>
+            <div class="vtt-camera-controls" role="group" aria-label="Battlefield camera">
+              <button class="tile" id="board-zoom-out" type="button" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+              <input id="board-zoom" type="range" min="0" max="500" step="5" value="0" aria-label="Battlefield zoom" aria-valuetext="0%" disabled>
+              <output id="board-zoom-value" for="board-zoom">0%</output>
+              <button class="tile" id="board-zoom-in" type="button" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+              <button class="tile" id="board-fit" type="button" title="Fit the combined battlefield" disabled>Fit board</button>
+              <button class="tile" id="board-pan" type="button" aria-pressed="false" title="Drag the view instead of using the active board tool" disabled>Pan</button>
+            </div>
+            <button class="tile" id="measure-toggle" type="button" aria-pressed="false" aria-controls="measure-options" disabled>Measure</button>
+            <button class="tile" id="off-map-grid-toggle" type="button" aria-pressed="false" hidden>Show off-map grid</button>
+            <button class="tile" id="off-map-focus" type="button" hidden>Focus token</button>
+            <button class="tile" id="wall-collision-override" type="button" aria-pressed="false" title="Temporarily allow the DM to move tokens through solid walls" hidden>Override wall collision</button>
+            <button class="tile" id="clear-my-exploration" type="button" hidden>Clear my exploration memory</button>
+            <span class="vtt-scale-note" id="grid-scale-note">5 ft/cell</span>
+            <div class="vtt-measure-options" id="measure-options" hidden>
+              <label>Shape
+                <select id="measure-shape">
+                  <option value="line">Line</option>
+                  <option value="circle">Circle</option>
+                  <option value="square">Square</option>
+                  <option value="cone">Cone</option>
+                </select>
+              </label>
+              <label>Snap
+                <select id="measure-snap">
+                  <option value="center">Cell center</option>
+                  <option value="edge">Cell edge</option>
+                  <option value="free">Free draw</option>
+                </select>
+              </label>
+              <button class="tile" id="measure-clear" type="button" disabled>Clear mine</button>
+              <output id="measure-result"></output>
+              <p id="measure-status" role="status"></p>
+            </div>
           </div>
           <p class="vtt-map-status" id="map-status" role="status"></p>
-          <div class="vtt-map-viewport">
+          <p class="vtt-map-status" id="map-media-status" role="status"></p>
+          <p class="vtt-map-status" id="visibility-load-status" role="status"></p>
+          <p class="vtt-map-status" id="exploration-status" role="status"></p>
+          <div class="vtt-map-viewport" id="board-viewport" role="group" aria-label="Battlefield viewport" aria-describedby="board-help" tabindex="0">
             <p class="vtt-empty" id="empty-board">Choose an image or video map to start.</p>
-            <div class="vtt-board" id="board" role="group" aria-label="Battle map" aria-describedby="board-help" hidden>
-              <img class="vtt-map-media" id="map-image" alt="" draggable="false" hidden>
-              <video class="vtt-map-media" id="map-video" muted autoplay loop playsinline preload="auto" aria-hidden="true" hidden></video>
+            <div class="vtt-off-map-grid" id="off-map-grid" aria-hidden="true" hidden></div>
+            <div class="vtt-board" id="board" hidden>
+              <div class="vtt-map-layers" id="map-layers" aria-hidden="true"></div>
               <div class="vtt-grid" aria-hidden="true"></div>
               <div class="vtt-tokens" id="tokens"></div>
             </div>
+            <canvas class="vtt-measure-overlay" id="measure-overlay" width="1" height="1" aria-hidden="true" hidden></canvas>
+            <canvas class="vtt-visibility-mask" id="visibility-mask" width="1" height="1" aria-hidden="true" hidden></canvas>
+            <div class="vtt-off-map-indicators" id="off-map-indicators"></div>
+            <canvas class="vtt-visibility-editor" id="visibility-editor" width="1" height="1" aria-hidden="true" hidden></canvas>
           </div>
+          <details class="vtt-off-map-list" id="off-map-list" hidden>
+            <summary>Off-map tokens</summary>
+            <div id="off-map-list-items"></div>
+          </details>
           <p class="vtt-status" id="status" role="status"></p>
           <canvas class="vtt-dice-overlay" id="dice-overlay" aria-hidden="true" hidden></canvas>
+          <div class="vtt-sheet-windows" id="character-windows"></div>
         </div>
         <details class="vtt-chat" id="room-chat" hidden>
           <summary>Room chat</summary>
@@ -226,8 +606,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <button class="tile vtt-chat-pin" id="pin-chat" type="button" aria-pressed="false">Pin chat</button>
             <ul class="vtt-chat-log" id="chat-log" role="log" aria-label="Room messages" tabindex="0"></ul>
             <form class="vtt-chat-form" id="chat-form">
-              <label for="chat-name">Display name</label>
-              <input id="chat-name" type="text" maxlength="24" autocomplete="nickname" required>
               <div class="vtt-chat-compose">
                 <input id="chat-message" type="text" maxlength="300" placeholder="Message or /roll 2d6" aria-label="Message" autocomplete="off" required>
                 <button class="tile" id="chat-send" type="submit" disabled>Send</button>
@@ -239,7 +617,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
           </div>
         </details>
       </div>
-      <p class="vtt-help" id="board-help" hidden>Select a token to change its image or size. Drag it or use the arrow keys to move it.</p>
+      <p class="vtt-help" id="board-help" hidden>Select a token and open Edit token to change its image or size. Drag it or use the arrow keys to move it.</p>
     </template>
   </main>
 </body>

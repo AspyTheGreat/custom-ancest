@@ -108,7 +108,7 @@ class RacesPage extends ListPage {
 
 		const {sizeText, sizeShortText} = PageFilterRaces.getSizeDisplayInfo(race.size);
 
-		const source = Parser.sourceJsonToAbv(race.source);
+		const source = Parser.sourceJsonToAbv(race.originalSource || race.source);
 
 		eleLi.innerHTML = `<a href="#${hash}" class="ve-lst__row-border ve-lst__row-inner">
 			<span class="ve-col-0-4 ve-px-0 ve-flex-vh-center ve-lst__btn-toggle-expand ve-self-flex-stretch ve-no-select">[+]</span>

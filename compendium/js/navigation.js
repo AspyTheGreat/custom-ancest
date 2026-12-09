@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 class NavBar {
 	static _DROP_TIME = 250;
@@ -100,7 +100,9 @@ class NavBar {
 		// ---- Player ----
 		this._addElement_dropdown({category: NavBar._CAT_PLAYER});
 		this._addElement_li({keyPath: [NavBar._CAT_PLAYER], page: "classes.html", aText: "Classes"});
-		this._addElement_li({keyPath: [NavBar._CAT_PLAYER], page: "races.html", aText: "Species"});
+		// Species gets a sideways (horizontal) submenu; Species itself still links to races.html
+		this._addElement_dropdown({keyPath: [NavBar._CAT_PLAYER], category: "Species", isSide: true, page: "races.html"});
+		this._addElement_li({keyPath: [NavBar._CAT_PLAYER, "Species"], page: "custom_ancest.html", aText: "Custom Ancestry", isSide: true});
 		this._addElement_li({keyPath: [NavBar._CAT_PLAYER], page: "backgrounds.html", aText: "Backgrounds"});
 		this._addElement_li({keyPath: [NavBar._CAT_PLAYER], page: "feats.html", aText: "Feats"});
 		this._addElement_li({keyPath: [NavBar._CAT_PLAYER], page: "optionalfeatures.html", aText: "Other Options & Features"});
@@ -181,7 +183,7 @@ class NavBar {
 		pageTitle.style.marginLeft = "0";
 		if (window.innerWidth < 992) return;
 
-		const offset = Math.max(0, content.getBoundingClientRect().left - pageTitle.getBoundingClientRect().left);
+		const offset = Math.max(0, content.getBoundingClientRect().left - pageTitle.getBoundingClientRect().left - window.innerWidth * 0.25);
 		pageTitle.style.marginLeft = `${offset}px`;
 	}
 
@@ -384,7 +386,7 @@ class NavBar {
 
 		const a = document.createElement("a");
 		a.className = "ve-dropdown-toggle";
-		a.href = "#";
+		a.href = page || "#";
 		a.setAttribute("role", "button");
 		a.setAttribute("aria-haspopup", "true");
 		a.onclick = function (event) { NavBar._handleDropdownClick(this, event, isSide); };
@@ -531,9 +533,15 @@ class NavBar {
 	}
 
 	static _handleDropdownClick (ele, event, isSide) {
-		event.preventDefault();
 		event.stopPropagation();
-		if (isSide) return;
+		if (isSide) {
+			// Side dropdowns open on hover; only suppress navigation when there's no real page behind the toggle
+			const href = ele.getAttribute("href");
+			if (href && href !== "#") return;
+			event.preventDefault();
+			return;
+		}
+		event.preventDefault();
 		const isOpen = this._isDropdownOpen(ele);
 		if (isOpen) NavBar._dropdowns.forEach(ele => NavBar._closeDropdownElement(ele));
 		else NavBar._openDropdown(ele);
@@ -934,3 +942,131 @@ function _injectNat1Portable () {
 window._injectNat1Portable = _injectNat1Portable;
 try { _injectNat1Portable(); } catch (e) {}
 try { NavBar.init(); } catch (e) { /* index pages may lack #navbar/#navigation */ }
+
+// SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Nat1: drag-and-drop compendium entries onto the character sheet.
+// Delegated `dragstart` on every compendium page: entity list rows (and any hoverable entity link
+// not already handled by Renderer.hover.handleLinkDragStart / ExtensionUtil.doDragStart) become
+// draggable, emitting the same "ve-Import" payload other drag sources use:
+//   {type: "ve-Import", page, source, hash} as application/json.
+// The sheet resolves kind + name + source; sheet-core addEntryToCharacter stores a ContentRef.
+"use strict";
+
+(function () {
+	const DRAG_TYPE_IMPORT = (typeof VeCt !== "undefined" && VeCt.DRAG_TYPE_IMPORT) || "ve-Import";
+	const MIME_JSON = "application/json";
+
+	// compendium pages that hold sheet-importable entries -> page emitted in payload
+	// (sheet maps page -> kind). Custom Ancestry page is standalone, not listed.
+	const IMPORTABLE_PAGES = new Set([
+		"spells.html",
+		"items.html",
+		"feats.html",
+		"backgrounds.html",
+		"races.html",
+		"optionalfeatures.html",
+		"classes.html",
+	]);
+
+	function getCurrentPage () {
+		try {
+			if (typeof UrlUtil !== "undefined" && UrlUtil.getCurrentPage) return UrlUtil.getCurrentPage();
+		} catch (e) { /* noop */ }
+		const p = window.location.pathname.split("/").pop() || "index.html";
+		return p.trim() || "index.html";
+	}
+
+	function pageFromLink (link, currentPage) {
+		// hoverable entity links carry data-vet-page; otherwise the current page
+		const vetPage = link.getAttribute("data-vet-page");
+		if (vetPage) return vetPage;
+		return currentPage;
+	}
+
+	function sourceFromLink (link) {
+		const vetSource = link.getAttribute("data-vet-source");
+		if (vetSource) return vetSource;
+		// list rows only carry hash; sheet re-derives source from hash segment + provider fallback
+		const row = link.closest("[data-source]");
+		return (row && row.getAttribute("data-source")) || "";
+	}
+
+	function hashFromLink (link) {
+		const vetHash = link.getAttribute("data-vet-hash");
+		if (vetHash != null && vetHash !== "") return vetHash;
+		const href = link.getAttribute("href") || "";
+		if (!href.startsWith("#")) return null;
+		const raw = href.slice(1);
+		if (!raw) return null;
+		return raw;
+	}
+
+	function isEntityLink (link) {
+		if (!link || link.tagName !== "A") return false;
+		if (link.hasAttribute("ondragstart")) return false;         // already a drag source; don't clobber
+		if (link.closest("[ondragstart]")) return false;
+		if (link.classList.contains("nav__link")) return false;     // navbar
+		if (link.hasAttribute("data-vet-page")) return true;        // hoverable entity link (incl. classfeature/subclassfeature)
+		return link.classList.contains("ve-lst__row-inner");        // list-page entity row
+	}
+
+	document.addEventListener("dragstart", function (evt) {
+		try {
+			const target = evt.target;
+			if (!target || !target.closest) return;
+			const link = target.closest("a");
+			if (!isEntityLink(link)) return;
+
+			const currentPage = getCurrentPage();
+			const page = pageFromLink(link, currentPage);
+			const importable = IMPORTABLE_PAGES.has(page)
+				|| IMPORTABLE_PAGES.has(currentPage)
+				|| link.hasAttribute("data-vet-page");
+			if (!importable) return;
+
+			const hash = hashFromLink(link);
+			if (!hash) return;
+
+			const meta = {
+				type: DRAG_TYPE_IMPORT,
+				page,
+				source: sourceFromLink(link),
+				hash,
+			};
+			evt.dataTransfer.setData(MIME_JSON, JSON.stringify(meta));
+			evt.dataTransfer.effectAllowed = "copy";
+		} catch (e) { /* never break host dragging */ }
+	});
+})();
+
+// ---- sheet iframe -> compendium dice roller bridge ----
+// The portable character sheet posts {type: "nat1:roll"} when it cannot reach Renderer.dice directly
+// (e.g. a cross-origin embed). Same-origin sheets call Renderer.dice directly.
+(function () {
+	window.addEventListener("message", function (evt) {
+		try {
+			if (evt.origin && evt.origin !== window.location.origin) return;
+			const data = evt.data;
+			if (!data || data.type !== "nat1:roll") return;
+			const dice = window.Renderer && window.Renderer.dice;
+			if (!dice || typeof dice.pRoll2 !== "function") return;
+
+			const formula = String(data.formula || "1d20").trim().slice(0, 200);
+			// only allow plain dice expressions (no slash commands/macros)
+			if (!/^[0-9dDkhl+\-*/()\s]+$/i.test(formula)) return;
+
+			const rolledBy = {
+				isUser: true,
+				name: String(data.name || "Character").slice(0, 80),
+				label: String(data.label || "").slice(0, 120),
+			};
+			const run = () => Promise.resolve(dice.pRoll2(formula, rolledBy)).catch(function () {});
+			if (dice._wrpRoll) run();
+			else if (typeof dice._pInit === "function") dice._pInit().then(run).catch(run);
+			else run();
+		} catch (e) { /* never break the host page */ }
+	});
+})();
+

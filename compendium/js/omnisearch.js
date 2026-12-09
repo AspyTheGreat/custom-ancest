@@ -57,19 +57,19 @@ class OmnisearchUi {
 	/* -------------------------------------------- */
 
 	static render () {
-		return; // [compendium] omnisearch disabled
 		if (globalThis.IS_VTT) return;
 
-		const rdState = this._render_getElements();
+		const eleSearchHost = document.getElementById("navbar") || document.getElementById("compendium-search");
+		if (!eleSearchHost) return;
+
+		const rdState = this._render_getElements({eleSearchHost});
 		this._render_wrpSearchFilters({rdState});
 		this._render_doBindElementListeners({rdState});
 		this._render_doBindScrollHandler({rdState});
 		this._render_doBindBodyListeners({rdState});
 	}
 
-	static _render_getElements () {
-		const eleNavbar = document.getElementById("navbar");
-
+	static _render_getElements ({eleSearchHost}) {
 		const iptSearch = veE({
 			tag: "input",
 			clazz: "ve-form-control search omni__input",
@@ -77,7 +77,8 @@ class OmnisearchUi {
 			title: `Search Everywhere. Hotkey: F. Disclaimer: unlikely to search everywhere. Use with caution.`,
 			type: "search",
 		})
-			.vee.disableSpellcheck();
+			.vee.disableSpellcheck()
+			.vee.attr("aria-label", "Search the compendium");
 
 		const btnClearSearch = veE({
 			tag: "span",
@@ -106,7 +107,7 @@ class OmnisearchUi {
 				btnSearchSubmit,
 			],
 		})
-			.vee.appendTo(eleNavbar);
+			.vee.appendTo(eleSearchHost);
 
 		const wrpSearchFilters = veT`<div class="ve-flex-h-right ve-flex-v-center ve-mobile-sm__flex-col ve-mobile-sm__flex-ai-start ve-mb-2"></div>`;
 		const wrpSearchResults = veT`<div class="ve-flex-col"></div>`;
@@ -128,7 +129,7 @@ class OmnisearchUi {
 			],
 		})
 			.vee.hide()
-			.vee.insertAfter(eleNavbar);
+			.vee.appendTo(wrpSearchInput);
 
 		const rdState = new this._RenderState({
 			iptSearch,

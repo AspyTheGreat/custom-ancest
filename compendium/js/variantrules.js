@@ -75,13 +75,14 @@ class VariantRulesPage extends ListPage {
 		const eleLi = document.createElement("div");
 		eleLi.className = `ve-lst__row ve-flex-col ${isExcluded ? "ve-lst__row--blocklisted" : ""}`;
 
-		const source = Parser.sourceJsonToAbv(rule.source);
+		const consolidatedSource = PageFilterVariantRules.getConsolidatedSource(rule);
+		const source = Parser.sourceJsonToAbv(consolidatedSource);
 		const hash = UrlUtil.autoEncodeHash(rule);
 
 		eleLi.innerHTML = `<a href="#${hash}" class="ve-lst__row-border ve-lst__row-inner">
 			<span class="ve-bold ve-col-7 ve-pl-0 ve-pr-1">${rule.name}</span>
 			<span class="ve-col-3 ve-px-1 ve-text-center">${rule.ruleType ? Parser.ruleTypeToFull(rule.ruleType) : "\u2014"}</span>
-			<span class="ve-col-2 ve-text-center ${Parser.sourceJsonToSourceClassname(rule.source)} ve-pl-1 ve-pr-0" title="${Parser.sourceJsonToFull(rule.source)}">${source}</span>
+			<span class="ve-col-2 ve-text-center ${Parser.sourceJsonToSourceClassname(consolidatedSource)} ve-pl-1 ve-pr-0" title="${Parser.sourceJsonToFull(consolidatedSource)}">${source}</span>
 		</a>`;
 
 		const listItem = new ListItem({

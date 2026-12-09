@@ -16,8 +16,13 @@ class PageFilterVariantRules extends PageFilterBase {
 		});
 	}
 
+	static getConsolidatedSource (rule) {
+		return rule.source === Parser.SRC_AGI ? Parser.SRC_AGI : Parser.SRC_WOTC;
+	}
+
 	static mutateForFilters (rule) {
 		this._mutateForFilters_commonSources(rule);
+		rule._fSources = [this.getConsolidatedSource(rule)];
 		this._mutateForFilters_commonMisc(rule);
 
 		rule._fRuleType = rule.ruleType || "U";

@@ -11,9 +11,95 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nat1 Sheet Core — Prototype</title>
 <link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="../css/account.css">
+<script src="../VTT/vtt-character-document.js" defer></script>
 </head>
 <body>
+<header class="creator-account account-controls">
+  <div class="creator-account__actions">
+    <button class="tile" id="creator-save-vault" type="button" disabled>Save to vault</button>
+    <button class="tile" id="creator-open-vault" type="button">Open vault</button>
+    <button class="tile" id="creator-share-sheet" type="button" hidden disabled>Sharing</button>
+    <button class="tile" id="open-account" type="button" aria-haspopup="dialog" hidden>Account</button>
+  </div>
+  <label class="creator-campaign">Campaign
+    <input id="creator-campaign" type="text" maxlength="160" autocomplete="off" placeholder="Required for saving" aria-describedby="creator-cloud-status">
+  </label>
+  <p id="creator-vault-status" role="status" aria-live="polite">Checking account storage…</p>
+  <p id="creator-cloud-status" role="status" aria-live="polite"></p>
+  <button class="tile" id="creator-save-retry" type="button" hidden>Retry save</button>
+  <button class="tile" id="creator-save-discard" type="button" hidden>Use saved version</button>
+  <form class="account-name" id="display-name-form" hidden>
+    <input id="display-name" type="text" size="14" autocomplete="nickname" aria-label="Display name" aria-describedby="display-name-status" placeholder="Display name" disabled>
+    <button class="tile" id="save-display-name" type="submit" disabled>Save</button>
+    <span id="display-name-status" role="status"></span>
+  </form>
+</header>
+<section id="live-sheet-controls" class="creator-account" aria-label="Shared character" hidden>
+  <span id="live-sheet-status" role="status" aria-live="polite">Loading character sheet…</span>
+  <button class="tile" id="live-sheet-retry" type="button" hidden>Retry save</button>
+  <button class="tile" id="live-sheet-discard" type="button" hidden>Discard pending edits</button>
+  <span id="live-sheet-scope" hidden>Edit health, name, ability scores and initiative in this room.</span>
+  <div id="live-sheet-repository" hidden>
+    <button class="tile" id="live-sheet-check" type="button">Check</button>
+    <button class="tile" id="live-sheet-export" type="button">Update JSON</button>
+    <button class="tile" id="live-sheet-import" type="button">Sync from JSON</button>
+    <span id="live-sheet-repository-status" role="status"></span>
+  </div>
+  <div id="live-sheet-initiative" aria-live="polite"></div>
+</section>
 <div id="proto-root"></div>
+<dialog class="account-dialog" id="creator-account-dialog" data-account-dialog aria-labelledby="account-title">
+  <h2 id="account-title">Account</h2>
+  <div class="account-identity">
+    <img id="account-avatar" alt="" referrerpolicy="no-referrer" hidden>
+    <p id="account-identity"></p>
+  </div>
+  <div class="account-actions" id="account-actions" hidden>
+    <button class="tile" id="continue-as-guest" type="button" hidden>Continue as guest</button>
+    <button class="tile" id="link-discord" type="button" hidden>Link Discord account</button>
+    <button class="tile" id="sign-in-discord" type="button">Sign in with Discord</button>
+    <button class="tile" id="sign-out-account" type="button" hidden>Sign out</button>
+  </div>
+  <p id="account-status" role="status"></p>
+  <button class="tile" id="account-close" type="button">Close</button>
+</dialog>
+<dialog class="sheet-vault-dialog" id="sheet-vault-dialog" aria-labelledby="sheet-vault-title">
+  <h2 id="sheet-vault-title">Character Sheet Vault</h2>
+  <p id="sheet-vault-dialog-status" role="status" aria-live="polite"></p>
+  <div id="sheet-vault-list" class="sheet-vault-list"></div>
+  <button class="sheet-vault-close" id="sheet-vault-close" type="button">Close</button>
+</dialog>
+<dialog class="sheet-vault-dialog" id="sheet-sharing-dialog" aria-labelledby="sheet-sharing-title">
+  <h2 id="sheet-sharing-title">Character sharing</h2>
+  <p id="sheet-sharing-character"></p>
+  <form id="sheet-sharing-settings">
+    <fieldset id="sheet-sharing-preferences" class="sheet-sharing-fields" disabled>
+      <legend>Discovery and assignment</legend>
+      <label for="sheet-sharing-scope">Who can add this character?</label>
+      <select id="sheet-sharing-scope">
+        <option value="private">Private</option>
+        <option value="room_members">My DMs (recommended)</option>
+        <option value="public">Public library</option>
+      </select>
+      <p>My DMs lets a room DM find this character when you belong to their room. Public library lets any authenticated DM add it. A room opens your original character, so authorized edits affect your sheet.</p>
+      <label><input type="checkbox" id="sheet-sharing-assignment"> Allow room DMs to assign this character to other players</label>
+      <p>Changing discovery leaves existing room access in place. Turning off DM assignments removes other player grants and keeps access for you and each room DM where eligible.</p>
+      <button class="sheet-vault-close" type="submit">Save sharing settings</button>
+    </fieldset>
+  </form>
+  <form id="sheet-sharing-room-form">
+    <fieldset id="sheet-sharing-room-fields" class="sheet-sharing-fields" disabled>
+      <legend>Share with a room</legend>
+      <label>Room <select id="sheet-sharing-room"></select></label>
+      <button class="sheet-vault-close" id="sheet-sharing-add" type="submit">Share with this room</button>
+    </fieldset>
+  </form>
+  <h3>Rooms with access</h3>
+  <div id="sheet-sharing-rooms" class="sheet-vault-list"></div>
+  <p id="sheet-sharing-status" role="status" aria-live="polite"></p>
+  <form method="dialog"><button class="sheet-vault-close" type="submit">Close</button></form>
+</dialog>
 <script type="module" src="./prototype.js"></script>
 </body>
 </html>
