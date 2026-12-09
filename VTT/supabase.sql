@@ -363,6 +363,7 @@ begin
         'abilities.scores.str', 'abilities.scores.dex', 'abilities.scores.con',
         'abilities.scores.int', 'abilities.scores.wis', 'abilities.scores.cha',
         'settings.initiative.modifier', 'settings.initiative.addDex', 'settings.initiative.rollMode',
+        'settings.rollQuery',
         'settings.abilityModifiers.dex', 'derivedOverrides.initiative', 'combat.initiativeModifier'
       ] loop
         before_edit := before_edit #- string_to_array(field_path, '.');
@@ -2643,6 +2644,246 @@ begin
 end;
 $$;
 
+create or replace function public.vtt_roll_dice_term(p_count integer, p_sides integer, p_mods text)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  faces integer[] := '{}';
+  dropped boolean[] := '{}';
+  exploded boolean[] := '{}';
+  kept_faces integer[] := '{}';
+  matching_indexes integer[] := '{}';
+  ordered_indexes integer[] := '{}';
+  retained_indexes integer[] := '{}';
+  suffix_match text[];
+  suffix_scanned text := '';
+  modifier text;
+  kind text;
+  comparison text;
+  threshold integer;
+  requested integer;
+  keep_count integer;
+  keep_high boolean;
+  face integer;
+  die integer;
+  i integer;
+  j integer;
+  len integer;
+begin
+  for die in 1..p_count loop
+    face := 1 + floor(random() * p_sides)::integer;
+    faces := array_append(faces, face);
+    dropped := array_append(dropped, false);
+    exploded := array_append(exploded, false);
+  end loop;
+
+  for suffix_match in
+    select regexp_matches(coalesce(p_mods, ''), '(k[hl][0-9]*|!|(ro|rr|ra)[<>][0-9]+)', 'gi')
+  loop
+    modifier := lower(suffix_match[1]);
+    suffix_scanned := suffix_scanned || suffix_match[1];
+
+    if left(modifier, 2) in ('kh', 'kl') then
+      requested := coalesce(nullif(substr(modifier, 3), '')::integer, 1);
+      keep_high := left(modifier, 2) = 'kh';
+      retained_indexes := '{}';
+      for i in 1..cardinality(faces) loop
+        if not dropped[i] then retained_indexes := array_append(retained_indexes, i); end if;
+      end loop;
+      if keep_high then
+        select array_agg(item.face_index order by faces[item.face_index] desc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
+      else
+        select array_agg(item.face_index order by faces[item.face_index] asc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
+      end if;
+      ordered_indexes := coalesce(ordered_indexes, '{}');
+      for i in 1..cardinality(retained_indexes) loop dropped[retained_indexes[i]] := true; end loop;
+      keep_count := least(cardinality(retained_indexes), greatest(1, requested));
+      for i in 1..keep_count loop dropped[ordered_indexes[i]] := false; end loop;
+    elsif modifier = '!' then
+      loop
+        matching_indexes := '{}';
+        len := cardinality(faces);
+        for i in 1..len loop
+          if not dropped[i] and not exploded[i] and faces[i] = p_sides then
+            matching_indexes := array_append(matching_indexes, i);
+          end if;
+        end loop;
+        exit when cardinality(matching_indexes) = 0;
+        for j in 1..cardinality(matching_indexes) loop
+          i := matching_indexes[j];
+          exploded[i] := true;
+          face := 1 + floor(random() * p_sides)::integer;
+          faces := array_append(faces, face);
+          dropped := array_append(dropped, false);
+          exploded := array_append(exploded, false);
+        end loop;
+      end loop;
+    else
+      kind := left(modifier, 2);
+      comparison := substr(modifier, 3, 1);
+      threshold := substr(modifier, 4)::integer;
+      if kind = 'ro' then
+        for i in 1..cardinality(faces) loop
+          if not dropped[i] and (
+            (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+          ) then
+            dropped[i] := true;
+            face := 1 + floor(random() * p_sides)::integer;
+            faces := array_append(faces, face);
+            dropped := array_append(dropped, false);
+            exploded := array_append(exploded, false);
+            exit;
+          end if;
+        end loop;
+      elsif kind = 'rr' then
+        matching_indexes := '{}';
+        len := cardinality(faces);
+        for i in 1..len loop
+          if not dropped[i] and (
+            (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+          ) then matching_indexes := array_append(matching_indexes, i); end if;
+        end loop;
+        for j in 1..cardinality(matching_indexes) loop
+          i := matching_indexes[j];
+          dropped[i] := true;
+          face := 1 + floor(random() * p_sides)::integer;
+          faces := array_append(faces, face);
+          dropped := array_append(dropped, false);
+          exploded := array_append(exploded, false);
+        end loop;
+      elsif kind = 'ra' then
+        loop
+          matching_indexes := '{}';
+          len := cardinality(faces);
+          for i in 1..len loop
+            if not dropped[i] and (
+              (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+            ) then matching_indexes := array_append(matching_indexes, i); end if;
+          end loop;
+          exit when cardinality(matching_indexes) = 0;
+          for j in 1..cardinality(matching_indexes) loop
+            i := matching_indexes[j];
+            dropped[i] := true;
+            face := 1 + floor(random() * p_sides)::integer;
+            faces := array_append(faces, face);
+            dropped := array_append(dropped, false);
+            exploded := array_append(exploded, false);
+          end loop;
+        end loop;
+      end if;
+    end if;
+  end loop;
+
+  if lower(suffix_scanned) <> lower(coalesce(p_mods, '')) then
+    raise exception 'Unsupported dice modifier.' using errcode = '22023';
+  end if;
+
+  for i in 1..cardinality(faces) loop
+    if not dropped[i] then kept_faces := array_append(kept_faces, faces[i]); end if;
+  end loop;
+  return jsonb_build_object('faces', to_jsonb(faces), 'keptFaces', to_jsonb(kept_faces));
+end;
+$$;
+
+create or replace function public.vtt_roll_formula(p_formula text)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  formula text := regexp_replace(coalesce(p_formula, ''), '[[:space:]]', '', 'g');
+  part text[];
+  body text;
+  consumed text := '';
+  sign integer;
+  dice_match text[];
+  dice_count integer;
+  sides integer;
+  dice_mods text;
+  keep_kind text;
+  keep_match text[];
+  keep_count integer;
+  dice_faces integer[];
+  kept_faces integer[];
+  roll_result jsonb;
+  term_total integer;
+  roll_total bigint := 0;
+  total_dice integer := 0;
+  term_count integer := 0;
+  first_sides integer;
+  uniform_sides boolean := true;
+  terms jsonb := '[]'::jsonb;
+  all_faces integer[] := '{}';
+  suffix_pattern text := '(k[hl][0-9]{0,3}|!|(ro|rr|ra)[<>][0-9]{1,4})*';
+  dice_term_pattern text := '[0-9]{0,3}d[0-9]{1,4}' || suffix_pattern;
+  full_term_pattern text := '(' || dice_term_pattern || '|[0-9]{1,7})';
+  scan_pattern text;
+begin
+  if char_length(formula) not between 1 and 200 then
+    raise exception 'Character rolls can contain 1 to 200 characters.' using errcode = '22023';
+  end if;
+  scan_pattern := '([+-]?)' || full_term_pattern;
+  for part in select regexp_matches(formula, scan_pattern, 'gi') loop
+    term_count := term_count + 1;
+    if term_count > 12 then raise exception 'Character rolls can contain up to 12 terms.' using errcode = '22023'; end if;
+    consumed := consumed || part[1] || part[2];
+    sign := case when part[1] = '-' then -1 else 1 end;
+    body := part[2];
+    if body ~* 'd' then
+      dice_match := regexp_match(body, '^([0-9]{0,3})d([0-9]{1,4})(.*)$', 'i');
+      dice_count := coalesce(nullif(dice_match[1], '')::integer, 1);
+      sides := dice_match[2]::integer;
+      dice_mods := coalesce(dice_match[3], '');
+      keep_match := regexp_match(dice_mods, 'k[hl]([0-9]+)', 'i');
+      if keep_match is not null then
+        keep_count := keep_match[1]::integer;
+        if keep_count not between 1 and dice_count then
+          raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
+        end if;
+      end if;
+      if dice_count not between 1 and 100 or sides not between 2 and 1000 then
+        raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
+      end if;
+      if dice_mods ~* 'kh' then keep_kind := 'h';
+      elsif dice_mods ~* 'kl' then keep_kind := 'l';
+      else keep_kind := null;
+      end if;
+
+      roll_result := public.vtt_roll_dice_term(dice_count, sides, dice_mods);
+      select array_agg(value::integer) into dice_faces
+        from jsonb_array_elements_text(roll_result -> 'faces') as rolled(value);
+      select array_agg(value::integer) into kept_faces
+        from jsonb_array_elements_text(roll_result -> 'keptFaces') as rolled(value);
+      kept_faces := coalesce(kept_faces, '{}');
+      dice_faces := coalesce(dice_faces, '{}');
+      select coalesce(sum(value), 0)::integer into term_total from unnest(kept_faces) as kept(value);
+      roll_total := roll_total + sign * term_total;
+      total_dice := total_dice + cardinality(dice_faces);
+      all_faces := all_faces || dice_faces;
+      if first_sides is null then first_sides := sides;
+      elsif first_sides <> sides then uniform_sides := false;
+      end if;
+      terms := terms || jsonb_build_array(jsonb_build_object(
+        'sign', sign, 'count', dice_count, 'sides', sides, 'faces', dice_faces,
+        'keptFaces', kept_faces, 'keep', keep_kind, 'total', term_total
+      ));
+    else
+      term_total := body::integer;
+      roll_total := roll_total + sign * term_total;
+      terms := terms || jsonb_build_array(jsonb_build_object('sign', sign, 'modifier', term_total));
+    end if;
+  end loop;
+
+  if lower(consumed) <> lower(formula) or char_length(consumed) <> char_length(formula) then
+    raise exception 'Invalid character roll.' using errcode = '22023';
+  end if;
+  if total_dice = 0 then raise exception 'A character roll must include at least one die.' using errcode = '22023'; end if;
+  return jsonb_build_object(
+    'formula', formula, 'total', roll_total, 'terms', terms, 'count', total_dice,
+    'sides', case when uniform_sides then first_sides end,
+    'faces', case when uniform_sides then to_jsonb(all_faces) else '[]'::jsonb end
+  );
+end;
+$$;
+
 create or replace function public.vtt_post_chat(p_room uuid, p_request uuid, p_body text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -2654,8 +2895,6 @@ declare
   name text;
   message text := regexp_replace(p_body, '^[[:space:]]+|[[:space:]]+$', '', 'g');
   dice text[];
-  dice_count integer;
-  sides integer;
   result jsonb;
 begin
   if caller is null or not exists (
@@ -2664,9 +2903,8 @@ begin
     raise exception 'Join the room to use chat.';
   end if;
   if p_request is null then raise exception 'Missing message ID.'; end if;
-  -- Serialize posting and clearing so a clear marker covers every deleted message.
   select last_activity_at, chat_pruned_at into activity_at, pruned_at
-  from public.vtt_rooms where id = p_room for no key update;
+    from public.vtt_rooms where id = p_room for no key update;
   if not found then raise exception 'This room is no longer available.'; end if;
   select * into entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
   if found then return to_jsonb(entry); end if;
@@ -2674,20 +2912,14 @@ begin
     where room_id = p_room and request_id = p_request and expires_at > now()) then
     return jsonb_build_object('cleared', true);
   end if;
-
   if message is null or char_length(message) not between 1 and 300 then
     raise exception 'Enter a message of 1 to 300 characters.';
   end if;
 
   if message ~* '^/roll([[:space:]]|$)' then
-    dice := regexp_match(message, '^/roll[[:space:]]+([0-9]{1,3})d([0-9]{1,4})$', 'i');
-    if dice is null then raise exception 'Use /roll followed by dice, for example /roll 2d6.'; end if;
-    dice_count := dice[1]::integer;
-    sides := dice[2]::integer;
-    if dice_count not between 1 and 100 or sides not between 2 and 1000 then
-      raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.';
-    end if;
-    result := public.vtt_roll_dice(dice_count, sides);
+    dice := regexp_match(message, '^/roll[[:space:]]+(.+)$', 'i');
+    if dice is null then raise exception 'Enter /roll followed by a dice formula.' using errcode = '22023'; end if;
+    result := public.vtt_roll_formula(dice[1]) || jsonb_build_object('kind', 'scripted');
   end if;
 
   name := left(public.vtt_player_identity(caller) ->> 'name', 24);
@@ -2696,7 +2928,58 @@ begin
   returning * into entry;
   prune_due := pruned_at is null or pruned_at <= entry.created_at - interval '10 minutes';
   if prune_due then perform public.vtt_prune_chat(p_room); end if;
-  -- Avoid broadcasting the entire board for every chat message.
+  if prune_due or activity_at is null or activity_at <= entry.created_at - interval '1 minute' then
+    update public.vtt_rooms set last_activity_at = entry.created_at,
+      chat_pruned_at = case when prune_due then entry.created_at else pruned_at end
+    where id = p_room;
+  end if;
+  return to_jsonb(entry);
+end;
+$$;
+
+create or replace function public.vtt_post_character_roll(
+  p_room uuid, p_request uuid, p_formula text, p_label text, p_character_name text
+)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  entry public.vtt_chat_messages%rowtype;
+  actor_name text;
+  activity_at timestamptz;
+  pruned_at timestamptz;
+  prune_due boolean;
+  formula text := regexp_replace(coalesce(p_formula, ''), '[[:space:]]', '', 'g');
+  roll_data jsonb;
+  character_name text := btrim(coalesce(p_character_name, ''));
+  label text := btrim(coalesce(p_label, ''));
+begin
+  if caller is null or not exists (
+    select 1 from public.vtt_members where room_id = p_room and user_id = caller
+  ) then raise exception 'Join the room to use chat.'; end if;
+  if p_request is null then raise exception 'Missing message ID.'; end if;
+
+  select last_activity_at, chat_pruned_at into activity_at, pruned_at
+    from public.vtt_rooms where id = p_room for no key update;
+  if not found then raise exception 'This room is no longer available.'; end if;
+  select * into entry from public.vtt_chat_messages where room_id = p_room and request_id = p_request;
+  if found then return to_jsonb(entry); end if;
+  if exists (select 1 from public.vtt_chat_receipts
+    where room_id = p_room and request_id = p_request and expires_at > now()) then
+    return jsonb_build_object('cleared', true);
+  end if;
+  if char_length(formula) not between 1 and 200
+    or char_length(label) not between 1 and 100
+    or char_length(character_name) not between 1 and 160 then
+    raise exception 'Invalid character roll.' using errcode = '22023';
+  end if;
+  actor_name := left(public.vtt_player_identity(caller) ->> 'name', 24);
+  roll_data := public.vtt_roll_formula(formula) ||
+    jsonb_build_object('kind', 'character', 'character', character_name, 'label', label);
+  insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
+  values (p_room, p_request, actor_name, label, roll_data, clock_timestamp())
+  returning * into entry;
+  prune_due := pruned_at is null or pruned_at <= entry.created_at - interval '10 minutes';
+  if prune_due then perform public.vtt_prune_chat(p_room); end if;
   if prune_due or activity_at is null or activity_at <= entry.created_at - interval '1 minute' then
     update public.vtt_rooms set last_activity_at = entry.created_at,
       chat_pruned_at = case when prune_due then entry.created_at else pruned_at end
@@ -3014,6 +3297,7 @@ revoke all on function public.vtt_clear_exploration(uuid, uuid) from public, ano
 grant execute on function public.vtt_clear_exploration(uuid, uuid) to authenticated;
 revoke all on function public.vtt_apply_room_sheet(public.vtt_rooms, text, jsonb),
   public.vtt_apply_initiative(public.vtt_rooms, jsonb, uuid), public.vtt_roll_dice(integer, integer),
+  public.vtt_roll_dice_term(integer, integer, text),
   public.vtt_prune_initiative(jsonb, jsonb), public.vtt_prune_token_initiative(), public.vtt_initiative_modifier(jsonb),
   public.vtt_creator_can_import(public.character_sheets, uuid, uuid),
   public.vtt_creator_library_entry(public.character_sheets, uuid, uuid, boolean),
@@ -3041,8 +3325,10 @@ grant execute on function public.vtt_creator_sheet_list(),
   public.vtt_set_creator_sharing(text, text, boolean), public.vtt_revoke_creator_room(text, uuid) to authenticated;
 
 revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
+  public.vtt_roll_formula(text),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
+  public.vtt_post_character_roll(uuid, uuid, text, text, text),
   public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
@@ -3051,6 +3337,7 @@ revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
 grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
+  public.vtt_post_character_roll(uuid, uuid, text, text, text),
   public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),

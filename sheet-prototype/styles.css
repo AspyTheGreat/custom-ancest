@@ -348,6 +348,14 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .sheet-settings .box { display:grid; gap:7px; align-content:start; }
 .sheet-setting__number { display:grid; gap:3px; font-size:.72rem; font-weight:700; }
 .sheet-setting__number input,.sheet-setting__number select { width:100%; min-width:0; }
+.sheet-setting__roll-mode { display:grid; gap:4px; }
+.roll-mode-toggle { display:flex; gap:0; }
+.roll-mode-toggle button { flex:1; min-width:0; padding:5px 4px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; font:inherit; font-size:.72rem; }
+.roll-mode-toggle button:first-child { border-radius:4px 0 0 4px; }
+.roll-mode-toggle button:last-child { border-radius:0 4px 4px 0; }
+.roll-mode-toggle button + button { border-left:0; }
+.roll-mode-toggle button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+.roll-mode-toggle button:focus-visible { position:relative; z-index:1; outline:2px solid var(--accent); outline-offset:1px; }
 .sheet-setting__modifier { display:grid; grid-template-columns:1fr minmax(100px,.65fr); align-items:center; gap:8px; }
 .sheet-settings__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
 .attack__global-modifiers { display:flex; gap:8px; flex-wrap:wrap; padding:3px 4px; }

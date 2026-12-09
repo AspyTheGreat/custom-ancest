@@ -12,7 +12,7 @@ export const EDITION_BASELINE_DEFAULT = 'N1HB'; // N1HB classes are default clas
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const SHEET_SETTINGS_DEFAULT = {
   coreDie: '1d20',
-  rollQuery: 'query',
+  rollQuery: 'normal',
   autoDamageRoll: false,
   shortLongRest: true,
   criticalRange: 20,

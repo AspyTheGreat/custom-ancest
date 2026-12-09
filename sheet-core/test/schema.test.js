@@ -46,6 +46,7 @@ test('migrate backfills containers and preserves user data', () => {
   assert.equal(c.unknownFutureField, 42); // non-destructive
   assert.deepEqual(c.attacks, []); // backfilled
   assert.equal(c.settings.coreDie, '1d20');
+  assert.equal(c.settings.rollQuery, 'normal');
   assert.equal(c.settings.hitDice.trackPerClass, true);
 });
 
