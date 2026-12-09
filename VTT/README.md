@@ -259,6 +259,8 @@ Send a command such as `/roll 2d6` or `/roll 20d40` to roll dice. Each command s
 
 Rolls from an embedded character sheet use the sheet’s formula. In addition to `+`, `-`, `khX`, `klX`, `kh`, and `kl`, sheet dice support:
 
+Choose **Normal**, **Advantage**, or **Disadvantage** under the character sheet’s **Settings → Dice & Rolls**. Sheet rolls are posted to room chat using the selected mode; initiative keeps its separate style setting.
+
 - `khX` / `klX`: keep the highest or lowest `X` results. `kh` / `kl` keep one. `khX` is written `kh3`, not `khx`.
 - `!`: explode maximum results recursively, adding every generated result, e.g. `1d6!`.
 - `ro<x`, `ro>x`: reroll the first result less than or greater than `x`, once.

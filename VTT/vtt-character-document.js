@@ -97,6 +97,7 @@
     ["settings.abilityModifiers.dex", number], ["settings.initiative.modifier", number],
     ["settings.initiative.addDex", value => typeof value === "boolean"],
     ["settings.initiative.rollMode", value => ["normal", "advantage", "disadvantage"].includes(value)],
+    ["settings.rollQuery", value => ["normal", "advantage", "disadvantage"].includes(value)],
     ["derivedOverrides.initiative", number],
   ]);
 

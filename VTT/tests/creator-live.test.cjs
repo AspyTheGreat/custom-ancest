@@ -34,6 +34,34 @@ test("creator documents retain their IDs and can edit only approved live fields"
   assert.equal(copy.derivedOverrides.initiative, 0);
 });
 
+test("live sheets can sync normal, advantage, and disadvantage roll settings", () => {
+  const copy = { ...structuredClone(document), settings: { rollQuery: "query" } };
+  const validate = fields.liveValidator(copy, ["settings", "rollQuery"]);
+  assert.equal(validate("normal"), true);
+  assert.equal(validate("advantage"), true);
+  assert.equal(validate("disadvantage"), true);
+  assert.equal(validate("query"), false);
+  assert.equal(fields.applyLive(copy, { path: ["settings", "rollQuery"], value: "advantage" }), true);
+  assert.equal(copy.settings.rollQuery, "advantage");
+});
+
+test("sheet roll modes never wait for an embedded browser prompt", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function rollModeFor(");
+  const end = source.indexOf("\nfunction formulaForMode(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const context = {
+    character: { settings: { rollQuery: "query" } },
+    window: { prompt() { throw new Error("Rolls must not prompt."); } },
+  };
+  const rollModeFor = vm.runInNewContext(`(${source.slice(start, end)})`, context);
+  assert.equal(rollModeFor(), "normal");
+  assert.equal(rollModeFor("normal"), "normal");
+  context.character.settings.rollQuery = "advantage";
+  assert.equal(rollModeFor(), "advantage");
+});
+
 test("live renderer authenticates its parent and hydrates without echoing a save", async () => {
   const { createLiveSheet } = await loadAdapter("live.js");
   const messages = [], views = [], statuses = [];
@@ -88,6 +116,7 @@ test("live renderer leaves check, damage, and hit-die rolls enabled", () => {
     { attribute: "data-roll-formula" },
     { attribute: "data-roll-damage" },
     { attribute: "data-roll-hit-die" },
+    { attribute: "data-roll-mode" },
     { dataset: { rollLabel: "Initiative" } },
     { dataset: {} },
   ].map(({ attribute, dataset = {} }) => ({
@@ -103,7 +132,7 @@ test("live renderer leaves check, damage, and hit-die rolls enabled", () => {
   });
 
   bindLiveControls(null, { x: 0, y: 0 });
-  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, false, true]);
+  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, false, false, true]);
 });
 
 test("creator submits the last observed revision and handles external updates and cleanup", async () => {

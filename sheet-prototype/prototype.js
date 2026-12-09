@@ -625,17 +625,10 @@ function safeCoreDie() {
   return isSafeCoreDie(value) ? value : '1d20';
 }
 
-function rollModeFor(label, forcedMode) {
-  if (forcedMode === 'advantage' || forcedMode === 'disadvantage') return forcedMode;
-  const mode = character.settings.rollQuery || 'query';
-  if (mode === 'advantage' || mode === 'disadvantage') return mode;
-  if (mode !== 'query') return 'normal';
-  const answer = window.prompt(`${label}: roll normally, with advantage, or with disadvantage? Enter normal, advantage, or disadvantage.`, 'normal');
-  if (answer == null) return null;
-  const normalized = answer.trim().toLowerCase();
-  return ['advantage', 'adv'].includes(normalized) ? 'advantage'
-    : ['disadvantage', 'dis'].includes(normalized) ? 'disadvantage'
-      : 'normal';
+function rollModeFor(forcedMode) {
+  if (['normal', 'advantage', 'disadvantage'].includes(forcedMode)) return forcedMode;
+  const mode = character.settings.rollQuery;
+  return mode === 'advantage' || mode === 'disadvantage' ? mode : 'normal';
 }
 
 function formulaForMode(mod, mode) {
@@ -670,8 +663,7 @@ function rememberRoll(label, die, mod, total) {
 
 async function rollCheck(label, mod, forcedMode, kind = 'check') {
   const safe = normaliseMod(mod);
-  const mode = rollModeFor(label, forcedMode);
-  if (!mode) return;
+  const mode = rollModeFor(forcedMode);
   const formula = formulaForMode(safe, mode);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, label);
@@ -1044,10 +1036,30 @@ function bindViewControls() {
     profTab = button.dataset.profTab;
     render();
   }));
+  root.querySelectorAll('[data-roll-mode]').forEach(button => button.addEventListener('click', async () => {
+    const mode = button.dataset.rollMode;
+    if (!['normal', 'advantage', 'disadvantage'].includes(mode)) return;
+    const previous = character.settings.rollQuery;
+    if (LIVE) {
+      if (!live.edit(['settings', 'rollQuery'], previous, mode)) {
+        showRollToast('Could not update the shared roll mode.');
+      }
+      return;
+    }
+    character.settings.rollQuery = mode;
+    character.updatedAt = new Date().toISOString();
+    try {
+      await persist();
+    } catch (error) {
+      character.settings.rollQuery = previous;
+      showRollToast(`Could not save the roll mode: ${error.message || error}`);
+    }
+    render();
+  }));
 }
 
 function bindLiveControls(previous, scroll) {
-  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle]';
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode]';
   const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
@@ -1645,6 +1657,7 @@ function spellDuration(duration) {
 // ================= PAGE 4 (Settings) =================
 function page4(d) {
   const settings = character.settings;
+  const rollMode = ['advantage', 'disadvantage'].includes(settings.rollQuery) ? settings.rollQuery : 'normal';
   const globalModifierFields = [
     ['savingThrow', 'Saving throw'], ['skill', 'Skill'], ['attack', 'Attack'],
     ['damage', 'Damage'], ['armorClass', 'Armor Class'],
@@ -1669,14 +1682,14 @@ function page4(d) {
         <label class="sheet-setting__number">Core die
           <input type="text" data-path="settings.coreDie" value="${esc(settings.coreDie)}" pattern="\\d*d\\d+" title="Enter a dice expression such as 1d20">
         </label>
-        <label>Roll queries
-          <select data-path="settings.rollQuery">
-            <option value="query" ${settings.rollQuery === 'query' ? 'selected' : ''}>Query advantage</option>
-            <option value="normal" ${settings.rollQuery === 'normal' ? 'selected' : ''}>Normal rolls</option>
-            <option value="advantage" ${settings.rollQuery === 'advantage' ? 'selected' : ''}>Always advantage</option>
-            <option value="disadvantage" ${settings.rollQuery === 'disadvantage' ? 'selected' : ''}>Always disadvantage</option>
-          </select>
-        </label>
+        <div class="sheet-setting__roll-mode">
+          <span class="f__label">Default roll mode</span>
+          <div class="roll-mode-toggle" role="group" aria-label="Default roll mode">
+            ${[['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']].map(([value, label]) =>
+              `<button type="button" data-roll-mode="${value}" aria-pressed="${rollMode === value ? 'true' : 'false'}">${label}</button>`).join('')}
+          </div>
+          <small class="muted">Applies to checks, attacks, and death saves. Initiative uses its separate setting.</small>
+        </div>
         ${check('Automatically roll damage when an attack is rolled', !!settings.autoDamageRoll, 'settings.autoDamageRoll')}
         ${check('Enable short/long rest actions', settings.shortLongRest !== false, 'settings.shortLongRest')}
         <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
@@ -1685,7 +1698,7 @@ function page4(d) {
         <label class="sheet-setting__number">Critical hit range
           <input type="number" min="2" max="20" step="1" data-path="settings.criticalRange" value="${esc(settings.criticalRange ?? 20)}">
         </label>
-        <p class="muted">Rolls are shown in the Compendium dice roller. GM whisper/chat output is not available in this local sheet.</p>
+        <p class="muted">Rolls appear in the room chat when opened in a VTT room, or in the Compendium dice roller elsewhere.</p>
       </section>
       <section class="box">
         <div class="section-title">GLOBAL MODIFIERS</div>
