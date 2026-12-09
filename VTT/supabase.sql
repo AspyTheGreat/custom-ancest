@@ -2690,11 +2690,11 @@ begin
         if not dropped[i] then retained_indexes := array_append(retained_indexes, i); end if;
       end loop;
       if keep_high then
-        select array_agg(i order by faces[i] desc, i) into ordered_indexes
-          from unnest(retained_indexes) as item(i);
+        select array_agg(item.face_index order by faces[item.face_index] desc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
       else
-        select array_agg(i order by faces[i] asc, i) into ordered_indexes
-          from unnest(retained_indexes) as item(i);
+        select array_agg(item.face_index order by faces[item.face_index] asc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
       end if;
       ordered_indexes := coalesce(ordered_indexes, '{}');
       for i in 1..cardinality(retained_indexes) loop dropped[retained_indexes[i]] := true; end loop;
