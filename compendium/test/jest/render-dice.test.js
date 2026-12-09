@@ -82,3 +82,9 @@ test("ra recursively rerolls matching results, including matching rerolls", () =
   expect(evaluate("1d4ra<3", [4, 1, 1, 1])).toBe(4); // original 4 does not match
   expect(evaluate("1d4ra>2", [3, 4, 1, 1])).toBe(1);
 });
+
+test("rX replacement modifiers replace matching results without rerolling", () => {
+  expect(evaluate("4d6r3<3", [1, 2, 3, 4])).toBe(13);
+  expect(evaluate("4d6r3>3", [1, 2, 3, 4])).toBe(9);
+  expect(evaluate("2d6r3<3", [3, 4])).toBe(7);
+});

@@ -121,6 +121,9 @@ test("Supabase accepts live roll-mode edits and routes room dice through the sha
   assert.match(sql, /result := public\.vtt_roll_formula\(dice\[1\]\) \|\| jsonb_build_object\('kind', 'scripted'\)/);
   assert.match(sql, /array_agg\(item\.face_index order by faces\[item\.face_index\] desc, item\.face_index\)[\s\S]*from unnest\(retained_indexes\) as item\(face_index\)/);
   assert.match(sql, /array_agg\(item\.face_index order by faces\[item\.face_index\] asc, item\.face_index\)[\s\S]*from unnest\(retained_indexes\) as item\(face_index\)/);
+  assert.match(sql, /r\[0-9\]\{1,4\}\[<>\]\[0-9\]\{1,4\}/);
+  assert.match(sql, /replacement_match := regexp_match\(modifier, '\^r\(\[0-9\]\{1,4\}\)\(\[<>\]\)\(\[0-9\]\{1,4\}\)\$'\)/);
+  assert.match(sql, /faces\[i\] := replacement/);
 });
 
 test("VTT accepts roll requests only from the matching open sheet and queues until chat is ready", async () => {

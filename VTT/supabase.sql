@@ -2660,6 +2660,8 @@ declare
   kind text;
   comparison text;
   threshold integer;
+  replacement_match text[];
+  replacement integer;
   requested integer;
   keep_count integer;
   keep_high boolean;
@@ -2677,7 +2679,7 @@ begin
   end loop;
 
   for suffix_match in
-    select regexp_matches(coalesce(p_mods, ''), '(k[hl][0-9]*|!|(ro|rr|ra)[<>][0-9]+)', 'gi')
+    select regexp_matches(coalesce(p_mods, ''), '(k[hl][0-9]*|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]+)', 'gi')
   loop
     modifier := lower(suffix_match[1]);
     suffix_scanned := suffix_scanned || suffix_match[1];
@@ -2720,40 +2722,34 @@ begin
         end loop;
       end loop;
     else
-      kind := left(modifier, 2);
-      comparison := substr(modifier, 3, 1);
-      threshold := substr(modifier, 4)::integer;
-      if kind = 'ro' then
+      replacement_match := regexp_match(modifier, '^r([0-9]{1,4})([<>])([0-9]{1,4})$');
+      if replacement_match is not null then
+        replacement := replacement_match[1]::integer;
+        comparison := replacement_match[2];
+        threshold := replacement_match[3]::integer;
         for i in 1..cardinality(faces) loop
           if not dropped[i] and (
             (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
-          ) then
-            dropped[i] := true;
-            face := 1 + floor(random() * p_sides)::integer;
-            faces := array_append(faces, face);
-            dropped := array_append(dropped, false);
-            exploded := array_append(exploded, false);
-            exit;
-          end if;
+          ) then faces[i] := replacement; end if;
         end loop;
-      elsif kind = 'rr' then
-        matching_indexes := '{}';
-        len := cardinality(faces);
-        for i in 1..len loop
-          if not dropped[i] and (
-            (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
-          ) then matching_indexes := array_append(matching_indexes, i); end if;
-        end loop;
-        for j in 1..cardinality(matching_indexes) loop
-          i := matching_indexes[j];
-          dropped[i] := true;
-          face := 1 + floor(random() * p_sides)::integer;
-          faces := array_append(faces, face);
-          dropped := array_append(dropped, false);
-          exploded := array_append(exploded, false);
-        end loop;
-      elsif kind = 'ra' then
-        loop
+      else
+        kind := left(modifier, 2);
+        comparison := substr(modifier, 3, 1);
+        threshold := substr(modifier, 4)::integer;
+        if kind = 'ro' then
+          for i in 1..cardinality(faces) loop
+            if not dropped[i] and (
+              (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+            ) then
+              dropped[i] := true;
+              face := 1 + floor(random() * p_sides)::integer;
+              faces := array_append(faces, face);
+              dropped := array_append(dropped, false);
+              exploded := array_append(exploded, false);
+              exit;
+            end if;
+          end loop;
+        elsif kind = 'rr' then
           matching_indexes := '{}';
           len := cardinality(faces);
           for i in 1..len loop
@@ -2761,7 +2757,6 @@ begin
               (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
             ) then matching_indexes := array_append(matching_indexes, i); end if;
           end loop;
-          exit when cardinality(matching_indexes) = 0;
           for j in 1..cardinality(matching_indexes) loop
             i := matching_indexes[j];
             dropped[i] := true;
@@ -2770,7 +2765,26 @@ begin
             dropped := array_append(dropped, false);
             exploded := array_append(exploded, false);
           end loop;
-        end loop;
+        elsif kind = 'ra' then
+          loop
+            matching_indexes := '{}';
+            len := cardinality(faces);
+            for i in 1..len loop
+              if not dropped[i] and (
+                (comparison = '<' and faces[i] < threshold) or (comparison = '>' and faces[i] > threshold)
+              ) then matching_indexes := array_append(matching_indexes, i); end if;
+            end loop;
+            exit when cardinality(matching_indexes) = 0;
+            for j in 1..cardinality(matching_indexes) loop
+              i := matching_indexes[j];
+              dropped[i] := true;
+              face := 1 + floor(random() * p_sides)::integer;
+              faces := array_append(faces, face);
+              dropped := array_append(dropped, false);
+              exploded := array_append(exploded, false);
+            end loop;
+          end loop;
+        end if;
       end if;
     end if;
   end loop;
@@ -2812,7 +2826,7 @@ declare
   uniform_sides boolean := true;
   terms jsonb := '[]'::jsonb;
   all_faces integer[] := '{}';
-  suffix_pattern text := '(k[hl][0-9]{0,3}|!|(ro|rr|ra)[<>][0-9]{1,4})*';
+  suffix_pattern text := '(k[hl][0-9]{0,3}|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]{1,4})*';
   dice_term_pattern text := '[0-9]{0,3}d[0-9]{1,4}' || suffix_pattern;
   full_term_pattern text := '(' || dice_term_pattern || '|[0-9]{1,7})';
   scan_pattern text;
