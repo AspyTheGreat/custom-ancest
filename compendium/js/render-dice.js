@@ -846,6 +846,7 @@ Renderer.dice = class {
 					<li>Reroll first matching result once; <span class="out-roll-item-code">1d4ro&lt;2</span>, <span class="out-roll-item-code">1d4ro&gt;3</span></li>
 					<li>Reroll all matching results in the initial result once; <span class="out-roll-item-code">4d6rr&lt;3</span>, <span class="out-roll-item-code">4d6rr&gt;4</span></li>
 					<li>Reroll all matching results recursively, including matching rerolls; <span class="out-roll-item-code">4d6ra&lt;3</span>, <span class="out-roll-item-code">4d6ra&gt;4</span></li>
+					<li>Replace matching results with a value; <span class="out-roll-item-code">4d6r3&lt;3</span> replaces 1s and 2s with 3</li>
 
 					<li>Reroll equal; <span class="out-roll-item-code">2d4r1</span></li>
 					<li>Reroll less; <span class="out-roll-item-code">2d4r&lt;2</span></li>
@@ -1246,6 +1247,8 @@ Renderer.dice.lang = class {
 			case "r>=": self.tokenStack.push(Renderer.dice.tk.REROLL_GTEQ); break;
 			case "r<": self.tokenStack.push(Renderer.dice.tk.REROLL_LT); break;
 			case "r<=": self.tokenStack.push(Renderer.dice.tk.REROLL_LTEQ); break;
+			case "<": self.tokenStack.push(Renderer.dice.tk.COMPARISON_LT); break;
+			case ">": self.tokenStack.push(Renderer.dice.tk.COMPARISON_GT); break;
 			case "x": self.tokenStack.push(Renderer.dice.tk.EXPLODE_EXACT); break;
 			case "x>": self.tokenStack.push(Renderer.dice.tk.EXPLODE_GT); break;
 			case "x>=": self.tokenStack.push(Renderer.dice.tk.EXPLODE_GTEQ); break;
@@ -1482,7 +1485,21 @@ Renderer.dice.lang = class {
 			|| this._parse3_match(self, Renderer.dice.tk.MARGIN_SUCCESS_LT)
 			|| this._parse3_match(self, Renderer.dice.tk.MARGIN_SUCCESS_LTEQ)
 		) {
+			const isReplacement = this._parse3_isReplacementModifier(self);
 			const nxtSym = this._parse3_nextSym(self);
+			if (isReplacement) {
+				const replacementSym = this._parse3_factor(self);
+				const comparisonSym = this._parse3_nextSym(self);
+				const numSym = this._parse3_factor(self);
+				modsMeta.mods.push({
+					modSym: comparisonSym.type === Renderer.dice.tk.COMPARISON_LT.type
+						? Renderer.dice.tk.REPLACE_LT
+						: Renderer.dice.tk.REPLACE_GT,
+					numSym,
+					replacementSym,
+				});
+				continue;
+			}
 			const nxtFactor = nxtSym.type === Renderer.dice.tk.EXPLODE_MAX.type
 				? new Renderer.dice.parsed.Factor(Renderer.dice.tk.NUMBER(1))
 				: this._parse3__dice_modifiers_nxtFactor(self, nxtSym);
@@ -1492,6 +1509,19 @@ Renderer.dice.lang = class {
 		}
 
 		if (modsMeta.mods.length) children.push(modsMeta);
+	}
+
+	static _parse3_isReplacementModifier (self) {
+		if (!this._parse3_match(self, Renderer.dice.tk.REROLL_EXACT)) return false;
+		const replacement = self.syms[self.ixSym + 1];
+		const comparison = self.syms[self.ixSym + 2];
+		const threshold = self.syms[self.ixSym + 3];
+		return replacement?.type === Renderer.dice.tk.TYP_NUMBER
+			&& /^\d+$/.test(replacement.value)
+			&& (comparison?.type === Renderer.dice.tk.COMPARISON_LT.type
+				|| comparison?.type === Renderer.dice.tk.COMPARISON_GT.type)
+			&& threshold?.type === Renderer.dice.tk.TYP_NUMBER
+			&& /^\d+$/.test(threshold.value);
 	}
 
 	static _parse3__dice_modifiers_nxtFactor (self, nxtSym) {
@@ -1636,6 +1666,10 @@ Renderer.dice.tk.REROLL_GT = Renderer.dice.tk._new("REROLL_GT", "r>", {isDiceMod
 Renderer.dice.tk.REROLL_GTEQ = Renderer.dice.tk._new("REROLL_GTEQ", "r>=", {isDiceModifier: true});
 Renderer.dice.tk.REROLL_LT = Renderer.dice.tk._new("REROLL_LT", "r<", {isDiceModifier: true});
 Renderer.dice.tk.REROLL_LTEQ = Renderer.dice.tk._new("REROLL_LTEQ", "r<=", {isDiceModifier: true});
+Renderer.dice.tk.COMPARISON_LT = Renderer.dice.tk._new("COMPARISON_LT", "<");
+Renderer.dice.tk.COMPARISON_GT = Renderer.dice.tk._new("COMPARISON_GT", ">");
+Renderer.dice.tk.REPLACE_LT = Renderer.dice.tk._new("REPLACE_LT", "rX<", {isDiceModifier: true});
+Renderer.dice.tk.REPLACE_GT = Renderer.dice.tk._new("REPLACE_GT", "rX>", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_EXACT = Renderer.dice.tk._new("EXPLODE", "x", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_GT = Renderer.dice.tk._new("EXPLODE_GT", "x>", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_GTEQ = Renderer.dice.tk._new("EXPLODE_GTEQ", "x>=", {isDiceModifier: true});
@@ -1706,6 +1740,18 @@ Renderer.dice.parsed = class {
 			const modNum = mod.numSym[fnName]();
 
 			switch (mod.modSym.type) {
+				case Renderer.dice.tk.REPLACE_LT.type:
+				case Renderer.dice.tk.REPLACE_GT.type: {
+					const fnPartition = mod.modSym.type === Renderer.dice.tk.REPLACE_LT.type
+						? Renderer.dice.parsed._PARTITION_LT
+						: Renderer.dice.parsed._PARTITION_GT;
+					const replacement = mod.replacementSym[fnName]();
+					valsAlive
+						.filter(val => fnPartition(val.val, modNum))
+						.forEach(val => val.val = replacement);
+					break;
+				}
+
 				case Renderer.dice.tk.DROP_HIGHEST.type:
 				case Renderer.dice.tk.KEEP_HIGHEST.type:
 				case Renderer.dice.tk.DROP_LOWEST.type:

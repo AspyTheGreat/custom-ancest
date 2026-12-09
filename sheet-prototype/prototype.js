@@ -836,7 +836,7 @@ function rollLocalFormula(formula) {
   for (const token of tokens) {
     const sign = token.startsWith('-') ? -1 : 1;
     const body = token.replace(/^[+-]/, '');
-    const dice = /^(\d*)d(\d+)((?:k[hl]\d*|!|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
+    const dice = /^(\d*)d(\d+)((?:k[hl]\d*|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
     if (dice) total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3]);
     else if (/^\d+$/.test(body)) total += sign * Number(body);
     else return null;
@@ -850,7 +850,7 @@ function rollDiceWithModifiers(countText, facesText, modifierText) {
   const rollDie = () => ({ val: secureRandomInt(faces) + 1 });
   const rolls = Array.from({ length: count }, rollDie);
   const suffix = String(modifierText || '');
-  const modifierPattern = /k[hl]\d*|!|(?:ro|rr|ra)[<>]\d+/gi;
+  const modifierPattern = /k[hl]\d*|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+/gi;
   const modifiers = [...suffix.matchAll(modifierPattern)].map(match => match[0]);
   const matching = (roll, comparison, threshold) => comparison === '<' ? roll.val < threshold : roll.val > threshold;
   const retained = () => rolls.filter(roll => !roll.isDropped);
@@ -869,7 +869,15 @@ function rollDiceWithModifiers(countText, facesText, modifierText) {
 
   for (const rawModifier of modifiers) {
     const modifier = rawModifier.toLowerCase();
-    if (modifier === '!') {
+    const replacement = /^r(\d+)([<>])(\d+)$/.exec(modifier);
+    if (replacement) {
+      const replacementValue = Number(replacement[1]);
+      const comparison = replacement[2];
+      const threshold = Number(replacement[3]);
+      retained().forEach(roll => {
+        if (matching(roll, comparison, threshold)) roll.val = replacementValue;
+      });
+    } else if (modifier === '!') {
       let toExplodeNext = retained();
       while (toExplodeNext.length) {
         const toExplode = toExplodeNext.filter(roll => !roll.isExploded && roll.val === faces);

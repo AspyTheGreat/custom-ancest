@@ -266,6 +266,7 @@ Choose **Normal**, **Advantage**, or **Disadvantage** under the character sheetâ
 - `ro<x`, `ro>x`: reroll the first result less than or greater than `x`, once.
 - `rr<x`, `rr>x`: reroll every matching result in the initial result, once.
 - `ra<x`, `ra>x`: reroll every matching result recursively, including matching rerolls.
+- `rN<Y`, `rN>Y`: replace each result less than or greater than `Y` with `N`, e.g. `r3<3` replaces 1s and 2s with 3.
 
 Modifiers can be combined in order on a dice term. Scripted rolls allow up to 12 terms; each dice term allows 1 to 100 dice, 2 to 1,000 sides, `kh`/`kl` counts from 1 to the dice count, and formula length up to 200.
 
