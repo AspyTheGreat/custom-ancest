@@ -106,6 +106,44 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       </div>
 
     </div>
+
+    <!-- Fantasy Calendar applet -->
+    <div class="calendar-applet" id="bastion-calendar" aria-labelledby="calendar-title">
+      <h3 class="calendar-title" id="calendar-title">Calendar</h3>
+
+      <p class="calendar-today">
+        Currently: <strong data-cal="today-long">1st of Teudsin 3319</strong>
+      </p>
+
+      <div class="calendar-toolbar">
+        <button type="button" class="bastion-button calendar-nav" data-cal="prev-month" aria-label="Previous month">&lsaquo;</button>
+        <div class="calendar-month-title" data-cal="month-title" aria-live="polite">Teudsin 3319</div>
+        <button type="button" class="bastion-button calendar-nav" data-cal="next-month" aria-label="Next month">&rsaquo;</button>
+      </div>
+
+      <div class="calendar-grid-wrap" data-cal="grid">
+        <noscript>Calendar requires JavaScript.</noscript>
+      </div>
+
+      <div class="calendar-toolbar calendar-toolbar--end">
+        <button type="button" class="bastion-button calendar-nav" data-cal="today">Today</button>
+      </div>
+
+      <!-- Per-day event pop-up -->
+      <dialog class="calendar-event-dialog" data-cal="event-dialog" id="calendar-event-dialog" aria-labelledby="calendar-event-dialog-title">
+        <form class="calendar-event-form" data-cal="event-form">
+          <h4 id="calendar-event-dialog-title" data-cal="event-dialog-title">Events</h4>
+          <ul class="calendar-event-list" data-cal="event-list"></ul>
+          <p class="calendar-event-empty" data-cal="event-empty">No events yet.</p>
+          <label class="calendar-event-label" for="calendar-event-input">Add event</label>
+          <input type="text" id="calendar-event-input" class="calendar-event-input" data-cal="event-input" maxlength="120" placeholder="Event name" required>
+          <div class="calendar-event-dialog-actions">
+            <button type="submit" class="bastion-button calendar-nav">Add event</button>
+            <button type="button" class="bastion-button calendar-nav" data-cal="event-close">Close</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
   </section>
 
   <!-- RIGHT: Act1 image -->
@@ -113,7 +151,244 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <img class="bastion-image" src="../assets/Act1.jpg" alt="Act I">
   </section>
 
+  <!-- ================= SHIPMENTS ================= -->
+  <section class="bastion-box shipments-box" id="shipments" aria-labelledby="shipments-title">
+    <h2 class="box-title" id="shipments-title">Shipments</h2>
+    <p class="section-subtitle shipments-subtitle">
+      Next shipment due: <strong data-shipment="next-due">17th of Teudsin 3319</strong>.
+      Shipments arrive every 5 weeks; always on the 17th of every month.
+    </p>
+
+    <div class="shipments-layout">
+      <article class="shipment-current" aria-labelledby="shipment-name">
+        <p class="shipment-kicker">Shipment</p>
+        <h3 class="shipment-name" id="shipment-name" data-shipment="name">Fortifications</h3>
+        <p class="shipment-description" data-shipment="description">A shipment of equipment to bolster fortifications such a crossbows, ballistae and engineers to help set them up.</p>
+        <p class="shipment-effect">
+          <span class="shipment-effect-label">Effect</span>
+          <strong class="shipment-effect-value" data-shipment="effect">+10 to Strength</strong>
+        </p>
+      </article>
+
+      <div class="shipment-picker">
+        <label class="shipment-picker-label" for="shipment-select">Possible shipments</label>
+        <select id="shipment-select" class="shipment-select" data-shipment="select">
+          <option value="fortifications"
+                  data-name="Fortifications"
+                  data-description="A shipment of equipment to bolster fortifications such a crossbows, ballistae and engineers to help set them up."
+                  data-effect="+10 to Strength">
+            Fortifications - +10 to Strength
+          </option>
+          <option value="provisions"
+                  data-name="Provisions"
+                  data-description="A dummy shipment bringing food, medicine and provisions to the town."
+                  data-effect="+5 to Health">
+            Provisions - +5 to Health
+          </option>
+          <option value="scholars"
+                  data-name="Scholars"
+                  data-description="A dummy shipment bringing scholars and arcane supplies to the town."
+                  data-effect="+5 to Arcana">
+            Scholars - +5 to Arcana
+          </option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BUILDINGS ================= -->
+  <section class="bastion-box buildings-box" id="buildings" aria-labelledby="buildings-title">
+    <h2 class="box-title" id="buildings-title">Buildings</h2>
+    <p class="section-subtitle buildings-subtitle">
+      Buildings and institutions in the town, along with their effects.
+    </p>
+
+    <div class="buildings-layout">
+
+      <!-- FOUNDATIONAL -->
+      <section class="buildings-subsection" id="buildings-foundational" aria-labelledby="foundational-title">
+        <h3 class="buildings-subsection-title" id="foundational-title">Foundational</h3>
+
+        <div class="buildings-tabs" role="tablist" aria-label="Foundational buildings views">
+          <button type="button" class="buildings-tab is-active" id="foundational-current-tab"
+                  data-buildings-tab="foundational-current" role="tab"
+                  aria-selected="true" aria-controls="foundational-current-panel">
+            Currently built
+          </button>
+          <button type="button" class="buildings-tab" id="foundational-possible-tab"
+                  data-buildings-tab="foundational-possible" role="tab"
+                  aria-selected="false" aria-controls="foundational-possible-panel">
+            Possible buildings
+          </button>
+        </div>
+
+        <div class="buildings-panel" id="foundational-current-panel" data-buildings-panel="foundational-current"
+             role="tabpanel" aria-labelledby="foundational-current-tab">
+
+          <details class="building-group">
+            <summary class="building-group-title">Food Infrastructure</summary>
+            <ul class="building-list">
+              <li class="building-entry">
+                <span class="building-name">Patchy Farms</span>
+                <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              </li>
+              <li class="building-entry">
+                <span class="building-name">Disorganized Hunter Gatherers</span>
+                <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              </li>
+            </ul>
+          </details>
+
+          <details class="building-group">
+            <summary class="building-group-title">Water Supply</summary>
+            <ul class="building-list">
+              <li class="building-entry">
+                <span class="building-name">Shallow Wells</span>
+                <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              </li>
+            </ul>
+          </details>
+
+          <details class="building-group">
+            <summary class="building-group-title">Faith</summary>
+            <ul class="building-list">
+              <li class="building-entry">
+                <span class="building-name">Siderine Chapel</span>
+                <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              </li>
+              <li class="building-entry">
+                <span class="building-name">Miraculous Site</span>
+                <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              </li>
+            </ul>
+          </details>
+
+          <details class="building-group">
+            <summary class="building-group-title">Shelter Quality</summary>
+            <ul class="building-list">
+              <li class="building-entry">
+                <span class="building-name">Slapdash Loghouses</span>
+                <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              </li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="buildings-panel" id="foundational-possible-panel" data-buildings-panel="foundational-possible"
+             role="tabpanel" aria-labelledby="foundational-possible-tab" hidden>
+          <ul class="possible-building-list">
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Greenhouses</span>
+                <button type="button" class="building-choose" data-building-choose="greenhouses"
+                        data-research-required="true" disabled title="Cannot be chosen until researched">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              <div class="research-progress">
+                <label class="research-progress-label" for="research-greenhouses">Research progress</label>
+                <progress id="research-greenhouses" class="research-progress-bar" data-research-progress="greenhouses" max="100" value="0">0%</progress>
+                <span class="research-progress-value" data-research-value="greenhouses">0%</span>
+              </div>
+              <p class="research-required-note">Cannot be chosen until researched.</p>
+            </li>
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Shallow Well Network</span>
+                <button type="button" class="building-choose" data-building-choose="shallow-well-network">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Volunteer Faithful</span>
+                <button type="button" class="building-choose" data-building-choose="volunteer-faithful">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Basic House Insulation</span>
+                <button type="button" class="building-choose" data-building-choose="basic-house-insulation">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- AUXILIARY -->
+      <section class="buildings-subsection" id="buildings-auxiliary" aria-labelledby="auxiliary-title">
+        <h3 class="buildings-subsection-title" id="auxiliary-title">Auxiliary</h3>
+
+        <div class="buildings-tabs" role="tablist" aria-label="Auxiliary buildings views">
+          <button type="button" class="buildings-tab is-active" id="auxiliary-current-tab"
+                  data-buildings-tab="auxiliary-current" role="tab"
+                  aria-selected="true" aria-controls="auxiliary-current-panel">
+            Currently built
+          </button>
+          <button type="button" class="buildings-tab" id="auxiliary-possible-tab"
+                  data-buildings-tab="auxiliary-possible" role="tab"
+                  aria-selected="false" aria-controls="auxiliary-possible-panel">
+            Possible buildings
+          </button>
+        </div>
+
+        <div class="buildings-panel" id="auxiliary-current-panel" data-buildings-panel="auxiliary-current"
+             role="tabpanel" aria-labelledby="auxiliary-current-tab">
+          <ul class="building-list">
+            <li class="building-entry">
+              <span class="building-name">The Tower</span>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+            <li class="building-entry">
+              <span class="building-name">Pier</span>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="buildings-panel" id="auxiliary-possible-panel" data-buildings-panel="auxiliary-possible"
+             role="tabpanel" aria-labelledby="auxiliary-possible-tab" hidden>
+          <ul class="possible-building-list">
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Barracks</span>
+                <button type="button" class="building-choose" data-building-choose="barracks">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Distillery</span>
+                <button type="button" class="building-choose" data-building-choose="distillery"
+                        data-research-required="true" disabled title="Cannot be chosen until researched">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+              <div class="research-progress">
+                <label class="research-progress-label" for="research-distillery">Research progress</label>
+                <progress id="research-distillery" class="research-progress-bar" data-research-progress="distillery" max="100" value="0">0%</progress>
+                <span class="research-progress-value" data-research-value="distillery">0%</span>
+              </div>
+              <p class="research-required-note">Cannot be chosen until researched.</p>
+            </li>
+            <li class="possible-building">
+              <div class="possible-building-header">
+                <span class="building-name">Lumberyards</span>
+                <button type="button" class="building-choose" data-building-choose="lumberyards">Choose</button>
+              </div>
+              <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+  </section>
+
 </main>
 
+<script src="../js/bastion-calendar.js"></script>
+<script src="../js/bastion-shipments.js"></script>
+<script src="../js/bastion-buildings.js"></script>
 </body>
 </html>
