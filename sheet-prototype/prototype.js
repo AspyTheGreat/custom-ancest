@@ -11,13 +11,14 @@
 //   Col3: Short/Long rest buttons, 6 other-resource boxes (2x3, editable), tall features & traits
 //  Page 2 (Background): appearance/backstory + personality traits/ideals/bonds/flaws (moved here)
 //  Page 3 (Spells): unchanged / separate later
-//  Page 4 (Settings): roll options, global modifiers, hit dice, and sheet actions.
+//  Page 4 (Summons): collapsible monster stat blocks for player-controlled summons
+//  Page 5 (Settings): additional sheet settings (placeholder; user will list contents)
 // AC default 10+Dex unless edited directly. Initiative default Dex mod unless edited directly.
 // Per-skill governing-ability dropdown (default = original ability, in bold).
 import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
-  createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
+  abilityMod, createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
   addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
@@ -69,12 +70,56 @@ if (LIVE) {
 const ABILITY_LABEL = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const PAGE_SETTINGS_KEY='__nat1_page';
 const ABILITY_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+const CLASS_DEFINITIONS = [
+  { name: 'Artificer', hitDie: 'd8' },
+  { name: 'Barbarian', hitDie: 'd12' },
+  { name: 'Bard', hitDie: 'd8' },
+  { name: 'Cleric', hitDie: 'd8' },
+  { name: 'Druid', hitDie: 'd8' },
+  { name: 'Fighter', hitDie: 'd10' },
+  { name: 'Monk', hitDie: 'd8' },
+  { name: 'Paladin', hitDie: 'd10' },
+  { name: 'Ranger', hitDie: 'd10' },
+  { name: 'Rogue', hitDie: 'd8' },
+  { name: 'Sorcerer', hitDie: 'd6' },
+  { name: 'Warlock', hitDie: 'd8' },
+  { name: 'Wizard', hitDie: 'd6' },
+  { name: 'Flickwrist', hitDie: 'd8' },
+  { name: 'Gunslinger', hitDie: 'd8' },
+  { name: 'Illrigger', hitDie: 'd10' },
+  { name: 'Mesmer', hitDie: '2d4' },
+  { name: 'Prodigy', hitDie: 'd8' },
+  { name: 'Pugilist', hitDie: 'd8' },
+];
+const HIT_DIE_TYPES = ['d4', 'd6', 'd8', 'd10', 'd12', '2d4'];
+const DAMAGE_TYPE_ROWS = [
+  [
+    { id: 'fire', name: 'Fire', symbol: '🔥' },
+    { id: 'cold', name: 'Cold', symbol: '❄' },
+    { id: 'lightning', name: 'Lightning', symbol: '⚡' },
+    { id: 'acid', name: 'Acid', symbol: '☣' },
+    { id: 'thunder', name: 'Thunder', symbol: '〰' },
+  ],
+  [
+    { id: 'poison', name: 'Poison', symbol: '☠' },
+    { id: 'radiant', name: 'Radiant', symbol: '☀' },
+    { id: 'necrotic', name: 'Necrotic', symbol: '💀' },
+    { id: 'psychic', name: 'Psychic', symbol: '◉' },
+    { id: 'force', name: 'Force', symbol: '✦' },
+  ],
+  [
+    { id: 'piercing', name: 'Piercing', symbol: '⟢' },
+    { id: 'bludgeoning', name: 'Bludgeoning', symbol: '●' },
+    { id: 'slashing', name: 'Slashing', symbol: '⚔' },
+  ],
+];
 
 const PAGES = [
   { n: 1, label: 'Stats' },
   { n: 2, label: 'Background' },
   { n: 3, label: 'Spells' },
-  { n: 4, label: 'Settings' },
+  { n: 4, label: 'Summons' },
+  { n: 5, label: 'Settings' },
 ];
 
 let character = null;
@@ -97,6 +142,8 @@ const fieldStates = new WeakMap();
 const featureUi = { expanded: new Set(), editing: new Set(), showHidden: false };   // showHidden: reveal hidden features
 // requirement 4: Items list (sheet-core inventory) mirrors Features & Traits entries
 const itemUi = { expanded: new Set(), editing: new Set() };
+// Summons per-entry UI state (collapse / edit mode); NOT persisted. Keyed by array index; entries keep order.
+const summonUi = { expanded: new Set(), editing: new Set(), tokenErrors: {} };
 const attackUi = { editing: new Set() };
 const resourceUi = { editing: new Set() };
 
@@ -434,7 +481,24 @@ async function init() {
   compendiumProvider = createFetchProvider(new URL('../compendium', location.href).href);
   const campaignInput = document.getElementById('creator-campaign');
   if (campaignInput) campaignInput.value = campaignName();
+  character = saved || await buildSampleCharacter();
+  // ensure proficiency containers exist on restored data
+  character.proficiencies = character.proficiencies || {};
+  character.proficiencies.skills = character.proficiencies.skills || [];
+  character.proficiencies.saves = character.proficiencies.saves || [];
+  character.proficiencies.saveExpertise = character.proficiencies.saveExpertise || [];
+  character.proficiencies.tools = character.proficiencies.tools || [];
+  character.proficiencies.customSkills = character.proficiencies.customSkills || [];
+  character.proficiencies.skillAbilityOverrides = character.proficiencies.skillAbilityOverrides || {};
+  character.hp = character.hp || {};
+  character.movement = character.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
+  syncClassHitDie(character);
+  ensureSummons(character);
+  character.resources = Array.isArray(character.resources) ? character.resources : [];
+  character.derivedOverrides = character.derivedOverrides || {};
   if (capCurrentHp(character)) await storage.save(character);
+  syncClassHitDie(character);
+  ensureSummons(character);
   render();
   bindCreatorDocument();
   document.getElementById('creator-save-vault').disabled = false;
@@ -477,6 +541,7 @@ async function buildSampleCharacter() {
   c.settings.globalModifiers.attack = 0;
   c.settings.globalModifiers.damage = 0;
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
+  syncClassHitDie(c);
   return c;
 }
 
@@ -802,7 +867,7 @@ function hitDieKey(classEntry, index) {
   return `${ref.name || `class-${index}`}|${ref.source || ''}`;
 }
 
-function hitDiceMarkup() {
+function classHitDiceMarkup() {
   const classes = Array.isArray(character.classes) ? character.classes : [];
   const spentByClass = character.hp.hitDiceSpent || {};
   const trackPerClass = character.settings.hitDice.trackPerClass !== false;
@@ -976,15 +1041,115 @@ function movementValues(c, derivedSpeed) {
   const bonusRaw = Number(movement.bonusSpeed);
   const bonusSpeed = Number.isFinite(bonusRaw) ? bonusRaw : 0;
   const multiplier = movement.doubleSpeed ? 2 : 1;
-  const speed = read('speed', derivedSpeed) + bonusSpeed;
-  const halfSpeed = Math.floor(speed / 10) * 5;
+  const baseSpeed = read('speed', derivedSpeed);
+  const speed = baseSpeed + bonusSpeed;
+  const halfSpeed = Math.floor(baseSpeed / 10) * 5;
+  const withBonus = (value) => value > 0 ? value + bonusSpeed : value;
   return {
     speed: speed * multiplier,
-    climb: read('climb', halfSpeed) * multiplier,
-    swim: read('swim', halfSpeed) * multiplier,
-    fly: read('fly', 0) * multiplier,
-    burrow: read('burrow', 0) * multiplier,
+    climb: withBonus(read('climb', halfSpeed)) * multiplier,
+    swim: withBonus(read('swim', halfSpeed)) * multiplier,
+    fly: withBonus(read('fly', 0)) * multiplier,
+    burrow: withBonus(read('burrow', 0)) * multiplier,
   };
+}
+function classDefinition(name) {
+  return CLASS_DEFINITIONS.find((entry) => entry.name === name) || null;
+}
+function syncClassHitDie(c) {
+  c.classes = Array.isArray(c.classes) ? c.classes : [];
+  c.hp = c.hp || {};
+  const primaryClass = c.classes[0];
+  const className = primaryClass && primaryClass.ref ? primaryClass.ref.name : '';
+  const definition = classDefinition(className);
+  const level = Math.min(20, Math.max(1, Number(primaryClass && primaryClass.level) || 1));
+  const hitDice = Array.isArray(c.hp.hitDice) ? c.hp.hitDice : [];
+  let classDie = hitDice.find((die) => die.classManaged);
+
+  if (definition) {
+    if (!classDie) {
+      classDie = hitDice.find((die) => die.defaultClassSlot);
+      if (classDie) {
+        classDie.type = definition.hitDie;
+        classDie.current = level;
+        classDie.max = level;
+        classDie.classManaged = true;
+        delete classDie.defaultClassSlot;
+      } else {
+        classDie = { type: definition.hitDie, current: level, max: level, classManaged: true };
+        hitDice.unshift(classDie);
+      }
+    } else {
+      if (classDie.type !== definition.hitDie) classDie.current = level;
+      classDie.type = definition.hitDie;
+      classDie.max = level;
+      classDie.current = Math.min(level, Math.max(0, Number(classDie.current) || 0));
+    }
+  } else if (classDie) {
+    classDie.classManaged = false;
+    classDie.defaultClassSlot = true;
+    classDie.type = 'd8';
+    classDie.max = Math.max(1, Number(classDie.max) || 1);
+    const current = Number(classDie.current);
+    classDie.current = Math.min(classDie.max, Math.max(0, Number.isFinite(current) ? current : classDie.max));
+  } else if (!hitDice.length) {
+    hitDice.push({ type: 'd8', current: 1, max: 1, classManaged: false, defaultClassSlot: true });
+  }
+  c.hp.hitDice = hitDice;
+}
+function dieShape(type) {
+  if (type === '2d4') return '<polygon points="2,6 8,2 14,6 8,10"></polygon><polygon points="11,6 17,2 23,6 17,10"></polygon>';
+  const points = {
+    d4: '12,1 23,21 1,21',
+    d6: '3,3 21,3 21,21 3,21',
+    d8: '12,1 23,12 12,23 1,12',
+    d10: '12,1 22,8 18,21 6,21 2,8',
+    d12: '7,1 17,1 23,9 20,19 12,23 4,19 1,9',
+  };
+  return `<polygon points="${points[type] || points.d8}"></polygon>`;
+}
+function hitDieSymbol(type) {
+  return `<span class="hit-die-symbol" aria-hidden="true"><svg viewBox="0 0 24 24">${dieShape(type)}</svg><span>${esc(type.toUpperCase())}</span></span>`;
+}
+function hitDiceMarkup() {
+  const hitDice = character.hp.hitDice || [];
+  return `<div class="hp-hit-dice">${hitDice.map((die, index) => {
+    const type = HIT_DIE_TYPES.includes(die.type) ? die.type : 'd8';
+    const maximum = Math.max(0, Number(die.max) || 0);
+    const current = Math.min(maximum, Math.max(0, Number(die.current) || 0));
+    return `<div class="hp-hit-die">
+      <div class="hp-hit-die__symbol">${hitDieSymbol(type)}<button type="button" class="hit-die-roll" disabled title="Rolling hit dice is not available yet">Roll</button></div>
+      <label class="hp-hit-die__count"><input type="number" min="0" max="${maximum}" data-path="hp.hitDice.${index}.current" value="${current}" aria-label="${type.toUpperCase()} hit dice available"><span class="f__label">Out of ${maximum}</span></label>
+    </div>`;
+  }).join('')}</div>`;
+}
+function hitDiceSettingsMarkup() {
+  const hitDice = character.hp.hitDice || [];
+  const availableTypes = HIT_DIE_TYPES.filter((type) => !hitDice.some((die) => die.type === type));
+  const typeOptions = availableTypes.map((type) => `<option value="${type}">${type.toUpperCase()}</option>`).join('');
+  const customDice = hitDice.map((die, index) => {
+    const title = `${die.type.toUpperCase()}${die.classManaged ? ' (class hit die)' : ''}`;
+    return `<div class="hit-die-setting">
+      <span>${esc(title)}</span>
+      ${die.classManaged
+        ? `<span class="muted">Maximum: class level</span>`
+        : `<label>Maximum<input type="number" min="1" data-path="hp.hitDice.${index}.max" value="${Math.max(1, Number(die.max) || 1)}" aria-label="Maximum ${esc(die.type.toUpperCase())} hit dice"></label>
+          <button type="button" class="hit-die-remove" data-hit-die-remove="${index}" aria-label="Remove ${esc(die.type.toUpperCase())} hit dice">Remove</button>`}
+    </div>`;
+  }).join('');
+  return `<div class="hit-die-settings">
+    <div class="hit-die-settings__add"><label>Add hit die type<select data-hit-die-type ${availableTypes.length ? '' : 'disabled'}>${typeOptions}</select></label><button type="button" data-hit-die-add ${availableTypes.length ? '' : 'disabled'}>Add</button></div>
+    ${customDice}
+  </div>`;
+}
+function damageTypeMarkup() {
+  return `<div class="damage-types" aria-label="Damage resistances, immunities, and vulnerabilities">${DAMAGE_TYPE_ROWS.map((row) => `
+    <div class="damage-types__row">${row.map((type) => {
+      const state = character.hp.damageTypes && character.hp.damageTypes[type.id] || 'white';
+      const stateLabel = { white: 'Normal', green: 'Resistant', blue: 'Immune', red: 'Vulnerable' }[state] || 'Normal';
+      const checked = state === 'white' ? 'false' : (state === 'green' ? 'mixed' : 'true');
+      return `<button type="button" class="damage-type damage-type--${state}" role="checkbox" aria-checked="${checked}" data-damage-type="${type.id}" aria-label="${type.name}: ${stateLabel}" title="${type.name}: ${stateLabel} (click to change)"><span aria-hidden="true">${type.symbol}</span></button>`;
+    }).join('')}</div>`).join('')}</div>`;
 }
 function healthStatusClass(hp) {
   const max = Number(hp.max);
@@ -1088,6 +1253,7 @@ function render() {
   const scroll = { x: window.scrollX, y: window.scrollY };
   ensureInspirations(character);   // requirement 1: reserved bardic + heroic + user-added types
   ensureDeathSaves(character);     // requirement 3: 3-slot white/red/black tracks, sheet-core counts synced
+  ensureSummons(character);        // Summons: normalized per-entry monster stat blocks; unknown fields preserved
   const d = derive(character);
   root.innerHTML = '';
   if (!EMBED) root.appendChild(toolbar());
@@ -1095,7 +1261,8 @@ function render() {
   if (page === 1) sheet.appendChild(page1(d));
   else if (page === 2) sheet.appendChild(page2(d));
   else if (page === 3) sheet.appendChild(page3(d));
-  else sheet.appendChild(page4(d));
+  else if (page === 4) sheet.appendChild(page4(d));
+  else sheet.appendChild(page5(d));
   root.appendChild(sheet);
   bindInputs(root);
   bindViewControls();
@@ -1333,6 +1500,9 @@ function page1(d) {
       <span class="f__label">${label}</span>
     </label>`).join('');
   const movementBonus = character.movement.bonusSpeed ?? 0;
+  const primaryClass = character.classes[0] || {};
+  const selectedClassName = primaryClass.ref && primaryClass.ref.name || '';
+  const classOptions = CLASS_DEFINITIONS.map((entry) => `<option value="${esc(entry.name)}" ${selectedClassName === entry.name ? 'selected' : ''}>${esc(entry.name)}</option>`).join('');
 
   const healthClass = healthStatusClass(d.hp);
   const flags = d.flags.length ? `<ul class="flags">${d.flags.map((f) => `<li class="flag flag--${f.severity}"><button class="flag__ignore" data-ignore="${f.id}">ignore</button>${esc(f.message)}</li>`).join('')}</ul>` : '';
@@ -1346,7 +1516,8 @@ function page1(d) {
         <label class="f alignment"><span class="f__label">ALIGNMENT</span><input class="f__input" data-path="identity.alignment" value="${esc(character.identity.alignment || '')}"></label>
       </div>
       <div class="hrow">
-        ${field('CLASS & LEVEL', classLevelString(), '__readonly_classlevel', 'readonly')}
+        <label class="f class-choice"><span class="f__label">CLASS</span><select class="f__input" data-path="classes.0.ref.name"><option value="">Select class</option>${classOptions}</select></label>
+        <label class="f level-choice"><span class="f__label">LEVEL</span><input class="f__input" type="number" min="1" max="20" data-path="classes.0.level" value="${esc(primaryClass.level ?? 1)}"></label>
         ${field('RACE', speciesName(), '__readonly_race', 'readonly')}
         ${field('BACKGROUND', backgroundName(), 'identity.background.name', '')}
       </div>
@@ -1411,6 +1582,7 @@ function page1(d) {
               <input type="checkbox" data-path="hp.showConditionLabels" ${character.hp.showConditionLabels ? 'checked' : ''} aria-label="Show health condition labels">
               <span aria-hidden="true">🌶️</span>
             </label>
+            ${hitDiceSettingsMarkup()}
           </div>
           <div class="hp__ct">
             <label class="hp__field"><input class="hp__big" type="number" data-path="hp.current" value="${esc(d.hp.current ?? '')}" aria-label="Current hit points"><span class="f__label hp__under">current</span></label>
@@ -1425,11 +1597,14 @@ function page1(d) {
               </div>
             </div>
           </div>
-          <div class="hp__row"><span class="f__label">HIT DICE</span><span class="hd">${d.hp.hitDiceTotal}</span><span class="f__label">Total</span></div>
+          <div class="hp__subsection-title">HIT DICE</div>
           ${hitDiceMarkup()}
-          <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}
-            <button type="button" class="death-save-roll rollable" data-roll-formula="${checkFormula(character.settings.globalModifiers.deathSave)}" data-roll-label="Death saving throw" title="Roll death saving throw">Roll</button>
-          </div>
+          <div class="hp__subsection-title">RESISTANCES, IMMUNITIES & VULNERABILITIES</div>
+          ${damageTypeMarkup()}
+          <section class="hp__death-saves">
+            <div class="hp__subsection-title">DEATH SAVES</div>
+            <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}</div>
+          </section>
         </div>
 
         <div class="box attacks"><div class="section-title">ATTACKS</div>
@@ -1662,8 +1837,188 @@ function spellDuration(duration) {
   }).join(', ');
 }
 
-// ================= PAGE 4 (Settings) =================
+// ================= PAGE 4 (Summons: controllable monster stat blocks) =================
+const SUMMON_GEAR_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>';
+
+function summonKey(i) { return String(i); }
+
+function summonText(value) { return value == null ? '' : String(value); }
+
+function blankSummon() {
+  const abilities = {};
+  const savingThrows = {};
+  for (const a of ABILITIES) { abilities[a] = 10; savingThrows[a] = false; }
+  return {
+    name: '',
+    tokenImage: '',
+    abilities,
+    savingThrows,
+    additionalData: { left: '', right: '' },
+    actions: '',
+    bonusActions: '',
+    reactions: '',
+  };
+}
+
+function normalizeSummon(rawSummon) {
+  const raw = rawSummon && typeof rawSummon === 'object' ? rawSummon : {};
+  const rawAbilities = raw.abilities && typeof raw.abilities === 'object' ? raw.abilities : {};
+  const rawSavingThrows = raw.savingThrows && typeof raw.savingThrows === 'object' ? raw.savingThrows : {};
+  const rawAdditionalData = raw.additionalData && typeof raw.additionalData === 'object' ? raw.additionalData : {};
+  const abilities = {};
+  const savingThrows = {};
+  for (const a of ABILITIES) {
+    abilities[a] = rawAbilities[a] === undefined ? 10 : rawAbilities[a];
+    savingThrows[a] = !!rawSavingThrows[a];
+  }
+  return {
+    ...raw,
+    name: summonText(raw.name),
+    tokenImage: summonText(raw.tokenImage),
+    abilities,
+    savingThrows,
+    additionalData: {
+      left: summonText(rawAdditionalData.left),
+      right: summonText(rawAdditionalData.right),
+    },
+    actions: summonText(raw.actions),
+    bonusActions: summonText(raw.bonusActions),
+    reactions: summonText(raw.reactions),
+  };
+}
+
+function ensureSummons(c) {
+  const raw = Array.isArray(c.summons) ? c.summons : [];
+  c.summons = raw.map((s) => normalizeSummon(s));
+  return c.summons;
+}
+
+function summonModifier(value) {
+  if (value === '' || value == null) return 0;
+  const n = Number(value);
+  return Number.isFinite(n) ? abilityMod(n) : 0;
+}
+
+function summonAbilities(s, i, editing) {
+  return ABILITIES.map((a) => {
+    const score = s.abilities[a] ?? '';
+    const saved = !!s.savingThrows[a];
+    return `<div class="ability summon__ability">
+      <div class="ability__name">${ABILITY_LABEL[a]}</div>
+      <div class="ability__mod">${fmtMod(summonModifier(score))}</div>
+      <input class="ability__score" type="number" data-path="summons.${i}.abilities.${a}" value="${esc(score)}" aria-label="${ABILITY_NAME[a]} score" ${editing ? '' : 'readonly'}>
+      <button type="button" class="prof-circle prof-${saved ? 'green' : 'white'} summon__save" data-summon-save="${i}.${a}"
+        role="checkbox" aria-checked="${saved ? 'true' : 'false'}"
+        aria-label="${ABILITY_NAME[a]} saving throw proficiency" title="${ABILITY_NAME[a]} saving throw proficiency"></button>
+    </div>`;
+  }).join('');
+}
+
+function summonAdditionalDataColumn(side, value, i, editing) {
+  const field = `summons.${i}.additionalData.${side}`;
+  return `<div class="summon__data-col summon__data-${side}">
+    ${editing
+      ? `<textarea class="f__input summon__data-input" data-path="${field}" rows="5" placeholder="Additional data">${esc(value)}</textarea>`
+      : `<div class="summon__data-view">${value ? esc(value) : '<span class="muted">No data.</span>'}</div>`}
+  </div>`;
+}
+
+function summonSubsection(title, field, value, i, editing) {
+  const path = `summons.${i}.${field}`;
+  return `<section class="summon__subsection summon__subsection--${field}">
+    <h4 class="summon__subsection-title">${title}</h4>
+    ${editing
+      ? `<textarea class="f__input summon__action-input" data-path="${path}" rows="4" placeholder="${title}">${esc(value)}</textarea>`
+      : `<div class="summon__subsection-body">${value ? esc(value) : `<span class="muted">No ${title.toLowerCase()}.</span>`}</div>`}
+  </section>`;
+}
+
+function summonEntry(s, i) {
+  const key = summonKey(i);
+  const editing = summonUi.editing.has(key);
+  const expanded = editing || summonUi.expanded.has(key); // start collapsed; editing forces open
+  const name = s.name || '';
+  const titleText = name || '(untitled summon)';
+  const tokenImage = s.tokenImage || '';
+  const tokenError = summonUi.tokenErrors[key] || '';
+  const expandedClass = expanded ? ' is-expanded' : '';
+  const editingClass = editing ? ' is-editing' : '';
+  if (!expanded) {
+    return `<section class="feature summon${expandedClass}${editingClass}" data-summon-key="${key}">
+      <div class="feature__header summon__header">
+        <button type="button" class="feature__toggle summon__toggle" data-summon-toggle="${key}" aria-expanded="false" aria-label="Expand summon">
+          <span class="feature__chevron" aria-hidden="true">▸</span>
+          <span class="feature__titles"><span class="feature__title">${esc(titleText)}</span></span>
+        </button>
+      </div>
+    </section>`;
+  }
+  return `<section class="feature summon${expandedClass}${editingClass}" data-summon-key="${key}">
+    <div class="summon__grid">
+      <section class="summon__token-section" aria-label="Token image">
+        <div class="summon__token-frame">
+          ${tokenImage
+            ? `<img class="summon__token-img" src="${esc(tokenImage)}" alt="Token for ${esc(titleText)}">`
+            : `<div class="summon__token-placeholder" aria-hidden="true">No token</div>`}
+        </div>
+        <label class="summon__token-upload">
+          <span>Upload token</span>
+          <input type="file" accept="image/*" data-summon-token="${key}" aria-label="Upload token image">
+        </label>
+        ${tokenError ? `<div class="summon__token-error" role="alert">${esc(tokenError)}</div>` : ''}
+      </section>
+
+      <section class="summon__title-section" aria-label="Title">
+        <button type="button" class="summon__collapse" data-summon-toggle="${key}" aria-expanded="true" aria-label="Collapse summon">
+          <span class="feature__chevron" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="feature__settings summon__edit" data-summon-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit summon" title="Edit summon">
+          ${SUMMON_GEAR_SVG}
+        </button>
+        <div class="feature__titles summon__titles">
+          ${editing
+            ? `<input class="f__input summon__name-input" data-path="summons.${i}.name" value="${esc(name)}" placeholder="Summon name" aria-label="Summon name">`
+            : `<span class="feature__title">${esc(titleText)}</span>`}
+        </div>
+      </section>
+
+      <section class="summon__abilities-section abilities-thin summon__abilities" aria-label="Ability scores, modifiers, and saving throw proficiency">
+        ${summonAbilities(s, i, editing)}
+      </section>
+
+      <section class="summon__additional-data">
+        ${summonAdditionalDataColumn('left', s.additionalData.left, i, editing)}
+        ${summonAdditionalDataColumn('right', s.additionalData.right, i, editing)}
+      </section>
+
+      <section class="summon__actions">
+        ${summonSubsection('Actions', 'actions', s.actions, i, editing)}
+        ${summonSubsection('Bonus Actions', 'bonusActions', s.bonusActions, i, editing)}
+        ${summonSubsection('Reactions', 'reactions', s.reactions, i, editing)}
+      </section>
+    </div>
+  </section>`;
+}
+
+function summonsList() {
+  const list = ensureSummons(character);
+  const rows = list.map((s, i) => summonEntry(s || blankSummon(), i)).join('');
+  return `<div class="feature-list summon-list" data-summon-list>
+      ${rows}
+      <div class="feature-footer summon-footer">
+        <button type="button" class="feature-add" data-summon-add aria-label="Add summon" title="Add summon">${PLUS_SVG}</button>
+      </div>
+    </div>`;
+}
 function page4(d) {
+  return el(`
+  <div class="page4 summons-page">
+    ${pageNav(4)}
+    ${summonsList()}
+  </div>`);
+}
+// ================= PAGE 5 (Settings, user will list contents) =================
+function page5(d) {
   const settings = character.settings;
   const rollMode = ['advantage', 'disadvantage'].includes(settings.rollQuery) ? settings.rollQuery : 'normal';
   const globalModifierFields = [
@@ -1681,9 +2036,9 @@ function page4(d) {
       <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
     </label>`).join('');
   return el(`
-  <div class="page4">
-    <div class="section-title">SHEET SETTINGS</div>
-    ${pageNav(4)}
+  <div class="page5">
+    <div class="section-title">ADDITIONAL SHEET SETTINGS</div>
+    ${pageNav(5)}
     <div class="grid2 sheet-settings">
       <section class="box">
         <div class="section-title">DICE &amp; ROLLS</div>
@@ -1747,7 +2102,6 @@ function page4(d) {
         <p class="muted">Spend one class hit die per roll. A long rest restores half of spent dice (minimum one), up to the character's total. If class data is unavailable, the configured fallback die is used.</p>
       </section>
     </div>
-    <div class="section-title">CHARACTER SHEET</div>
     <div class="settings-actions">
       <button type="button" data-action="export">Export sheet JSON</button>
       <button type="button" data-action="import">Import sheet JSON</button>
@@ -1815,9 +2169,29 @@ function bindInputs(root) {
       if (movementField && val != null) {
         const multiplier = character.movement.doubleSpeed ? 2 : 1;
         val /= multiplier;
-        if (movementField[1] === 'speed') val -= Number(character.movement.bonusSpeed) || 0;
+        if (movementField[1] === 'speed' || val > 0) val -= Number(character.movement.bonusSpeed) || 0;
       }
       setPath(character, path, val);
+      if (path === 'classes.0.ref.name' || path === 'classes.0.level') {
+        character.classes[0] = character.classes[0] || {};
+        character.classes[0].ref = character.classes[0].ref || { type: 'class', name: '', source: 'N1HB', mode: 'reference', appended: [] };
+        character.classes[0].ref.name = character.classes[0].ref.name || '';
+        character.classes[0].level = Math.min(20, Math.max(1, Number(character.classes[0].level) || 1));
+        syncClassHitDie(character);
+      }
+      const hitDieField = path.match(/^hp\.hitDice\.(\d+)\.(current|max)$/);
+      if (hitDieField) {
+        const die = character.hp.hitDice[Number(hitDieField[1])];
+        if (die) {
+          die.max = die.classManaged ? Number(character.classes[0].level) || 1 : Math.max(1, Number(die.max) || 1);
+          die.current = Math.min(die.max, Math.max(0, Number(die.current) || 0));
+        }
+      }
+      if (path.startsWith('hp.damageTypes.')) {
+        const type = path.slice('hp.damageTypes.'.length);
+        character.hp.damageTypes = character.hp.damageTypes || {};
+        character.hp.damageTypes[type] = val;
+      }
       capCurrentHp(character);
       // ensure arrays
       if (path.startsWith('inspirations.') && !Array.isArray(character.inspirations)) character.inspirations = [];
@@ -1872,6 +2246,50 @@ function bindInputs(root) {
     character.proficiencies.customSkills.splice(+btn.dataset.removeCustom, 1); persist(); render();
   }));
 
+  // Summons: collapsible monster stat blocks; per-entry edit; saving throws; token upload.
+  root.querySelectorAll('[data-summon-toggle]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(summonUi.expanded, btn.dataset.summonToggle); render(); }));
+  root.querySelectorAll('[data-summon-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(summonUi.editing, btn.dataset.summonSettings); render(); }));
+  const addSummonBtn = root.querySelector('[data-summon-add]');
+  if (addSummonBtn) addSummonBtn.addEventListener('click', () => {
+    const list = ensureSummons(character);
+    const idx = list.length;
+    list.push(blankSummon());
+    summonUi.expanded.add(summonKey(idx));   // new blank entry opens expanded...
+    summonUi.editing.add(summonKey(idx));    // ...and in edit mode for editing
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  });
+  root.querySelectorAll('[data-summon-save]').forEach((btn) => btn.addEventListener('click', () => {
+    const [indexRaw, ability] = String(btn.dataset.summonSave || '').split('.');
+    const i = Number(indexRaw);
+    const list = ensureSummons(character);
+    const summon = list[i];
+    if (!summon || !ABILITIES.includes(ability)) return;
+    summon.savingThrows[ability] = !summon.savingThrows[ability];
+    character.updatedAt = new Date().toISOString(); persist(); render();
+  }));
+  root.querySelectorAll('[data-summon-token]').forEach((input) => input.addEventListener('change', async () => {
+    const key = input.dataset.summonToken;
+    const i = Number(key);
+    const list = ensureSummons(character);
+    const summon = list[i];
+    if (!summon) return;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const isImage = file.type ? file.type.startsWith('image/') : /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name || '');
+    if (!isImage) { summonUi.tokenErrors[key] = 'Choose an image file.'; render(); return; }
+    try {
+      summon.tokenImage = await readFileAsDataUrl(file);
+      delete summonUi.tokenErrors[key];
+      character.updatedAt = new Date().toISOString();
+      await persist(); render();
+    } catch (err) {
+      summonUi.tokenErrors[key] = 'Could not read that image.'; render();
+    }
+  }));
+  root.querySelectorAll('[data-feature-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+    toggleSet(featureUi.expanded, btn.dataset.featureToggle); render();
+  }));
   // Features & Traits: collapse / settings(edit) / add. Feature field edits reuse [data-path="features.N.<field>"].
   root.querySelectorAll('[data-feature-settings]').forEach((btn) => btn.addEventListener('click', () => {
     toggleSet(featureUi.editing, btn.dataset.featureSettings); render();
@@ -1954,9 +2372,37 @@ function bindInputs(root) {
     persist(); render();
   }));
 
+  root.querySelectorAll('[data-damage-type]').forEach((btn) => btn.addEventListener('click', () => {
+    const type = btn.dataset.damageType;
+    const states = ['white', 'green', 'blue', 'red'];
+    const current = character.hp.damageTypes && character.hp.damageTypes[type] || 'white';
+    const index = states.indexOf(current);
+    character.hp.damageTypes = character.hp.damageTypes || {};
+    character.hp.damageTypes[type] = states[(index + 1) % states.length];
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
+
   // ---- Hit Points adjustment: amount box + Heal / Harm / Resist / Undo ----
   const hpAmountInput = root.querySelector('[data-hp-amount]');
   if (hpAmountInput) hpAmountInput.addEventListener('input', () => { hpAdjustAmount = hpAmountInput.value; });
+  const hitDieAdd = root.querySelector('[data-hit-die-add]');
+  if (hitDieAdd && !hitDieAdd.disabled) hitDieAdd.addEventListener('click', () => {
+    const select = root.querySelector('[data-hit-die-type]');
+    const type = select ? select.value : '';
+    if (!HIT_DIE_TYPES.includes(type) || character.hp.hitDice.some((die) => die.type === type)) return;
+    character.hp.hitDice.push({ type, current: 1, max: 1, classManaged: false });
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  });
+  root.querySelectorAll('[data-hit-die-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    const index = Number(btn.dataset.hitDieRemove);
+    const die = character.hp.hitDice[index];
+    if (!die || die.classManaged) return;
+    character.hp.hitDice.splice(index, 1);
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
   root.querySelectorAll('[data-hp-action]').forEach((btn) => btn.addEventListener('click', () => {
     const amount = hpAmountInput ? hpAmountInput.value : hpAdjustAmount;
     applyHpAction(btn.dataset.hpAction, amount);
@@ -2038,6 +2484,15 @@ async function persist() {
   await storage.save(character);
   bindCreatorDocument();
   scheduleCreatorSheetSave();
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
 }
 
 // ---- Hit Points adjustment ----
@@ -2217,7 +2672,6 @@ function setPath(obj, path, val) {
   o[keys[keys.length - 1]] = val;
 }
 
-function classLevelString() { return (character.classes || []).map((c) => `${(c.ref && c.ref.name) || '?'} ${c.level}`).join(' / '); }
 function speciesName() { return (character.identity.species && character.identity.species.name) || ''; }
 function backgroundName() { return (character.identity.background && character.identity.background.name) || ''; }
 function inventoryString(d) { return (d.inventory || []).map((i) => `${i.quantity > 1 ? i.quantity + 'x ' : ''}${i.name}${i.equipped ? ' (equipped)' : ''}${i.attuned ? ' (attuned)' : ''}`).join('\n'); }

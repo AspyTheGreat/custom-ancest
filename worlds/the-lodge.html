@@ -24,6 +24,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <div class="bastion-heading">
     <h1 class="bastion-title">The Lodge</h1>
     <span class="bastion-act">Act I: Security</span>
+    <p class="lodge-subtitle">Under construction (30%)</p>
   </div>
   <div class="bastion-header-actions">
     <!-- back navigation to The Bastion, placed on the right like The Lodge button -->
@@ -33,10 +34,94 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <!-- ================= BODY ================= -->
 <main class="bastion-main">
-  <section class="bastion-box lodge-content">
-    <p>Content coming soon.</p>
+
+  <!-- Occupants -->
+  <section class="bastion-box lodge-occupants" id="lodge-occupants" aria-labelledby="lodge-occupants-title">
+    <h2 class="box-title" id="lodge-occupants-title">Occupants</h2>
+    <ul class="occupant-list">
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 1</h3>
+        <p class="occupant-subtitle">Dummy subtitle 1.</p>
+      </li>
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 2</h3>
+        <p class="occupant-subtitle">Dummy subtitle 2.</p>
+      </li>
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 3</h3>
+        <p class="occupant-subtitle">Dummy subtitle 3.</p>
+      </li>
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 4</h3>
+        <p class="occupant-subtitle">Dummy subtitle 4.</p>
+      </li>
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 5</h3>
+        <p class="occupant-subtitle">Dummy subtitle 5.</p>
+      </li>
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 6</h3>
+        <p class="occupant-subtitle">Dummy subtitle 6.</p>
+      </li>
+      <li class="occupant-entry">
+        <h3 class="occupant-name">Dummy Occupant 7</h3>
+        <p class="occupant-subtitle">Dummy subtitle 7.</p>
+      </li>
+    </ul>
   </section>
+
+  <!-- Image -->
+  <section class="bastion-box image-box lodge-image" aria-label="The Lodge image">
+    <img class="bastion-image" src="../assets/Quaint.png" alt="The Lodge">
+  </section>
+
+  <!-- Improvements -->
+  <section class="bastion-box buildings-box lodge-improvements" id="lodge-improvements" aria-labelledby="lodge-improvements-title">
+    <h2 class="box-title" id="lodge-improvements-title">Improvements</h2>
+
+    <div class="buildings-subsection">
+      <div class="buildings-tabs" role="tablist" aria-label="Improvements views">
+        <button type="button" class="buildings-tab is-active" id="lodge-current-tab"
+                data-buildings-tab="lodge-current" role="tab"
+                aria-selected="true" aria-controls="lodge-current-panel">
+          Current improvements
+        </button>
+        <button type="button" class="buildings-tab" id="lodge-possible-tab"
+                data-buildings-tab="lodge-possible" role="tab"
+                aria-selected="false" aria-controls="lodge-possible-panel">
+          Possible improvements
+        </button>
+      </div>
+
+      <div class="buildings-panel" id="lodge-current-panel" data-buildings-panel="lodge-current"
+           role="tabpanel" aria-labelledby="lodge-current-tab">
+        <p class="building-effects-empty">No improvements built yet.</p>
+      </div>
+
+      <div class="buildings-panel" id="lodge-possible-panel" data-buildings-panel="lodge-possible"
+           role="tabpanel" aria-labelledby="lodge-possible-tab" hidden>
+        <ul class="possible-building-list">
+          <li class="possible-building">
+            <div class="possible-building-header">
+              <span class="building-name">Bloodworks</span>
+              <button type="button" class="building-choose" data-building-choose="bloodworks"
+                      data-research-required="true" disabled title="Cannot be chosen until researched">Choose</button>
+            </div>
+            <p class="building-effects"><strong>Effects</strong><span class="building-effects-empty">Not specified yet.</span></p>
+            <div class="research-progress">
+              <label class="research-progress-label" for="research-bloodworks">Research progress</label>
+              <progress id="research-bloodworks" class="research-progress-bar" data-research-progress="bloodworks" max="100" value="30">30%</progress>
+              <span class="research-progress-value" data-research-value="bloodworks">30%</span>
+            </div>
+            <p class="research-required-note">Cannot be chosen until researched.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
 </main>
 
+<script src="../js/bastion-buildings.js"></script>
 </body>
 </html>
