@@ -99,6 +99,15 @@ test('HP derived from hit dice + CON; maxOverride wins', () => {
   assert.equal(withBonus.max, 60);
 });
 
+test('class hit dice can override compendium hit dice', () => {
+  const c = level3Fighter();
+  c.hp.maxOverride = null;
+  c.classes[0].hitDiceFaces = 12;
+  const d = derive(c);
+  // d12, con +2, level3: L1 12+2 + 2*(7+2)=32
+  assert.equal(d.hp.max, 32);
+});
+
 test('sheet settings apply global modifiers and custom proficiency bonus', () => {
   const c = createCharacter({
     classes: [{ level: 5 }],

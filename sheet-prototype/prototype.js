@@ -11,7 +11,7 @@
 //   Col3: Short/Long rest buttons, 6 other-resource boxes (2x3, editable), tall features & traits
 //  Page 2 (Background): appearance/backstory + personality traits/ideals/bonds/flaws (moved here)
 //  Page 3 (Spells): unchanged / separate later
-//  Page 4 (Settings): roll options, global modifiers, hit dice, and sheet actions.
+//  Page 4 (Settings): roll options, global modifiers, class settings, and sheet actions.
 // AC default 10+Dex unless edited directly. Initiative default Dex mod unless edited directly.
 // Per-skill governing-ability dropdown (default = original ability, in bold).
 import {
@@ -80,9 +80,11 @@ const PAGES = [
 let character = null;
 let page = 1;
 let healthSettingsOpen = false;
+let classSettingsOpen = false;
 let compendiumProvider = null;
 let classHitDice = new Map();
 let classHitDiceErrors = new Map();
+let compendiumClasses = [];
 const storage = LIVE ? null : createLocalStorageAdapter(null, 'nat1.sheet-core.prototype');
 let vaultUser;
 let vaultBusy = false;
@@ -427,6 +429,12 @@ function scheduleCreatorSheetSave() {
   }, CREATOR_SAVE_DELAY);
 }
 
+function announceSheetReady() {
+  try {
+    if (window.parent !== window) window.parent.postMessage({ type: 'nat1:sheet-ready' }, '*');
+  } catch (e) { /* standalone or cross-origin host */ }
+}
+
 async function init() {
   const saved = await storage.load();
   const builtNew = !saved;
@@ -454,6 +462,8 @@ async function init() {
     classHitDiceErrors = new Map([[0, String(error)]]);
     render();
   });
+  void loadAvailableClasses().then(render);
+  announceSheetReady();
 }
 
 async function buildSampleCharacter() {
@@ -526,6 +536,39 @@ function mergeSheetSettings(settings = {}) {
 }
 
 let classHitDiceQueue = Promise.resolve();
+
+async function loadAvailableClasses() {
+  if (!compendiumProvider) return;
+  try {
+    let options = [];
+    if (typeof compendiumProvider.listClasses === 'function') {
+      options = await compendiumProvider.listClasses();
+    } else if (typeof compendiumProvider.list === 'function') {
+      const classes = await compendiumProvider.list('class');
+      options = (Array.isArray(classes) ? classes : []).map((entity) => ({
+        name: entity.name || '',
+        source: entity.source || '',
+        faces: Number(entity.hd && entity.hd.faces),
+      }));
+    }
+    const unique = new Map();
+    for (const option of Array.isArray(options) ? options : []) {
+      const name = String((option && option.name) || '').trim();
+      if (!name) continue;
+      const normalized = {
+        name,
+        source: String((option && option.source) || ''),
+        faces: option && option.faces != null && Number.isInteger(Number(option.faces)) ? Number(option.faces) : null,
+        casterProgression: (option && option.casterProgression) || null,
+        spellcastingAbility: (option && option.spellcastingAbility) || null,
+      };
+      unique.set(classOptionValue(normalized).toLowerCase(), normalized);
+    }
+    compendiumClasses = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source));
+  } catch {
+    compendiumClasses = [];
+  }
+}
 
 function validClassHitDiceFaces(value) {
   const faces = Number(value);
@@ -764,7 +807,7 @@ async function rollDamage(label, damageText) {
 async function rollHitDie(classIndex) {
   const classEntry = character.classes[classIndex];
   if (!classEntry) return;
-  const faces = classHitDice.get(classIndex) || Number(character.settings.hitDice.fallbackFaces) || 10;
+  const faces = classHitDiceFaces(classEntry, classIndex);
   const trackPerClass = character.settings.hitDice.trackPerClass !== false;
   const key = trackPerClass ? hitDieKey(classEntry, classIndex) : '__all';
   const spent = Math.max(0, Number(character.hp.hitDiceSpent[key]) || 0);
@@ -814,7 +857,7 @@ function hitDiceMarkup() {
     const level = Math.max(0, Number(entry.level) || 0);
     const key = hitDieKey(entry, index);
     const spent = trackPerClass ? Math.max(0, Number(spentByClass[key]) || 0) : totalSpent;
-    const faces = classHitDice.get(index) || Number(character.settings.hitDice.fallbackFaces) || 10;
+    const faces = classHitDiceFaces(entry, index);
     const name = entry.ref?.name || `Class ${index + 1}`;
     const isAvailable = trackPerClass ? spent < level : totalSpent < totalLevel;
     return `<button type="button" class="hit-die-roll" data-roll-hit-die="${index}" ${isAvailable ? '' : 'disabled'} title="Roll and spend one ${esc(name)} hit die">${esc(name)} d${faces} ${trackPerClass ? `(${Math.max(0, level - spent)}/${level})` : ''}</button>`;
@@ -1025,6 +1068,14 @@ function bindViewControls() {
     page = +button.dataset.page;
     render();
   }));
+  root.querySelectorAll('[data-class-settings-open]').forEach(button => button.addEventListener('click', () => {
+    classSettingsOpen = true;
+    render();
+  }));
+  root.querySelectorAll('[data-class-settings-close]').forEach(button => button.addEventListener('click', () => {
+    classSettingsOpen = false;
+    render();
+  }));
   for (const [key, state] of [['spellToggle', spellUi], ['featureToggle', featureUi], ['itemToggle', itemUi]]) {
     const attribute = key.replace('Toggle', '-toggle');
     root.querySelectorAll(`[data-${attribute}]`).forEach(button => button.addEventListener('click', () => {
@@ -1066,8 +1117,34 @@ function bindViewControls() {
   }));
 }
 
+function sheetResolvedClasses() {
+  const classes = Array.isArray(character.classes) ? character.classes : [];
+  return classes.map((classEntry, index) => {
+    const entry = classEntry || {};
+    const ref = entry.ref || {};
+    const name = ref.name || '';
+    const source = ref.source || '';
+    const snapshot = ref.snapshot || entry.snapshot || null;
+    const sourceMatch = compendiumClasses.find((option) => classOptionMatches(option, name, source));
+    const matching = sourceMatch || compendiumClasses.find((option) => String(option.name || '').toLowerCase() === name.toLowerCase());
+    const entity = snapshot || entry.entity || {};
+    return {
+      ...entry,
+      level: Math.max(0, Number(entry.level) || 0),
+      entity: {
+        ...entity,
+        name,
+        source,
+        hd: { ...(entity.hd || {}), faces: classHitDiceFaces(entry, index) },
+        casterProgression: matching?.casterProgression || entity.casterProgression || undefined,
+        spellcastingAbility: matching?.spellcastingAbility || entity.spellcastingAbility || undefined,
+      },
+    };
+  });
+}
+
 function bindLiveControls(previous, scroll) {
-  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode]';
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode], [data-class-settings-open], [data-class-settings-close]';
   const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
@@ -1088,7 +1165,7 @@ function render() {
   const scroll = { x: window.scrollX, y: window.scrollY };
   ensureInspirations(character);   // requirement 1: reserved bardic + heroic + user-added types
   ensureDeathSaves(character);     // requirement 3: 3-slot white/red/black tracks, sheet-core counts synced
-  const d = derive(character);
+  const d = derive(character, { classes: sheetResolvedClasses() });
   root.innerHTML = '';
   if (!EMBED) root.appendChild(toolbar());
   const sheet = el(`<div class="sheet sheet--page${page} ${EMBED ? 'sheet--embed' : ''}"></div>`);
@@ -1097,6 +1174,7 @@ function render() {
   else if (page === 3) sheet.appendChild(page3(d));
   else sheet.appendChild(page4(d));
   root.appendChild(sheet);
+  root.appendChild(el(classSettingsDialog(d)));
   bindInputs(root);
   bindViewControls();
   // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller or VTT room chat)
@@ -1112,6 +1190,23 @@ function render() {
   }));
   root.querySelectorAll('[data-roll-formula][data-auto-damage-formula]').forEach((btn) => btn.addEventListener('click', () => {
     if (character.settings.autoDamageRoll) rollDamage(btn.dataset.damageLabel || 'Damage', btn.dataset.autoDamageFormula);
+  }));
+  root.querySelectorAll('[data-class-choice]').forEach((select) => select.addEventListener('change', () => {
+    if (LIVE) return;
+    setClassChoice(+select.dataset.classChoice, select.value);
+  }));
+  root.querySelector('[data-class-add]')?.addEventListener('click', () => {
+    if (LIVE || !character) return;
+    const classes = Array.isArray(character.classes) ? character.classes : (character.classes = []);
+    classes.push(blankClass());
+    classesChanged();
+  });
+  root.querySelectorAll('[data-class-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character || !Array.isArray(character.classes)) return;
+    const index = +btn.dataset.classRemove;
+    if (index < 0 || index >= character.classes.length) return;
+    character.classes.splice(index, 1);
+    classesChanged();
   }));
   if (LIVE) {
     bindLiveControls(previous, scroll);
@@ -1216,6 +1311,153 @@ function pageNav(active) {
   return `<div class="page-nav tabs in-sheet-tabs">
     ${PAGES.map((p) => `<button type="button" data-page="${p.n}" class="tab ${p.n === active ? 'is-active' : ''}">${p.label}</button>`).join('')}
   </div>`;
+}
+
+function classSettingsDialog(d) {
+  const classes = Array.isArray(character.classes) ? character.classes : [];
+  const canRemove = classes.length > 1;
+  const rows = classes.map((classEntry, index) => {
+    const ref = (classEntry && classEntry.ref) || {};
+    const className = ref.name || '';
+    const classSource = ref.source || '';
+    const customClass = !!classEntry.customClass;
+    const level = Math.max(0, Math.trunc(Number(classEntry && classEntry.level) || 0));
+    const hitDiceFaces = classHitDiceFaces(classEntry, index);
+    const currentChoice = classOptionValue({ name: className, source: classSource });
+    const options = [...compendiumClasses];
+    if (!customClass && className && !options.some((option) => classOptionMatches(option, className, classSource))) {
+      options.unshift({ name: className, source: classSource, faces: null });
+    }
+    const classField = customClass
+      ? `<label class="f"><span class="f__label">Class</span>
+          <input class="f__input" type="text" data-path="classes.${index}.ref.name" value="${esc(className)}" placeholder="Class name">
+        </label>`
+      : `<label class="f"><span class="f__label">Class</span>
+          <select class="f__input" data-class-choice="${index}">
+            <option value="" ${className ? '' : 'selected'}>${className ? '' : 'Select class'}</option>
+            ${options.map((option) => `<option value="${esc(classOptionValue(option))}" ${classOptionValue(option) === currentChoice ? 'selected' : ''}>${esc(classOptionLabel(option))}</option>`).join('')}
+          </select>
+        </label>`;
+    const hitDiceField = customClass
+      ? `<label class="f"><span class="f__label">Hit dice</span>
+          <input class="f__input num" type="number" min="2" max="100" step="1" data-path="classes.${index}.hitDiceFaces" value="${hitDiceFaces}">
+        </label>`
+      : `<div class="class-setting__hit-dice"><span class="f__label">Hit dice</span><span>d${hitDiceFaces}</span></div>`;
+    return `
+      <section class="class-setting${customClass ? ' class-setting--custom' : ''}" data-class-setting="${index}">
+        ${classField}
+        <label class="f"><span class="f__label">Level</span>
+          <input class="f__input num" type="number" min="0" max="20" step="1" data-path="classes.${index}.level" value="${level}">
+        </label>
+        ${hitDiceField}
+        <label class="c class-setting__custom"><input type="checkbox" data-path="classes.${index}.customClass" ${customClass ? 'checked' : ''}><span>custom class</span></label>
+        ${canRemove ? `<button type="button" class="rm class-setting__remove" data-class-remove="${index}" title="Remove class" aria-label="Remove class">x</button>` : ''}
+      </section>`;
+  }).join('');
+
+  const spellcasting = d.spellcasting || {};
+  const slotRows = spellSlotRows(spellcasting);
+  const settings = character.settings || {};
+  return `<dialog id="nat1-class-settings-dialog" class="class-settings-dialog" ${classSettingsOpen ? 'open' : ''} aria-labelledby="nat1-class-settings-title">
+    <div class="class-settings-dialog__header">
+      <h2 id="nat1-class-settings-title">CLASS SETTINGS</h2>
+      <button type="button" data-class-settings-close aria-label="Close class settings">x</button>
+    </div>
+    <p class="muted">Class levels feed proficiency bonus, spell slots, hit dice, and other derived values.</p>
+    <div class="class-settings-dialog__list">
+      ${rows || '<p class="muted">No classes yet.</p>'}
+    </div>
+    <button type="button" class="feature-add class-setting__add" data-class-add aria-label="Add class" title="Add class for multiclassing">Add class</button>
+    <section class="class-settings-dialog__section">
+      <div class="section-title">PROFICIENCY BONUS</div>
+      <div class="class-settings-dialog__proficiency">
+        <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
+          <input type="number" min="0" max="20" step="1" data-path="settings.proficiencyBonus" value="${esc(settings.proficiencyBonus ?? '')}">
+        </label>
+        <span class="muted">Current: ${fmtMod(d.proficiencyBonus)}</span>
+      </div>
+    </section>
+    <section class="class-settings-dialog__section">
+      <div class="section-title">SPELL SLOTS</div>
+      ${spellcasting.hasSpellcasting
+        ? `<table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody><tr><td>0</td><td>-</td><td>-</td></tr>${slotRows}</tbody></table>`
+        : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
+    </section>
+    <section class="class-settings-dialog__section">
+      <div class="section-title">OTHER CLASS SETTINGS</div>
+      ${check('Track hit dice per class', !!settings.hitDice?.trackPerClass, 'settings.hitDice.trackPerClass')}
+      <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
+        <select data-path="settings.hitDice.fallbackFaces">
+          ${[4, 6, 8, 10, 12, 20].map((faces) => `<option value="${faces}" ${Number(settings.hitDice?.fallbackFaces) === faces ? 'selected' : ''}>d${faces}</option>`).join('')}
+        </select>
+      </label>
+    </section>
+    <div class="class-settings-dialog__actions"><button type="button" data-class-settings-close>Close</button></div>
+  </dialog>`;
+}
+
+function spellSlotRows(s) {
+  const slots = (Array.isArray(s.slots) ? s.slots : []).filter((x) => x.level >= 1);
+  return slots.map((x) => `<tr><td>${x.level}</td><td><input type="number" min="0" data-path="spells.slots.${x.level}.total" value="${esc(x.totalTracked ?? x.total ?? 0)}"></td><td><input type="number" min="0" data-path="spells.slots.${x.level}.used" value="${esc(x.used ?? 0)}"></td></tr>`).join('');
+}
+
+function classOptionValue(option) { return `${(option && option.name) || ''}|${(option && option.source) || ''}`; }
+function classOptionLabel(option) { return `${(option && option.name) || ''}${option && option.source ? ` (${option.source})` : ''}`; }
+function classOptionMatches(option, name, source) {
+  return String((option && option.name) || '').toLowerCase() === String(name || '').toLowerCase()
+    && String((option && option.source) || '').toLowerCase() === String(source || '').toLowerCase();
+}
+
+function setClassChoice(index, value) {
+  const classEntry = character.classes[index];
+  if (!classEntry || !value) return;
+  const [name, source = ''] = value.split('|');
+  const option = compendiumClasses.find((candidate) => classOptionValue(candidate) === value);
+  classEntry.ref = { ...(classEntry.ref || {}), type: 'class', name, source, mode: 'reference', appended: (classEntry.ref && classEntry.ref.appended) || [] };
+  classEntry.ref.key = `${name.toLowerCase()}|${source.toLowerCase()}`;
+  classEntry.hitDiceFaces = null;
+  classEntry.customClass = false;
+  if (option && Number.isInteger(option.faces)) classEntry.hitDiceFaces = option.faces;
+  classesChanged();
+}
+
+function classHitDiceFaces(classEntry, index) {
+  const explicit = Number(classEntry && classEntry.hitDiceFaces);
+  if (Number.isInteger(explicit) && explicit >= 2 && explicit <= 100) return explicit;
+  const loaded = classHitDice.get(index);
+  if (Number.isInteger(loaded) && loaded >= 2 && loaded <= 100) return loaded;
+  return Number(character.settings && character.settings.hitDice && character.settings.hitDice.fallbackFaces) || 10;
+}
+
+function classDescriptionString() {
+  const classes = Array.isArray(character.classes) ? character.classes : [];
+  if (!classes.length) return 'No classes added.';
+  return classes.map((c) => {
+    const name = (c && c.ref && c.ref.name) || 'Unnamed class';
+    const level = Math.max(0, Number(c && c.level) || 0);
+    return `${name} ${level}`;
+  }).join(' / ');
+}
+
+function blankClass() {
+  return {
+    ref: { type: 'class', name: '', source: '', mode: 'reference', appended: [], key: '' },
+    subclass: null,
+    level: 1,
+    appended: [],
+    notes: '',
+    hitDiceFaces: null,
+    customClass: false,
+  };
+}
+
+function classesChanged() {
+  if (!character || LIVE) return;
+  character.updatedAt = new Date().toISOString();
+  capCurrentHp(character);
+  void persist();
+  render();
+  void loadClassHitDice().then(render);
 }
 
 // ================= PAGE 1 =================
@@ -1346,7 +1588,10 @@ function page1(d) {
         <label class="f alignment"><span class="f__label">ALIGNMENT</span><input class="f__input" data-path="identity.alignment" value="${esc(character.identity.alignment || '')}"></label>
       </div>
       <div class="hrow">
-        ${field('CLASS & LEVEL', classLevelString(), '__readonly_classlevel', 'readonly')}
+        <div class="f classes-description">
+          <span class="f__label">CLASSES</span>
+          <div class="classes-description__value" aria-label="Classes">${esc(classDescriptionString())}</div>
+        </div>
         ${field('RACE', speciesName(), '__readonly_race', 'readonly')}
         ${field('BACKGROUND', backgroundName(), 'identity.background.name', '')}
       </div>
@@ -1425,7 +1670,10 @@ function page1(d) {
               </div>
             </div>
           </div>
-          <div class="hp__row"><span class="f__label">HIT DICE</span><span class="hd">${d.hp.hitDiceTotal}</span><span class="f__label">Total</span></div>
+          <div class="hp__row class-settings-summary">
+            <button type="button" class="f__label class-settings-open" data-class-settings-open aria-haspopup="dialog">CLASS SETTINGS</button>
+            <span class="hd">${d.hp.hitDiceTotal}</span><span class="f__label">Total hit dice</span>
+          </div>
           ${hitDiceMarkup()}
           <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}
             <button type="button" class="death-save-roll rollable" data-roll-formula="${checkFormula(character.settings.globalModifiers.deathSave)}" data-roll-label="Death saving throw" title="Roll death saving throw">Roll</button>
@@ -1700,9 +1948,6 @@ function page4(d) {
         </div>
         ${check('Automatically roll damage when an attack is rolled', !!settings.autoDamageRoll, 'settings.autoDamageRoll')}
         ${check('Enable short/long rest actions', settings.shortLongRest !== false, 'settings.shortLongRest')}
-        <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
-          <input type="number" min="0" max="20" step="1" data-path="settings.proficiencyBonus" value="${esc(settings.proficiencyBonus ?? '')}">
-        </label>
         <label class="sheet-setting__number">Critical hit range
           <input type="number" min="2" max="20" step="1" data-path="settings.criticalRange" value="${esc(settings.criticalRange ?? 20)}">
         </label>
@@ -1737,14 +1982,8 @@ function page4(d) {
         ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
       </section>
       <section class="box">
-        <div class="section-title">HIT DICE</div>
-        ${check('Track hit dice per class', !!settings.hitDice.trackPerClass, 'settings.hitDice.trackPerClass')}
-        <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
-          <select data-path="settings.hitDice.fallbackFaces">
-            ${[4, 6, 8, 10, 12, 20].map((faces) => `<option value="${faces}" ${Number(settings.hitDice.fallbackFaces) === faces ? 'selected' : ''}>d${faces}</option>`).join('')}
-          </select>
-        </label>
-        <p class="muted">Spend one class hit die per roll. A long rest restores half of spent dice (minimum one), up to the character's total. If class data is unavailable, the configured fallback die is used.</p>
+        <div class="section-title">CLASS SETTINGS</div>
+        <button type="button" data-class-settings-open>Open class settings</button>
       </section>
     </div>
     <div class="section-title">CHARACTER SHEET</div>
@@ -1801,6 +2040,27 @@ function bindInputs(root) {
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
+      const classLevelMatch = path.match(/^classes\.(\d+)\.level$/);
+      if (classLevelMatch && val == null) val = 0;
+      if (classLevelMatch && val != null && (!Number.isInteger(val) || val < 0 || val > 20)) {
+        input.setCustomValidity('Class level must be a whole number from 0 to 20.');
+        input.reportValidity();
+        return;
+      }
+      const classHitDiceMatch = path.match(/^classes\.(\d+)\.hitDiceFaces$/);
+      if (classHitDiceMatch && val != null && (!Number.isInteger(val) || val < 2 || val > 100)) {
+        input.setCustomValidity('Hit dice must be a whole number from 2 to 100.');
+        input.reportValidity();
+        return;
+      }
+      const customClassMatch = path.match(/^classes\.(\d+)\.customClass$/);
+      if (customClassMatch && !LIVE) {
+        const classEntry = character.classes[+customClassMatch[1]];
+        if (classEntry) {
+          if (val) classEntry.hitDiceFaces ??= classHitDiceFaces(classEntry, +customClassMatch[1]);
+          else classEntry.hitDiceFaces = null;
+        }
+      }
       if (LIVE) {
         const previous = state.value;
         state.value = input.value;
@@ -1835,6 +2095,8 @@ function bindInputs(root) {
       state.value = input.value;
       await persist();
       render();
+      const classIdentityChanged = /^classes\.\d+\.ref\.(name|source)$/.test(path);
+      if (classIdentityChanged || customClassMatch) void loadClassHitDice().then(render);
     });
   });
   if (LIVE) return;
@@ -2217,7 +2479,6 @@ function setPath(obj, path, val) {
   o[keys[keys.length - 1]] = val;
 }
 
-function classLevelString() { return (character.classes || []).map((c) => `${(c.ref && c.ref.name) || '?'} ${c.level}`).join(' / '); }
 function speciesName() { return (character.identity.species && character.identity.species.name) || ''; }
 function backgroundName() { return (character.identity.background && character.identity.background.name) || ''; }
 function inventoryString(d) { return (d.inventory || []).map((i) => `${i.quantity > 1 ? i.quantity + 'x ' : ''}${i.name}${i.equipped ? ' (equipped)' : ''}${i.attuned ? ' (attuned)' : ''}`).join('\n'); }

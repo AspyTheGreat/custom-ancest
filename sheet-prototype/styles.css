@@ -458,3 +458,34 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .roll-toast{ position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:9999;
   max-width:calc(100% - 32px); padding:6px 12px; border-radius:4px; font-size:12px;
   background:rgba(24,24,24,.92); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); pointer-events:none; }
+
+/* ---- Class settings ---- */
+.class-settings-open{ background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; text-align:left; }
+.class-settings-open:hover{ text-decoration:underline; }
+.class-settings-summary{ justify-content:space-between; }
+.class-settings-dialog[open]{ box-sizing:border-box; position:fixed; inset:5vh auto auto 50%; transform:translateX(-50%);
+  z-index:9998; width:min(42rem,calc(100vw - 2rem)); max-height:90vh; overflow:auto; margin:0;
+  padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--paper, #fff); color:var(--ink, #111);
+  box-shadow:0 12px 36px rgba(0,0,0,.35); }
+.class-settings-dialog h2{ margin:0; font-size:1rem; }
+.class-settings-dialog__header{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.class-settings-dialog__header button,.class-settings-dialog__actions button{ cursor:pointer; }
+.class-settings-dialog__list{ display:grid; gap:8px; margin:10px 0; }
+.class-setting{ display:grid; grid-template-columns:minmax(10rem,1.5fr) minmax(5rem,.5fr) minmax(5rem,.5fr) auto auto; gap:6px; align-items:end;
+  padding:8px; border:1px solid var(--line); border-radius:4px; }
+.class-setting .f{ min-width:0; }
+.class-setting .f__input{ width:100%; min-width:0; }
+.class-setting__hit-dice{ display:grid; gap:3px; min-height:2.5rem; align-content:center; }
+.class-setting__hit-dice span:last-child{ font-size:.85rem; }
+.class-setting__custom{ align-self:end; white-space:nowrap; }
+.class-setting__add{ margin-bottom:10px; }
+.class-settings-dialog__section{ margin:12px 0; padding-top:8px; border-top:1px solid var(--line); }
+.class-settings-dialog__proficiency{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.class-setting__slots{ width:100%; margin-top:8px; }
+.class-setting__slots input{ width:4rem; }
+.classes-description__value{ min-height:2.5rem; display:flex; align-items:center; padding:4px 6px; border:1px solid var(--line); border-radius:3px; background:var(--paper); }
+.class-settings-dialog__actions{ display:flex; justify-content:flex-end; }
+@media (max-width: 42rem){
+  .class-setting{ grid-template-columns:1fr 1fr; }
+  .class-setting .f:first-child{ grid-column:1 / -1; }
+}

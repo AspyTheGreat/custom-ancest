@@ -220,7 +220,10 @@ function deriveHP(character, mods, resolved, flags) {
     let first = true;
     for (const c of classes) {
       const ent = c.entity || null;
-      const faces = ent && ent.hd && ent.hd.faces ? ent.hd.faces : null;
+      const savedFaces = Number(c.hitDiceFaces);
+      const faces = Number.isInteger(savedFaces) && savedFaces >= 2
+        ? savedFaces
+        : (ent && ent.hd && ent.hd.faces ? ent.hd.faces : null);
       const lv = Number(c.level) || 0;
       if (!faces || !lv) { ok = false; break; }
       // first level max die; subsequent average; + CON each level

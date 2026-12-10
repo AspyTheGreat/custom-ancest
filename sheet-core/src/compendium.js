@@ -225,6 +225,18 @@ export function createFetchProvider(baseUrl, { fetchImpl } = {}) {
   return {
     kind: 'fetch',
     async list(kind) { return listKind(kind); },
+    async listClasses() {
+      const generated = await loadJson('data/class/class-options.json');
+      if (Array.isArray(generated)) return generated;
+
+      // Backward-compatible fallback for checkouts without the generated class summary.
+      const list = await listKind('class');
+      return list.map((entity) => ({
+        name: entity.name || '',
+        source: entity.source || '',
+        faces: entity.hd && entity.hd.faces,
+      }));
+    },
     async get(type, name, source) {
       const list = await listKind(type);
       return findEntity(list, name, source);
