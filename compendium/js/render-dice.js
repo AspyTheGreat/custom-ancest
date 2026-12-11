@@ -646,6 +646,7 @@ Renderer.dice = class {
 	 */
 	static async _pHandleRoll2 (wrpTree, rolledBy, opts) {
 		opts = {...opts};
+		opts.isTotalOnly = !!(opts.isTotalOnly || wrpTree.meta?.isTotalOnly);
 
 		if (wrpTree.meta && wrpTree.meta.hasPb) {
 			const userPb = await InputUiUtil.pGetUserNumber({
@@ -757,7 +758,7 @@ Renderer.dice = class {
 
 			const message = opts.fnGetMessage ? opts.fnGetMessage(result) : null;
 			ExtensionUtil.doSendRoll({
-				dice: formula,
+				dice: opts.isTotalOnly ? "" : formula,
 				result,
 				rolledBy: rolledBy.name,
 				label: [lbl, message].filter(Boolean).join(" \u2013 "),
@@ -777,12 +778,12 @@ Renderer.dice = class {
 						${lbl ? `<span class="roll-label">${lbl}: </span>` : ""}
 						${totalPart}
 						${ptTarget}
-						<span class="ve-muted ve-italic ve-small roll-result__formula">${formula.qq()}</span>
+						${opts.isTotalOnly ? "" : `<span class="ve-muted ve-italic ve-small roll-result__formula">${formula.qq()}</span>
 						<span class="roll-result__sep">\u21d2</span>
-						<span class="ve-muted roll-result__breakdown">${fullHtml}</span>
+						<span class="ve-muted roll-result__breakdown">${fullHtml}</span>`}
 						${message ? `<span class="message">${message}</span>` : ""}
 					</div>
-					<div class="out-roll-item-button-wrp">${btnCopyToInput}</div>
+					${opts.isTotalOnly ? "" : `<div class="out-roll-item-button-wrp">${btnCopyToInput}</div>`}
 				</div>`
 					.vee.appendTo(eleOut);
 
@@ -850,6 +851,8 @@ Renderer.dice = class {
 					<li>Drop highest; <span class="out-roll-item-code">3d4dh1</span></li>
 					<li>Keep lowest; <span class="out-roll-item-code">3d4kl1</span></li>
 					<li>Exploding; <span class="out-roll-item-code">1d6!</span> rerolls maximums recursively, adding every result</li>
+					<li>Explode initial maximums once; <span class="out-roll-item-code">1d6!!</span> adds one extra die per initial maximum without chaining</li>
+					<li>Total only; <span class="out-roll-item-code">[[2d6+3]]</span> hides the formula and dice breakdown</li>
 
 					<li>Reroll first matching result once; <span class="out-roll-item-code">1d4ro&lt;2</span>, <span class="out-roll-item-code">1d4ro&gt;3</span></li>
 					<li>Reroll all matching results in the initial result once; <span class="out-roll-item-code">4d6rr&lt;3</span>, <span class="out-roll-item-code">4d6rr&gt;4</span></li>
@@ -1119,9 +1122,14 @@ Renderer.dice.lang = class {
 			hasSummonSpellLevel: false,
 			hasSummonClassLevel: false,
 		};
+		let isTotalOnly = false;
 
 		str = str
 			.trim()
+			.replace(/\[\[([^\[\]]+)\]\]/g, (_match, formula) => {
+				isTotalOnly = true;
+				return formula;
+			})
 			.replace(/\bPBd(?=\d)/g, "(PB)d") // Convert case-sensitive leading PB
 			.toLowerCase()
 			// region Convert some natural language
@@ -1140,11 +1148,12 @@ Renderer.dice.lang = class {
 			.replace(/\+-|-\+/g, "-") // convert negatives
 		;
 
-		if (!str) return {lexed: [], lexedMeta: {}};
+		if (/[\[\]]/.test(str)) throw new Error("Syntax error: unclosed total-only roll wrapper");
+		if (!str) return {lexed: [], lexedMeta: {isTotalOnly}};
 
 		this._lex3_lex(self, str);
 
-		return {lexed: self.tokenStack, lexedMeta: {hasPb: self.hasPb, hasSummonSpellLevel: self.hasSummonSpellLevel, hasSummonClassLevel: self.hasSummonClassLevel}};
+		return {lexed: self.tokenStack, lexedMeta: {hasPb: self.hasPb, hasSummonSpellLevel: self.hasSummonSpellLevel, hasSummonClassLevel: self.hasSummonClassLevel, isTotalOnly}};
 	}
 
 	static _lex3_lex (self, l) {
@@ -1244,6 +1253,7 @@ Renderer.dice.lang = class {
 			case "kh": self.tokenStack.push(Renderer.dice.tk.KEEP_HIGHEST); break;
 			case "dl": self.tokenStack.push(Renderer.dice.tk.DROP_LOWEST); break;
 			case "kl": self.tokenStack.push(Renderer.dice.tk.KEEP_LOWEST); break;
+			case "!!": self.tokenStack.push(Renderer.dice.tk.EXPLODE_MAX_ONCE); break;
 			case "r": self.tokenStack.push(Renderer.dice.tk.REROLL_EXACT); break;
 			case "ro<": self.tokenStack.push(Renderer.dice.tk.REROLL_ONCE_LT); break;
 			case "ro>": self.tokenStack.push(Renderer.dice.tk.REROLL_ONCE_GT); break;
@@ -1482,6 +1492,7 @@ Renderer.dice.lang = class {
 			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_LT)
 			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_LTEQ)
 			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_MAX)
+			|| this._parse3_match(self, Renderer.dice.tk.EXPLODE_MAX_ONCE)
 			|| this._parse3_match(self, Renderer.dice.tk.COUNT_SUCCESS_EXACT)
 			|| this._parse3_match(self, Renderer.dice.tk.COUNT_SUCCESS_GT)
 			|| this._parse3_match(self, Renderer.dice.tk.COUNT_SUCCESS_GTEQ)
@@ -1509,6 +1520,7 @@ Renderer.dice.lang = class {
 				continue;
 			}
 			const nxtFactor = nxtSym.type === Renderer.dice.tk.EXPLODE_MAX.type
+				|| nxtSym.type === Renderer.dice.tk.EXPLODE_MAX_ONCE.type
 				? new Renderer.dice.parsed.Factor(Renderer.dice.tk.NUMBER(1))
 				: this._parse3__dice_modifiers_nxtFactor(self, nxtSym);
 
@@ -1684,6 +1696,7 @@ Renderer.dice.tk.EXPLODE_GTEQ = Renderer.dice.tk._new("EXPLODE_GTEQ", "x>=", {is
 Renderer.dice.tk.EXPLODE_LT = Renderer.dice.tk._new("EXPLODE_LT", "x<", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_LTEQ = Renderer.dice.tk._new("EXPLODE_LTEQ", "x<=", {isDiceModifier: true});
 Renderer.dice.tk.EXPLODE_MAX = Renderer.dice.tk._new("EXPLODE_MAX", "!", {isDiceModifier: true});
+Renderer.dice.tk.EXPLODE_MAX_ONCE = Renderer.dice.tk._new("EXPLODE_MAX_ONCE", "!!", {isDiceModifier: true});
 Renderer.dice.tk.COUNT_SUCCESS_EXACT = Renderer.dice.tk._new("COUNT_SUCCESS_EXACT", "cs=", {isDiceModifier: true, isSuccessMode: true});
 Renderer.dice.tk.COUNT_SUCCESS_GT = Renderer.dice.tk._new("COUNT_SUCCESS_GT", "cs>", {isDiceModifier: true, isSuccessMode: true});
 Renderer.dice.tk.COUNT_SUCCESS_GTEQ = Renderer.dice.tk._new("COUNT_SUCCESS_GTEQ", "cs>=", {isDiceModifier: true, isSuccessMode: true});
@@ -1865,6 +1878,15 @@ Renderer.dice.parsed = class {
 						vals.push(...nuVals);
 						displayVals.push(...nuVals);
 					}
+					break;
+				}
+
+				case Renderer.dice.tk.EXPLODE_MAX_ONCE.type: {
+					const toExplode = valsAlive.filter(roll => !roll.isExploded && roll.val === opts.faces);
+					toExplode.forEach(roll => roll.isExploded = true);
+					const nuVals = opts.fnGetExplosions(toExplode);
+					vals.push(...nuVals);
+					displayVals.push(...nuVals);
 					break;
 				}
 
@@ -2331,7 +2353,7 @@ Renderer.dice.parsed = class {
 			for (let i = 2; i < this._nodes.length; ++i) {
 				const n = this._nodes[i];
 				if (n.isDiceModifierGroup) out += n.mods.map(it => {
-					if (it.modSym.type === Renderer.dice.tk.EXPLODE_MAX.type) return it.modSym.toString();
+					if (it.modSym.type === Renderer.dice.tk.EXPLODE_MAX.type || it.modSym.type === Renderer.dice.tk.EXPLODE_MAX_ONCE.type) return it.modSym.toString();
 					return `${it.modSym.toString()}${it.numSym.toString()}`;
 				}).join("");
 				else out += `d${n.toString()}`;

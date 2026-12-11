@@ -2664,6 +2664,7 @@ declare
   replacement integer;
   requested integer;
   keep_count integer;
+  drop_count integer;
   keep_high boolean;
   face integer;
   die integer;
@@ -2679,7 +2680,7 @@ begin
   end loop;
 
   for suffix_match in
-    select regexp_matches(coalesce(p_mods, ''), '(k[hl][0-9]*|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]+)', 'gi')
+    select regexp_matches(coalesce(p_mods, ''), '(d[hl][0-9]*|k[hl][0-9]*|!!|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]+)', 'gi')
   loop
     modifier := lower(suffix_match[1]);
     suffix_scanned := suffix_scanned || suffix_match[1];
@@ -2702,6 +2703,22 @@ begin
       for i in 1..cardinality(retained_indexes) loop dropped[retained_indexes[i]] := true; end loop;
       keep_count := least(cardinality(retained_indexes), greatest(1, requested));
       for i in 1..keep_count loop dropped[ordered_indexes[i]] := false; end loop;
+    elsif left(modifier, 2) in ('dh', 'dl') then
+      requested := coalesce(nullif(substr(modifier, 3), '')::integer, 1);
+      retained_indexes := '{}';
+      for i in 1..cardinality(faces) loop
+        if not dropped[i] then retained_indexes := array_append(retained_indexes, i); end if;
+      end loop;
+      if left(modifier, 2) = 'dh' then
+        select array_agg(item.face_index order by faces[item.face_index] desc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
+      else
+        select array_agg(item.face_index order by faces[item.face_index] asc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
+      end if;
+      ordered_indexes := coalesce(ordered_indexes, '{}');
+      drop_count := least(cardinality(retained_indexes), greatest(0, requested));
+      for i in 1..drop_count loop dropped[ordered_indexes[i]] := true; end loop;
     elsif modifier = '!' then
       loop
         matching_indexes := '{}';
@@ -2720,6 +2737,17 @@ begin
           dropped := array_append(dropped, false);
           exploded := array_append(exploded, false);
         end loop;
+      end loop;
+    elsif modifier = '!!' then
+      len := cardinality(faces);
+      for i in 1..len loop
+        if not dropped[i] and not exploded[i] and faces[i] = p_sides then
+          exploded[i] := true;
+          face := 1 + floor(random() * p_sides)::integer;
+          faces := array_append(faces, face);
+          dropped := array_append(dropped, false);
+          exploded := array_append(exploded, false);
+        end if;
       end loop;
     else
       replacement_match := regexp_match(modifier, '^r([0-9]{1,4})([<>])([0-9]{1,4})$');
@@ -2814,7 +2842,9 @@ declare
   dice_mods text;
   keep_kind text;
   keep_match text[];
+  drop_match text[];
   keep_count integer;
+  drop_count integer;
   dice_faces integer[];
   kept_faces integer[];
   roll_result jsonb;
@@ -2824,13 +2854,16 @@ declare
   term_count integer := 0;
   first_sides integer;
   uniform_sides boolean := true;
+  hide_details boolean := false;
   terms jsonb := '[]'::jsonb;
   all_faces integer[] := '{}';
-  suffix_pattern text := '(k[hl][0-9]{0,3}|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]{1,4})*';
+  suffix_pattern text := '(d[hl][0-9]{0,3}|k[hl][0-9]{0,3}|!!|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]{1,4})*';
   dice_term_pattern text := '[0-9]{0,3}d[0-9]{1,4}' || suffix_pattern;
   full_term_pattern text := '(' || dice_term_pattern || '|[0-9]{1,7})';
   scan_pattern text;
 begin
+  hide_details := formula ~ '\[\[([^]]+)\]\]';
+  formula := regexp_replace(formula, '\[\[([^]]+)\]\]', '\1', 'g');
   if char_length(formula) not between 1 and 200 then
     raise exception 'Character rolls can contain 1 to 200 characters.' using errcode = '22023';
   end if;
@@ -2851,6 +2884,13 @@ begin
         keep_count := keep_match[1]::integer;
         if keep_count not between 1 and dice_count then
           raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
+        end if;
+      end if;
+      drop_match := regexp_match(dice_mods, 'd[hl]([0-9]*)', 'i');
+      if drop_match is not null then
+        drop_count := coalesce(nullif(drop_match[1], '')::integer, 1);
+        if drop_count < 1 then
+          raise exception 'Drop count must be at least one.' using errcode = '22023';
         end if;
       end if;
       if dice_count not between 1 and 100 or sides not between 2 and 1000 then
@@ -2893,7 +2933,8 @@ begin
   return jsonb_build_object(
     'formula', formula, 'total', roll_total, 'terms', terms, 'count', total_dice,
     'sides', case when uniform_sides then first_sides end,
-    'faces', case when uniform_sides then to_jsonb(all_faces) else '[]'::jsonb end
+    'faces', case when uniform_sides then to_jsonb(all_faces) else '[]'::jsonb end,
+    'hideDetails', hide_details
   );
 end;
 $$;

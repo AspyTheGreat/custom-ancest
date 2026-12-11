@@ -75,6 +75,7 @@
     }
 
     const { count, sides, faces, total } = message.roll;
+    const hideDetails = message.roll.hideDetails === true;
     const result = document.createElement("span");
     result.className = "vtt-chat-roll";
     const breakdown = document.createElement("small");
@@ -85,13 +86,16 @@
       result.textContent = `${message.roll.character} · ${message.roll.label}: ${total}`;
       breakdown.textContent = `${rollTermsBreakdown(message.roll)} = ${total}`;
     } else if (message.roll.kind === "scripted") {
-      result.textContent = `Rolled ${message.roll.formula}: ${total}`;
+      result.textContent = hideDetails
+        ? `Rolled: ${total}`
+        : `Rolled ${message.roll.formula}: ${total}`;
       breakdown.textContent = `${rollTermsBreakdown(message.roll)} = ${total}`;
     } else {
       result.textContent = `Rolled ${count}d${sides} → ${total}`;
       breakdown.textContent = faces.join(", ");
     }
-    item.append(result, breakdown);
+    item.append(result);
+    if (!hideDetails) item.append(breakdown);
     return item;
   }
 
@@ -115,7 +119,7 @@
       }
       log.insertBefore(renderMessage(message), next ?? null);
       messageIds.add(id);
-      if (animate && message.roll && (!newestRoll || numericId > Number(newestRoll.id))) {
+      if (animate && message.roll && message.roll.hideDetails !== true && (!newestRoll || numericId > Number(newestRoll.id))) {
         newestRoll = message;
       }
       if (messageIds.size > 50) {

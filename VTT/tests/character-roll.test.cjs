@@ -10,6 +10,7 @@ const vm = require("node:vm");
 function createChatFixture(postCharacterRoll) {
   const listeners = new Map();
   const sent = [];
+  const animations = [];
   let setStatus;
   let receiveMessages;
   const replies = [];
@@ -60,7 +61,7 @@ function createChatFixture(postCharacterRoll) {
       addEventListener() {},
     },
     window: {
-      VttDiceEffects: { enable() {}, clear() {}, play() {} },
+      VttDiceEffects: { enable() {}, clear() {}, play(roll) { animations.push(roll); } },
       addEventListener(type, listener) { listeners.set(type, listener); },
       clearTimeout() {},
       setTimeout() {},
@@ -91,6 +92,7 @@ function createChatFixture(postCharacterRoll) {
 
   return {
     sent,
+    animations,
     replies,
     receive(source = sheetWindow) {
       listeners.get("message")({
@@ -109,7 +111,7 @@ function createChatFixture(postCharacterRoll) {
       });
     },
     markReady() { setStatus(null); },
-    emit(messages) { receiveMessages(messages); },
+    emit(messages, animate = false) { receiveMessages(messages, animate); },
     log,
   };
 }
@@ -119,6 +121,10 @@ test("Supabase accepts live roll-mode edits and routes room dice through the sha
   assert.match(sql, /'settings\.rollQuery'/);
   assert.match(sql, /create or replace function public\.vtt_roll_formula\(p_formula text\)/);
   assert.match(sql, /result := public\.vtt_roll_formula\(dice\[1\]\) \|\| jsonb_build_object\('kind', 'scripted'\)/);
+  assert.match(sql, /d\[hl\]\[0-9\]\{0,3\}\|k\[hl\]\[0-9\]\{0,3\}\|!!\|!/);
+  assert.match(sql, /hide_details := formula ~/);
+  assert.match(sql, /'hideDetails', hide_details/);
+  assert.match(sql, /elsif modifier = '!!' then/);
   assert.match(sql, /array_agg\(item\.face_index order by faces\[item\.face_index\] desc, item\.face_index\)[\s\S]*from unnest\(retained_indexes\) as item\(face_index\)/);
   assert.match(sql, /array_agg\(item\.face_index order by faces\[item\.face_index\] asc, item\.face_index\)[\s\S]*from unnest\(retained_indexes\) as item\(face_index\)/);
   assert.match(sql, /r\[0-9\]\{1,4\}\[<>\]\[0-9\]\{1,4\}/);
@@ -147,6 +153,28 @@ test("VTT accepts roll requests only from the matching open sheet and queues unt
   assert.equal(fixture.replies[0].message.type, "roll-result");
   assert.equal(fixture.replies[0].message.data.requestId, "30000000-0000-4000-8000-000000000001");
   assert.equal(fixture.replies[0].message.data.total, 20);
+});
+
+test("VTT character-roll chat keeps spell save DC and attribute in the roll label", () => {
+  const fixture = createChatFixture();
+  fixture.emit([{
+    id: "2",
+    body: "Fireball (DC 15 Dexterity saving throw)",
+    display_name: "Player",
+    roll: {
+      kind: "character",
+      character: "Sable",
+      label: "Fireball (DC 15 Dexterity saving throw)",
+      formula: "1d20",
+      total: 11,
+      terms: [{ sign: 1, faces: [11], keptFaces: [11] }],
+    },
+  }]);
+
+  assert.equal(
+    fixture.log.children[0].children[1].textContent,
+    "Sable · Fireball (DC 15 Dexterity saving throw): 11",
+  );
 });
 
 test("VTT returns a posting error to the character sheet", async () => {
@@ -183,4 +211,28 @@ test("room chat renders scripted formulas and kept dice details", () => {
   const [, result, breakdown] = fixture.log.children[0].children;
   assert.equal(result.textContent, "Rolled 2d20kh1+4: 24");
   assert.equal(breakdown.textContent, "2d20kh1+4: + [20, 8] (kept 20) + 4 = 24");
+});
+
+test("room chat hides total-only formulas and dice details", () => {
+  const fixture = createChatFixture();
+  fixture.emit([{
+    id: "3",
+    body: "/roll [[2d20kh1+4]]",
+    display_name: "Player",
+    roll: {
+      kind: "scripted",
+      formula: "2d20kh1+4",
+      total: 24,
+      count: 2,
+      sides: 20,
+      faces: [20, 8],
+      hideDetails: true,
+      terms: [{ sign: 1, faces: [20, 8], keptFaces: [20] }, { sign: 1, modifier: 4 }],
+    },
+  }], true);
+
+  const [, result] = fixture.log.children[0].children;
+  assert.equal(result.textContent, "Rolled: 24");
+  assert.equal(fixture.log.children[0].children.length, 2);
+  assert.equal(fixture.animations.length, 0);
 });

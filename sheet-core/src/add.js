@@ -26,6 +26,11 @@ export const ADD_TARGETS = {
 
 export function addTargetFor(kind) { return ADD_TARGETS[kind] || { target: 'features', label: kind }; }
 
+export function hasMartialWeaponProficiency(character) {
+  return Array.isArray(character?.proficiencies?.weapons)
+    && character.proficiencies.weapons.some(value => ['martial', 'martial weapon', 'martial weapons'].includes(String(value).trim().toLowerCase()));
+}
+
 /** Build a ContentRef from a compendium entry. */
 export function refFromEntry(entry, kind) {
   const isFeature = kind === 'classfeature' || kind === 'subclassfeature';
@@ -102,13 +107,17 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
   } else if (target === 'inventory') {
     c.inventory = c.inventory || [];
     c.inventory.push({ ...record, quantity: opts.quantity ?? 1, equipped: false, attuned: false, containerId: null });
+    appendImportedAttack(c, kind, entryOrRef);
   } else if (target === 'spells.known') {
     c.spells = c.spells || { known: [], prepared: [], alwaysPrepared: [], slots: {} };
     c.spells.known = c.spells.known || [];
     // track spell level (for grouping) + snapshot (spell description/fields); ContentRef retained
     if (record.level == null && kind === 'spell' && entryOrRef && typeof entryOrRef === 'object' && entryOrRef.level != null) record.level = entryOrRef.level;
     const spellSnap = record.snapshot || spellSnapshot(kind, entryOrRef, ref);
-    if (!c.spells.known.some((x) => sameRef(x.ref, ref) || keyOf(x) === ref.key)) c.spells.known.push({ ...record, snapshot: spellSnap }); else duplicate = true;
+    if (!c.spells.known.some((x) => sameRef(x.ref, ref) || keyOf(x) === ref.key)) {
+      c.spells.known.push({ ...record, snapshot: spellSnap });
+      appendImportedAttack(c, kind, entryOrRef);
+    } else duplicate = true;
   } else if (target === 'identity.species') {
     c.identity = c.identity || {}; c.identity.species = ref;
     // importing a race/species (incl. custom ancestry): pull ALL of its abilities into Features & Traits
@@ -124,6 +133,151 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
   }
 
   return { character: c, added: true, duplicate, target, flagged };
+}
+
+function appendImportedAttack(character, kind, entryOrRef) {
+  const entity = entryOrRef && typeof entryOrRef === 'object'
+    ? (entryOrRef.mode ? entryOrRef.snapshot : entryOrRef)
+    : null;
+  if (!entity || typeof entity !== 'object') return;
+
+  const weapon = (kind === 'item' || kind === 'baseitem')
+    && entity.weaponCategory
+    && typeof entity.dmg1 === 'string'
+    && /\d*d\d+/i.test(entity.dmg1);
+  const spellAttack = kind === 'spell' && (
+    (Array.isArray(entity.spellAttack) && entity.spellAttack.length > 0)
+    || (typeof entity.spellAttack === 'string' && entity.spellAttack.length > 0)
+  );
+  const saveAttribute = kind === 'spell' ? spellSaveAttribute(entity.savingThrow) : null;
+  if (!weapon && !spellAttack && !saveAttribute) return;
+
+  character.attacks = Array.isArray(character.attacks) ? character.attacks : [];
+  if (weapon) {
+    const category = String(entity.weaponCategory).toLowerCase();
+    const attribute = weaponAttribute(character, entity);
+    const attackBonus = signedBonus(entity.bonusWeaponAttack ?? entity.bonusWeapon);
+    const damageBonus = signedBonus(entity.bonusWeaponDamage ?? entity.bonusWeapon);
+    character.attacks.push({
+      name: entity.name || 'Weapon',
+      attackRoll: '1d20',
+      attribute,
+      range: entity.range || '',
+      proficient: weaponProficient(character, category, entity.name),
+      critRange: 20,
+      additionalBonuses: attackBonus ? [{ enabled: true, value: attackBonus }] : [],
+      damages: [{
+        roll: entity.dmg1,
+        type: weaponDamageType(entity.dmgType),
+        attribute,
+        additionalModifier: damageBonus,
+        criticalDamage: '',
+      }],
+      savingThrow: false,
+      saveAttribute: 'none',
+      dcAttribute: 'spell',
+      saveEffect: '',
+      description: '',
+    });
+    return;
+  }
+
+  const damageTypes = Array.isArray(entity.damageInflict) ? entity.damageInflict : [];
+  const damages = spellDamageRolls(entity.entries).map((roll, index) => ({
+    roll,
+    type: String(damageTypes[index] || damageTypes[0] || ''),
+    attribute: 'none',
+    additionalModifier: '',
+    criticalDamage: '',
+  }));
+  character.attacks.push({
+    name: entity.name || 'Spell',
+    attackRoll: '1d20',
+    attackRollEnabled: spellAttack,
+    attackSource: 'spell',
+    attribute: 'spell',
+    range: spellRange(entity.range),
+    proficient: spellAttack,
+    critRange: 20,
+    additionalBonuses: [],
+    damages,
+    savingThrow: !!saveAttribute,
+    saveAttribute: saveAttribute || 'none',
+    dcAttribute: 'spell',
+    saveEffect: '',
+    description: '',
+  });
+}
+
+function weaponProficient(character, category, name) {
+  const proficiencies = Array.isArray(character.proficiencies?.weapons)
+    ? character.proficiencies.weapons.map(value => String(value).trim().toLowerCase())
+    : [];
+  const weaponName = String(name || '').trim().toLowerCase();
+  return hasMartialWeaponProficiency(character)
+    || proficiencies.some(value => value === 'all' || value === 'all weapons'
+    || value === category || value === `${category} weapons` || value === weaponName);
+}
+
+function weaponAttribute(character, weapon) {
+  const properties = Array.isArray(weapon.property) ? weapon.property.map(value => String(value).toUpperCase()) : [];
+  if (String(weapon.type).toUpperCase() === 'R') return 'dex';
+  if (properties.includes('F')) {
+    const modifiers = derive(character).mods;
+    return (modifiers.dex || 0) > (modifiers.str || 0) ? 'dex' : 'str';
+  }
+  return 'str';
+}
+
+function signedBonus(value) {
+  const text = String(value ?? '').trim();
+  return /^[+-]?\d+$/.test(text) && Number(text) !== 0 ? text : '';
+}
+
+function weaponDamageType(code) {
+  const types = {
+    A: 'acid', B: 'bludgeoning', C: 'cold', F: 'fire', O: 'force',
+    L: 'lightning', N: 'necrotic', P: 'piercing', I: 'poison',
+    Y: 'psychic', R: 'radiant', S: 'slashing', T: 'thunder',
+  };
+  const value = String(code || '');
+  return types[value.toUpperCase()] || value;
+}
+
+function spellSaveAttribute(values) {
+  const aliases = {
+    strength: 'str', dexterity: 'dex', constitution: 'con',
+    intelligence: 'int', wisdom: 'wis', charisma: 'cha',
+  };
+  const value = Array.isArray(values) ? values[0] : values;
+  const key = String(value || '').trim().toLowerCase();
+  return aliases[key] || (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(key) ? key : null);
+}
+
+function spellDamageRolls(entries) {
+  const rolls = [];
+  function visit(value) {
+    if (typeof value === 'string') {
+      for (const match of value.matchAll(/\{@(?:damage|scaledamage)\s+([^}|]+)/gi)) {
+        const formula = match[1].replace(/\s+/g, '');
+        if (/^\d{0,3}d\d{1,4}(?:[+-]\d{1,7})*$/i.test(formula)) rolls.push(formula);
+      }
+    } else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === 'object') {
+      if (value.entries != null) visit(value.entries);
+      else if (value.entry != null) visit(value.entry);
+    }
+  }
+  visit(entries);
+  return rolls;
+}
+
+function spellRange(range) {
+  if (typeof range === 'string') return range;
+  const distance = range?.distance;
+  if (!distance) return '';
+  if (distance.amount != null) return `${distance.amount} ${distance.type || ''}`.trim();
+  return distance.type || '';
 }
 
 function appendResources(c, resources, idPrefix = 'res') {

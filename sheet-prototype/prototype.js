@@ -18,7 +18,7 @@ import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
-  addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
+  addEntryToCharacter, hasMartialWeaponProficiency, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
   GLOBAL_MODIFIER_KEYS, normalizeGlobalModifierList,
   numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression,
 } from '../sheet-core/src/index.js';
@@ -760,10 +760,13 @@ async function rollCheck(label, mod, forcedMode, kind = 'check', fullFormula = n
     else showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
     return;
   }
-  const total = rollLocalFormula(formula);
+  const rollMeta = {};
+  const total = rollLocalFormula(formula, rollMeta);
   if (!Number.isFinite(Number(total))) { showRollToast(`${label}: ${formula}`); return; }
   rememberRoll(label, Number(total) - safe, safe, Number(total));
-  if (!notifyCriticalRoll(label, Number(total), safe, kind)) showRollToast(`${label}: ${formula} = ${total}`);
+  if (!notifyCriticalRoll(label, Number(total), safe, kind)) {
+    showRollToast(rollMeta.hideDetails ? `${label}: ${total}` : `${label}: ${formula} = ${total}`);
+  }
 }
 
 function notifyCriticalRoll(label, total, modifier, kind) {
@@ -833,7 +836,9 @@ function doubleDamageDice(formula) {
 }
 
 function damageResultLine(result) {
-  const rolled = result.total == null ? result.formula : `${result.formula} = ${result.total}`;
+  const rolled = result.hideDetails
+    ? (result.total == null ? 'Roll posted' : String(result.total))
+    : result.total == null ? result.formula : `${result.formula} = ${result.total}`;
   const type = result.type ? ` ${result.type}` : '';
   return `${rolled}${type} damage`;
 }
@@ -850,13 +855,14 @@ async function rollDamage(label, damageText, options = {}) {
   }
   if (options.critical) formula = doubleDamageDice(formula);
   if (options.critical && options.extraCritical) formula = appendFormulaExpression(formula, options.extraCritical);
+  const hideDetails = unwrapTotalOnlyFormula(formula).hideDetails;
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, label);
-  const result = { formula, total: null, type, label, critical: !!options.critical };
+  const result = { formula, total: null, type, label, critical: !!options.critical, hideDetails };
   if (pending === POSTED_ROLL) { // cross-origin bridge: the roller handles display
     if (!options.silent) {
       const extras = [type ? `${type} damage` : 'Damage', options.description].filter(Boolean);
-      showRollToast([`${label}: ${formula}`, ...extras].join('\n'));
+      showRollToast([hideDetails ? `${label}: Roll posted` : `${label}: ${formula}`, ...extras].join('\n'));
     }
     return result;
   }
@@ -870,7 +876,9 @@ async function rollDamage(label, damageText, options = {}) {
       return result;
     }
   } else {
-    const total = rollLocalFormula(formula);
+    const rollMeta = {};
+    const total = rollLocalFormula(formula, rollMeta);
+    result.hideDetails = result.hideDetails || rollMeta.hideDetails;
     if (total == null) {
       result.error = 'The formula could not be rolled.';
       if (!options.silent) showRollToast(`${label}: ${formula}${type ? ` ${type}` : ''} damage`); return result;
@@ -894,11 +902,15 @@ function naturalD20FromResponse(response) {
 
 async function rollAttack(label, attack, index) {
   const a = attack || {};
-  const fullFormula = attackRollFormula(a);
-  const mode = rollModeFor();
-  const formula = formulaForModeCheck(fullFormula, mode);
+  const saveOnly = a.attackRollEnabled === false && savingThrowEnabled(a);
+  const fullFormula = saveOnly ? '1d20' : attackRollFormula(a);
+  const mode = saveOnly ? 'normal' : rollModeFor();
+  const formula = saveOnly ? fullFormula : formulaForModeCheck(fullFormula, mode);
+  const hideDetails = unwrapTotalOnlyFormula(formula).hideDetails;
   const range = String(a.range ?? a.attackRange ?? a.reach ?? a.distance ?? '').trim();
-  const rendererLabel = (range ? `${label} (${range})` : label).slice(0, 100);
+  const rendererLabel = (saveOnly
+    ? savingThrowRollLabel(a, label)
+    : (range ? `${label} (${range})` : label)).slice(0, 100);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label: rendererLabel, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, rendererLabel);
   let total = null;
@@ -912,16 +924,22 @@ async function rollAttack(label, attack, index) {
     if (typeof response === 'number' && Number.isFinite(response)) total = response;
     else if (Number.isFinite(response?.total)) total = response.total;
     else error = response?.error || 'The Compendium roller did not return a result.';
-    if (response?.isCritical === true || response?.critical === true || response?.isCrit === true) critical = true;
-    const natural = naturalD20FromResponse(response);
-    if (natural != null && natural >= critRange(a)) critical = true;
+    if (!saveOnly) {
+      if (response?.isCritical === true || response?.critical === true || response?.isCrit === true) critical = true;
+      const natural = naturalD20FromResponse(response);
+      if (natural != null && natural >= critRange(a)) critical = true;
+    }
   } else {
     const localMeta = {};
     total = rollLocalFormula(formula, localMeta);
     if (total == null) error = 'The attack formula could not be rolled.';
-    if (localMeta.naturalD20 != null && localMeta.naturalD20 >= critRange(a)) critical = true;
+    if (!saveOnly && localMeta.naturalD20 != null && localMeta.naturalD20 >= critRange(a)) critical = true;
   }
-  const attackLine = `${label}: Attack roll ${formula}${total == null ? '' : ` = ${total}`}`;
+  const attackLine = hideDetails
+    ? `${saveOnly ? rendererLabel : label}: ${total == null ? 'Roll posted' : total}`
+    : saveOnly
+      ? `${rendererLabel}: ${formula}${total == null ? '' : ` = ${total}`}`
+      : `${label}: Attack roll ${formula}${total == null ? '' : ` = ${total}`}`;
   const output = [critical ? `${attackLine}; Critical hit!` : attackLine];
   if (range) output.push(`Range: ${range}`);
   if (error) output.push(error);
@@ -945,7 +963,7 @@ async function rollAttack(label, attack, index) {
   }
   const description = attackDescription(a);
   if (description) output.push(`Description: ${description}`);
-  if (savingThrowEnabled(a)) {
+  if (savingThrowEnabled(a) && !saveOnly) {
     const savingAttribute = savingThrowAttribute(a);
     const savingLabel = savingAttribute === 'none' ? '' : `${attributeName(savingAttribute)} `;
     output.push(`Save: DC ${saveDcOutput(a)} ${savingLabel}saving throw`.replace(/\s+/g, ' '));
@@ -1023,16 +1041,31 @@ function hitDiceMarkup() {
 
 // Minimal local evaluator for dice formulas (NdM terms plus flat modifiers) used when the sheet
 // is opened standalone. The compendium roller handles any additional grammar when embedded.
+function unwrapTotalOnlyFormula(formula) {
+  let hideDetails = false;
+  const expression = String(formula || '').replace(/\[\[([^\[\]]+)\]\]/g, (_match, inner) => {
+    hideDetails = true;
+    return inner;
+  });
+  return { expression, hideDetails };
+}
+
 function rollLocalFormula(formula, meta = null) {
-  const cleaned = String(formula || '').replace(/\s+/g, '');
+  const unwrapped = unwrapTotalOnlyFormula(formula);
+  if (meta && unwrapped.hideDetails) meta.hideDetails = true;
+  const cleaned = unwrapped.expression.replace(/\s+/g, '');
   if (!cleaned || !/^[0-9dDkhlKHLroar+\-<>!]+$/i.test(cleaned)) return null;
   const tokens = cleaned.match(/[+-]?[^+-]+/g) || [];
   let total = 0;
   for (const token of tokens) {
     const sign = token.startsWith('-') ? -1 : 1;
     const body = token.replace(/^[+-]/, '');
-    const dice = /^(\d*)d(\d+)((?:k[hl]\d*|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
-    if (dice) total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3], meta);
+    const dice = /^(\d*)d(\d+)((?:d[hl]\d*|k[hl]\d*|!!|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
+    if (dice) {
+      const dropCount = /d[hl](\d*)/i.exec(dice[3]);
+      if (dropCount && dropCount[1] && Number(dropCount[1]) < 1) return null;
+      total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3], meta);
+    }
     else if (/^\d+$/.test(body)) total += sign * Number(body);
     else return null;
   }
@@ -1057,7 +1090,7 @@ function rollDiceWithModifiers(countText, facesText, modifierText, meta = null) 
   }
   if (meta) meta.diceCount = (meta.diceCount || 0) + 1;
   const suffix = String(modifierText || '');
-  const modifierPattern = /k[hl]\d*|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+/gi;
+  const modifierPattern = /d[hl]\d*|k[hl]\d*|!!|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+/gi;
   const modifiers = [...suffix.matchAll(modifierPattern)].map(match => match[0]);
   const matching = (roll, comparison, threshold) => comparison === '<' ? roll.val < threshold : roll.val > threshold;
   const retained = () => rolls.filter(roll => !roll.isDropped);
@@ -1073,6 +1106,15 @@ function rollDiceWithModifiers(countText, facesText, modifierText, meta = null) 
     const kept = new Set([...available].sort((a, b) => kind === 'kh' ? b.val - a.val : a.val - b.val).slice(0, keep));
     available.forEach(roll => { if (!kept.has(roll)) roll.isDropped = true; });
   }
+  function applyDrop(kind, requested) {
+    const available = retained();
+    const dropCount = Math.min(available.length, Math.max(0, Number(requested || 1)));
+    const dropped = new Set(available
+      .slice()
+      .sort((a, b) => kind === 'dh' ? b.val - a.val : a.val - b.val)
+      .slice(0, dropCount));
+    available.forEach(roll => { if (dropped.has(roll)) roll.isDropped = true; });
+  }
 
   for (const rawModifier of modifiers) {
     const modifier = rawModifier.toLowerCase();
@@ -1084,6 +1126,10 @@ function rollDiceWithModifiers(countText, facesText, modifierText, meta = null) 
       retained().forEach(roll => {
         if (matching(roll, comparison, threshold)) roll.val = replacementValue;
       });
+    } else if (modifier === '!!') {
+      const toExplode = retained().filter(roll => !roll.isExploded && roll.val === faces);
+      toExplode.forEach(roll => { roll.isExploded = true; });
+      rolls.push(...toExplode.map(addRoll));
     } else if (modifier === '!') {
       let toExplodeNext = retained();
       while (toExplodeNext.length) {
@@ -1094,7 +1140,9 @@ function rollDiceWithModifiers(countText, facesText, modifierText, meta = null) 
         rolls.push(...added);
         toExplodeNext = added;
       }
-    } else if (modifier.startsWith('kh')) applyKeep('kh', modifier.slice(2));
+    } else if (modifier.startsWith('dh')) applyDrop('dh', modifier.slice(2));
+    else if (modifier.startsWith('dl')) applyDrop('dl', modifier.slice(2));
+    else if (modifier.startsWith('kh')) applyKeep('kh', modifier.slice(2));
     else if (modifier.startsWith('kl')) applyKeep('kl', modifier.slice(2));
     else {
       const kind = modifier.slice(0, 2);
@@ -2996,7 +3044,7 @@ function blankAttack() {
     attackRoll: '1d20',
     attribute: 'none',
     range: '',
-    proficient: false,
+    proficient: hasMartialWeaponProficiency(character),
     critRange: 20,
     additionalBonuses: [],
     bonus: 0,
@@ -3065,14 +3113,13 @@ function attackRollFormula(a) {
   let formula = String(a.attackRoll || a.attackRollExpression || '1d20').trim() || '1d20';
   const attribute = attackAttribute(a);
   formula = appendFormulaExpression(formula, abilityModifier(attribute));
-  const legacyBonus = normaliseMod(a.bonus);
-  if (legacyBonus) formula = appendFormulaExpression(formula, legacyBonus);
   if (a.proficient) formula = appendFormulaExpression(formula, attackDerived().proficiencyBonus);
   const perAttackBonuses = Array.isArray(a.additionalBonuses) && a.additionalBonuses.length
     ? a.additionalBonuses
     : (a.extraBonuses || a.additionalBonuses || []);
   formula = appendAllModifierExpressions(formula, perAttackBonuses);
-  formula = appendAllModifierExpressions(formula, (character.settings.globalModifiers && character.settings.globalModifiers.attack) || []);
+  const globalModifier = a.attackSource === 'spell' ? 'magicAttack' : 'attack';
+  formula = appendAllModifierExpressions(formula, (character.settings.globalModifiers && character.settings.globalModifiers[globalModifier]) || []);
   return formula;
 }
 
@@ -3083,10 +3130,12 @@ function attackAdditionalBonusesEditor(index, a) {
   const list = normalizeGlobalModifierList(source);
   const modifier = list[0] || { enabled: true, value: '' };
   const listName = !(Array.isArray(a.additionalBonuses) && a.additionalBonuses.length) && a.extraBonuses ? 'extraBonuses' : 'additionalBonuses';
-  return `<section class="attack__additional-bonuses attack__additional-inline" aria-label="Additional bonuses">
-    <span class="attack__additional-plus" aria-hidden="true">+</span>
-    <input type="text" data-path="attacks.${index}.${listName}.0.value" value="${esc(modifier.value ?? '')}" aria-label="Additional attack modifier">
-  </section>`;
+  return `<label class="attack__additional-inline">Additional bonus
+    <span class="attack__additional-control">
+      <span class="attack__additional-plus" aria-hidden="true">+</span>
+      <input type="text" data-path="attacks.${index}.${listName}.0.value" value="${esc(modifier.value ?? '')}" aria-label="Additional attack modifier">
+    </span>
+  </label>`;
 }
 
 const ATTACK_ATTRIBUTES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -3111,7 +3160,7 @@ function attributeOptions(selected, { includeNone = true, includeSpell = false, 
 }
 
 function attackAttribute(a) {
-  return normaliseAttackAttribute(a.attribute ?? a.ability ?? a.stat ?? a.attackStat ?? a.attackingAttribute ?? a.attackingStat, 'none');
+  return normaliseAttackAttribute(a.attribute ?? a.ability ?? a.stat ?? a.attackStat ?? a.attackingAttribute ?? a.attackingStat, 'none', ['spell']);
 }
 function damageAttribute(entry) {
   const source = entry || {};
@@ -3126,7 +3175,10 @@ function damageCritical(entry) {
   return String(source.criticalDamage ?? source.critDamage ?? source.crit ?? source.extraCrit ?? source.critical ?? '').trim();
 }
 function attackDerived() { return derive(character, { classes: sheetResolvedClasses() }); }
-function abilityModifier(key) { return key === 'none' || key === 'spell' ? 0 : normaliseMod(attackDerived().mods[key]); }
+function abilityModifier(key) {
+  const attribute = key === 'spell' ? spellcastingAttribute() : key;
+  return attribute ? normaliseMod(attackDerived().mods[attribute]) : 0;
+}
 function appendDamageModifier(formula, expression) { return appendFormulaExpression(formula, expression); }
 
 function damageBaseFormula(entry, a = {}) {
@@ -3185,6 +3237,14 @@ function saveDcOutput(a) {
   return output;
 }
 
+function savingThrowRollLabel(a, fallback = 'Attack') {
+  const name = String(a.name || fallback || 'Attack').trim() || 'Attack';
+  const attribute = savingThrowAttribute(a);
+  const attributeLabel = attribute === 'none' ? '' : `${attributeName(attribute)} `;
+  const details = `(DC ${saveDcOutput(a)} ${attributeLabel}saving throw)`.replace(/\s+/g, ' ');
+  return `${name.slice(0, Math.max(1, 100 - details.length - 1))} ${details}`;
+}
+
 function attributeName(key) { return ATTACK_ATTRIBUTE_LABELS[key] || 'Unspecified'; }
 
 function attackEntry(a, i) {
@@ -3193,10 +3253,15 @@ function attackEntry(a, i) {
   const name = a.name || '';
   const label = `${name || 'Attack'} attack`;
   const damageLabel = `${name || 'Attack'} damage`;
+  const attackRollEnabled = a.attackRollEnabled !== false;
+  const saveOnly = !attackRollEnabled && savingThrowEnabled(a);
   const attackFormula = attackRollFormula(a);
+  const savePromptLabel = savingThrowRollLabel(a, name || 'Attack');
   const damageEntries = attackDamageEntries(a);
   const displayName = name || '(unnamed attack)';
-  const title = esc(`Roll ${label} (${attackFormula})`);
+  const title = esc(attackRollEnabled
+    ? `Roll ${label} (${attackFormula})`
+    : saveOnly ? `Roll ${savePromptLabel}` : 'Attack roll disabled');
   const renderedDamage = damageEntries.map((entry, damageIndex) => {
     const rawRoll = String(damageEntryRoll(entry) || '').trim();
     const damageFormula = damageBaseFormula(entry, a);
@@ -3229,8 +3294,16 @@ function attackEntry(a, i) {
       </div>`).join('');
   return `<div class="attack${editing ? ' is-editing' : ''}" data-attack-key="${key}">
     <div class="attack__row">
-      <button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(label)} (${esc(attackFormula)})">${esc(displayName)}</button>
-      <button type="button" class="attack__bonus rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(label)} (${esc(attackFormula)})">${esc(attackFormula)}</button>
+      ${attackRollEnabled
+        ? `<button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(label)} (${esc(attackFormula)})">${esc(displayName)}</button>`
+        : saveOnly
+          ? `<button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(savePromptLabel)}" data-roll-label="${esc(savePromptLabel)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(savePromptLabel)}">${esc(displayName)}</button>`
+          : `<span class="attack__name" title="${title}">${esc(displayName)}</span>`}
+      ${attackRollEnabled
+        ? `<button type="button" class="attack__bonus rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(label)} (${esc(attackFormula)})">${esc(attackFormula)}</button>`
+        : saveOnly
+          ? `<span class="attack__save-dc-value" title="${title}">Save DC ${esc(saveDcOutput(a))}</span>`
+          : '<span class="attack__save-dc-value">No attack roll</span>'}
       <div class="attack__damage-list">${renderedDamage || '<span class="muted">No damage rolls.</span>'}</div>
       <div class="attack__actions">
         <button type="button" class="feature__settings" data-attack-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit attack" title="Settings">
@@ -3244,12 +3317,14 @@ function attackEntry(a, i) {
         <input class="f__input" data-path="attacks.${i}.name" value="${esc(name)}" placeholder="Attack name" aria-label="Attack name">
       </label>
       <section class="attack__rolls" aria-label="Attack roll">
-        <div class="section-title">Attack roll</div>
-        <label class="attack__roll-input">Roll
+        <div class="section-title attack__section-title">Attack roll
+          <label class="attack__roll-enabled"><input type="checkbox" data-path="attacks.${i}.attackRollEnabled" ${attackRollEnabled ? 'checked' : ''}><span>Enabled</span></label>
+        </div>
+        ${attackRollEnabled ? `<label class="attack__roll-input">Roll
           <input class="f__input" type="text" data-path="attacks.${i}.attackRoll" value="${esc(a.attackRoll || '1d20')}" placeholder="1d20" aria-label="Attack roll">
         </label>
         <label class="attack__attribute-label">Attribute
-          <select class="f__input attack__attribute" data-path="attacks.${i}.attribute" aria-label="Attacking attribute">${attributeOptions(attackAttribute(a))}</select>
+          <select class="f__input attack__attribute" data-path="attacks.${i}.attribute" aria-label="Attacking attribute">${attributeOptions(attackAttribute(a), { includeSpell: true })}</select>
         </label>
         <label class="c attack__proficient"><span>Proficient</span><input type="checkbox" class="prof-circle attack__proficient-checkbox" data-path="attacks.${i}.proficient" ${a.proficient ? 'checked' : ''}></label>
         ${attackAdditionalBonusesEditor(i, a)}
@@ -3261,6 +3336,7 @@ function attackEntry(a, i) {
             <input class="f__input" type="number" min="1" max="20" step="1" data-path="attacks.${i}.critRange" value="${critRange(a)}" aria-label="Critical hit range">
           </label>
         </section>
+        ` : '<p class="attack__roll-disabled">This script uses a saving throw DC instead of an attack roll.</p>'}
       </section>
       <section class="attack__damage-section">
         <div class="section-title">Damage rolls</div>

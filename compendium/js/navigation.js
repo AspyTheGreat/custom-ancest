@@ -1055,7 +1055,7 @@ try { NavBar.init(); } catch (e) { /* index pages may lack #navbar/#navigation *
 
 			const formula = String(data.formula || "1d20").trim().slice(0, 200);
 			// only allow plain dice expressions (no slash commands/macros)
-			if (!/^[0-9a-zA-Z+\-*/()\s<>!]+$/.test(formula)) return;
+			if (!/^[0-9a-zA-Z+\-*/()\s<>!\[\]]+$/.test(formula)) return;
 
 			const rolledBy = {
 				isUser: true,

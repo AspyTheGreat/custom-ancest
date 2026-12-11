@@ -253,16 +253,19 @@ For a smoke test, use disposable rooms in a Supabase test project. Reuse a map a
 
 Apply the full latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat and scripted dice in new and existing rooms. Open **Room chat** in the bottom-right corner to send a message using your account display name. The chat shows the latest 50 messages for room members.
 
-Send a command such as `/roll 2d6` or `/roll 2d20kh1+4`. Room chat and embedded character sheets use the same dice formula parser. Supabase gives everyone in the room the same total and individual rolls.
+Send a command such as `/roll 2d6` or `/roll 2d20kh1+4`. Room chat and embedded character sheets use the same dice formula parser. Supabase gives everyone in the room the same total and individual rolls unless a total-only wrapper hides the details.
 
 ### Character-sheet dice
 
-Rolls from an embedded character sheet use the sheet’s formula. In addition to `+`, `-`, `khX`, `klX`, `kh`, and `kl`, sheet dice support:
+Rolls from an embedded character sheet use the sheet’s formula. In addition to `+`, `-`, `khX`, `klX`, `dhX`, `dlX`, `!!`, and `[[...]]`, sheet dice support:
 
 Choose **Normal**, **Advantage**, or **Disadvantage** under the character sheet’s **Settings → Dice & Rolls**. Sheet rolls are posted to room chat using the selected mode; initiative keeps its separate style setting.
 
 - `khX` / `klX`: keep the highest or lowest `X` results. `kh` / `kl` keep one. `khX` is written `kh3`, not `khx`.
+- `dhX` / `dlX`: drop the highest or lowest `X` results; without a count, drop one.
 - `!`: explode maximum results recursively, adding every generated result, e.g. `1d6!`.
+- `!!`: explode each maximum in the initial dice once, without recursively exploding the added dice.
+- `[[...]]`: show only the total, hiding the formula and dice breakdown (not a private roll).
 - `ro<x`, `ro>x`: reroll the first result less than or greater than `x`, once.
 - `rr<x`, `rr>x`: reroll every matching result in the initial result, once.
 - `ra<x`, `ra>x`: reroll every matching result recursively, including matching rerolls.

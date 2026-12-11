@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacter, addEntryToCharacter, refFromEntry, addTargetFor, INELIGIBLE } from '../src/index.js';
+import { createCharacter, addEntryToCharacter, hasMartialWeaponProficiency, refFromEntry, addTargetFor, INELIGIBLE } from '../src/index.js';
 
 const feat = { name: 'Alert', source: 'XPHB' };
 const item = { name: 'Longsword', source: 'XPHB' };
@@ -59,6 +59,101 @@ test('item added to inventory with quantity/equipped/attuned', () => {
   assert.equal(r.character.inventory[0].name, 'Longsword');
   assert.equal(r.character.inventory[0].quantity, 1);
   assert.equal(r.character.inventory[0].equipped, false);
+});
+
+test('importing a martial weapon creates a proficient attack with its weapon data', () => {
+  const character = createCharacter();
+  character.proficiencies.weapons = ['Martial'];
+  const weapon = {
+    name: 'Flame Tongue',
+    source: 'DMG',
+    weaponCategory: 'martial',
+    type: 'M',
+    property: ['F'],
+    range: 'Melee (5 ft.)',
+    dmg1: '1d8',
+    dmgType: 'S',
+    bonusWeapon: '+1',
+    bonusWeaponDamage: '+2',
+  };
+  const attack = addEntryToCharacter(character, 'item', weapon).character.attacks[0];
+
+  assert.equal(attack.name, 'Flame Tongue');
+  assert.equal(attack.attribute, 'str');
+  assert.equal(attack.proficient, true);
+  assert.equal(attack.range, 'Melee (5 ft.)');
+  assert.deepEqual(attack.additionalBonuses, [{ enabled: true, value: '+1' }]);
+  assert.deepEqual(attack.damages, [{
+    roll: '1d8',
+    type: 'slashing',
+    attribute: 'str',
+    additionalModifier: '+2',
+    criticalDamage: '',
+  }]);
+
+  const simpleWeapon = addEntryToCharacter(character, 'item', {
+    name: 'Dagger',
+    source: 'XPHB',
+    weaponCategory: 'simple',
+    type: 'M',
+    dmg1: '1d4',
+    dmgType: 'P',
+  }).character.attacks[0];
+  assert.equal(simpleWeapon.proficient, true);
+});
+
+test('importing an attacking spell creates a spell attack with parsed damage', () => {
+  const spell = {
+    name: 'Scorching Ray',
+    source: 'XPHB',
+    level: 2,
+    spellAttack: ['R'],
+    range: { distance: { amount: 120, type: 'feet' } },
+    damageInflict: ['fire'],
+    entries: ['Make a ranged spell attack. {@damage 2d6} fire damage.'],
+  };
+  const attack = addEntryToCharacter(createCharacter(), 'spell', spell).character.attacks[0];
+
+  assert.equal(attack.attackRollEnabled, true);
+  assert.equal(attack.attackSource, 'spell');
+  assert.equal(attack.attribute, 'spell');
+  assert.equal(attack.proficient, true);
+  assert.equal(attack.range, '120 feet');
+  assert.deepEqual(attack.damages.map(({ roll, type }) => ({ roll, type })), [{ roll: '2d6', type: 'fire' }]);
+});
+
+test('importing a save-only spell creates a DC script without an attack roll', () => {
+  const spell = {
+    name: 'Fireball',
+    source: 'XPHB',
+    level: 3,
+    savingThrow: ['dexterity'],
+    damageInflict: ['fire'],
+    entries: ['Each creature makes a save. {@damage 8d6} fire damage.'],
+  };
+  const attack = addEntryToCharacter(createCharacter(), 'spell', spell).character.attacks[0];
+
+  assert.equal(attack.attackRollEnabled, false);
+  assert.equal(attack.savingThrow, true);
+  assert.equal(attack.saveAttribute, 'dex');
+  assert.equal(attack.attribute, 'spell');
+  assert.deepEqual(attack.damages.map(({ roll, type }) => ({ roll, type })), [{ roll: '8d6', type: 'fire' }]);
+});
+
+test('nonweapons and spells without attack or saving throw data do not create attacks', () => {
+  const character = createCharacter();
+  const withItem = addEntryToCharacter(character, 'item', { name: 'Rope', source: 'XPHB' }).character;
+  const withSpell = addEntryToCharacter(withItem, 'spell', { name: 'Comprehend Languages', source: 'XPHB' }).character;
+
+  assert.deepEqual(withSpell.attacks, []);
+});
+
+test('martial weapon proficiency detection is case-insensitive', () => {
+  const character = createCharacter();
+  character.proficiencies.weapons = ['Martial Weapons'];
+
+  assert.equal(hasMartialWeaponProficiency(character), true);
+  assert.equal(hasMartialWeaponProficiency(createCharacter()), false);
 });
 
 test('ineligible-anyway stores addedWhileIneligible flag; still adds', () => {
