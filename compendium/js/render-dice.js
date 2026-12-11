@@ -724,6 +724,14 @@ Renderer.dice = class {
 			const fullText = (meta.text || []).join("")
 				.replace(/\s+/g, " ")
 				.trim();
+			let nat1NaturalD20 = null;
+			const nat1FirstDice = meta.nat1FirstDice;
+			if (nat1FirstDice?.faces === 20 && nat1FirstDice.originalRolls?.length) {
+				nat1NaturalD20 = nat1FirstDice.originalRolls[0];
+				if (nat1FirstDice.hasKeepHighest) nat1NaturalD20 = Math.max(...nat1FirstDice.originalRolls);
+				if (nat1FirstDice.hasKeepLowest) nat1NaturalD20 = Math.min(...nat1FirstDice.originalRolls);
+			}
+			if (opts.nat1Meta) opts.nat1Meta.naturalD20 = nat1NaturalD20;
 			const allMax = meta.allMax && meta.allMax.length && !(meta.allMax.filter(it => !it).length);
 			const allMin = meta.allMin && meta.allMin.length && !(meta.allMin.filter(it => !it).length);
 
@@ -2234,6 +2242,17 @@ Renderer.dice.parsed = class {
 		_invoke_handlePart (fnName, meta, view, num, faces, isLast) {
 			const rolls = Array.from({length: num}, () => ({val: Renderer.dice.parsed.Dice._facesToValue(faces, fnName)}));
 			if (!rolls.length) rolls.push({val: 0});
+			if (fnName === "evl" && meta && !meta.nat1DiceCount) {
+				const nodeMod = view.length && view[0].isDiceModifierGroup ? view[0] : null;
+				const mods = nodeMod?.mods || [];
+				meta.nat1FirstDice = {
+					faces,
+					originalRolls: rolls.map(roll => roll.val),
+					hasKeepHighest: mods.some(mod => mod.modSym.type === Renderer.dice.tk.KEEP_HIGHEST.type),
+					hasKeepLowest: mods.some(mod => mod.modSym.type === Renderer.dice.tk.KEEP_LOWEST.type),
+				};
+			}
+			if (fnName === "evl" && meta) meta.nat1DiceCount = (meta.nat1DiceCount || 0) + 1;
 
 			let displayRolls;
 			let isSuccessMode = false;

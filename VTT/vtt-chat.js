@@ -232,13 +232,13 @@
             throw new Error("The VTT did not return a character roll result.");
           }
           if (chat !== activeChat) {
-            replyCharacterRoll(request, { total: posted.roll.total });
+            replyCharacterRoll(request, { total: posted.roll.total, naturalD20: naturalD20FromRoll(posted.roll) });
             continue;
           }
           panel.open = true;
           addMessages([posted], true);
           log.scrollTop = log.scrollHeight;
-          replyCharacterRoll(request, { total: posted.roll.total });
+          replyCharacterRoll(request, { total: posted.roll.total, naturalD20: naturalD20FromRoll(posted.roll) });
         } catch (error) {
           if (chat === activeChat) feedback.textContent = error.message || "Could not post character roll.";
           replyCharacterRoll(request, { error: error.message || "Could not post character roll." });
@@ -248,6 +248,14 @@
       processingCharacterRolls = false;
       if (ready && chat && pendingCharacterRolls.length) processCharacterRolls();
     }
+  }
+
+  function naturalD20FromRoll(roll) {
+    const firstD20 = (Array.isArray(roll?.terms) ? roll.terms : []).find(term => term?.sides === 20 && Array.isArray(term.faces) && term.faces.length);
+    if (!firstD20) return undefined;
+    const retained = Array.isArray(firstD20.keptFaces) && firstD20.keptFaces.length ? firstD20.keptFaces : firstD20.faces;
+    const values = retained.map(Number).filter(Number.isFinite);
+    return values.length ? Math.max(...values) : undefined;
   }
 
   function replyCharacterRoll(request, result) {

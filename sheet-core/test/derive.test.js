@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacter, derive, proficiencyBonus, FULL_CASTER_SLOTS } from '../src/index.js';
+import { createCharacter, derive, proficiencyBonus, FULL_CASTER_SLOTS, numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression } from '../src/index.js';
 
 const n1Fighter = { name: 'Fighter', source: 'N1HB', hd: { number: 1, faces: 10 }, proficiency: ['str', 'con'], spellcastingAbility: null, startingProficiencies: { skills: [{ choose: { from: ['athletics'], count: 1 } }] } };
 
@@ -160,4 +160,44 @@ test('resource reset timing is preserved and invalid values default to none', ()
 
 test('full caster slot table level 5', () => {
   assert.deepEqual(FULL_CASTER_SLOTS[5], [4, 3, 2]);
+});
+
+test('named modifiers accept plain integers and can be disabled individually', () => {
+  const modifiers = [
+    { id: 'a', name: 'Flat', value: '3', enabled: true },
+    { id: 'b', name: 'Negative', value: -1, enabled: true },
+    { id: 'c', name: 'Positive', value: '+1', enabled: true },
+    { id: 'd', name: 'Disabled number', value: 10, enabled: false },
+    { id: 'e', name: 'Disabled dice', value: '1d4', enabled: false },
+  ];
+  assert.equal(numericModifierTotal(modifiers), 3);
+  assert.deepEqual(diceModifierExpressions(modifiers), []);
+  assert.deepEqual(allModifierExpressions(modifiers), ['3', '-1', '+1']);
+});
+
+test('named modifiers sum numeric parts and retain dice expressions', () => {
+  const modifiers = [
+    { id: 'a', name: 'Bless', value: '1d4' },
+    { id: 'b', name: 'Flat', value: 2 },
+    { id: 'c', name: 'Fury', value: '1d6 + 1' },
+  ];
+  assert.equal(numericModifierTotal(modifiers), 2);
+  assert.deepEqual(diceModifierExpressions(modifiers), ['1d4', '1d6 + 1']);
+  assert.deepEqual(allModifierExpressions(modifiers), ['1d4', '2', '1d6 + 1']);
+  assert.equal(appendFormulaExpression('1d20+1', '1d4'), '1d20+1+1d4');
+  assert.equal(appendFormulaExpression('1d20+1', '-1d4'), '1d20+1-1d4');
+});
+
+test('additional spell slots add to class-derived totals without replacing them', () => {
+  const c = createCharacter();
+  c.classes = [{ ref: { type: 'class', name: 'Wizard', source: 'XPHB' }, level: 1 }];
+  c.spells.additionalSlots = { 1: 1, 2: 2 };
+  const d = derive(c, { classes: [{ entity: { name: 'Wizard', spellcastingAbility: 'int', casterProgression: 'full' }, level: 1 }] });
+  const slots = d.spellcasting.slots;
+  assert.equal(slots[1].classTotal, 2);
+  assert.equal(slots[1].additional, 1);
+  assert.equal(slots[1].totalTracked, 3);
+  assert.equal(slots[2].classTotal, 0);
+  assert.equal(slots[2].additional, 2);
+  assert.equal(slots[2].totalTracked, 2);
 });

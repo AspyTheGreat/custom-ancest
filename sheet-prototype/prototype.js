@@ -19,6 +19,8 @@ import {
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
   addEntryToCharacter, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
+  GLOBAL_MODIFIER_KEYS, normalizeGlobalModifierList,
+  numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression,
 } from '../sheet-core/src/index.js';
 import { initCompendiumDrop } from './compendium-dnd.js';
 import { createCreatorCloud } from './creator-cloud.js';
@@ -60,6 +62,9 @@ if (LIVE) {
     pending.resolve({
       total: typeof message.data.total === 'number' && Number.isFinite(message.data.total)
         ? message.data.total
+        : null,
+      naturalD20: typeof message.data.naturalD20 === 'number' && Number.isFinite(message.data.naturalD20)
+        ? message.data.naturalD20
         : null,
       error: typeof message.data.error === 'string' ? message.data.error.slice(0, 250) : null,
     });
@@ -481,11 +486,11 @@ async function buildSampleCharacter() {
   c.proficiencies.weapons = ['simple', 'martial'];
   c.inventory = [{ name: 'Chain Mail', quantity: 1, equipped: true, appended: [], notes: '' }, { name: 'Longsword', quantity: 1, equipped: true, appended: [], notes: '' }];
   c.attacks = [
-    { name: 'Longsword', bonus: 5, damage: '1d8 + 3 slashing', notes: '' },
-    { name: 'Javelin', bonus: 5, damage: '1d6 + 3 piercing', notes: '' },
+    { name: 'Longsword', attackRoll: '1d20', attribute: 'str', proficient: true, damage: '1d8 + 3 slashing', notes: '' },
+    { name: 'Javelin', attackRoll: '1d20', attribute: 'str', proficient: true, damage: '1d6 + 3 piercing', notes: '' },
   ];
-  c.settings.globalModifiers.attack = 0;
-  c.settings.globalModifiers.damage = 0;
+  c.settings.globalModifiers.attack = [];
+  c.settings.globalModifiers.damage = [];
   c.currency = { cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 };
   return c;
 }
@@ -525,11 +530,13 @@ function applyCharacterDefaults(c) {
 
 function mergeSheetSettings(settings = {}) {
   const defaults = SHEET_SETTINGS_DEFAULT;
+  const globalModifiers = { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) };
+  for (const key of GLOBAL_MODIFIER_KEYS) globalModifiers[key] = normalizeGlobalModifierList(globalModifiers[key]);
   return {
     ...defaults, ...settings,
     initiative: { ...defaults.initiative, ...(settings.initiative || {}) },
     abilityModifiers: { ...defaults.abilityModifiers, ...(settings.abilityModifiers || {}) },
-    globalModifiers: { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) },
+    globalModifiers,
     showGlobalModifiers: { ...defaults.showGlobalModifiers, ...(settings.showGlobalModifiers || {}) },
     hitDice: { ...defaults.hitDice, ...(settings.hitDice || {}) },
   };
@@ -649,6 +656,36 @@ function checkFormula(mod) {
   return safe === 0 ? die : `${die}${safe > 0 ? '+' : ''}${safe}`;
 }
 
+function appendDiceExpressions(formula, value) {
+  let result = formula;
+  for (const expression of diceModifierExpressions(value)) result = appendFormulaExpression(result, expression);
+  return result;
+}
+
+function checkFormulaWithGlobal(mod, key) {
+  const modifiers = (character.settings.globalModifiers && character.settings.globalModifiers[key]) || [];
+  return appendDiceExpressions(checkFormula(mod), modifiers);
+}
+
+function checkFormulaWithExpressions(mod, expressions) {
+  let formula = checkFormula(mod);
+  for (const expression of diceModifierExpressions(expressions)) formula = appendFormulaExpression(formula, expression);
+  return formula;
+}
+
+function formulaForModeCheck(formula, mode) {
+  if (mode === 'normal') return formula;
+  const source = String(formula || '');
+  const match = /\d*d\d+/i.exec(source);
+  if (!match) return formula;
+  const [countText, faces] = match[0].split(/d/i);
+  const count = Math.max(1, Number(countText || 1) || 1);
+  const keep = mode === 'advantage' ? `kh${count}` : `kl${count}`;
+  const prefix = source.slice(0, match.index);
+  const rest = source.slice(match.index + match[0].length).replace(/k[hl]\d*/i, '');
+  return `${prefix}${count * 2}d${faces}${keep}${rest}`;
+}
+
 function modFromCheckFormula(formula) {
   const match = /^(\d*d\d+(?:k[hl]\d+)?)([+-]\d+)?$/i.exec(String(formula || '').trim());
   return match && match[2] ? Number(match[2]) : 0;
@@ -704,10 +741,12 @@ function rememberRoll(label, die, mod, total) {
   });
 }
 
-async function rollCheck(label, mod, forcedMode, kind = 'check') {
+async function rollCheck(label, mod, forcedMode, kind = 'check', fullFormula = null) {
   const safe = normaliseMod(mod);
   const mode = rollModeFor(forcedMode);
-  const formula = formulaForMode(safe, mode);
+  const formula = fullFormula
+    ? formulaForModeCheck(fullFormula, mode)
+    : formulaForMode(safe, mode);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, label);
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
@@ -768,7 +807,12 @@ function sendToCompendiumDiceRoller(formula, label) {
         return (async () => {
           try {
             if (!dice._wrpRoll && typeof dice._pInit === 'function') await Promise.resolve(dice._pInit());
-            return await dice.pRoll2(formula, { isUser: true, name, label });
+            const nat1Meta = {};
+            const rendered = await dice.pRoll2(formula, { isUser: true, name, label }, { nat1Meta });
+            if (typeof rendered === 'number' && Number.isFinite(rendered) && nat1Meta.naturalD20 != null) {
+              return { total: rendered, naturalD20: nat1Meta.naturalD20 };
+            }
+            return rendered;
           } catch (e) { return undefined; }
         })();
       }
@@ -784,24 +828,132 @@ function sendToCompendiumDiceRoller(formula, label) {
   return null;
 }
 
-async function rollDamage(label, damageText) {
-  const baseFormula = sanitizeDamageFormula(damageText);
-  if (!baseFormula) return;
-  const bonus = normaliseMod(character.settings.globalModifiers.damage);
-  const formula = bonus ? `${baseFormula}${bonus > 0 ? '+' : ''}${bonus}` : baseFormula;
+function doubleDamageDice(formula) {
+  return String(formula || '').replace(/(\d*)d(\d+)/gi, (_match, countText, faces) => `${Math.max(1, Number(countText || 1)) * 2}d${faces}`);
+}
+
+function damageResultLine(result) {
+  const rolled = result.total == null ? result.formula : `${result.formula} = ${result.total}`;
+  const type = result.type ? ` ${result.type}` : '';
+  return `${rolled}${type} damage`;
+}
+
+async function rollDamage(label, damageText, options = {}) {
+  const original = String(damageText || '').trim();
+  if (!original) return { formula: '', total: null, type: options.type || '', label };
+  const parsed = splitLegacyDamage(original);
+  let formula = parsed.roll.trim();
+  const type = String(options.type ?? options.damageType ?? parsed.type ?? '').trim();
+  if (!formula) return { formula: '', total: null, type, label };
+  for (const expression of allModifierExpressions(character.settings.globalModifiers.damage)) {
+    formula = appendFormulaExpression(formula, expression);
+  }
+  if (options.critical) formula = doubleDamageDice(formula);
+  if (options.critical && options.extraCritical) formula = appendFormulaExpression(formula, options.extraCritical);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
   const pending = sendToCompendiumDiceRoller(formula, label);
-  if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
+  const result = { formula, total: null, type, label, critical: !!options.critical };
+  if (pending === POSTED_ROLL) { // cross-origin bridge: the roller handles display
+    if (!options.silent) {
+      const extras = [type ? `${type} damage` : 'Damage', options.description].filter(Boolean);
+      showRollToast([`${label}: ${formula}`, ...extras].join('\n'));
+    }
+    return result;
+  }
   if (pending) {
     const response = await pending;
-    if (typeof response !== 'number' && !Number.isFinite(response?.total)) {
-      showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
+    if (typeof response === 'number' && Number.isFinite(response)) result.total = response;
+    else if (Number.isFinite(response?.total)) result.total = response.total;
+    else {
+      result.error = response?.error || 'The Compendium roller did not return a result.';
+      if (!options.silent) showRollToast(`${label}: ${result.error}`);
+      return result;
     }
-    return;
+  } else {
+    const total = rollLocalFormula(formula);
+    if (total == null) {
+      result.error = 'The formula could not be rolled.';
+      if (!options.silent) showRollToast(`${label}: ${formula}${type ? ` ${type}` : ''} damage`); return result;
+    }
+    result.total = total;
   }
-  const total = rollLocalFormula(formula);
-  if (total == null) { showRollToast(`${label}: ${formula}`); return; }
-  showRollToast(`${label}: ${formula} = ${total}`);
+  if (!options.silent) {
+    const lines = [`${label}: ${damageResultLine(result)}`];
+    if (options.description) lines.push(String(options.description));
+    showRollToast(lines.join('\n'));
+  }
+  return result;
+}
+
+function naturalD20FromResponse(response) {
+  if (!response || typeof response === 'number') return null;
+  const value = response.naturalD20 ?? response.naturalRoll ?? response.natural ?? response.dieRoll ?? response.roll ?? response.meta?.naturalD20 ?? response.metadata?.naturalD20;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+async function rollAttack(label, attack, index) {
+  const a = attack || {};
+  const fullFormula = attackRollFormula(a);
+  const mode = rollModeFor();
+  const formula = formulaForModeCheck(fullFormula, mode);
+  const range = String(a.range ?? a.attackRange ?? a.reach ?? a.distance ?? '').trim();
+  const rendererLabel = (range ? `${label} (${range})` : label).slice(0, 100);
+  try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label: rendererLabel, name: character?.name || 'Character' } })); } catch (e) {}
+  const pending = sendToCompendiumDiceRoller(formula, rendererLabel);
+  let total = null;
+  let critical = false;
+  let error = '';
+  let response = null;
+  if (pending === POSTED_ROLL) { // cross-origin bridge: the roller handles display
+    // Results are rendered by the Compendium roller; damage and context are sent separately.
+  } else if (pending) {
+    response = await pending;
+    if (typeof response === 'number' && Number.isFinite(response)) total = response;
+    else if (Number.isFinite(response?.total)) total = response.total;
+    else error = response?.error || 'The Compendium roller did not return a result.';
+    if (response?.isCritical === true || response?.critical === true || response?.isCrit === true) critical = true;
+    const natural = naturalD20FromResponse(response);
+    if (natural != null && natural >= critRange(a)) critical = true;
+  } else {
+    const localMeta = {};
+    total = rollLocalFormula(formula, localMeta);
+    if (total == null) error = 'The attack formula could not be rolled.';
+    if (localMeta.naturalD20 != null && localMeta.naturalD20 >= critRange(a)) critical = true;
+  }
+  const attackLine = `${label}: Attack roll ${formula}${total == null ? '' : ` = ${total}`}`;
+  const output = [critical ? `${attackLine}; Critical hit!` : attackLine];
+  if (range) output.push(`Range: ${range}`);
+  if (error) output.push(error);
+  const damageEntries = attackDamageEntries(a);
+  let damageNumber = 0;
+  for (const entry of damageEntries) {
+    if (!String(damageEntryRoll(entry) || '').trim()) continue;
+    const formulaBase = damageBaseFormula(entry, a);
+    if (!formulaBase) continue;
+    damageNumber++;
+    const type = damageEntryType(entry);
+    const damageResult = await rollDamage(`${label} damage${damageEntries.length > 1 ? ` ${damageNumber}` : ''}`, formulaBase, {
+      silent: true,
+      critical,
+      type,
+      extraCritical: damageCritical(entry),
+      description: '',
+    });
+    output.push(damageResultLine(damageResult));
+    if (damageResult.error) output.push(damageResult.error);
+  }
+  const description = attackDescription(a);
+  if (description) output.push(`Description: ${description}`);
+  if (savingThrowEnabled(a)) {
+    const savingAttribute = savingThrowAttribute(a);
+    const savingLabel = savingAttribute === 'none' ? '' : `${attributeName(savingAttribute)} `;
+    output.push(`Save: DC ${saveDcOutput(a)} ${savingLabel}saving throw`.replace(/\s+/g, ' '));
+    const effects = saveEffect(a);
+    if (effects) output.push(`Save effects: ${effects}`);
+  }
+  showRollToast(output.join('\n'));
+  return { formula, total, critical, damageCount: damageNumber };
 }
 
 async function rollHitDie(classIndex) {
@@ -871,7 +1023,7 @@ function hitDiceMarkup() {
 
 // Minimal local evaluator for dice formulas (NdM terms plus flat modifiers) used when the sheet
 // is opened standalone. The compendium roller handles any additional grammar when embedded.
-function rollLocalFormula(formula) {
+function rollLocalFormula(formula, meta = null) {
   const cleaned = String(formula || '').replace(/\s+/g, '');
   if (!cleaned || !/^[0-9dDkhlKHLroar+\-<>!]+$/i.test(cleaned)) return null;
   const tokens = cleaned.match(/[+-]?[^+-]+/g) || [];
@@ -880,18 +1032,30 @@ function rollLocalFormula(formula) {
     const sign = token.startsWith('-') ? -1 : 1;
     const body = token.replace(/^[+-]/, '');
     const dice = /^(\d*)d(\d+)((?:k[hl]\d*|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+)*)$/i.exec(body);
-    if (dice) total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3]);
+    if (dice) total += sign * rollDiceWithModifiers(dice[1], dice[2], dice[3], meta);
     else if (/^\d+$/.test(body)) total += sign * Number(body);
     else return null;
   }
   return total;
 }
 
-function rollDiceWithModifiers(countText, facesText, modifierText) {
+function rollDiceWithModifiers(countText, facesText, modifierText, meta = null) {
   const count = Math.min(100, Math.max(1, Number(countText || 1)));
   const faces = Math.max(2, Number(facesText) || 0);
   const rollDie = () => ({ val: secureRandomInt(faces) + 1 });
   const rolls = Array.from({ length: count }, rollDie);
+  const isFirstDice = !!meta && !meta.diceCount;
+  const originalFirstRolls = rolls.map(roll => roll.val);
+  if (isFirstDice && faces === 20) {
+    const suffix = String(modifierText || '').toLowerCase();
+    const keepOneHigh = suffix.includes('kh1') || /\bkh(?!\d)/.test(suffix);
+    const keepOneLow = suffix.includes('kl1') || /\bkl(?!\d)/.test(suffix);
+    let natural = originalFirstRolls[0];
+    if (keepOneHigh) natural = Math.max(...originalFirstRolls);
+    if (keepOneLow) natural = Math.min(...originalFirstRolls);
+    meta.naturalD20 = natural;
+  }
+  if (meta) meta.diceCount = (meta.diceCount || 0) + 1;
   const suffix = String(modifierText || '');
   const modifierPattern = /k[hl]\d*|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+/gi;
   const modifiers = [...suffix.matchAll(modifierPattern)].map(match => match[0]);
@@ -1179,11 +1343,24 @@ function render() {
   bindViewControls();
   // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller or VTT room chat)
   root.querySelectorAll('[data-roll-formula]').forEach((btn) => btn.addEventListener('click', () => {
-    rollCheck(btn.dataset.rollLabel || 'Check', modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
+    const label = btn.dataset.rollLabel || 'Check';
+    if (btn.dataset.attackIndex != null) {
+      const index = +btn.dataset.attackIndex;
+      rollAttack(label, (character.attacks || [])[index] || {}, index);
+      return;
+    }
+    if (btn.dataset.rollFullFormula) {
+      rollCheck(label, 0, btn.dataset.rollMode, btn.dataset.rollKind, btn.dataset.rollFullFormula);
+      return;
+    }
+    rollCheck(label, modFromCheckFormula(btn.dataset.rollFormula), btn.dataset.rollMode, btn.dataset.rollKind);
   }));
-  // damage rolls (attacks tab): arbitrary dice expressions from the damage field
+  // damage rolls (attacks tab): arbitrary dice expressions, damage type, and description
   root.querySelectorAll('[data-roll-damage]').forEach((btn) => btn.addEventListener('click', () => {
-    rollDamage(btn.dataset.rollLabel || 'Damage', btn.dataset.rollDamage);
+    rollDamage(btn.dataset.rollLabel || 'Damage', btn.dataset.rollDamage, {
+      type: btn.dataset.rollDamageType || '',
+      description: btn.dataset.rollDescription || '',
+    });
   }));
   root.querySelectorAll('[data-roll-hit-die]').forEach((btn) => btn.addEventListener('click', () => {
     rollHitDie(Number(btn.dataset.rollHitDie));
@@ -1207,6 +1384,69 @@ function render() {
     if (index < 0 || index >= character.classes.length) return;
     character.classes.splice(index, 1);
     classesChanged();
+  }));
+  root.querySelectorAll('[data-global-modifier-add]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
+    const key = btn.dataset.globalModifierAdd;
+    if (!GLOBAL_MODIFIER_KEYS.includes(key)) return;
+    const list = globalModifierList(key);
+    list.push({ id: `gm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, name: '', value: '', enabled: true });
+    character.updatedAt = new Date().toISOString();
+    void persist(); render();
+  }));
+  root.querySelectorAll('[data-global-modifier-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
+    const [key, rawIndex] = String(btn.dataset.globalModifierRemove || '').split('.');
+    if (!GLOBAL_MODIFIER_KEYS.includes(key)) return;
+    const list = globalModifierList(key);
+    const index = +rawIndex;
+    if (index < 0 || index >= list.length) return;
+    list.splice(index, 1);
+    character.updatedAt = new Date().toISOString();
+    void persist(); render();
+  }));
+  root.querySelectorAll('[data-attack-modifier-add]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character || !Array.isArray(character.attacks)) return;
+    const index = +btn.dataset.attackModifierAdd;
+    const attack = character.attacks[index];
+    if (!attack) return;
+    if (!Array.isArray(attack.additionalBonuses)) attack.additionalBonuses = normalizeGlobalModifierList(attack.additionalBonuses || attack.extraBonuses || []);
+    attack.additionalBonuses.push({ id: `am_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, name: '', value: '', enabled: true });
+    character.updatedAt = new Date().toISOString();
+    void persist(); render();
+  }));
+  root.querySelectorAll('[data-attack-modifier-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character || !Array.isArray(character.attacks)) return;
+    const [rawAttack, rawModifier] = String(btn.dataset.attackModifierRemove || '').split('.');
+    const attack = character.attacks[+rawAttack];
+    if (!attack || !Array.isArray(attack.additionalBonuses)) return;
+    const index = +rawModifier;
+    if (index < 0 || index >= attack.additionalBonuses.length) return;
+    attack.additionalBonuses.splice(index, 1);
+    character.updatedAt = new Date().toISOString();
+    void persist(); render();
+  }));
+  root.querySelectorAll('[data-attack-damage-add]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character || !Array.isArray(character.attacks)) return;
+    const index = +btn.dataset.attackDamageAdd;
+    const attack = character.attacks[index];
+    if (!attack) return;
+    if (!Array.isArray(attack.damages)) attack.damages = attackDamageEntries(attack);
+    attack.damages.push(blankAttackDamage());
+    character.updatedAt = new Date().toISOString();
+    void persist(); render();
+  }));
+  root.querySelectorAll('[data-attack-damage-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character || !Array.isArray(character.attacks)) return;
+    const [rawAttack, rawDamage] = String(btn.dataset.attackDamageRemove || '').split('.');
+    const attack = character.attacks[+rawAttack];
+    if (!attack) return;
+    if (!Array.isArray(attack.damages)) attack.damages = attackDamageEntries(attack);
+    const index = +rawDamage;
+    if (index < 0 || index >= attack.damages.length) return;
+    attack.damages.splice(index, 1);
+    character.updatedAt = new Date().toISOString();
+    void persist(); render();
   }));
   if (LIVE) {
     bindLiveControls(previous, scroll);
@@ -1235,9 +1475,11 @@ function render() {
   }));
   // attacks (page 1): settings toggle + delete + add, same pattern as resources
   root.querySelectorAll('[data-attack-settings]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
     toggleSet(attackUi.editing, btn.dataset.attackSettings); render();
   }));
   root.querySelectorAll('[data-attack-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
     const i = +btn.dataset.attackRemove;
     const list = Array.isArray(character.attacks) ? character.attacks : [];
     if (i < 0 || i >= list.length) return;
@@ -1356,7 +1598,7 @@ function classSettingsDialog(d) {
   }).join('');
 
   const spellcasting = d.spellcasting || {};
-  const slotRows = spellSlotRows(spellcasting);
+  const slotRows = additionalSpellSlotRows(spellcasting);
   const settings = character.settings || {};
   return `<dialog id="nat1-class-settings-dialog" class="class-settings-dialog" ${classSettingsOpen ? 'open' : ''} aria-labelledby="nat1-class-settings-title">
     <div class="class-settings-dialog__header">
@@ -1367,7 +1609,7 @@ function classSettingsDialog(d) {
     <div class="class-settings-dialog__list">
       ${rows || '<p class="muted">No classes yet.</p>'}
     </div>
-    <button type="button" class="feature-add class-setting__add" data-class-add aria-label="Add class" title="Add class for multiclassing">Add class</button>
+    <button type="button" class="feature-add class-setting__add" data-class-add aria-label="Add class" title="Add class">+</button>
     <section class="class-settings-dialog__section">
       <div class="section-title">PROFICIENCY BONUS</div>
       <div class="class-settings-dialog__proficiency">
@@ -1378,10 +1620,9 @@ function classSettingsDialog(d) {
       </div>
     </section>
     <section class="class-settings-dialog__section">
-      <div class="section-title">SPELL SLOTS</div>
-      ${spellcasting.hasSpellcasting
-        ? `<table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody><tr><td>0</td><td>-</td><td>-</td></tr>${slotRows}</tbody></table>`
-        : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
+      <div class="section-title">ADDITIONAL SPELL SLOTS</div>
+      <p class="muted">Adds slots above the usual class logic.</p>
+      <table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>ADDITIONAL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody>${slotRows}</tbody></table>
     </section>
     <section class="class-settings-dialog__section">
       <div class="section-title">OTHER CLASS SETTINGS</div>
@@ -1396,9 +1637,21 @@ function classSettingsDialog(d) {
   </dialog>`;
 }
 
-function spellSlotRows(s) {
-  const slots = (Array.isArray(s.slots) ? s.slots : []).filter((x) => x.level >= 1);
-  return slots.map((x) => `<tr><td>${x.level}</td><td><input type="number" min="0" data-path="spells.slots.${x.level}.total" value="${esc(x.totalTracked ?? x.total ?? 0)}"></td><td><input type="number" min="0" data-path="spells.slots.${x.level}.used" value="${esc(x.used ?? 0)}"></td></tr>`).join('');
+function additionalSpellSlotRows(s) {
+  const slots = Array.isArray(s.slots) ? s.slots : [];
+  const extras = (character.spells && character.spells.additionalSlots) || {};
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => {
+    const slot = slots.find((x) => x.level === level) || {};
+    const additional = nonNegativeInteger(extras[level]);
+    const total = Number(slot.totalTracked ?? ((Number(slot.classTotal) || 0) + additional)) || 0;
+    const used = Number(slot.used) || 0;
+    return `<tr><td>${level}</td><td><input type="number" min="0" step="1" data-path="spells.additionalSlots.${level}" value="${additional}"></td><td>${total}</td><td><input type="number" min="0" step="1" data-path="spells.slots.${level}.used" value="${esc(used)}"></td></tr>`;
+  }).join('');
+}
+
+function nonNegativeInteger(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
 function classOptionValue(option) { return `${(option && option.name) || ''}|${(option && option.source) || ''}`; }
@@ -1475,36 +1728,33 @@ function page1(d) {
       <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${esc(d.scores[a])}" min="1" max="30">
     </div>`;
   }).join('');
-  const saveOptions = `
-    <label class="save-bonus"><span class="f__label">BONUS MODIFIER TO SAVING THROWS</span>
-      <input type="number" data-path="proficiencies.saveBonus" value="${esc(character.proficiencies.saveBonus ?? 0)}" step="1">
-    </label>`;
-  const globalSaveOption = character.settings.showGlobalModifiers.savingThrow
-    ? `<label class="save-bonus"><span class="f__label">GLOBAL SAVING THROW MODIFIER</span><input type="number" data-path="settings.globalModifiers.savingThrow" value="${esc(character.settings.globalModifiers.savingThrow ?? 0)}" step="1"></label>`
+  const showGlobalModifiers = character.settings.showGlobalModifiers || {};
+  const saveOptions = showGlobalModifiers.savingThrow
+    ? `<div class="save-options">${globalModifierEditor('savingThrow', 'Saving throw modifier')}</div>`
     : '';
 
   const saves = ABILITIES.map((a) => {
     const label = `${ABILITY_NAME[a]} saving throw`;
     const mod = d.savingThrows[a].mod;
-    const formula = checkFormula(mod);
+    const formula = checkFormulaWithGlobal(mod, 'savingThrow');
     return `
     <div class="save">
       ${stateCircle(proficiencyState(d.savingThrows[a].proficient, d.savingThrows[a].expertise), 'save-circle', a, `${ABILITY_NAME[a]} saving throw`)}
-      <button type="button" class="save__name rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${ABILITY_NAME[a]}</button>
-      <button type="button" class="save__mod rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(mod)}</button>
+      <button type="button" class="save__name rollable" data-roll-formula="${checkFormula(mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${ABILITY_NAME[a]}</button>
+      <button type="button" class="save__mod rollable" data-roll-formula="${checkFormula(mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(mod)}</button>
     </div>`;
   }).join('');
 
   const skills = SKILLS.map((s) => {
     const sk = d.skills.find((x) => x.id === s.id);
     const label = `${s.name} check`;
-    const formula = checkFormula(sk.mod);
+    const formula = checkFormulaWithGlobal(sk.mod, 'skill');
     return `
     <div class="skill">
       ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
-      <button type="button" class="skill__name rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
+      <button type="button" class="skill__name rollable" data-roll-formula="${checkFormula(sk.mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
       ${abilityDropdown(sk)}
-      <button type="button" class="skill__mod rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
+      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(sk.mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
     </div>`;
   }).join('');
 
@@ -1518,7 +1768,7 @@ function page1(d) {
       <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability">
         ${ABILITIES.map((a) => `<option value="${a}" ${cs.ability === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
       </select>
-      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(customMod)}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${checkFormula(customMod)})">${fmtMod(customMod)}</button>
+      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(customMod)}" data-roll-full-formula="${checkFormulaWithGlobal(customMod, 'skill')}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${checkFormulaWithGlobal(customMod, 'skill')})">${fmtMod(customMod)}</button>
       <button type="button" class="rm" data-remove-custom="${i}" title="remove">x</button>
     </div>`;
   }).join('');
@@ -1526,10 +1776,7 @@ function page1(d) {
     <div class="skill-options">
       ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
       ${check('Guidance', !!character.proficiencies.guidance, 'proficiencies.guidance')}
-      <label class="skill-bonus"><span class="f__label">BONUS MODIFIER TO SKILL</span>
-        <input type="number" data-path="proficiencies.skillBonus" value="${esc(character.proficiencies.skillBonus ?? 0)}" step="1">
-      </label>
-      ${character.settings.showGlobalModifiers.skill ? `<label class="skill-bonus"><span class="f__label">GLOBAL SKILL MODIFIER</span><input type="number" data-path="settings.globalModifiers.skill" value="${esc(character.settings.globalModifiers.skill ?? 0)}" step="1"></label>` : ''}
+      ${showGlobalModifiers.skill ? globalModifierEditor('skill', 'Skill modifier') : ''}
     </div>`;
 
   const realResourceCount = (character.resources || []).length;
@@ -1607,7 +1854,7 @@ function page1(d) {
             <div class="col1-right box">
               <div class="insp">${inspirationsList(d)}</div>
               <div class="prof-bonus box"><span class="f__label">PROFICIENCY BONUS</span><div class="big">${fmtMod(d.proficiencyBonus)}</div></div>
-              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}${globalSaveOption}</div>
+              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}</div>
               <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div>${skillOptions}</div>
             </div>
           </div>
@@ -1631,7 +1878,7 @@ function page1(d) {
             ${character.settings.showGlobalModifiers.armorClass ? `<input class="combat__modifier" type="number" step="1" data-path="settings.globalModifiers.armorClass" value="${esc(character.settings.globalModifiers.armorClass ?? 0)}" aria-label="Global armor class modifier" title="Global armor class modifier">` : ''}
           </div>
           <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}
-            <button type="button" class="initiative-roll rollable" data-roll-formula="${checkFormula(d.initiative)}" data-roll-label="Initiative" data-roll-mode="${esc(character.settings.initiative.rollMode)}" title="Roll initiative (${checkFormula(d.initiative)})">Roll</button>
+            <button type="button" class="initiative-roll rollable" data-roll-formula="${checkFormula(d.initiative)}" data-roll-full-formula="${checkFormulaWithExpressions(d.initiative, character.settings.initiative.modifier)}" data-roll-label="Initiative" data-roll-mode="${esc(character.settings.initiative.rollMode)}" title="Roll initiative (${checkFormulaWithExpressions(d.initiative, character.settings.initiative.modifier)})">Roll</button>
           </div>
           <div class="combat__item combat__item--passive"><span class="f__label">PASSIVE PERCEPTION</span><div class="combat__num">${d.passivePerception}</div></div>
         </div>
@@ -1676,8 +1923,9 @@ function page1(d) {
           </div>
           ${hitDiceMarkup()}
           <div class="hp__row hp__row--death">${deathSavesCircles(SUN_SVG,'successSlots', d.deathSaves.successSlots || normSlots(null, d.deathSaves.successes), 'Success')}${deathSavesCircles(SKULL_SVG,'failureSlots', d.deathSaves.failureSlots || normSlots(null, d.deathSaves.failures), 'Failure')}
-            <button type="button" class="death-save-roll rollable" data-roll-formula="${checkFormula(character.settings.globalModifiers.deathSave)}" data-roll-label="Death saving throw" title="Roll death saving throw">Roll</button>
+            <button type="button" class="death-save-roll rollable" data-roll-formula="${checkFormula(numericModifierTotal(character.settings.globalModifiers.deathSave))}" data-roll-full-formula="${checkFormulaWithGlobal(numericModifierTotal(character.settings.globalModifiers.deathSave), 'deathSave')}" data-roll-label="Death saving throw" title="Roll death saving throw">Roll</button>
           </div>
+          ${character.settings.showGlobalModifiers.deathSave ? globalModifierEditor('deathSave', 'Global death save modifier') : ''}
         </div>
 
         <div class="box attacks"><div class="section-title">ATTACKS</div>
@@ -1719,7 +1967,7 @@ function customSkillMod(cs, d) {
   const proficiency = cs.expertise ? 2 * d.proficiencyBonus : (proficient ? d.proficiencyBonus : (character.proficiencies.jackOfAllTrades ? Math.floor(d.proficiencyBonus / 2) : 0));
   const bonusRaw = Number(character.proficiencies.skillBonus);
   const bonus = Number.isFinite(bonusRaw) ? bonusRaw : 0;
-  return base + proficiency + bonus + (Number(character.settings.globalModifiers.skill) || 0);
+  return base + proficiency + bonus + numericModifierTotal(character.settings.globalModifiers.skill);
 }
 
 // ================= PAGE 2 (Background) =================
@@ -1754,8 +2002,6 @@ function page2(d) {
 // ================= PAGE 3 (Spells, separate later) =================
 function page3(d) {
   const s = d.spellcasting;
-  const slots = s.slots.filter((x) => x.level >= 1);
-  const slotRows = slots.map((x) => `<tr><td>${x.level}</td><td><input type="number" value="${esc(x.totalTracked ?? x.total ?? 0)}"></td><td><input type="number" value="${x.used ?? 0}"></td></tr>`).join('');
   return el(`
   <div class="page3">
     <div class="spellcast-top">
@@ -1764,17 +2010,20 @@ function page3(d) {
         <label class="f sc-ability"><span class="f__label">SPELLCASTING ABILITY</span><input class="f__input" data-path="spells.spellcastingAbility" value="${esc((s.spellcastingAbility || '').toUpperCase())}"></label>
       </div>
       <div class="sc-right">
-        <div class="box stat"><span class="f__label">SPELL SAVE DC</span><div class="big">${esc(s.spellSaveDC)}</div></div>
-        <div class="box stat"><span class="f__label">SPELL ATTACK BONUS</span><div class="big">${fmtMod(s.spellAttackBonus)}</div></div>
+        <div class="box stat"><span class="f__label">SPELL SAVE DC</span><div class="big">${esc(appendDiceExpressions(String(s.spellSaveDC), character.settings.globalModifiers.spellSaveDc))}</div></div>
+        <div class="box stat"><span class="f__label">SPELL ATTACK BONUS</span>
+          <button type="button" class="big rollable" data-roll-formula="${checkFormula(s.spellAttackBonus)}" data-roll-full-formula="${checkFormulaWithGlobal(s.spellAttackBonus, 'magicAttack')}" data-roll-label="Spell attack" title="Roll spell attack (${checkFormulaWithGlobal(s.spellAttackBonus, 'magicAttack')})">${fmtMod(s.spellAttackBonus)}</button>
+        </div>
+      </div>
+      <div class="spellcast-modifiers">
+        ${character.settings.showGlobalModifiers.spellSaveDc ? globalModifierEditor('spellSaveDc', 'Spell save DC modifier') : ''}
+        ${character.settings.showGlobalModifiers.magicAttack ? globalModifierEditor('magicAttack', 'Magic attack modifier') : ''}
       </div>
     </div>
     ${pageNav(3)}
     <p class="muted">Spells page is not part of this restructure and will be worked on separately.</p>
     ${s.hasSpellcasting ? '' : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
-    <div class="spells-layout">
-      <div class="box"><div class="section-title">SPELL SLOTS</div><table class="slots"><thead><tr><th>LEVEL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody><tr><td>0</td><td>-</td><td>-</td></tr>${slotRows}</tbody></table></div>
-      <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
-    </div>
+    <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
   </div>`);
 }
 
@@ -1910,20 +2159,48 @@ function spellDuration(duration) {
   }).join(', ');
 }
 
+function globalModifierList(key) {
+  const globalModifiers = character.settings.globalModifiers;
+  if (!Array.isArray(globalModifiers[key])) globalModifiers[key] = normalizeGlobalModifierList(globalModifiers[key]);
+  return globalModifiers[key];
+}
+
+function globalModifierEditor(key, label) {
+  const list = normalizeGlobalModifierList(character.settings.globalModifiers[key]);
+  const rows = list.map((modifier, index) => `
+    <div class="global-modifier__row" data-global-modifier-row="${esc(modifier.id || `${key}-${index}`)}">
+      <input type="checkbox" class="modifier-circle" data-path="settings.globalModifiers.${key}.${index}.enabled" ${modifier.enabled !== false ? 'checked' : ''} aria-label="Enable modifier">
+      <input type="text" data-path="settings.globalModifiers.${key}.${index}.name" value="${esc(modifier.name || '')}" placeholder="Modifier name" aria-label="Modifier name">
+      <input type="text" data-path="settings.globalModifiers.${key}.${index}.value" value="${esc(modifier.value ?? '')}" placeholder="Number or dice script, e.g. 1d4 + 1" aria-label="Bonus">
+      <button type="button" class="rm" data-global-modifier-remove="${key}.${index}" title="Remove modifier" aria-label="Remove modifier">x</button>
+    </div>`).join('');
+  return `<section class="global-modifier-window" data-global-modifier="${key}" aria-label="${esc(label)}">
+    <div class="section-title">${esc(label)}</div>
+    <div class="global-modifier__list">${rows || '<p class="muted">No modifiers.</p>'}</div>
+    <button type="button" class="feature-add" data-global-modifier-add="${key}" title="Add modifier" aria-label="Add modifier">+</button>
+  </section>`;
+}
+
 // ================= PAGE 4 (Settings) =================
 function page4(d) {
   const settings = character.settings;
   const rollMode = ['advantage', 'disadvantage'].includes(settings.rollQuery) ? settings.rollQuery : 'normal';
-  const globalModifierFields = [
-    ['savingThrow', 'Saving throw'], ['skill', 'Skill'], ['attack', 'Attack'],
-    ['damage', 'Damage'], ['armorClass', 'Armor Class'],
-  ].map(([key, label]) => `
+  const showGlobalModifiers = settings.showGlobalModifiers || {};
+  const globalModifierToggles = [
+    ['savingThrow', 'Saving throw'], ['skill', 'Skill'], ['attack', 'Attack'], ['damage', 'Damage'],
+    ['magicAttack', 'Magic attack'], ['spellSaveDc', 'Spell save DC'], ['deathSave', 'Death save'],
+  ].map(([key, label]) => check(
+    `Show global ${label.toLowerCase()} modifier field`,
+    !!showGlobalModifiers[key],
+    `settings.showGlobalModifiers.${key}`,
+  )).join('');
+  const armorClassField = `
     <div class="sheet-setting__modifier">
-      ${check(`Show global ${label.toLowerCase()} modifier field`, !!settings.showGlobalModifiers[key], `settings.showGlobalModifiers.${key}`)}
-      <label class="sheet-setting__number">${label} modifier
-        <input type="number" step="1" data-path="settings.globalModifiers.${key}" value="${esc(settings.globalModifiers[key] ?? 0)}">
+      ${check('Show global armor class modifier field', !!settings.showGlobalModifiers.armorClass, 'settings.showGlobalModifiers.armorClass')}
+      <label class="sheet-setting__number">Armor Class modifier
+        <input type="number" step="1" data-path="settings.globalModifiers.armorClass" value="${esc(settings.globalModifiers.armorClass ?? 0)}">
       </label>
-    </div>`).join('');
+    </div>`;
   const abilityModifiers = ABILITIES.map((ability) => `
     <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
       <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
@@ -1955,30 +2232,24 @@ function page4(d) {
       </section>
       <section class="box">
         <div class="section-title">GLOBAL MODIFIERS</div>
-        ${globalModifierFields}
-        <label class="sheet-setting__number">Magic attack modifier
-          <input type="number" step="1" data-path="settings.globalModifiers.magicAttack" value="${esc(settings.globalModifiers.magicAttack ?? 0)}">
-        </label>
-        <label class="sheet-setting__number">Spell save DC modifier
-          <input type="number" step="1" data-path="settings.globalModifiers.spellSaveDc" value="${esc(settings.globalModifiers.spellSaveDc ?? 0)}">
-        </label>
-        <label class="sheet-setting__number">Death save modifier
-          <input type="number" step="1" data-path="settings.globalModifiers.deathSave" value="${esc(settings.globalModifiers.deathSave ?? 0)}">
-        </label>
+        ${globalModifierToggles}
+        ${armorClassField}
       </section>
       <section class="box">
         <div class="section-title">ABILITY &amp; INITIATIVE</div>
         <div class="sheet-settings__grid">${abilityModifiers}</div>
-        <label class="sheet-setting__number">Initiative modifier
-          <input type="number" step="1" data-path="settings.initiative.modifier" value="${esc(settings.initiative.modifier ?? 0)}">
-        </label>
-        <label>Initiative style
-          <select data-path="settings.initiative.rollMode">
-            <option value="normal" ${settings.initiative.rollMode === 'normal' ? 'selected' : ''}>Normal</option>
-            <option value="advantage" ${settings.initiative.rollMode === 'advantage' ? 'selected' : ''}>Advantage</option>
-            <option value="disadvantage" ${settings.initiative.rollMode === 'disadvantage' ? 'selected' : ''}>Disadvantage</option>
-          </select>
-        </label>
+        <div class="initiative-settings">
+          <label>Initiative style
+            <select data-path="settings.initiative.rollMode">
+              <option value="normal" ${settings.initiative.rollMode === 'normal' ? 'selected' : ''}>Normal</option>
+              <option value="advantage" ${settings.initiative.rollMode === 'advantage' ? 'selected' : ''}>Advantage</option>
+              <option value="disadvantage" ${settings.initiative.rollMode === 'disadvantage' ? 'selected' : ''}>Disadvantage</option>
+            </select>
+          </label>
+          <label class="sheet-setting__number">Initiative bonus
+            <input type="text" data-path="settings.initiative.modifier" value="${esc(settings.initiative.modifier ?? '')}" placeholder="Number or dice script, e.g. 1d4 + 1">
+          </label>
+        </div>
         ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
       </section>
       <section class="box">
@@ -2036,6 +2307,12 @@ function bindInputs(root) {
         input.reportValidity();
         return;
       }
+      const attackCritRangeMatch = path.match(/^attacks\.\d+\.critRange$/);
+      if (attackCritRangeMatch && val != null && (!Number.isInteger(Number(val)) || Number(val) < 1 || Number(val) > 20)) {
+        input.setCustomValidity('Critical hit range must be a whole number between 1 and 20.');
+        input.reportValidity();
+        return;
+      }
       input.setCustomValidity('');
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (input.type === 'number' && val !== '') val = Number(val);
@@ -2050,6 +2327,13 @@ function bindInputs(root) {
       const classHitDiceMatch = path.match(/^classes\.(\d+)\.hitDiceFaces$/);
       if (classHitDiceMatch && val != null && (!Number.isInteger(val) || val < 2 || val > 100)) {
         input.setCustomValidity('Hit dice must be a whole number from 2 to 100.');
+        input.reportValidity();
+        return;
+      }
+      const additionalSlotMatch = path.match(/^spells\.additionalSlots\.[1-9]$/);
+      if (additionalSlotMatch && val == null) val = 0;
+      if (additionalSlotMatch && val != null && (!Number.isInteger(val) || val < 0)) {
+        input.setCustomValidity('Additional spell slots must be a whole number of zero or more.');
         input.reportValidity();
         return;
       }
@@ -2707,49 +2991,247 @@ function blankItem() {
 function attackKey(i) { return String(i); }
 
 function blankAttack() {
-  return { name: '', bonus: 0, damage: '', notes: '' };
+  return {
+    name: '',
+    attackRoll: '1d20',
+    attribute: 'none',
+    range: '',
+    proficient: false,
+    critRange: 20,
+    additionalBonuses: [],
+    bonus: 0,
+    damage: '',
+    damages: [blankAttackDamage()],
+    savingThrow: false,
+    saveAttribute: 'none',
+    dcAttribute: 'spell',
+    saveEffect: '',
+    description: '',
+    notes: '',
+  };
 }
 
 function attacksBlock() {
   const attacks = Array.isArray(character.attacks) ? character.attacks : [];
   const rows = attacks.map((atk, i) => attackEntry(atk || {}, i)).join('');
   return `<div class="attack-list" data-attack-list>
-      <div class="attack__global-modifiers">
-        ${character.settings.showGlobalModifiers.attack ? `<label>Global attack modifier <input type="number" step="1" data-path="settings.globalModifiers.attack" value="${esc(character.settings.globalModifiers.attack ?? 0)}"></label>` : ''}
-        ${character.settings.showGlobalModifiers.damage ? `<label>Global damage modifier <input type="number" step="1" data-path="settings.globalModifiers.damage" value="${esc(character.settings.globalModifiers.damage ?? 0)}"></label>` : ''}
-      </div>
       <div class="attack__row attack__row--head">
-        <span>NAME</span><span>ATK BONUS</span><span>DAMAGE/TYPE</span><span aria-hidden="true"></span>
+        <span>NAME</span><span>ATTACK ROLL</span><span>DAMAGE ROLL</span><span aria-hidden="true"></span>
       </div>
       ${rows || '<div class="attack-empty">No attacks yet. Add one below.</div>'}
+      ${(character.settings.showGlobalModifiers.attack || character.settings.showGlobalModifiers.damage) ? `<div class="attack__global-modifiers">
+        ${character.settings.showGlobalModifiers.attack ? globalModifierEditor('attack', 'Global attack modifier') : ''}
+        ${character.settings.showGlobalModifiers.damage ? globalModifierEditor('damage', 'Global damage modifier') : ''}
+      </div>` : ''}
       <div class="feature-footer">
         <button type="button" class="feature-add" data-attack-add aria-label="Add attack" title="Add attack">${PLUS_SVG}</button>
       </div>
     </div>`;
 }
 
+function appendAllModifierExpressions(formula, value) {
+  let result = formula;
+  for (const expression of allModifierExpressions(value)) result = appendFormulaExpression(result, expression);
+  return result;
+}
+
+function damageEntryRoll(entry) {
+  return (entry && (entry.roll ?? entry.damageRoll ?? entry.formula ?? entry.expression ?? entry.damage)) || '';
+}
+function damageEntryType(entry) { return (entry && (entry.type ?? entry.damageType)) || ''; }
+
+function splitLegacyDamage(raw) {
+  const value = String(raw || '').trim();
+  const match = /^(.*\S)\s+([A-Za-z][A-Za-z -]*)$/.exec(value);
+  if (match) {
+    const possibleType = match[2].trim();
+    if (!/^(?:k[hl]|d[hl]|ro|rr|ra|r|x|cs|cf|mi|ma)$/i.test(possibleType)) return { roll: match[1].trim(), type: possibleType };
+  }
+  return { roll: value, type: '' };
+}
+
+function attackDamageEntries(a) {
+  if (Array.isArray(a.damages)) return a.damages;
+  if (Array.isArray(a.damageEntries)) return a.damageEntries;
+  if (Array.isArray(a.damageRolls)) return a.damageRolls;
+  const raw = String(a.damage || '').trim();
+  if (!raw) return [];
+  const legacy = splitLegacyDamage(raw);
+  const explicitType = a.type ?? a.damageType;
+  return [{ id: 'legacy-damage', roll: legacy.roll || raw, type: String(explicitType ?? legacy.type ?? '').trim() }];
+}
+
+function attackRollFormula(a) {
+  let formula = String(a.attackRoll || a.attackRollExpression || '1d20').trim() || '1d20';
+  const attribute = attackAttribute(a);
+  formula = appendFormulaExpression(formula, abilityModifier(attribute));
+  const legacyBonus = normaliseMod(a.bonus);
+  if (legacyBonus) formula = appendFormulaExpression(formula, legacyBonus);
+  if (a.proficient) formula = appendFormulaExpression(formula, attackDerived().proficiencyBonus);
+  const perAttackBonuses = Array.isArray(a.additionalBonuses) && a.additionalBonuses.length
+    ? a.additionalBonuses
+    : (a.extraBonuses || a.additionalBonuses || []);
+  formula = appendAllModifierExpressions(formula, perAttackBonuses);
+  formula = appendAllModifierExpressions(formula, (character.settings.globalModifiers && character.settings.globalModifiers.attack) || []);
+  return formula;
+}
+
+function attackAdditionalBonusesEditor(index, a) {
+  const source = Array.isArray(a.additionalBonuses) && a.additionalBonuses.length
+    ? a.additionalBonuses
+    : (a.extraBonuses || a.additionalBonuses || []);
+  const list = normalizeGlobalModifierList(source);
+  const modifier = list[0] || { enabled: true, value: '' };
+  const listName = !(Array.isArray(a.additionalBonuses) && a.additionalBonuses.length) && a.extraBonuses ? 'extraBonuses' : 'additionalBonuses';
+  return `<section class="attack__additional-bonuses attack__additional-inline" aria-label="Additional bonuses">
+    <span class="attack__additional-plus" aria-hidden="true">+</span>
+    <input type="text" data-path="attacks.${index}.${listName}.0.value" value="${esc(modifier.value ?? '')}" aria-label="Additional attack modifier">
+  </section>`;
+}
+
+const ATTACK_ATTRIBUTES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const ATTACK_ATTRIBUTE_LABELS = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+const ATTACK_ATTRIBUTE_ALIASES = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha', spellcasting: 'spell' };
+
+function normaliseAttackAttribute(value, fallback = 'none', extra = []) {
+  let key = String(value || '').trim().toLowerCase();
+  key = ATTACK_ATTRIBUTE_ALIASES[key] || key;
+  if (key === 'none') return 'none';
+  if (ATTACK_ATTRIBUTES.includes(key) || extra.includes(key)) return key;
+  return fallback;
+}
+
+function attributeOptions(selected, { includeNone = true, includeSpell = false, noneLabel = 'NON' } = {}) {
+  const current = String(selected || 'none').toLowerCase();
+  const options = [];
+  if (includeNone) options.push(`<option value="none" ${current === 'none' ? 'selected' : ''}>${esc(noneLabel)}</option>`);
+  for (const key of ATTACK_ATTRIBUTES) options.push(`<option value="${key}" ${current === key ? 'selected' : ''}>${key.toUpperCase()}</option>`);
+  if (includeSpell) options.push(`<option value="spell" ${current === 'spell' ? 'selected' : ''}>Spell</option>`);
+  return options.join('');
+}
+
+function attackAttribute(a) {
+  return normaliseAttackAttribute(a.attribute ?? a.ability ?? a.stat ?? a.attackStat ?? a.attackingAttribute ?? a.attackingStat, 'none');
+}
+function damageAttribute(entry) {
+  const source = entry || {};
+  return normaliseAttackAttribute(source.attribute ?? source.ability ?? source.stat ?? source.damageAttribute, 'none');
+}
+function damageAdditionalModifier(entry) {
+  const source = entry || {};
+  return String(source.additionalModifier ?? source.additional ?? source.modifier ?? source.additionalBonus ?? source.extra ?? '').trim();
+}
+function damageCritical(entry) {
+  const source = entry || {};
+  return String(source.criticalDamage ?? source.critDamage ?? source.crit ?? source.extraCrit ?? source.critical ?? '').trim();
+}
+function attackDerived() { return derive(character, { classes: sheetResolvedClasses() }); }
+function abilityModifier(key) { return key === 'none' || key === 'spell' ? 0 : normaliseMod(attackDerived().mods[key]); }
+function appendDamageModifier(formula, expression) { return appendFormulaExpression(formula, expression); }
+
+function damageBaseFormula(entry, a = {}) {
+  let formula = String(damageEntryRoll(entry || {}) || '').trim();
+  if (!formula) return '';
+  formula = appendDamageModifier(formula, abilityModifier(damageAttribute(entry)));
+  formula = appendDamageModifier(formula, damageAdditionalModifier(entry));
+  return formula;
+}
+
+function blankAttackDamage() {
+  return { id: `dmg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, roll: '', type: '', attribute: 'none', additionalModifier: '', criticalDamage: '' };
+}
+
+function savingThrowAttribute(a) { return normaliseAttackAttribute(a.saveAttribute ?? a.savingThrowAttribute ?? a.saveAbility ?? a.saveAttr, 'none'); }
+function saveDcAttribute(a) {
+  const key = normaliseAttackAttribute(a.dcAttribute ?? a.saveDcAttribute ?? a.dcSource ?? a.dcStat, 'spell', ['spell']);
+  return key === 'none' ? 'spell' : key;
+}
+function savingThrowEnabled(a) { return !!(a.savingThrow || a.saveThrow || a.isSpell || a.save === true); }
+function attackDescription(a) { return String(a.description ?? a.notes ?? '').trim(); }
+function saveEffect(a) {
+  const legacy = typeof a.save === 'string' ? a.save : '';
+  return String(a.saveEffect ?? a.saveEffects ?? a.savingThrowEffect ?? legacy).trim();
+}
+function critRange(a) {
+  const n = Number(a.critRange ?? a.criticalRange ?? a.critMin ?? a.critThreshold ?? 20);
+  return Number.isInteger(n) ? Math.max(1, Math.min(20, n)) : 20;
+}
+
+function spellcastingAttribute() {
+  const derived = attackDerived();
+  const key = derived.spellcasting && derived.spellcasting.spellcastingAbility;
+  return ATTACK_ATTRIBUTES.includes(key) ? key : null;
+}
+
+function saveDcValue(a) {
+  const source = saveDcAttribute(a);
+  const derived = attackDerived();
+  const proficiency = normaliseMod(derived.proficiencyBonus);
+  const global = numericModifierTotal((character.settings.globalModifiers && character.settings.globalModifiers.spellSaveDc) || []);
+  if (source === 'spell') {
+    const value = Number(derived.spellcasting && derived.spellcasting.spellSaveDC);
+    if (Number.isFinite(value)) return value;
+    const key = spellcastingAttribute();
+    return 8 + proficiency + (key ? normaliseMod(derived.mods[key]) : 0) + global;
+  }
+  const key = source === 'none' ? null : source;
+  return 8 + proficiency + (key ? normaliseMod(derived.mods[key]) : 0) + global;
+}
+
+function saveDcOutput(a) {
+  let output = String(saveDcValue(a));
+  const modifiers = (character.settings.globalModifiers && character.settings.globalModifiers.spellSaveDc) || [];
+  for (const expression of diceModifierExpressions(modifiers)) output = appendFormulaExpression(output, expression);
+  return output;
+}
+
+function attributeName(key) { return ATTACK_ATTRIBUTE_LABELS[key] || 'Unspecified'; }
+
 function attackEntry(a, i) {
   const key = attackKey(i);
   const editing = attackUi.editing.has(key);
   const name = a.name || '';
-  const bonus = normaliseMod(a.bonus);
-  const attackModifier = Number(character.settings.globalModifiers.attack) || 0;
-  const totalBonus = bonus + attackModifier;
-  const damage = a.damage || '';
-  const notes = a.notes || '';
   const label = `${name || 'Attack'} attack`;
   const damageLabel = `${name || 'Attack'} damage`;
-  const attackFormula = checkFormula(totalBonus);
-  const damageFormula = sanitizeDamageFormula(damage);
+  const attackFormula = attackRollFormula(a);
+  const damageEntries = attackDamageEntries(a);
   const displayName = name || '(unnamed attack)';
-  const title = esc(rollTitle(label, totalBonus));
+  const title = esc(`Roll ${label} (${attackFormula})`);
+  const renderedDamage = damageEntries.map((entry, damageIndex) => {
+    const rawRoll = String(damageEntryRoll(entry) || '').trim();
+    const damageFormula = damageBaseFormula(entry, a);
+    const type = damageEntryType(entry);
+    const entryLabel = `${damageLabel}${damageEntries.length > 1 ? ` ${damageIndex + 1}` : ''}`;
+    return rawRoll
+      ? `<div class="attack__damage-entry"><button type="button" class="attack__damage rollable" data-roll-damage="${esc(damageFormula)}" data-roll-damage-type="${esc(type)}" data-roll-description="${esc(attackDescription(a))}" data-roll-label="${esc(entryLabel)}" title="Roll ${esc(entryLabel)} (${esc(damageFormula)})" aria-label="Roll ${esc(entryLabel)} (${esc(damageFormula)})">${esc(rawRoll)}</button>${type ? `<span class="attack__damage-type">${esc(type)}</span>` : ''}</div>`
+      : '';
+  }).filter(Boolean).join('');
+  const editingSource = damageEntries.length ? damageEntries : [blankAttackDamage()];
+  const editingDamage = editingSource.map((entry, damageIndex) => `
+      <div class="attack__damage-edit">
+        <label class="attack__damage-roll">Damage roll
+          <input class="f__input" type="text" data-path="attacks.${i}.damages.${damageIndex}.roll" value="${esc(damageEntryRoll(entry))}" aria-label="Damage roll">
+        </label>
+        <span class="attack__formula-plus" aria-hidden="true">+</span>
+        <label class="attack__additional-modifier">
+          <input class="f__input" type="text" data-path="attacks.${i}.damages.${damageIndex}.additionalModifier" value="${esc(damageAdditionalModifier(entry))}" aria-label="Additional modifier">
+        </label>
+        <label class="attack__attribute-label">Attribute
+          <select class="f__input attack__attribute" data-path="attacks.${i}.damages.${damageIndex}.attribute" aria-label="Damage attribute">${attributeOptions(damageAttribute(entry))}</select>
+        </label>
+        <label class="attack__damage-type">Damage type
+          <input class="f__input" type="text" data-path="attacks.${i}.damages.${damageIndex}.type" value="${esc(damageEntryType(entry))}" placeholder="Damage type" aria-label="Damage type">
+        </label>
+        <label class="attack__crit">Crit
+          <input class="f__input" type="text" data-path="attacks.${i}.damages.${damageIndex}.criticalDamage" value="${esc(damageCritical(entry))}" aria-label="Additional damage on critical hits">
+        </label>
+        <button type="button" class="rm" data-attack-damage-remove="${i}.${damageIndex}" aria-label="Remove damage" title="Remove damage">x</button>
+      </div>`).join('');
   return `<div class="attack${editing ? ' is-editing' : ''}" data-attack-key="${key}">
     <div class="attack__row">
-      <button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="${attackFormula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-auto-damage-formula="${esc(damageFormula)}" data-damage-label="${esc(damageLabel)}" title="${title}" aria-label="Roll ${esc(label)} (${attackFormula})">${esc(displayName)}</button>
-      <button type="button" class="attack__bonus rollable" data-roll-kind="attack" data-roll-formula="${attackFormula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-auto-damage-formula="${esc(damageFormula)}" data-damage-label="${esc(damageLabel)}" title="${title}" aria-label="Roll ${esc(label)} (${attackFormula})">${fmtMod(totalBonus)}</button>
-      ${damageFormula
-        ? `<button type="button" class="attack__damage rollable" data-roll-damage="${esc(damageFormula)}" data-roll-label="${esc(damageLabel)}" title="Roll ${esc(damageLabel)} (${esc(damageFormula)})" aria-label="Roll ${esc(damageLabel)} (${esc(damageFormula)})">${esc(damage || damageFormula)}</button>`
-        : `<span class="attack__damage">${esc(damage)}</span>`}
+      <button type="button" class="attack__name rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(label)} (${esc(attackFormula)})">${esc(displayName)}</button>
+      <button type="button" class="attack__bonus rollable" data-roll-kind="attack" data-roll-formula="1d20" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" data-attack-index="${i}" title="${title}" aria-label="Roll ${esc(label)} (${esc(attackFormula)})">${esc(attackFormula)}</button>
+      <div class="attack__damage-list">${renderedDamage || '<span class="muted">No damage rolls.</span>'}</div>
       <div class="attack__actions">
         <button type="button" class="feature__settings" data-attack-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit attack" title="Settings">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg>
@@ -2758,14 +3240,49 @@ function attackEntry(a, i) {
       </div>
     </div>
     ${editing ? `<div class="attack__edit">
-      <label class="f__label">Name</label>
-      <input class="f__input" data-path="attacks.${i}.name" value="${esc(name)}" placeholder="attack name">
-      <label class="f__label">Attack bonus</label>
-      <input class="f__input" type="number" step="1" data-path="attacks.${i}.bonus" value="${esc(bonus)}">
-      <label class="f__label">Damage / type</label>
-      <input class="f__input" data-path="attacks.${i}.damage" value="${esc(damage)}" placeholder="1d8 + 3 slashing">
-      <label class="f__label">Notes</label>
-      <textarea class="f__input attack__notes" data-path="attacks.${i}.notes" rows="3">${esc(notes)}</textarea>
+      <label class="f__label attack__name-field">Name
+        <input class="f__input" data-path="attacks.${i}.name" value="${esc(name)}" placeholder="Attack name" aria-label="Attack name">
+      </label>
+      <section class="attack__rolls" aria-label="Attack roll">
+        <div class="section-title">Attack roll</div>
+        <label class="attack__roll-input">Roll
+          <input class="f__input" type="text" data-path="attacks.${i}.attackRoll" value="${esc(a.attackRoll || '1d20')}" placeholder="1d20" aria-label="Attack roll">
+        </label>
+        <label class="attack__attribute-label">Attribute
+          <select class="f__input attack__attribute" data-path="attacks.${i}.attribute" aria-label="Attacking attribute">${attributeOptions(attackAttribute(a))}</select>
+        </label>
+        <label class="c attack__proficient"><span>Proficient</span><input type="checkbox" class="prof-circle attack__proficient-checkbox" data-path="attacks.${i}.proficient" ${a.proficient ? 'checked' : ''}></label>
+        ${attackAdditionalBonusesEditor(i, a)}
+        <section class="attack__range-crit">
+          <label class="attack__range">Range
+            <input class="f__input" type="text" data-path="attacks.${i}.range" value="${esc(a.range ?? a.attackRange ?? a.reach ?? a.distance ?? '')}" placeholder="Range" aria-label="Attack range">
+          </label>
+          <label class="attack__crit-range">Crit range
+            <input class="f__input" type="number" min="1" max="20" step="1" data-path="attacks.${i}.critRange" value="${critRange(a)}" aria-label="Critical hit range">
+          </label>
+        </section>
+      </section>
+      <section class="attack__damage-section">
+        <div class="section-title">Damage rolls</div>
+        ${editingDamage}
+        <button type="button" class="feature-add attack__damage-add" data-attack-damage-add="${i}" aria-label="Add damage" title="Add damage">+</button>
+      </section>
+      <label class="c attack__saving-throw"><input type="checkbox" data-path="attacks.${i}.savingThrow" ${savingThrowEnabled(a) ? 'checked' : ''}><span>Saving throw</span></label>
+      ${savingThrowEnabled(a) ? `<section class="attack__save-section" aria-label="Saving throw">
+        <label>Saving throw attribute
+          <select class="f__input attack__attribute" data-path="attacks.${i}.saveAttribute" aria-label="Saving throw attribute">${attributeOptions(savingThrowAttribute(a))}</select>
+        </label>
+        <label>vs DC
+          <select class="f__input attack__attribute" data-path="attacks.${i}.dcAttribute" aria-label="DC source attribute">${attributeOptions(saveDcAttribute(a), { includeNone: false, includeSpell: true })}</select>
+        </label>
+        <label class="f__label">Save effects
+          <textarea class="f__input attack__save-effect" data-path="attacks.${i}.saveEffect" rows="2">${esc(saveEffect(a))}</textarea>
+        </label>
+        <div class="attack__save-dc" aria-label="Save DC">DC ${esc(saveDcOutput(a))}</div>
+      </section>` : ''}
+      <label class="f__label">Description
+        <textarea class="f__input attack__notes attack__description" data-path="attacks.${i}.description" rows="3">${esc(String(a.description ?? a.notes ?? ''))}</textarea>
+      </label>
     </div>` : ''}
   </div>`;
 }
