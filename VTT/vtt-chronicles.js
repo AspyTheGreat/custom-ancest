@@ -217,15 +217,17 @@
       entries.replaceChildren();
       for (const event of events) {
         const item = document.createElement("li");
-        item.className = "vtt-chronicles-entry";
+        const disclosure = document.createElement("details");
+        disclosure.className = "vtt-chronicles-entry";
+        const summary = document.createElement("summary");
 
         const heading = document.createElement("strong");
         heading.textContent = `${event.character || event.actor_name || "Unassigned"} · Round ${event.round}`;
-        item.append(heading);
         const details = document.createElement("span");
         const formula = event.formula ? ` · ${event.formula}` : "";
         details.textContent = `${event.label || "Roll"}: ${event.total ?? event.roll?.total ?? "?"}${formula}`;
-        item.append(details);
+        summary.append(heading, details);
+        disclosure.append(summary);
 
         const edit = document.createElement("div");
         edit.className = "vtt-chronicles-edit";
@@ -306,7 +308,8 @@
           });
         });
         edit.append(save);
-        item.append(edit);
+        disclosure.append(edit);
+        item.append(disclosure);
         entries.append(item);
       }
     }

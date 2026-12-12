@@ -979,11 +979,22 @@
   overflow-wrap: anywhere;
 }
 
-.vtt-chronicles-entry > span {
+.vtt-chronicles-entry > summary {
+  display: grid;
+  gap: 0.2rem;
+  cursor: pointer;
+}
+
+.vtt-chronicles-entry > summary:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
+}
+
+.vtt-chronicles-entry > summary > span {
   color: #fcd34d;
 }
 
-.vtt-chronicles-entry .vtt-chronicles-edit {
+.vtt-chronicles-entry[open] .vtt-chronicles-edit {
   padding-top: 0.35rem;
   border-top: 1px solid #554b83;
 }
