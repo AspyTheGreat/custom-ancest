@@ -82,7 +82,7 @@ class NavBar {
 		};
 		document.getElementById("navigation").prepend(btnShowHide);
 
-		this._addElement_li({page: "../index.html", aText: "\u2190 Nat 1 Archive", isExternal: true});
+		this._addElement_li({page: "../index.html", aText: "\u2190 Nat 1 Archive"});
 		this._addElement_li({page: "index.html", aText: "\u2190 Compendium"});
 		const pageTitle = document.getElementById("page__title")?.textContent.trim()
 			|| document.title.split(" - ")[0].trim();
