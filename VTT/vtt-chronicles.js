@@ -196,16 +196,16 @@
       select.append(option);
     }
 
-    function addSelect(parent, label, value, choices, onChange) {
+    function addSelect(parent, label, value, choices) {
       const wrapper = document.createElement("label");
       wrapper.textContent = label;
       const select = document.createElement("select");
       makeOption(select, "", "Unclassified");
       for (const choice of choices) makeOption(select, choice, choice[0].toUpperCase() + choice.slice(1));
       select.value = choices.includes(value) ? value : "";
-      select.addEventListener("change", () => onChange(select.value || null));
       wrapper.append(select);
       parent.append(wrapper);
+      return select;
     }
 
     function renderEntries() {
@@ -247,19 +247,31 @@
         characterInput.value = event.character || "";
         characterLabel.append(characterInput);
         edit.append(roundLabel, characterLabel);
-        addSelect(edit, "Roll context", event.roll_context, rollCategories,
-          value => saveEntry(event.id, { rollContext: value }));
-        addSelect(edit, "Effect context", event.effect_context, effectCategories,
-          value => saveEntry(event.id, { effectContext: value }));
+        const rollContextSelect = addSelect(edit, "Roll context", event.roll_context, rollCategories);
+        const effectContextSelect = addSelect(edit, "Damage/healing context", event.effect_context, effectCategories);
 
         const amountLabel = document.createElement("label");
-        amountLabel.textContent = "Damage/healing";
+        const amountCaption = document.createElement("span");
         const amountInput = document.createElement("input");
         amountInput.type = "number";
+        amountInput.min = "0";
+        amountInput.max = "1000000000";
         amountInput.step = "0.01";
         amountInput.value = event.amount == null ? "" : String(event.amount);
-        amountLabel.append(amountInput);
+        amountLabel.append(amountCaption, amountInput);
         edit.append(amountLabel);
+        const updateAmountField = () => {
+          const context = effectContextSelect.value;
+          amountCaption.textContent = context === "damage" ? "Damage amount"
+            : context === "healing" ? "Healing amount" : "Damage/healing amount";
+          amountInput.disabled = context !== "damage" && context !== "healing";
+          if (!amountInput.value && amountInput.disabled === false) {
+            const total = event.total ?? event.roll?.total;
+            if (Number.isFinite(Number(total))) amountInput.value = String(total);
+          }
+        };
+        effectContextSelect.addEventListener("change", updateAmountField);
+        updateAmountField();
 
         const save = document.createElement("button");
         save.className = "tile";
@@ -288,6 +300,8 @@
           saveEntry(event.id, {
             round,
             character: character || null,
+            rollContext: rollContextSelect.value || null,
+            effectContext: effectContextSelect.value || null,
             amount,
           });
         });

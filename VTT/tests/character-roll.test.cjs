@@ -119,6 +119,7 @@ function createChatFixture(postCharacterRoll) {
 
 test("Supabase accepts live roll-mode edits and routes room dice through the shared formula parser", () => {
   const sql = readFileSync(resolve(__dirname, "../supabase.sql"), "utf8");
+  const sync = readFileSync(resolve(__dirname, "../vtt-sync.js"), "utf8");
   assert.match(sql, /'settings\.rollQuery'/);
   assert.match(sql, /create or replace function public\.vtt_roll_formula\(p_formula text\)/);
   assert.match(sql, /result := public\.vtt_roll_formula\(dice\[1\]\) \|\| jsonb_build_object\('kind', 'scripted'\)/);
@@ -134,6 +135,7 @@ test("Supabase accepts live roll-mode edits and routes room dice through the sha
   assert.match(sql, /p_roll_context text, p_effect_context text/);
   assert.match(sql, /roll_context = coalesce\(p_roll_context, chronicle_event\.roll_context\)/);
   assert.match(sql, /select public\.vtt_post_character_roll\(p_room, p_request, p_formula, p_label, p_character_name, null, null\)/);
+  assert.match(sync, /if \(roll\.rollContext !== undefined \|\| roll\.effectContext !== undefined\) \{[\s\S]*p_roll_context = roll\.rollContext \?\? null;[\s\S]*p_effect_context = roll\.effectContext \?\? null;/);
 });
 
 test("VTT accepts roll requests only from the matching open sheet and queues until chat is ready", async () => {

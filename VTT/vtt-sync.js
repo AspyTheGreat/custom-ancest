@@ -417,8 +417,10 @@
             p_label: roll.label,
             p_character_name: roll.name,
           };
-          if (roll.rollContext !== undefined) parameters.p_roll_context = roll.rollContext;
-          if (roll.effectContext !== undefined) parameters.p_effect_context = roll.effectContext;
+          if (roll.rollContext !== undefined || roll.effectContext !== undefined) {
+            parameters.p_roll_context = roll.rollContext ?? null;
+            parameters.p_effect_context = roll.effectContext ?? null;
+          }
           return roomRpc("vtt_post_character_roll", parameters);
         },
         watch(onMessages, onStatus) {
