@@ -4,7 +4,7 @@
 // Adding compendium entries to a character during creation.
 // Stores a reference (ContentRef), never copies compendium text; never modifies compendium.
 // Ineligible-anyway => appropriate flag stored in character JSON; never blocks.
-import { keyOf, snapshot } from './content-ref.js';
+import { featureKeyOf, keyOf, snapshot } from './content-ref.js';
 import { renderEntries } from './render.js';
 import { derive } from './derive.js';
 
@@ -26,14 +26,22 @@ export const ADD_TARGETS = {
 
 export function addTargetFor(kind) { return ADD_TARGETS[kind] || { target: 'features', label: kind }; }
 
+export function hasMartialWeaponProficiency(character) {
+  return Array.isArray(character?.proficiencies?.weapons)
+    && character.proficiencies.weapons.some(value => ['martial', 'martial weapon', 'martial weapons'].includes(String(value).trim().toLowerCase()));
+}
+
 /** Build a ContentRef from a compendium entry. */
 export function refFromEntry(entry, kind) {
+  const isFeature = kind === 'classfeature' || kind === 'subclassfeature';
   return {
     type: kind,
     name: entry.name || '',
     source: entry.source || '',
     mode: 'reference',
-    key: keyOf(entry),
+    // Class/subclass features can share a name (e.g. Ability Score Improvement); level and owner
+    // must be part of the identity so each imported feature is stored as its own entry.
+    key: isFeature && entry.className ? featureKeyOf(entry, kind) : keyOf(entry),
     appended: [],
   };
 }
@@ -61,30 +69,55 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
 
   if (target === 'classes') {
     c.classes = c.classes || [];
-    if (!c.classes.some((x) => sameRef(x.ref, ref))) c.classes.push({ ref, subclass: null, level: opts.level ?? 1, appended: [], notes: '' });
-    else duplicate = true;
+    const existing = c.classes.find((x) => sameRef(x.ref, ref));
+    if (!existing) c.classes.push({ ref, subclass: null, level: opts.level ?? 1, appended: [], notes: '' });
+    else {
+      duplicate = true;
+      // Importing a class again should not reduce progress made on the sheet.
+      if (opts.level != null) existing.level = Math.max(Number(existing.level) || 1, Number(opts.level) || 1);
+    }
   } else if (target === 'classes.subclass') {
     c.classes = c.classes || [];
     // attach subclass to matching class if provided; otherwise note separately
-    const cls = opts.className ? c.classes.find((x) => (x.ref && x.ref.name || '').toLowerCase() === String(opts.className).toLowerCase()) : c.classes[c.classes.length - 1];
-    if (cls) cls.subclass = ref; else c.classes.push({ ref: null, subclass: ref, level: 1, appended: [], notes: '' });
+    const cls = opts.className
+      ? c.classes.find((x) => (
+        ((x.ref && x.ref.name) || '').toLowerCase() === String(opts.className).toLowerCase()
+        && (!opts.classSource || ((x.ref && x.ref.source) || '').toLowerCase() === String(opts.classSource).toLowerCase())
+      )) || c.classes.find((x) => ((x.ref && x.ref.name) || '').toLowerCase() === String(opts.className).toLowerCase())
+      : c.classes[c.classes.length - 1];
+    if (cls) {
+      duplicate = sameRef(cls.subclass, ref);
+      cls.subclass = ref;
+      if (opts.level != null) cls.level = Math.max(Number(cls.level) || 1, Number(opts.level) || 1);
+    } else {
+      c.classes.push({ ref: opts.classRef || null, subclass: ref, level: opts.level ?? 1, appended: [], notes: '' });
+    }
   } else if (target === 'features') {
     c.features = c.features || [];
-    if (!c.features.some((x) => sameRef(x.ref, ref) || (x.name && x.name === ref.name && x.source === ref.source))) c.features.push(record);
-    else duplicate = true;
+    const isClassFeature = kind === 'classfeature' || kind === 'subclassfeature';
+    const exists = c.features.some((x) => sameRef(x.ref, ref)
+      || (!isClassFeature && x.name && x.name === ref.name && x.source === ref.source));
+    if (!exists) {
+      c.features.push(record);
+      appendResources(c, resourcesFromFeature(entryOrRef, opts.notes), 'feat');
+    } else duplicate = true;
   } else if (target === 'feats') {
     c.feats = c.feats || [];
     if (!c.feats.some((x) => sameRef(x.ref, ref))) c.feats.push(record); else duplicate = true;
   } else if (target === 'inventory') {
     c.inventory = c.inventory || [];
     c.inventory.push({ ...record, quantity: opts.quantity ?? 1, equipped: false, attuned: false, containerId: null });
+    appendImportedAttack(c, kind, entryOrRef);
   } else if (target === 'spells.known') {
     c.spells = c.spells || { known: [], prepared: [], alwaysPrepared: [], slots: {} };
     c.spells.known = c.spells.known || [];
     // track spell level (for grouping) + snapshot (spell description/fields); ContentRef retained
     if (record.level == null && kind === 'spell' && entryOrRef && typeof entryOrRef === 'object' && entryOrRef.level != null) record.level = entryOrRef.level;
     const spellSnap = record.snapshot || spellSnapshot(kind, entryOrRef, ref);
-    if (!c.spells.known.some((x) => sameRef(x.ref, ref) || keyOf(x) === ref.key)) c.spells.known.push({ ...record, snapshot: spellSnap }); else duplicate = true;
+    if (!c.spells.known.some((x) => sameRef(x.ref, ref) || keyOf(x) === ref.key)) {
+      c.spells.known.push({ ...record, snapshot: spellSnap });
+      appendImportedAttack(c, kind, entryOrRef);
+    } else duplicate = true;
   } else if (target === 'identity.species') {
     c.identity = c.identity || {}; c.identity.species = ref;
     // importing a race/species (incl. custom ancestry): pull ALL of its abilities into Features & Traits
@@ -94,22 +127,178 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
       if (!dup) c.features.push(feat);
     }
     // limited-use race abilities -> trackable resources (current + max filled; reset info in notes)
-    c.resources = c.resources || [];
-    const pb = proficiencyBonusOf(c);
-    for (const res of resourcesFromRace(entryOrRef, kind)) {
-      const max = res.maxSource === 'proficiencyBonus' ? pb : (res.max ?? null);
-      const exists = c.resources.some((x) => (x.name || '').toLowerCase() === res.name.toLowerCase() && (x.notes || '') === res.notes);
-      if (exists) continue;
-      c.resources.push({
-        id: `race_${slugify(res.name)}_${c.resources.length}`,
-        name: res.name, current: max ?? '', max: max ?? '', notes: res.notes || '', maxSource: res.maxSource || null,
-      });
-    }
+    appendResources(c, resourcesFromRace(entryOrRef, kind), 'race');
   } else if (target === 'identity.background') {
     c.identity = c.identity || {}; c.identity.background = ref;
   }
 
   return { character: c, added: true, duplicate, target, flagged };
+}
+
+function appendImportedAttack(character, kind, entryOrRef) {
+  const entity = entryOrRef && typeof entryOrRef === 'object'
+    ? (entryOrRef.mode ? entryOrRef.snapshot : entryOrRef)
+    : null;
+  if (!entity || typeof entity !== 'object') return;
+
+  const weapon = (kind === 'item' || kind === 'baseitem')
+    && entity.weaponCategory
+    && typeof entity.dmg1 === 'string'
+    && /\d*d\d+/i.test(entity.dmg1);
+  const spellAttack = kind === 'spell' && (
+    (Array.isArray(entity.spellAttack) && entity.spellAttack.length > 0)
+    || (typeof entity.spellAttack === 'string' && entity.spellAttack.length > 0)
+  );
+  const saveAttribute = kind === 'spell' ? spellSaveAttribute(entity.savingThrow) : null;
+  if (!weapon && !spellAttack && !saveAttribute) return;
+
+  character.attacks = Array.isArray(character.attacks) ? character.attacks : [];
+  if (weapon) {
+    const category = String(entity.weaponCategory).toLowerCase();
+    const attribute = weaponAttribute(character, entity);
+    const attackBonus = signedBonus(entity.bonusWeaponAttack ?? entity.bonusWeapon);
+    const damageBonus = signedBonus(entity.bonusWeaponDamage ?? entity.bonusWeapon);
+    character.attacks.push({
+      name: entity.name || 'Weapon',
+      attackRoll: '1d20',
+      attribute,
+      range: entity.range || '',
+      proficient: weaponProficient(character, category, entity.name),
+      critRange: 20,
+      additionalBonuses: attackBonus ? [{ enabled: true, value: attackBonus }] : [],
+      damages: [{
+        roll: entity.dmg1,
+        type: weaponDamageType(entity.dmgType),
+        attribute,
+        additionalModifier: damageBonus,
+        criticalDamage: '',
+      }],
+      savingThrow: false,
+      saveAttribute: 'none',
+      dcAttribute: 'spell',
+      saveEffect: '',
+      description: '',
+    });
+    return;
+  }
+
+  const damageTypes = Array.isArray(entity.damageInflict) ? entity.damageInflict : [];
+  const damages = spellDamageRolls(entity.entries).map((roll, index) => ({
+    roll,
+    type: String(damageTypes[index] || damageTypes[0] || ''),
+    attribute: 'none',
+    additionalModifier: '',
+    criticalDamage: '',
+  }));
+  character.attacks.push({
+    name: entity.name || 'Spell',
+    attackRoll: '1d20',
+    attackRollEnabled: spellAttack,
+    attackSource: 'spell',
+    attribute: 'spell',
+    range: spellRange(entity.range),
+    proficient: spellAttack,
+    critRange: 20,
+    additionalBonuses: [],
+    damages,
+    savingThrow: !!saveAttribute,
+    saveAttribute: saveAttribute || 'none',
+    dcAttribute: 'spell',
+    saveEffect: '',
+    description: '',
+  });
+}
+
+function weaponProficient(character, category, name) {
+  const proficiencies = Array.isArray(character.proficiencies?.weapons)
+    ? character.proficiencies.weapons.map(value => String(value).trim().toLowerCase())
+    : [];
+  const weaponName = String(name || '').trim().toLowerCase();
+  return hasMartialWeaponProficiency(character)
+    || proficiencies.some(value => value === 'all' || value === 'all weapons'
+    || value === category || value === `${category} weapons` || value === weaponName);
+}
+
+function weaponAttribute(character, weapon) {
+  const properties = Array.isArray(weapon.property) ? weapon.property.map(value => String(value).toUpperCase()) : [];
+  if (String(weapon.type).toUpperCase() === 'R') return 'dex';
+  if (properties.includes('F')) {
+    const modifiers = derive(character).mods;
+    return (modifiers.dex || 0) > (modifiers.str || 0) ? 'dex' : 'str';
+  }
+  return 'str';
+}
+
+function signedBonus(value) {
+  const text = String(value ?? '').trim();
+  return /^[+-]?\d+$/.test(text) && Number(text) !== 0 ? text : '';
+}
+
+function weaponDamageType(code) {
+  const types = {
+    A: 'acid', B: 'bludgeoning', C: 'cold', F: 'fire', O: 'force',
+    L: 'lightning', N: 'necrotic', P: 'piercing', I: 'poison',
+    Y: 'psychic', R: 'radiant', S: 'slashing', T: 'thunder',
+  };
+  const value = String(code || '');
+  return types[value.toUpperCase()] || value;
+}
+
+function spellSaveAttribute(values) {
+  const aliases = {
+    strength: 'str', dexterity: 'dex', constitution: 'con',
+    intelligence: 'int', wisdom: 'wis', charisma: 'cha',
+  };
+  const value = Array.isArray(values) ? values[0] : values;
+  const key = String(value || '').trim().toLowerCase();
+  return aliases[key] || (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(key) ? key : null);
+}
+
+function spellDamageRolls(entries) {
+  const rolls = [];
+  function visit(value) {
+    if (typeof value === 'string') {
+      for (const match of value.matchAll(/\{@(?:damage|scaledamage)\s+([^}|]+)/gi)) {
+        const formula = match[1].replace(/\s+/g, '');
+        if (/^\d{0,3}d\d{1,4}(?:[+-]\d{1,7})*$/i.test(formula)) rolls.push(formula);
+      }
+    } else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === 'object') {
+      if (value.entries != null) visit(value.entries);
+      else if (value.entry != null) visit(value.entry);
+    }
+  }
+  visit(entries);
+  return rolls;
+}
+
+function spellRange(range) {
+  if (typeof range === 'string') return range;
+  const distance = range?.distance;
+  if (!distance) return '';
+  if (distance.amount != null) return `${distance.amount} ${distance.type || ''}`.trim();
+  return distance.type || '';
+}
+
+function appendResources(c, resources, idPrefix = 'res') {
+  if (!Array.isArray(resources) || !resources.length) return;
+  c.resources = c.resources || [];
+  const pb = proficiencyBonusOf(c);
+  for (const res of resources) {
+    const max = res.maxSource === 'proficiencyBonus' ? pb : (res.max ?? null);
+    const notes = res.notes || '';
+    const exists = c.resources.some((x) => (x.name || '').toLowerCase() === res.name.toLowerCase() && (x.notes || '') === notes);
+    if (exists) continue;
+    c.resources.push({
+      id: `${idPrefix}_${slugify(res.name)}_${c.resources.length}`,
+      name: res.name,
+      current: max ?? '',
+      max: max ?? '',
+      notes,
+      maxSource: res.maxSource || null,
+      resetOn: res.resetOn || 'none',
+    });
+  }
 }
 
 function proficiencyBonusOf(c) {
@@ -172,6 +361,15 @@ function namedTraits(entries, out = [], depth = 0) {
 
 function renderEntriesSafe(node) {
   try { return renderEntries(node); } catch { return ''; }
+}
+
+/** Readable plain-text description for a class/subclass feature entity. */
+export function featureNotes(entity) {
+  if (!entity) return '';
+  const entries = entity.entries != null ? entity.entries : entity.entry;
+  if (typeof entries === 'string') return htmlToText(entries);
+  if (!Array.isArray(entries)) return '';
+  return htmlToText(renderEntriesSafe(entries));
 }
 
 function featureRecord(name, notes, grantedBy, source, kind) {
@@ -265,9 +463,23 @@ export function resourcesFromRace(entryOrRef, kind = 'race') {
   for (const t of featureTraits(entity)) {
     const info = limitedUseInfo(`${t.name}. ${t.text}`);
     if (!info) continue;
-    out.push({ name: t.name || entity.name || 'Race feature', max: info.max, maxSource: info.maxSource, notes: info.notes });
+    out.push({ name: t.name || entity.name || 'Race feature', ...info });
   }
   return out;
+}
+
+/**
+ * Find a limited-use resource on a class/subclass feature (e.g. Action Surge, Rage, Second Wind).
+ * Returns [] or [{ name, max|null, maxSource|null, notes, resetOn }].
+ */
+export function resourcesFromFeature(entryOrRef, fallbackNotes = '') {
+  const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
+  const name = entity.name || '';
+  const text = featureNotes(entity) || fallbackNotes || '';
+  if (!name && !text) return [];
+  const info = limitedUseInfo(`${name}. ${text}`);
+  if (!info) return [];
+  return [{ name: name || 'Feature', ...info }];
 }
 
 // named traits (custom `traits` + 5etools named `entries`) + ability handled separately (not a limited-use resource)
@@ -284,7 +496,7 @@ function plainText(s) { return htmlToText(renderEntriesSafe(String(s ?? ''))); }
 const RE_REST = /(short or long rest|short rest|long rest|short or long|dawn|per day|a day|day)/i;
 
 function limitedUseInfo(rawText) {
-  const t = plainText(rawText).toLowerCase().replace(/\\s+/g, ' ');
+  const t = plainText(rawText).toLowerCase().replace(/\s+/g, ' ');
   // must indicate a limited number of uses...
   const limited =
     /number of times equal to/.test(t) ||
@@ -292,14 +504,15 @@ function limitedUseInfo(rawText) {
     /uses equal to your proficiency bonus/.test(t) ||
     /proficiency bonus times per/.test(t) ||
     /pb times per/.test(t) ||
-    /can't use (it|this|that|the trait)[^.]*until you finish a (short or long rest|long rest|short rest|short or long rest)/.test(t) ||
-    /can't use (it|this|that|the trait)[^.]*until you (finish|complete) a (short or long rest|long rest|short rest)/.test(t) ||
-    /once (per|each) (short or long rest|long rest|short rest|day|dawn)/.test(t) ||
-    /once per (short or long rest|long rest|short rest|day|dawn)/.test(t) ||
-    /twice per (short or long rest|long rest|short rest|day)/.test(t) ||
-    /\\b\\d+ times? per (short or long rest|long rest|short rest|day|dawn)/.test(t) ||
-    /regain (all )?(expended )?uses when you finish a (short or long rest|long rest|short rest)/.test(t) ||
-    /regaining (all )?(expended )?uses (when|after) you finish a (short or long rest|long rest|short rest)/.test(t);
+    /(?:can't|cannot) (?:use|cast) [^.]*until you (?:finish|complete) a (?:short or long rest|long rest|short rest)/.test(t) ||
+    /once you (?:use|cast) [^.]*, you must finish a (?:short or long rest|long rest|short rest)/.test(t) ||
+    /once (?:per|each) (?:short or long rest|long rest|short rest|day|dawn)/.test(t) ||
+    /once with this trait/.test(t) ||
+    /twice per (?:short or long rest|long rest|short rest|day)/.test(t) ||
+    /use (?:it|this|this feature|this trait) (?:twice|\d+ times)/.test(t) ||
+    /\b\d+ times? per (?:short or long rest|long rest|short rest|day|dawn)/.test(t) ||
+    /regain (?:the ability to (?:do so|use it|cast it)|(?:all |one )?(?:expended )?uses?) (?:when|after) you finish a (?:short or long rest|long rest|short rest)/.test(t) ||
+    /regaining (?:all |one )?(?:expended )?uses? (?:when|after) you finish a (?:short or long rest|long rest|short rest)/.test(t);
   if (!limited) return null;
   // per-turn-only isn't a persistent resource (only counts if it ALSO has a rest/day limit or count)
   const restLimited = RE_REST.test(t) || /number of times equal to|times equal to your proficiency bonus|uses equal to your proficiency bonus|proficiency bonus times per|pb times per/.test(t);
@@ -308,22 +521,29 @@ function limitedUseInfo(rawText) {
   let max = null; let maxSource = null;
   if (/number of times equal to your proficiency bonus/.test(t) || /times equal to your proficiency bonus/.test(t) || /uses equal to your proficiency bonus/.test(t) || /proficiency bonus times per/.test(t) || /pb times per/.test(t) || /equal to your proficiency bonus/.test(t)) {
     maxSource = 'proficiencyBonus';
-  } else if (/twice per/.test(t)) {
+  } else if (/twice per|use (?:it|this|this feature|this trait) twice/.test(t)) {
     max = 2;
-  } else if (/once (per|each)/.test(t) || /once per/.test(t) || /can't use[^.]*until you finish a/.test(t)) {
+  } else if (/once (?:per|each|with this trait)|(?:can't|cannot) (?:use|cast) [^.]*until you (?:finish|complete) a|once you (?:use|cast) [^.]*, you must finish a/.test(t)) {
     max = 1;
   } else {
-    const m = /\\b(\\d+) times? per/.exec(t);
+    const m = /\b(\d+) times? per/.exec(t) || /use (?:it|this|this feature|this trait) (\d+) times/.exec(t);
     if (m) max = Number(m[1]);
   }
-  // notes: reset cadence
+  // notes: reset cadence + structured resetOn
   const notes = [];
-  if (/short or long rest/.test(t)) notes.push('reset: short or long rest');
-  else if (/long rest/.test(t)) notes.push('reset: long rest');
-  else if (/short rest/.test(t)) notes.push('reset: short rest');
-  if (/per day|a day|dawn/.test(t)) notes.push('reset: day');
+  let resetOn = 'none';
+  if (/short or long rest/.test(t)) { notes.push('reset: short or long rest'); resetOn = 'short'; }
+  else if (/short rest/.test(t)) { notes.push('reset: short rest'); resetOn = 'short'; }
+  if (/long rest/.test(t) && !/short or long rest/.test(t)) {
+    notes.push('reset: long rest');
+    if (resetOn === 'none') resetOn = 'long';
+  }
+  if (/per day|a day|dawn/.test(t)) {
+    notes.push('reset: day');
+    if (resetOn === 'none') resetOn = 'long';
+  }
   if (maxSource === 'proficiencyBonus') notes.push('max = proficiency bonus');
-  return { max, maxSource, notes: notes.join('; ') };
+  return { max, maxSource, notes: notes.join('; '), resetOn };
 }
 
 function buildRecord(kind, ref, opts, flagged) {

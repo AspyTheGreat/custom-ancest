@@ -10,3 +10,4 @@ export * from './derive.js';
 export * from './persistence.js';
 export * from './eligibility.js';
 export * from './add.js';
+export * from './class-import.js';

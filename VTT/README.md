@@ -134,6 +134,14 @@ Apply the updated [supabase.sql](supabase.sql) to enable **Turn tracker** in the
 
 Click a visible row to focus its token. The tracker shares the room’s existing Realtime updates. Opening it and changes to local visibility require no database writes.
 
+### Chronicles battle tracking
+
+Run the latest [supabase.sql](supabase.sql) before publishing the updated VTT. The DM can enter campaign and battle names and turn on **Track Chronicles** in the initiative tracker. Starting combat enables tracking automatically and captures the currently visible map viewport, including its fog mask. Ending combat captures an end image when events were logged and opens the DM’s upload dialog.
+
+The collapsible **Chronicles log** sits at the bottom left. The DM can grant room members view and edit access; anyone granted access can edit an entry’s round, character, roll context, effect context, and damage/healing amount. Unclassified rolls remain in the log but are excluded from the generated battle statistics until someone classifies them. Room `/roll` commands are assigned to the caller’s first assigned token where possible. Character-sheet damage rolls and HP reductions/healing changes are recorded automatically.
+
+After combat, the DM can upload the Chronicles-compatible JSON to the site or download it for later. The upload uses the existing `/.netlify/functions/uploadBattle` endpoint and requires the site’s existing GitHub environment configuration. The VTT stores event history and image references in private Supabase tables; apply the SQL before deploying this frontend.
+
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.
@@ -253,16 +261,19 @@ For a smoke test, use disposable rooms in a Supabase test project. Reuse a map a
 
 Apply the full latest [supabase.sql](supabase.sql) in the SQL Editor to enable chat and scripted dice in new and existing rooms. Open **Room chat** in the bottom-right corner to send a message using your account display name. The chat shows the latest 50 messages for room members.
 
-Send a command such as `/roll 2d6` or `/roll 2d20kh1+4`. Room chat and embedded character sheets use the same dice formula parser. Supabase gives everyone in the room the same total and individual rolls.
+Send a command such as `/roll 2d6` or `/roll 2d20kh1+4`. Room chat and embedded character sheets use the same dice formula parser. Supabase gives everyone in the room the same total and individual rolls unless a total-only wrapper hides the details.
 
 ### Character-sheet dice
 
-Rolls from an embedded character sheet use the sheet’s formula. In addition to `+`, `-`, `khX`, `klX`, `kh`, and `kl`, sheet dice support:
+Rolls from an embedded character sheet use the sheet’s formula. In addition to `+`, `-`, `khX`, `klX`, `dhX`, `dlX`, `!!`, and `[[...]]`, sheet dice support:
 
 Choose **Normal**, **Advantage**, or **Disadvantage** under the character sheet’s **Settings → Dice & Rolls**. Sheet rolls are posted to room chat using the selected mode; initiative keeps its separate style setting.
 
 - `khX` / `klX`: keep the highest or lowest `X` results. `kh` / `kl` keep one. `khX` is written `kh3`, not `khx`.
+- `dhX` / `dlX`: drop the highest or lowest `X` results; without a count, drop one.
 - `!`: explode maximum results recursively, adding every generated result, e.g. `1d6!`.
+- `!!`: explode each maximum in the initial dice once, without recursively exploding the added dice.
+- `[[...]]`: show only the total, hiding the formula and dice breakdown (not a private roll).
 - `ro<x`, `ro>x`: reroll the first result less than or greater than `x`, once.
 - `rr<x`, `rr>x`: reroll every matching result in the initial result, once.
 - `ra<x`, `ra>x`: reroll every matching result recursively, including matching rerolls.

@@ -75,6 +75,7 @@
     }
 
     const { count, sides, faces, total } = message.roll;
+    const hideDetails = message.roll.hideDetails === true;
     const result = document.createElement("span");
     result.className = "vtt-chat-roll";
     const breakdown = document.createElement("small");
@@ -85,13 +86,16 @@
       result.textContent = `${message.roll.character} · ${message.roll.label}: ${total}`;
       breakdown.textContent = `${rollTermsBreakdown(message.roll)} = ${total}`;
     } else if (message.roll.kind === "scripted") {
-      result.textContent = `Rolled ${message.roll.formula}: ${total}`;
+      result.textContent = hideDetails
+        ? `Rolled: ${total}`
+        : `Rolled ${message.roll.formula}: ${total}`;
       breakdown.textContent = `${rollTermsBreakdown(message.roll)} = ${total}`;
     } else {
       result.textContent = `Rolled ${count}d${sides} → ${total}`;
       breakdown.textContent = faces.join(", ");
     }
-    item.append(result, breakdown);
+    item.append(result);
+    if (!hideDetails) item.append(breakdown);
     return item;
   }
 
@@ -115,7 +119,7 @@
       }
       log.insertBefore(renderMessage(message), next ?? null);
       messageIds.add(id);
-      if (animate && message.roll && (!newestRoll || numericId > Number(newestRoll.id))) {
+      if (animate && message.roll && message.roll.hideDetails !== true && (!newestRoll || numericId > Number(newestRoll.id))) {
         newestRoll = message;
       }
       if (messageIds.size > 50) {
@@ -232,13 +236,13 @@
             throw new Error("The VTT did not return a character roll result.");
           }
           if (chat !== activeChat) {
-            replyCharacterRoll(request, { total: posted.roll.total });
+            replyCharacterRoll(request, { total: posted.roll.total, naturalD20: naturalD20FromRoll(posted.roll) });
             continue;
           }
           panel.open = true;
           addMessages([posted], true);
           log.scrollTop = log.scrollHeight;
-          replyCharacterRoll(request, { total: posted.roll.total });
+          replyCharacterRoll(request, { total: posted.roll.total, naturalD20: naturalD20FromRoll(posted.roll) });
         } catch (error) {
           if (chat === activeChat) feedback.textContent = error.message || "Could not post character roll.";
           replyCharacterRoll(request, { error: error.message || "Could not post character roll." });
@@ -248,6 +252,14 @@
       processingCharacterRolls = false;
       if (ready && chat && pendingCharacterRolls.length) processCharacterRolls();
     }
+  }
+
+  function naturalD20FromRoll(roll) {
+    const firstD20 = (Array.isArray(roll?.terms) ? roll.terms : []).find(term => term?.sides === 20 && Array.isArray(term.faces) && term.faces.length);
+    if (!firstD20) return undefined;
+    const retained = Array.isArray(firstD20.keptFaces) && firstD20.keptFaces.length ? firstD20.keptFaces : firstD20.faces;
+    const values = retained.map(Number).filter(Number.isFinite);
+    return values.length ? Math.max(...values) : undefined;
   }
 
   function replyCharacterRoll(request, result) {
@@ -266,12 +278,16 @@
         data.type !== "roll-request" || typeof data.characterId !== "string" ||
         Object.keys(data).length !== 5 || !data.data || typeof data.data !== "object" ||
         Array.isArray(data.data)) return false;
-    const { requestId, formula, label, name } = data.data;
-    if (Object.keys(data.data).length !== 4 || typeof requestId !== "string" ||
+    const allowedKeys = ["requestId", "formula", "label", "name", "rollContext", "effectContext"];
+    const { requestId, formula, label, name, rollContext, effectContext } = data.data;
+    if (Object.keys(data.data).length < 4 || Object.keys(data.data).length > allowedKeys.length ||
+        Object.keys(data.data).some(key => !allowedKeys.includes(key)) || typeof requestId !== "string" ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId) ||
         typeof formula !== "string" || formula.length > 200 ||
         typeof label !== "string" || !label.trim() || label.length > 100 ||
-        typeof name !== "string" || !name.trim() || name.length > 160) return false;
+        typeof name !== "string" || !name.trim() || name.length > 160 ||
+        (rollContext != null && !["attack", "spell", "misc", "none"].includes(rollContext)) ||
+        (effectContext != null && !["damage", "healing", "misc", "none"].includes(effectContext))) return false;
     return [...document.querySelectorAll(".vtt-sheet-window iframe")].some(frame =>
       frame.contentWindow === event.source &&
       frame.closest(".vtt-sheet-window")?.dataset.sheetId === data.characterId);
@@ -280,15 +296,18 @@
   window.addEventListener("message", async (event) => {
     const data = event.data;
     if (!data || !isOpenSheetRoll(event, data)) return;
+    const roll = {
+      requestId: data.data.requestId,
+      formula: data.data.formula.trim(),
+      label: data.data.label.trim(),
+      name: data.data.name.trim(),
+    };
+    if (data.data.rollContext != null) roll.rollContext = data.data.rollContext;
+    if (data.data.effectContext != null) roll.effectContext = data.data.effectContext;
     const request = {
       characterId: data.characterId,
       source: event.source,
-      roll: {
-        requestId: data.data.requestId,
-        formula: data.data.formula.trim(),
-        label: data.data.label.trim(),
-        name: data.data.name.trim(),
-      },
+      roll,
     };
     if (!chat) {
       feedback.textContent = "Join a room before rolling from a character sheet.";
