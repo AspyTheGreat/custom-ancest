@@ -27,6 +27,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <script src="vtt-attachments.js" defer></script>
   <script src="vtt-dice-effects.js" defer></script>
   <script src="vtt-chat.js" defer></script>
+  <script src="vtt-chronicles.js" defer></script>
   <script src="vtt-battlefield-grid.js" defer></script>
   <script src="vtt-camera.js" defer></script>
   <script src="vtt-measurements.js" defer></script>
@@ -496,6 +497,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     <button class="tile" type="button" data-turn-op="reset">Reset round</button>
                     <button class="tile" type="button" data-turn-op="clear">Clear tracker</button>
                   </div>
+                  <label class="vtt-turn-chronicles"><input id="turn-chronicles-tracking" type="checkbox" disabled> Track Chronicles</label>
                   <label class="vtt-turn-visibility"><input id="turn-hide-npcs" type="checkbox" checked> Hide unseen NPCs from turn tracker</label>
                 </section>
                 <p id="turn-status" role="status"></p>
@@ -616,6 +618,38 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <p class="vtt-chat-status" id="chat-status" role="status"></p>
           </div>
         </details>
+        <details class="vtt-chronicles" id="chronicles-panel" hidden>
+          <summary>Chronicles log</summary>
+          <div class="vtt-chronicles-panel">
+            <p id="chronicles-status" class="vtt-chronicles-status" role="status"></p>
+            <form id="chronicles-meta-form" class="vtt-chronicles-meta">
+              <label>Campaign <input id="chronicles-campaign" type="text" maxlength="100" required></label>
+              <label>Battle <input id="chronicles-battle" type="text" maxlength="100" required></label>
+              <button class="tile" type="submit">Save names</button>
+            </form>
+            <details id="chronicles-access" class="vtt-chronicles-access" hidden>
+              <summary>Log access</summary>
+              <p>Choose room members who can view and edit this log.</p>
+              <fieldset id="chronicles-member-list"></fieldset>
+              <button class="tile" id="chronicles-save-access" type="button">Save access</button>
+            </details>
+            <p id="chronicles-empty">No rolls recorded yet.</p>
+            <ol id="chronicles-entries" class="vtt-chronicles-entries" aria-label="Chronicles events"></ol>
+          </div>
+        </details>
+        <dialog class="vtt-chronicles-dialog" id="chronicles-upload-dialog" aria-labelledby="chronicles-upload-title">
+          <form id="chronicles-upload-form">
+            <h2 id="chronicles-upload-title">Upload battle to Chronicles</h2>
+            <label>Campaign <input id="chronicles-upload-campaign" type="text" maxlength="100" required></label>
+            <label>Battle <input id="chronicles-upload-battle" type="text" maxlength="100" required></label>
+            <p id="chronicles-upload-status" role="status"></p>
+            <div class="vtt-chronicles-actions">
+              <button class="tile" id="chronicles-upload-button" type="submit">Upload battle JSON</button>
+              <button class="tile" id="chronicles-download-button" type="button">Download JSON</button>
+              <button class="tile" id="chronicles-upload-close" type="button">Close</button>
+            </div>
+          </form>
+        </dialog>
       </div>
       <p class="vtt-help" id="board-help" hidden>Select a token and open Edit token to change its image or size. Drag it or use the arrow keys to move it.</p>
     </template>

@@ -748,7 +748,9 @@ async function rollCheck(label, mod, forcedMode, kind = 'check', fullFormula = n
     ? formulaForModeCheck(fullFormula, mode)
     : formulaForMode(safe, mode);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
-  const pending = sendToCompendiumDiceRoller(formula, label);
+  const pending = sendToCompendiumDiceRoller(formula, label, {
+    rollContext: ['attack', 'spell', 'misc'].includes(kind) ? kind : null,
+  });
   if (pending === POSTED_ROLL) return; // cross-origin bridge: the roller handles display
   if (pending) {
     const response = await pending;
@@ -776,7 +778,7 @@ function notifyCriticalRoll(label, total, modifier, kind) {
   return true;
 }
 
-function sendToCompendiumDiceRoller(formula, label) {
+function sendToCompendiumDiceRoller(formula, label, context = {}) {
   const name = (character && character.name) || 'Character';
   if (LIVE && window.parent && window.parent !== window) {
     return new Promise(resolve => {
@@ -792,7 +794,11 @@ function sendToCompendiumDiceRoller(formula, label) {
           version: 1,
           type: 'roll-request',
           characterId: LIVE_CHARACTER_ID,
-          data: { requestId, formula, label, name },
+          data: {
+            requestId, formula, label, name,
+            ...(context.rollContext ? { rollContext: context.rollContext } : {}),
+            ...(context.effectContext ? { effectContext: context.effectContext } : {}),
+          },
         }, location.origin);
       } catch (error) {
         clearTimeout(timer);
@@ -857,7 +863,7 @@ async function rollDamage(label, damageText, options = {}) {
   if (options.critical && options.extraCritical) formula = appendFormulaExpression(formula, options.extraCritical);
   const hideDetails = unwrapTotalOnlyFormula(formula).hideDetails;
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label, name: character?.name || 'Character' } })); } catch (e) {}
-  const pending = sendToCompendiumDiceRoller(formula, label);
+  const pending = sendToCompendiumDiceRoller(formula, label, { effectContext: 'damage' });
   const result = { formula, total: null, type, label, critical: !!options.critical, hideDetails };
   if (pending === POSTED_ROLL) { // cross-origin bridge: the roller handles display
     if (!options.silent) {
@@ -912,7 +918,9 @@ async function rollAttack(label, attack, index) {
     ? savingThrowRollLabel(a, label)
     : (range ? `${label} (${range})` : label)).slice(0, 100);
   try { window.dispatchEvent(new CustomEvent('nat1:roll', { detail: { formula, label: rendererLabel, name: character?.name || 'Character' } })); } catch (e) {}
-  const pending = sendToCompendiumDiceRoller(formula, rendererLabel);
+  const pending = sendToCompendiumDiceRoller(formula, rendererLabel, {
+    rollContext: saveOnly ? 'spell' : 'attack',
+  });
   let total = null;
   let critical = false;
   let error = '';

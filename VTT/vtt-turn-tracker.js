@@ -13,7 +13,11 @@
     }));
   }
 
-  function create({ sendChange, inspectToken, focusToken, openToken, unrestricted }) {
+  function create({
+    sendChange, inspectToken, focusToken, openToken, unrestricted,
+    beforeCombatStart = async () => ({}), afterCombatStart = async () => {},
+    beforeCombatEnd = async () => ({}), afterCombatEnd = async () => {},
+  }) {
     const get = id => document.getElementById(id);
     const dock = get("turn-tracker");
     const list = get("turn-entries");
@@ -26,6 +30,7 @@
     let room;
     let board;
     let saving = false;
+    let preparing = false;
     let scheduled = false;
     let rowsKey;
     let choicesKey;
@@ -98,7 +103,7 @@
         return [{ ...entry, label: token.label, visible, portrait }];
       });
       const current = rows.find(entry => entry.tokenId === tracker.currentTokenId);
-      const key = JSON.stringify([rows, current?.tokenId, editing, saving]);
+      const key = JSON.stringify([rows, current?.tokenId, editing, saving, preparing]);
       if (key !== rowsKey) {
         const focused = list.contains(document.activeElement) && document.activeElement;
         const focusId = focused && focused.closest("li")?.dataset.tokenId;
@@ -128,15 +133,15 @@
         if (choices.some(({ tokenId }) => tokenId === previous)) tokenChoice.value = previous;
         choicesKey = nextChoicesKey;
       }
-      tokenChoice.disabled = input.disabled = saving || !choices.length;
+      tokenChoice.disabled = input.disabled = saving || preparing || !choices.length;
       for (const button of form.querySelectorAll("button")) button.disabled = input.disabled || !tokenChoice.value;
-      hideNpcs.disabled = saving;
+      hideNpcs.disabled = saving || preparing;
       hideNpcs.checked = tracker.hideUnseenNpcs;
       for (const button of management.querySelectorAll("[data-turn-op]")) {
         const op = button.dataset.turnOp;
         button.hidden = op === "start" ? tracker.active : op === "end" && !tracker.active;
         const needsCombat = ["next", "previous", "end"].includes(op);
-        button.disabled = saving || (needsCombat ? !tracker.active : op === "reset" ? tracker.round === 1 : !tracker.entries.length);
+        button.disabled = saving || preparing || (needsCombat ? !tracker.active : op === "reset" ? tracker.round === 1 : !tracker.entries.length);
       }
     }
 
@@ -158,14 +163,24 @@
     }
 
     async function manage(op, data) {
-      if (!room?.isOwner || saving) return;
+      if (!room?.isOwner || saving || preparing) return;
       const activeRoom = room;
       status.textContent = "";
+      preparing = op === "start" || op === "end";
+      paintSoon();
       try {
-        const roll = await change(op, data);
+        let lifecycleData = {};
+        if (op === "start") lifecycleData = await beforeCombatStart();
+        if (op === "end") lifecycleData = await beforeCombatEnd();
+        const roll = await change(op, { ...data, ...lifecycleData });
         if (room === activeRoom && roll) status.textContent = `${roll.label} rolls initiative. ${window.VttChat.initiativeFormula(roll)}`;
+        if (room === activeRoom && op === "start") await afterCombatStart();
+        if (room === activeRoom && op === "end") await afterCombatEnd();
       } catch (error) {
         if (room === activeRoom) status.textContent = error.message || "Could not update initiative.";
+      } finally {
+        preparing = false;
+        paintSoon();
       }
     }
 
@@ -210,6 +225,7 @@
       close() {
         room = board = rowsKey = choicesKey = undefined;
         saving = false;
+        preparing = false;
         dock.hidden = true;
         dock.open = false;
         status.textContent = "";

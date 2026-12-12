@@ -278,12 +278,16 @@
         data.type !== "roll-request" || typeof data.characterId !== "string" ||
         Object.keys(data).length !== 5 || !data.data || typeof data.data !== "object" ||
         Array.isArray(data.data)) return false;
-    const { requestId, formula, label, name } = data.data;
-    if (Object.keys(data.data).length !== 4 || typeof requestId !== "string" ||
+    const allowedKeys = ["requestId", "formula", "label", "name", "rollContext", "effectContext"];
+    const { requestId, formula, label, name, rollContext, effectContext } = data.data;
+    if (Object.keys(data.data).length < 4 || Object.keys(data.data).length > allowedKeys.length ||
+        Object.keys(data.data).some(key => !allowedKeys.includes(key)) || typeof requestId !== "string" ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId) ||
         typeof formula !== "string" || formula.length > 200 ||
         typeof label !== "string" || !label.trim() || label.length > 100 ||
-        typeof name !== "string" || !name.trim() || name.length > 160) return false;
+        typeof name !== "string" || !name.trim() || name.length > 160 ||
+        (rollContext != null && !["attack", "spell", "misc", "none"].includes(rollContext)) ||
+        (effectContext != null && !["damage", "healing", "misc", "none"].includes(effectContext))) return false;
     return [...document.querySelectorAll(".vtt-sheet-window iframe")].some(frame =>
       frame.contentWindow === event.source &&
       frame.closest(".vtt-sheet-window")?.dataset.sheetId === data.characterId);
@@ -292,15 +296,18 @@
   window.addEventListener("message", async (event) => {
     const data = event.data;
     if (!data || !isOpenSheetRoll(event, data)) return;
+    const roll = {
+      requestId: data.data.requestId,
+      formula: data.data.formula.trim(),
+      label: data.data.label.trim(),
+      name: data.data.name.trim(),
+    };
+    if (data.data.rollContext != null) roll.rollContext = data.data.rollContext;
+    if (data.data.effectContext != null) roll.effectContext = data.data.effectContext;
     const request = {
       characterId: data.characterId,
       source: event.source,
-      roll: {
-        requestId: data.data.requestId,
-        formula: data.data.formula.trim(),
-        label: data.data.label.trim(),
-        name: data.data.name.trim(),
-      },
+      roll,
     };
     if (!chat) {
       feedback.textContent = "Join a room before rolling from a character sheet.";

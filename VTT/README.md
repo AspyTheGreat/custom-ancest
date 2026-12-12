@@ -134,6 +134,14 @@ Apply the updated [supabase.sql](supabase.sql) to enable **Turn tracker** in the
 
 Click a visible row to focus its token. The tracker shares the room’s existing Realtime updates. Opening it and changes to local visibility require no database writes.
 
+### Chronicles battle tracking
+
+Run the latest [supabase.sql](supabase.sql) before publishing the updated VTT. The DM can enter campaign and battle names and turn on **Track Chronicles** in the initiative tracker. Starting combat enables tracking automatically and captures the currently visible map viewport, including its fog mask. Ending combat captures an end image when events were logged and opens the DM’s upload dialog.
+
+The collapsible **Chronicles log** sits at the bottom left. The DM can grant room members view and edit access; anyone granted access can edit an entry’s round, character, roll context, effect context, and damage/healing amount. Unclassified rolls remain in the log but are excluded from the generated battle statistics until someone classifies them. Room `/roll` commands are assigned to the caller’s first assigned token where possible. Character-sheet damage rolls and HP reductions/healing changes are recorded automatically.
+
+After combat, the DM can upload the Chronicles-compatible JSON to the site or download it for later. The upload uses the existing `/.netlify/functions/uploadBattle` endpoint and requires the site’s existing GitHub environment configuration. The VTT stores event history and image references in private Supabase tables; apply the SQL before deploying this frontend.
+
 ### Measurements
 
 After loading a map, choose **Measure** above the board. Select **Line**, **Circle**, **Square**, or **Cone**, then drag on the map. **Cell center** and **Cell edge** snap the start and end to the grid. **Free draw** uses the pointer position. The label reports straight-line distance, circle radius, square side length, or cone length. The cone's far edge is as wide as its length.

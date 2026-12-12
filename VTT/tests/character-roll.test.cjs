@@ -94,7 +94,7 @@ function createChatFixture(postCharacterRoll) {
     sent,
     animations,
     replies,
-    receive(source = sheetWindow) {
+    receive(source = sheetWindow, context = {}) {
       listeners.get("message")({
         origin: "https://nat1.test",
         source,
@@ -106,6 +106,7 @@ function createChatFixture(postCharacterRoll) {
           data: {
             requestId: "30000000-0000-4000-8000-000000000001",
             formula: "2d20kh1+4", label: "Perception", name: "Sable",
+            ...context,
           },
         },
       });
@@ -130,6 +131,9 @@ test("Supabase accepts live roll-mode edits and routes room dice through the sha
   assert.match(sql, /r\[0-9\]\{1,4\}\[<>\]\[0-9\]\{1,4\}/);
   assert.match(sql, /replacement_match := regexp_match\(modifier, '\^r\(\[0-9\]\{1,4\}\)\(\[<>\]\)\(\[0-9\]\{1,4\}\)\$'\)/);
   assert.match(sql, /faces\[i\] := replacement/);
+  assert.match(sql, /p_roll_context text, p_effect_context text/);
+  assert.match(sql, /roll_context = coalesce\(p_roll_context, chronicle_event\.roll_context\)/);
+  assert.match(sql, /select public\.vtt_post_character_roll\(p_room, p_request, p_formula, p_label, p_character_name, null, null\)/);
 });
 
 test("VTT accepts roll requests only from the matching open sheet and queues until chat is ready", async () => {
@@ -153,6 +157,17 @@ test("VTT accepts roll requests only from the matching open sheet and queues unt
   assert.equal(fixture.replies[0].message.type, "roll-result");
   assert.equal(fixture.replies[0].message.data.requestId, "30000000-0000-4000-8000-000000000001");
   assert.equal(fixture.replies[0].message.data.total, 20);
+});
+
+test("VTT preserves explicit attack and damage context from character-sheet rolls", async () => {
+  const fixture = createChatFixture();
+  fixture.receive(undefined, { rollContext: "attack", effectContext: "damage" });
+  fixture.markReady();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(fixture.sent.length, 1);
+  assert.equal(fixture.sent[0].roll.rollContext, "attack");
+  assert.equal(fixture.sent[0].roll.effectContext, "damage");
 });
 
 test("VTT character-roll chat keeps spell save DC and attribute in the roll label", () => {
