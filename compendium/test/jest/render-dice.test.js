@@ -47,6 +47,18 @@ function evaluate(formula, randomSequence) {
   return parsed.tree.evl({});
 }
 
+function evaluateWithMeta(formula, randomSequence) {
+  const context = createContext();
+  const random = randomSequence.slice();
+  context.RollerUtil = {
+    randomise(max, min = 1) { return random.length ? random.shift() : min; },
+    isCrypto() { return true; },
+  };
+  const parsed = context.Renderer.dice.lang.getTree3(formula, false);
+  expect(parsed).not.toBeNull();
+  return { total: parsed.tree.evl({}), meta: parsed.meta };
+}
+
 test("kh keeps one highest die by default and khX keeps X highest dice", () => {
   expect(evaluate("4d6kh", [4, 3, 2, 1])).toBe(4);
   expect(evaluate("4d6kh1", [4, 3, 2, 1])).toBe(4);
@@ -54,9 +66,32 @@ test("kh keeps one highest die by default and khX keeps X highest dice", () => {
   expect(evaluate("4d6kh3", [4, 3, 2, 1])).toBe(9);
 });
 
+test("dh and dl drop one die by default and accept an explicit count", () => {
+  expect(evaluate("4d6dl", [4, 3, 2, 1])).toBe(9);
+  expect(evaluate("4d6dl2", [4, 3, 2, 1])).toBe(7);
+  expect(evaluate("4d6dh", [4, 3, 2, 1])).toBe(6);
+  expect(evaluate("4d6dh2", [4, 3, 2, 1])).toBe(3);
+});
+
 test("! recursively explodes maximum rolls with no explicit explosion limit", () => {
   expect(evaluate("1d6!", [6, 6, 6, 3])).toBe(21);
   expect(evaluate("1d6!", [6, 6, 6, 6, 6, 3])).toBe(33);
+});
+
+test("!! explodes initial maximums once without chaining the added dice", () => {
+  expect(evaluate("1d6!!", [6, 6, 3])).toBe(12);
+  expect(evaluate("1d6!", [6, 6, 3])).toBe(15);
+  expect(evaluate("2d6!!", [6, 6, 3, 6, 5])).toBe(21);
+});
+
+test("[[...]] marks a roll total-only and still evaluates its formula", () => {
+  const wrapped = evaluateWithMeta("[[2d6+4]]", [2, 3]);
+  expect(wrapped.total).toBe(9);
+  expect(wrapped.meta.isTotalOnly).toBe(true);
+
+  const embedded = evaluateWithMeta("1d6+[[1d4]]", [2, 3]);
+  expect(embedded.total).toBe(5);
+  expect(embedded.meta.isTotalOnly).toBe(true);
 });
 
 test("ro rerolls only the first matching result once", () => {

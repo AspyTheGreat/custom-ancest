@@ -343,6 +343,14 @@ declare
   sheet public.character_sheets%rowtype;
   before_edit jsonb;
   after_edit jsonb;
+  saved jsonb;
+  event_record jsonb;
+  old_hp numeric;
+  new_hp numeric;
+  old_temp_hp numeric;
+  new_temp_hp numeric;
+  damage_taken numeric;
+  healing numeric;
   field_path text;
 begin
   perform 1 from public.vtt_rooms where id = p_room for key share;
@@ -378,7 +386,36 @@ begin
       perform public.vtt_validate_character(p_reference, p_document);
     end if;
   end if;
-  return public.vtt_commit_character(sheet, p_revision, p_document);
+  saved := public.vtt_commit_character(sheet, p_revision, p_document);
+  if saved ->> 'conflict' = 'false' and p_revision = sheet.revision and p_document is distinct from sheet.raw_json
+    and jsonb_typeof(sheet.raw_json #> '{hp,current}') = 'number'
+    and jsonb_typeof(p_document #> '{hp,current}') = 'number' then
+    old_hp := (sheet.raw_json #>> '{hp,current}')::numeric;
+    new_hp := (p_document #>> '{hp,current}')::numeric;
+    old_temp_hp := case when jsonb_typeof(sheet.raw_json #> '{hp,temp}') = 'number'
+      then (sheet.raw_json #>> '{hp,temp}')::numeric else 0 end;
+    new_temp_hp := case when jsonb_typeof(p_document #> '{hp,temp}') = 'number'
+      then (p_document #>> '{hp,temp}')::numeric else 0 end;
+    damage_taken := greatest(0, old_hp - new_hp) + greatest(0, old_temp_hp - new_temp_hp);
+    healing := greatest(0, new_hp - old_hp);
+    if damage_taken > 0 then
+      event_record := public.vtt_record_chronicles_event(p_room, auth.uid(), sheet.character_name,
+        'Damage taken', null, jsonb_build_object('kind', 'character-effect', 'total', damage_taken));
+      if event_record is not null then
+        update public.vtt_chronicles_events set effect_context = 'damage', amount = damage_taken
+        where id = (event_record ->> 'id')::uuid;
+      end if;
+    end if;
+    if healing > 0 then
+      event_record := public.vtt_record_chronicles_event(p_room, auth.uid(), sheet.character_name,
+        'Healing received', null, jsonb_build_object('kind', 'character-effect', 'total', healing));
+      if event_record is not null then
+        update public.vtt_chronicles_events set effect_context = 'healing', amount = healing
+        where id = (event_record ->> 'id')::uuid;
+      end if;
+    end if;
+  end if;
+  return saved;
 end;
 $$;
 
@@ -530,6 +567,33 @@ create table if not exists public.vtt_chat_messages (
 create index if not exists vtt_chat_messages_room_id_idx on public.vtt_chat_messages (room_id, id desc);
 alter table public.vtt_chat_messages add column if not exists created_at timestamptz not null default now();
 
+create table if not exists public.vtt_chronicles (
+  room_id uuid primary key references public.vtt_rooms(id) on delete cascade,
+  state jsonb not null default '{"tracking":false,"campaign":"","battle":"","accessUserIds":[],"startImage":null,"endImage":null}'
+    check (jsonb_typeof(state) = 'object')
+);
+
+create table if not exists public.vtt_chronicles_events (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.vtt_rooms(id) on delete cascade,
+  battle_id uuid,
+  actor_id uuid not null references auth.users(id) on delete cascade,
+  actor_name text not null,
+  character text,
+  round integer not null check (round between 1 and 10000),
+  label text not null,
+  formula text,
+  total jsonb,
+  roll jsonb not null check (jsonb_typeof(roll) = 'object'),
+  roll_context text check (roll_context is null or roll_context in ('attack', 'spell', 'misc', 'none')),
+  effect_context text check (effect_context is null or effect_context in ('damage', 'healing', 'misc', 'none')),
+  amount numeric,
+  created_at timestamptz not null default now()
+);
+create index if not exists vtt_chronicles_events_room_created_idx
+  on public.vtt_chronicles_events (room_id, created_at, id);
+alter table public.vtt_chronicles_events add column if not exists battle_id uuid;
+
 -- Keep only the request keys of recently cleared chat messages for safe retries.
 create table if not exists public.vtt_chat_receipts (
   room_id uuid not null references public.vtt_rooms(id) on delete cascade,
@@ -550,11 +614,13 @@ alter table public.vtt_rooms enable row level security;
 alter table public.vtt_members enable row level security;
 alter table public.vtt_invites enable row level security;
 alter table public.vtt_chat_messages enable row level security;
+alter table public.vtt_chronicles enable row level security;
+alter table public.vtt_chronicles_events enable row level security;
 alter table public.vtt_maps enable row level security;
 alter table public.vtt_chat_receipts enable row level security;
 alter table public.vtt_media_deletions enable row level security;
 revoke all on public.vtt_rooms, public.vtt_members, public.vtt_invites, public.vtt_chat_messages, public.vtt_maps,
-  public.vtt_chat_receipts, public.vtt_media_deletions
+  public.vtt_chat_receipts, public.vtt_media_deletions, public.vtt_chronicles, public.vtt_chronicles_events
   from public, anon, authenticated;
 grant select on public.vtt_rooms, public.vtt_members, public.vtt_chat_messages, public.vtt_maps to authenticated;
 
@@ -633,7 +699,12 @@ create or replace view public.vtt_media_references as
   union all
   select token.value ->> 'imagePath', 'portrait', room.id
   from public.vtt_rooms room cross join lateral jsonb_each(room.tokens) token
-  where token.value ->> 'imagePath' is not null;
+  where token.value ->> 'imagePath' is not null
+  union all
+  select state.value, 'chronicles image', chronicles.room_id
+  from public.vtt_chronicles chronicles
+  cross join lateral jsonb_each_text(chronicles.state) state
+  where state.key in ('startImage', 'endImage') and state.value not in ('', 'null');
 
 create or replace view public.vtt_media_objects as
   select id, name as path, owner_id, created_at,
@@ -1535,6 +1606,7 @@ declare
   modifier integer;
   rolled jsonb;
   token_name text;
+  chronicles_state jsonb;
   announce boolean;
   changed_at timestamptz := clock_timestamp();
   prune_due boolean := board.chat_pruned_at is null or board.chat_pruned_at <= changed_at - interval '10 minutes';
@@ -1605,6 +1677,26 @@ begin
       active := true;
       round_no := 1;
       current_id := entries -> 0 ->> 'tokenId';
+      if data ->> 'chroniclesStartImage' is not null and (
+        data ->> 'chroniclesStartImage' not like (board.id::text || '/%')
+        or not exists (
+          select 1 from public.vtt_media_objects media
+          where media.path = data ->> 'chroniclesStartImage' and media.owner_id = actor::text
+        )
+      ) then
+        raise exception 'The battle image must be an uploaded image owned by this room''s DM.' using errcode = '22023';
+      end if;
+      insert into public.vtt_chronicles (room_id) values (board.id) on conflict (room_id) do nothing;
+      select state into chronicles_state from public.vtt_chronicles where room_id = board.id for update;
+      chronicles_state := chronicles_state || jsonb_build_object(
+        'tracking', true,
+        'battleId', gen_random_uuid(),
+        'campaign', left(btrim(coalesce(data ->> 'chroniclesCampaign', chronicles_state ->> 'campaign', '')), 100),
+        'battle', left(btrim(coalesce(data ->> 'chroniclesBattle', chronicles_state ->> 'battle', '')), 100),
+        'startImage', nullif(data ->> 'chroniclesStartImage', ''),
+        'endImage', null
+      );
+      update public.vtt_chronicles set state = chronicles_state where room_id = board.id;
     end if;
   elsif op in ('next', 'previous') and active then
     select ord - 1 into target from jsonb_array_elements(entries) with ordinality as item(entry, ord)
@@ -1624,6 +1716,23 @@ begin
   elsif op in ('end', 'clear') then
     active := false;
     current_id := null;
+    if op = 'end' then
+      if data ->> 'chroniclesEndImage' is not null and (
+        data ->> 'chroniclesEndImage' not like (board.id::text || '/%')
+        or not exists (
+          select 1 from public.vtt_media_objects media
+          where media.path = data ->> 'chroniclesEndImage' and media.owner_id = actor::text
+        )
+      ) then
+        raise exception 'The battle image must be an uploaded image owned by this room''s DM.' using errcode = '22023';
+      end if;
+      insert into public.vtt_chronicles (room_id) values (board.id) on conflict (room_id) do nothing;
+      select state into chronicles_state from public.vtt_chronicles where room_id = board.id for update;
+      chronicles_state := chronicles_state || jsonb_build_object(
+        'tracking', false, 'endImage', nullif(data ->> 'chroniclesEndImage', '')
+      );
+      update public.vtt_chronicles set state = chronicles_state where room_id = board.id;
+    end if;
     if op = 'clear' then entries := '[]'; round_no := 1; end if;
   elsif op = 'reset' then
     round_no := 1;
@@ -1651,6 +1760,9 @@ begin
   update public.vtt_rooms as rooms set revision = rooms.revision + 1, initiative = tracker, last_activity_at = changed_at,
     chat_pruned_at = case when announce and prune_due then changed_at else rooms.chat_pruned_at end
   where rooms.id = board.id returning * into board;
+  if announce and rolled is not null then
+    perform public.vtt_record_chronicles_event(board.id, actor, token_name, 'Initiative', '1d20', rolled);
+  end if;
   return to_jsonb(board) || case when rolled is null then '{}'::jsonb
     else jsonb_build_object('initiativeRoll', rolled || jsonb_build_object('label', token_name)) end;
 end;
@@ -2664,6 +2776,7 @@ declare
   replacement integer;
   requested integer;
   keep_count integer;
+  drop_count integer;
   keep_high boolean;
   face integer;
   die integer;
@@ -2679,7 +2792,7 @@ begin
   end loop;
 
   for suffix_match in
-    select regexp_matches(coalesce(p_mods, ''), '(k[hl][0-9]*|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]+)', 'gi')
+    select regexp_matches(coalesce(p_mods, ''), '(d[hl][0-9]*|k[hl][0-9]*|!!|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]+)', 'gi')
   loop
     modifier := lower(suffix_match[1]);
     suffix_scanned := suffix_scanned || suffix_match[1];
@@ -2702,6 +2815,22 @@ begin
       for i in 1..cardinality(retained_indexes) loop dropped[retained_indexes[i]] := true; end loop;
       keep_count := least(cardinality(retained_indexes), greatest(1, requested));
       for i in 1..keep_count loop dropped[ordered_indexes[i]] := false; end loop;
+    elsif left(modifier, 2) in ('dh', 'dl') then
+      requested := coalesce(nullif(substr(modifier, 3), '')::integer, 1);
+      retained_indexes := '{}';
+      for i in 1..cardinality(faces) loop
+        if not dropped[i] then retained_indexes := array_append(retained_indexes, i); end if;
+      end loop;
+      if left(modifier, 2) = 'dh' then
+        select array_agg(item.face_index order by faces[item.face_index] desc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
+      else
+        select array_agg(item.face_index order by faces[item.face_index] asc, item.face_index) into ordered_indexes
+          from unnest(retained_indexes) as item(face_index);
+      end if;
+      ordered_indexes := coalesce(ordered_indexes, '{}');
+      drop_count := least(cardinality(retained_indexes), greatest(0, requested));
+      for i in 1..drop_count loop dropped[ordered_indexes[i]] := true; end loop;
     elsif modifier = '!' then
       loop
         matching_indexes := '{}';
@@ -2720,6 +2849,17 @@ begin
           dropped := array_append(dropped, false);
           exploded := array_append(exploded, false);
         end loop;
+      end loop;
+    elsif modifier = '!!' then
+      len := cardinality(faces);
+      for i in 1..len loop
+        if not dropped[i] and not exploded[i] and faces[i] = p_sides then
+          exploded[i] := true;
+          face := 1 + floor(random() * p_sides)::integer;
+          faces := array_append(faces, face);
+          dropped := array_append(dropped, false);
+          exploded := array_append(exploded, false);
+        end if;
       end loop;
     else
       replacement_match := regexp_match(modifier, '^r([0-9]{1,4})([<>])([0-9]{1,4})$');
@@ -2814,7 +2954,9 @@ declare
   dice_mods text;
   keep_kind text;
   keep_match text[];
+  drop_match text[];
   keep_count integer;
+  drop_count integer;
   dice_faces integer[];
   kept_faces integer[];
   roll_result jsonb;
@@ -2824,13 +2966,16 @@ declare
   term_count integer := 0;
   first_sides integer;
   uniform_sides boolean := true;
+  hide_details boolean := false;
   terms jsonb := '[]'::jsonb;
   all_faces integer[] := '{}';
-  suffix_pattern text := '(k[hl][0-9]{0,3}|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]{1,4})*';
+  suffix_pattern text := '(d[hl][0-9]{0,3}|k[hl][0-9]{0,3}|!!|!|r[0-9]{1,4}[<>][0-9]{1,4}|(ro|rr|ra)[<>][0-9]{1,4})*';
   dice_term_pattern text := '[0-9]{0,3}d[0-9]{1,4}' || suffix_pattern;
   full_term_pattern text := '(' || dice_term_pattern || '|[0-9]{1,7})';
   scan_pattern text;
 begin
+  hide_details := formula ~ '\[\[([^]]+)\]\]';
+  formula := regexp_replace(formula, '\[\[([^]]+)\]\]', '\1', 'g');
   if char_length(formula) not between 1 and 200 then
     raise exception 'Character rolls can contain 1 to 200 characters.' using errcode = '22023';
   end if;
@@ -2851,6 +2996,13 @@ begin
         keep_count := keep_match[1]::integer;
         if keep_count not between 1 and dice_count then
           raise exception 'Roll 1 to 100 dice with 2 to 1,000 sides.' using errcode = '22023';
+        end if;
+      end if;
+      drop_match := regexp_match(dice_mods, 'd[hl]([0-9]*)', 'i');
+      if drop_match is not null then
+        drop_count := coalesce(nullif(drop_match[1], '')::integer, 1);
+        if drop_count < 1 then
+          raise exception 'Drop count must be at least one.' using errcode = '22023';
         end if;
       end if;
       if dice_count not between 1 and 100 or sides not between 2 and 1000 then
@@ -2893,8 +3045,233 @@ begin
   return jsonb_build_object(
     'formula', formula, 'total', roll_total, 'terms', terms, 'count', total_dice,
     'sides', case when uniform_sides then first_sides end,
-    'faces', case when uniform_sides then to_jsonb(all_faces) else '[]'::jsonb end
+    'faces', case when uniform_sides then to_jsonb(all_faces) else '[]'::jsonb end,
+    'hideDetails', hide_details
   );
+end;
+$$;
+
+create or replace function public.vtt_chronicles_snapshot(p_room uuid, p_user uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  board public.vtt_rooms%rowtype;
+  state jsonb;
+  visible boolean;
+  event_list jsonb := '[]'::jsonb;
+begin
+  select * into board from public.vtt_rooms where id = p_room;
+  if not found or not exists (select 1 from public.vtt_members where room_id = p_room and user_id = p_user) then
+    raise exception 'Join the room to access Chronicles.' using errcode = '42501';
+  end if;
+  select chronicles.state into state from public.vtt_chronicles chronicles where room_id = p_room;
+  state := coalesce(state, '{"tracking":false,"campaign":"","battle":"","accessUserIds":[],"startImage":null,"endImage":null}'::jsonb);
+  visible := board.owner_id = p_user or coalesce(state -> 'accessUserIds' ? p_user::text, false);
+  if visible then
+    select coalesce(jsonb_agg((to_jsonb(chronicle_event) - 'actor_id') order by chronicle_event.created_at, chronicle_event.id), '[]'::jsonb)
+      into event_list from public.vtt_chronicles_events chronicle_event
+      where chronicle_event.room_id = p_room
+        and (state ->> 'battleId' is null or chronicle_event.battle_id = (state ->> 'battleId')::uuid);
+  end if;
+  return jsonb_build_object(
+    'visible', visible,
+    'tracking', case when visible then coalesce(state -> 'tracking', 'false'::jsonb) else 'false'::jsonb end,
+    'campaign', case when visible then coalesce(state -> 'campaign', '""'::jsonb) else '""'::jsonb end,
+    'battle', case when visible then coalesce(state -> 'battle', '""'::jsonb) else '""'::jsonb end,
+    'startImage', case when visible then state -> 'startImage' else 'null'::jsonb end,
+    'endImage', case when visible then state -> 'endImage' else 'null'::jsonb end,
+    'events', event_list,
+    'accessUserIds', case when board.owner_id = p_user then coalesce(state -> 'accessUserIds', '[]'::jsonb) else '[]'::jsonb end
+  );
+end;
+$$;
+
+create or replace function public.vtt_record_chronicles_event(
+  p_room uuid, p_actor uuid, p_character text, p_label text, p_formula text, p_roll jsonb
+)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  state jsonb;
+  room_state public.vtt_rooms%rowtype;
+  character_name text := nullif(btrim(coalesce(p_character, '')), '');
+  actor_name text;
+  battle_id uuid;
+  saved_event public.vtt_chronicles_events%rowtype;
+  safe_roll jsonb := p_roll;
+begin
+  select * into room_state from public.vtt_rooms where id = p_room;
+  if not found then return null; end if;
+  select chronicles.state into state from public.vtt_chronicles chronicles where room_id = p_room;
+  if coalesce((state ->> 'tracking')::boolean, false) is not true then return null; end if;
+  battle_id := nullif(state ->> 'battleId', '')::uuid;
+  if character_name is null then
+    select token.value ->> 'label' into character_name
+    from jsonb_each(room_state.tokens) token
+    where token.value ->> 'assignedUserId' = p_actor::text
+    order by token.key limit 1;
+  end if;
+  actor_name := left(public.vtt_player_identity(p_actor) ->> 'name', 80);
+  if p_roll ->> 'hideDetails' = 'true' then
+    safe_roll := p_roll - array['formula', 'terms', 'faces', 'count', 'sides'];
+  end if;
+  insert into public.vtt_chronicles_events
+    (room_id, battle_id, actor_id, actor_name, character, round, label, formula, total, roll,
+      roll_context, effect_context, amount)
+  values (
+    p_room, battle_id, p_actor, coalesce(actor_name, 'Player'),
+    left(character_name, 100),
+    greatest(1, least(10000, coalesce((room_state.initiative ->> 'round')::integer, 1))),
+    left(coalesce(nullif(btrim(p_label), ''), 'Roll'), 100),
+    case when p_roll ->> 'hideDetails' = 'true' then null else nullif(left(coalesce(p_formula, ''), 200), '') end,
+    p_roll -> 'total', safe_roll,
+    case
+      when coalesce(p_label, '') ~* 'DC[[:space:]]+[0-9]+.*saving throw' then 'spell'
+      when coalesce(p_label, '') ~* 'saving throw' then 'misc'
+      else null
+    end,
+    case
+      when coalesce(p_label, '') ~* 'damage([[:space:]]+[0-9]+)?$' then 'damage'
+      when coalesce(p_label, '') ~* 'heal(ing)?$' then 'healing'
+      else null
+    end,
+    case
+      when coalesce(p_label, '') ~* 'damage([[:space:]]+[0-9]+)?$'
+        or coalesce(p_label, '') ~* 'heal(ing)?$'
+      then greatest(0, (p_roll ->> 'total')::numeric)
+      else null
+    end
+  )
+  returning * into saved_event;
+  return to_jsonb(saved_event);
+end;
+$$;
+
+create or replace function public.vtt_chronicles_read(p_room uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare caller uuid := auth.uid();
+begin
+  if caller is null then raise exception 'Sign in to access Chronicles.' using errcode = '42501'; end if;
+  return public.vtt_chronicles_snapshot(p_room, caller);
+end;
+$$;
+
+create or replace function public.vtt_chronicles_change(p_room uuid, p_action text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  caller uuid := auth.uid();
+  board public.vtt_rooms%rowtype;
+  chronicles public.vtt_chronicles%rowtype;
+  next_state jsonb;
+  ids jsonb;
+  event_id uuid;
+  round_value integer;
+  amount_value numeric;
+  category text;
+  character_name text;
+  image_path text;
+begin
+  if caller is null or jsonb_typeof(p_data) is distinct from 'object' then
+    raise exception 'Invalid Chronicles request.' using errcode = '22023';
+  end if;
+  select * into board from public.vtt_rooms where id = p_room for update;
+  if not found or not exists (select 1 from public.vtt_members where room_id = p_room and user_id = caller) then
+    raise exception 'Join the room to access Chronicles.' using errcode = '42501';
+  end if;
+  insert into public.vtt_chronicles (room_id) values (p_room) on conflict (room_id) do nothing;
+  select * into chronicles from public.vtt_chronicles where room_id = p_room for update;
+  next_state := chronicles.state;
+
+  if p_action = 'edit' then
+    if board.owner_id <> caller and not coalesce(next_state -> 'accessUserIds' ? caller::text, false) then
+      raise exception 'The DM has not granted you access to edit Chronicles.' using errcode = '42501';
+    end if;
+    if coalesce(p_data ->> 'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'Choose a valid Chronicles event.' using errcode = '22023';
+    end if;
+    event_id := (p_data ->> 'id')::uuid;
+    if p_data ? 'round' then
+      if coalesce(p_data ->> 'round', '') !~ '^[0-9]{1,5}$' then raise exception 'Round must be a whole number from 1 to 10,000.' using errcode = '22023'; end if;
+      round_value := (p_data ->> 'round')::integer;
+      if round_value not between 1 and 10000 then raise exception 'Round must be a whole number from 1 to 10,000.' using errcode = '22023'; end if;
+    end if;
+    if p_data ? 'character' then
+      character_name := nullif(btrim(p_data ->> 'character'), '');
+      if char_length(coalesce(character_name, '')) > 100 then raise exception 'Character names must be 100 characters or fewer.' using errcode = '22023'; end if;
+    end if;
+    foreach category in array array['rollContext', 'effectContext'] loop
+      if p_data ? category and nullif(p_data ->> category, '') is not null then
+        if category = 'rollContext' and p_data ->> category not in ('attack', 'spell', 'misc', 'none') then
+          raise exception 'Choose a supported roll context.' using errcode = '22023';
+        elsif category = 'effectContext' and p_data ->> category not in ('damage', 'healing', 'misc', 'none') then
+          raise exception 'Choose a supported effect context.' using errcode = '22023';
+        end if;
+      end if;
+    end loop;
+    if p_data ? 'amount' and jsonb_typeof(p_data -> 'amount') <> 'null' then
+      if jsonb_typeof(p_data -> 'amount') <> 'number' then raise exception 'Damage or healing must be a finite number.' using errcode = '22023'; end if;
+      amount_value := (p_data ->> 'amount')::numeric;
+      if amount_value < 0 or amount_value > 1000000000 then raise exception 'Damage or healing must be between 0 and 1,000,000,000.' using errcode = '22023'; end if;
+    end if;
+    update public.vtt_chronicles_events chronicle_event set
+      round = case when p_data ? 'round' then round_value else chronicle_event.round end,
+      character = case when p_data ? 'character' then character_name else chronicle_event.character end,
+      roll_context = case when p_data ? 'rollContext' then nullif(p_data ->> 'rollContext', '') else chronicle_event.roll_context end,
+      effect_context = case when p_data ? 'effectContext' then nullif(p_data ->> 'effectContext', '') else chronicle_event.effect_context end,
+      amount = case when p_data ? 'amount' then amount_value else chronicle_event.amount end
+    where chronicle_event.id = event_id and chronicle_event.room_id = p_room;
+    if not found then raise exception 'This Chronicles event no longer exists.' using errcode = 'P0002'; end if;
+  elsif p_action = 'metadata' then
+    if board.owner_id <> caller then raise exception 'Only the DM can edit Chronicles settings.' using errcode = '42501'; end if;
+    if char_length(btrim(coalesce(p_data ->> 'campaign', ''))) not between 1 and 100
+      or char_length(btrim(coalesce(p_data ->> 'battle', ''))) not between 1 and 100 then
+      raise exception 'Campaign and battle names must each be 1 to 100 characters.' using errcode = '22023';
+    end if;
+    next_state := next_state || jsonb_build_object('campaign', btrim(p_data ->> 'campaign'), 'battle', btrim(p_data ->> 'battle'));
+  elsif p_action = 'access' then
+    if board.owner_id <> caller then raise exception 'Only the DM can change Chronicles access.' using errcode = '42501'; end if;
+    ids := p_data -> 'userIds';
+    if jsonb_typeof(ids) is distinct from 'array' then
+      raise exception 'Choose room members to grant access.' using errcode = '22023';
+    end if;
+    if jsonb_array_length(ids) > 100 then raise exception 'Choose up to 100 room members.' using errcode = '22023'; end if;
+    if exists (
+      select 1 from jsonb_array_elements_text(ids) chosen(user_id)
+      where chosen.user_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        or not exists (select 1 from public.vtt_members member where member.room_id = p_room and member.user_id::text = chosen.user_id)
+    ) then raise exception 'Chronicles access can only be granted to current room members.' using errcode = '22023'; end if;
+    next_state := jsonb_set(next_state, '{accessUserIds}', coalesce((
+      select jsonb_agg(chosen.user_id order by chosen.user_id)
+      from jsonb_array_elements_text(ids) chosen(user_id)
+      where chosen.user_id <> board.owner_id::text
+    ), '[]'::jsonb));
+  elsif p_action = 'tracking' then
+    if board.owner_id <> caller then raise exception 'Only the DM can control Chronicles tracking.' using errcode = '42501'; end if;
+    if jsonb_typeof(p_data -> 'enabled') is distinct from 'boolean' then raise exception 'Choose whether Chronicles tracking is on.' using errcode = '22023'; end if;
+    next_state := next_state || jsonb_build_object('tracking', p_data -> 'enabled');
+    if p_data ? 'campaign' then next_state := next_state || jsonb_build_object('campaign', left(btrim(p_data ->> 'campaign'), 100)); end if;
+    if p_data ? 'battle' then next_state := next_state || jsonb_build_object('battle', left(btrim(p_data ->> 'battle'), 100)); end if;
+    if p_data ->> 'enabled' = 'true' then
+      if char_length(btrim(coalesce(p_data ->> 'campaign', next_state ->> 'campaign', ''))) = 0
+        or char_length(btrim(coalesce(p_data ->> 'battle', next_state ->> 'battle', ''))) = 0 then
+        raise exception 'Enter campaign and battle names before tracking.' using errcode = '22023';
+      end if;
+      image_path := nullif(p_data ->> 'startImage', '');
+      if image_path is not null and (
+        image_path not like (p_room::text || '/%')
+        or not exists (
+          select 1 from public.vtt_media_objects media
+          where media.path = image_path and media.owner_id = caller::text
+        )
+      ) then
+        raise exception 'The battle image must be an uploaded image owned by this room''s DM.' using errcode = '22023';
+      end if;
+      next_state := jsonb_set(next_state, '{startImage}', coalesce(to_jsonb(image_path), 'null'::jsonb));
+      next_state := jsonb_set(next_state, '{endImage}', 'null'::jsonb);
+    end if;
+  else
+    raise exception 'Unsupported Chronicles action.' using errcode = '22023';
+  end if;
+  update public.vtt_chronicles as c set state = next_state where c.room_id = p_room;
+  return public.vtt_chronicles_snapshot(p_room, caller);
 end;
 $$;
 
@@ -2940,6 +3317,9 @@ begin
   insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
   values (p_room, p_request, name, message, result, clock_timestamp())
   returning * into entry;
+  if result is not null then
+    perform public.vtt_record_chronicles_event(p_room, caller, null, 'Room roll', dice[1], result);
+  end if;
   prune_due := pruned_at is null or pruned_at <= entry.created_at - interval '10 minutes';
   if prune_due then perform public.vtt_prune_chat(p_room); end if;
   if prune_due or activity_at is null or activity_at <= entry.created_at - interval '1 minute' then
@@ -2952,7 +3332,8 @@ end;
 $$;
 
 create or replace function public.vtt_post_character_roll(
-  p_room uuid, p_request uuid, p_formula text, p_label text, p_character_name text
+  p_room uuid, p_request uuid, p_formula text, p_label text, p_character_name text,
+  p_roll_context text, p_effect_context text
 )
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -2962,6 +3343,7 @@ declare
   activity_at timestamptz;
   pruned_at timestamptz;
   prune_due boolean;
+  event_record jsonb;
   formula text := regexp_replace(coalesce(p_formula, ''), '[[:space:]]', '', 'g');
   roll_data jsonb;
   character_name text := btrim(coalesce(p_character_name, ''));
@@ -2986,12 +3368,27 @@ begin
     or char_length(character_name) not between 1 and 160 then
     raise exception 'Invalid character roll.' using errcode = '22023';
   end if;
+  if p_roll_context is not null and p_roll_context not in ('attack', 'spell', 'misc', 'none') then
+    raise exception 'Invalid character roll context.' using errcode = '22023';
+  end if;
+  if p_effect_context is not null and p_effect_context not in ('damage', 'healing', 'misc', 'none') then
+    raise exception 'Invalid character effect context.' using errcode = '22023';
+  end if;
   actor_name := left(public.vtt_player_identity(caller) ->> 'name', 24);
   roll_data := public.vtt_roll_formula(formula) ||
     jsonb_build_object('kind', 'character', 'character', character_name, 'label', label);
   insert into public.vtt_chat_messages (room_id, request_id, display_name, body, roll, created_at)
   values (p_room, p_request, actor_name, label, roll_data, clock_timestamp())
   returning * into entry;
+  event_record := public.vtt_record_chronicles_event(p_room, caller, character_name, label, formula, roll_data);
+  if event_record is not null then
+    update public.vtt_chronicles_events chronicle_event set
+      roll_context = coalesce(p_roll_context, chronicle_event.roll_context),
+      effect_context = coalesce(p_effect_context, chronicle_event.effect_context),
+      amount = case when p_effect_context in ('damage', 'healing')
+        then greatest(0, (roll_data ->> 'total')::numeric) else chronicle_event.amount end
+    where chronicle_event.id = (event_record ->> 'id')::uuid;
+  end if;
   prune_due := pruned_at is null or pruned_at <= entry.created_at - interval '10 minutes';
   if prune_due then perform public.vtt_prune_chat(p_room); end if;
   if prune_due or activity_at is null or activity_at <= entry.created_at - interval '1 minute' then
@@ -3001,6 +3398,13 @@ begin
   end if;
   return to_jsonb(entry);
 end;
+$$;
+
+create or replace function public.vtt_post_character_roll(
+  p_room uuid, p_request uuid, p_formula text, p_label text, p_character_name text
+)
+returns jsonb language sql security definer set search_path = '' as $$
+  select public.vtt_post_character_roll(p_room, p_request, p_formula, p_label, p_character_name, null, null);
 $$;
 
 -- Preserve cached clients during the frontend update. All authors come from the authenticated session.
@@ -3305,6 +3709,14 @@ revoke all on function public.vtt_validate_fog(jsonb), public.vtt_validate_barri
   public.vtt_validate_board_point(jsonb), public.vtt_validate_regions(jsonb),
   public.vtt_clear_member_assignments(), public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
   public.vtt_member_roster(uuid) from public, anon, authenticated;
+revoke all on function public.vtt_chronicles_snapshot(uuid, uuid),
+  public.vtt_record_chronicles_event(uuid, uuid, text, text, text, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.vtt_chronicles_read(uuid),
+  public.vtt_chronicles_change(uuid, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.vtt_chronicles_read(uuid),
+  public.vtt_chronicles_change(uuid, text, jsonb) to authenticated;
 grant execute on function public.vtt_change_visibility(uuid, text, jsonb, bigint, bigint),
   public.vtt_member_roster(uuid) to authenticated;
 revoke all on function public.vtt_clear_exploration(uuid, uuid) from public, anon, authenticated;
@@ -3343,6 +3755,7 @@ revoke all on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
   public.vtt_post_character_roll(uuid, uuid, text, text, text),
+  public.vtt_post_character_roll(uuid, uuid, text, text, text, text, text),
   public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),
@@ -3352,6 +3765,7 @@ grant execute on function public.vtt_create_room(), public.vtt_get_invite(uuid),
   public.vtt_join_room(uuid, uuid), public.vtt_change(uuid, text, jsonb),
   public.vtt_post_chat(uuid, uuid, text), public.vtt_post_chat(uuid, uuid, text, text),
   public.vtt_post_character_roll(uuid, uuid, text, text, text),
+  public.vtt_post_character_roll(uuid, uuid, text, text, text, text, text),
   public.vtt_clear_chat(uuid), public.vtt_management(),
   public.vtt_delete_room(uuid), public.vtt_delete_room_with_media(uuid), public.vtt_delete_owned_rooms(),
   public.vtt_delete_saved_maps(text[], boolean), public.vtt_prepare_media_cleanup(text), public.vtt_pending_media(),

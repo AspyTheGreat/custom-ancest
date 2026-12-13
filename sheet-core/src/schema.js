@@ -24,7 +24,10 @@ export const SHEET_SETTINGS_DEFAULT = {
     savingThrow: 0, skill: 0, attack: 0, damage: 0, armorClass: 0,
     magicAttack: 0, spellSaveDc: 0, deathSave: 0,
   },
-  showGlobalModifiers: { savingThrow: true, skill: true, attack: true, damage: true, armorClass: true },
+  showGlobalModifiers: {
+    savingThrow: true, skill: true, attack: true, damage: true, armorClass: true,
+    magicAttack: true, spellSaveDc: true, deathSave: true,
+  },
   hitDice: { trackPerClass: true, fallbackFaces: 10 },
 };
 
@@ -32,6 +35,24 @@ export const SHEET_SETTINGS_DEFAULT = {
 export const PROFICIENCY_BONUS_BY_LEVEL = [
   2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6,
 ];
+
+export const GLOBAL_MODIFIER_KEYS = ['savingThrow', 'skill', 'attack', 'damage', 'magicAttack', 'spellSaveDc', 'deathSave']; // armorClass intentionally remains numeric
+
+export function normalizeGlobalModifierList(value) {
+  if (value == null || value === '') return [];
+  const values = Array.isArray(value) ? value : [value];
+  return values.map((entry, index) => {
+    if (entry && typeof entry === 'object') {
+      return {
+        id: String(entry.id || `modifier-${index + 1}`),
+        name: String(entry.name || ''),
+        value: entry.value ?? entry.bonus ?? '',
+        enabled: entry.enabled !== false,
+      };
+    }
+    return { id: `modifier-${index + 1}`, name: '', value: entry ?? '', enabled: true };
+  });
+}
 
 export const SKILLS = [
   { id: 'acrobatics', name: 'Acrobatics', ability: 'dex' },
@@ -107,6 +128,7 @@ export function createCharacter(overrides = {}) {
       spellcastingClass: null, spellcastingAbility: null, spellsKnownTotal: null,
       known: [], prepared: [], alwaysPrepared: [], // spell refs (+ appended + snapshot)
       slots: {}, // { "1": { total, used }, ... } player-tracked; engine can compute totals
+      additionalSlots: {}, // per-level extra slots added on top of class-derived slots
       notes: '',
     },
     hp: { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {} },
@@ -149,7 +171,7 @@ export function migrate(doc) {
   out.features = Array.isArray(doc.features) ? doc.features : [];
   out.feats = Array.isArray(doc.feats) ? doc.feats : [];
   out.inventory = Array.isArray(doc.inventory) ? doc.inventory : [];
-  out.spells = { known: [], prepared: [], alwaysPrepared: [], slots: {}, ...(doc.spells || {}) };
+  out.spells = { known: [], prepared: [], alwaysPrepared: [], slots: {}, additionalSlots: {}, ...(doc.spells || {}) };
   out.hp = { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {}, ...(doc.hp || {}) };
   out.movement = { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0, ...(doc.movement || {}) };
   out.deathSaves = { successes: 0, failures: 0, ...(doc.deathSaves || {}) };
@@ -178,12 +200,14 @@ function structuredSettingsDefault() {
 
 function mergeSheetSettings(settings = {}) {
   const defaults = structuredSettingsDefault();
+  const globalModifiers = { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) };
+  for (const key of GLOBAL_MODIFIER_KEYS) globalModifiers[key] = normalizeGlobalModifierList(globalModifiers[key]);
   return {
     ...defaults,
     ...settings,
     initiative: { ...defaults.initiative, ...(settings.initiative || {}) },
     abilityModifiers: { ...defaults.abilityModifiers, ...(settings.abilityModifiers || {}) },
-    globalModifiers: { ...defaults.globalModifiers, ...(settings.globalModifiers || {}) },
+    globalModifiers,
     showGlobalModifiers: { ...defaults.showGlobalModifiers, ...(settings.showGlobalModifiers || {}) },
     hitDice: { ...defaults.hitDice, ...(settings.hitDice || {}) },
   };

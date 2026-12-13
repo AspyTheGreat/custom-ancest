@@ -17,7 +17,7 @@
 			"startingProficiencies": {
 				"weapons": [
 					"simple",
-					"{@item shortsword|ARC|shortswords}"
+					"{@item shortsword|N1HB|shortswords}"
 				],
 				"tools": [
 					"any one type of {@item artisan's tools|N1HB} or any one {@item musical instrument|N1HB} of your choice"
@@ -51,7 +51,7 @@
 				"dN1HBult": [
 					"(a) a {@item shortsword|ARC} or (b) any {@filter simple weapon|items|source=ARC|type=simple weapon}",
 					"(a) a {@item dungeoneer's pack|WOTC} or (b) an {@item explorer's pack|WOTC}",
-					"10 {@item dart|ARC|darts}"
+					"10 {@item dart|N1HB|darts}"
 				],
 				"goldAlternative": "{@dice 5d4|5d4|Starting Gold}",
 				"dN1HBultData": [
@@ -91,7 +91,7 @@
 				"proficienciesGained": {
 					"weapons": [
 						"simple",
-						"{@item shortsword|ARC|shortswords}"
+						"{@item shortsword|N1HB|shortswords}"
 					]
 				}
 			},
@@ -793,12 +793,12 @@
 		{
 			"name": "Way of Awakend Mind",
 			"shortName": "Awakened",
-			"source": "ARC",
+			"source": "N1HB",
 			"subclassFeatures": [
-				"Way of Awakened Mind|Monk|N1HB|Awakened|ARC|3",
-				"Peel back the Veil|Monk|N1HB|Awakened|ARC|6",
-				"Living ahead of the moment|Monk|N1HB|Awakened|ARC|11",
-				"A Body one with the Future|Monk|N1HB|Awakened|ARC|17"
+				"Way of Awakened Mind|Monk|N1HB|Awakened|N1HB|3",
+				"Peel back the Veil|Monk|N1HB|Awakened|N1HB|6",
+				"Living ahead of the moment|Monk|N1HB|Awakened|N1HB|11",
+				"A Body one with the Future|Monk|N1HB|Awakened|N1HB|17"
 			],
 			"className": "Monk",
 			"classSource": "N1HB"
@@ -806,7 +806,7 @@
 		{
 			"name": "Way of the Four Elements",
 			"shortName": "Four Elements",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"spellcastingAbility": "wis",
@@ -905,10 +905,10 @@
 				}
 			],
 			"subclassFeatures": [
-				"Way of the Four Elements|Monk|N1HB|Four Elements|ARC|3",
-				"Elemental Journeyman|Monk|N1HB|Four Elements|ARC|6",
-				"Elemental Expert|Monk|N1HB|Four Elements|ARC|11",
-				"Elemental Master|Monk|N1HB|Four Elements|ARC|17"
+				"Way of the Four Elements|Monk|N1HB|Four Elements|N1HB|3",
+				"Elemental Journeyman|Monk|N1HB|Four Elements|N1HB|6",
+				"Elemental Expert|Monk|N1HB|Four Elements|N1HB|11",
+				"Elemental Master|Monk|N1HB|Four Elements|N1HB|17"
 			]
 		},
 		{
@@ -1172,7 +1172,7 @@
 			"classSource": "N1HB",
 			"level": 1,
 			"entries": [
-				"Your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are {@item shortsword|ARC|shortswords} and any {@filter simple melee weapons that don't have the two-handed or heavy property|items|source=ARC|category=basic|type=simple weapon;melee weapon=u~u~sand|property=!heavy;!two-handed}.",
+				"Your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are {@item shortsword|N1HB|shortswords} and any {@filter simple melee weapons that don't have the two-handed or heavy property|items|source=ARC|category=basic|type=simple weapon;melee weapon=u~u~sand|property=!heavy;!two-handed}.",
 				"You gain the following benefits while you are unarmed or wielding only monk weapons and you aren't wearing armor or wielding a {@item shield|WOTC}.",
 				{
 					"type": "list",
@@ -1767,32 +1767,32 @@
 	"subclassFeature": [
 		{
 			"name": "Way of the Four Elements",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 3,
 			"entries": [
 				"You follow a monastic tradition that teaches you to harness the elements. When you focus your ki, you can align yourself with the forces of creation and bend the four elements to your will, using them as an extension of your body. Some members of this tradition dedicate themselves to a single element, but others weave the elements together.",
 				"Many monks of this tradition tattoo their bodies with representations of their ki powers, commonly imagined as coiling dragons, but also as phoenixes, fish, plants, mountains, and cresting waves.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Elemental Novice|Monk|N1HB|Four Elements|ARC|3"
+					"subclassFeature": "Elemental Novice|Monk|N1HB|Four Elements|N1HB|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Elemental Attunement|Monk|N1HB|Four Elements|ARC|3"
+					"subclassFeature": "Elemental Attunement|Monk|N1HB|Four Elements|N1HB|3"
 				}
 			]
 		},
 		{
 			"name": "Elemental Attunement",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 3,
 			"header": 2,
 			"entries": [
@@ -1810,11 +1810,11 @@
 		},
 		{
 			"name": "Elemental Novice",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 3,
 			"header": 2,
 			"entries": [
@@ -1928,11 +1928,11 @@
 		},
 		{
 			"name": "Elemental Journeyman",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 6,
 			"header": 1,
 			"entries": [
@@ -2017,21 +2017,21 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Elemental Empowerment|Monk|N1HB|Four Elements|ARC|6"
+					"subclassFeature": "Elemental Empowerment|Monk|N1HB|Four Elements|N1HB|6"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Improved Attunement|Monk|N1HB|Four Elements|ARC|6"
+					"subclassFeature": "Improved Attunement|Monk|N1HB|Four Elements|N1HB|6"
 				}
 			]
 		},
 		{
 			"name": "Elemental Empowerment",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -2090,11 +2090,11 @@
 		},
 		{
 			"name": "Improved Attunement",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 6,
 			"header": 2,
 			"entries": [
@@ -2139,11 +2139,11 @@
 		},
 		{
 			"name": "Elemental Expert",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 11,
 			"header": 1,
 			"entries": [
@@ -2228,21 +2228,21 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Avatar of the Path|Monk|N1HB|Four Elements|ARC|11"
+					"subclassFeature": "Avatar of the Path|Monk|N1HB|Four Elements|N1HB|11"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Grip of the Unwavering Mind|Monk|N1HB|Four Elements|ARC|11"
+					"subclassFeature": "Grip of the Unwavering Mind|Monk|N1HB|Four Elements|N1HB|11"
 				}
 			]
 		},
 		{
 			"name": "Grip of the Unwavering Mind",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 11,
 			"header": 2,
 			"entries": [
@@ -2251,11 +2251,11 @@
 		},
 		{
 			"name": "Avatar of the Path",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 11,
 			"header": 2,
 			"entries": [
@@ -2266,11 +2266,11 @@
 		},
 		{
 			"name": "Elemental Master",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 17,
 			"header": 1,
 			"entries": [
@@ -2359,17 +2359,17 @@
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Original Pilgrimage|Monk|N1HB|Four Elements|ARC|17"
+					"subclassFeature": "Original Pilgrimage|Monk|N1HB|Four Elements|N1HB|17"
 				}
 			]
 		},
 		{
 			"name": "Original Pilgrimage",
-			"source": "ARC",
+			"source": "N1HB",
 			"className": "Monk",
 			"classSource": "N1HB",
 			"subclassShortName": "Four Elements",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 17,
 			"header": 2,
 			"entries": [
@@ -2380,10 +2380,10 @@
 		{
 			"name": "Way of Awakened Mind",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 3,
 			"entries": [
 				"Old Livian tales speak of strangely garbed men who broke upon the shores of Yesvaris on strange boats from a sea that surrounds no land. They bore no blade nor bow, spoke no tongue that one could understand, bearing no message nor gift for any lord, instead they were content to merely wander the earth.",
@@ -2393,21 +2393,21 @@
 				"Heretical though it may been to some, it proved to be a very effective method of combat.",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Premonition|Monk|N1HB|Awakened|ARC|3"
+					"subclassFeature": "Premonition|Monk|N1HB|Awakened|N1HB|3"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Pass the Time|Monk|N1HB|Awakened|ARC|3"
+					"subclassFeature": "Pass the Time|Monk|N1HB|Awakened|N1HB|3"
 				}
 			]
 		},
 		{
 			"name": "Premonition",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 3,
 			"entries": [
 				"As a bonus action, you slip into one of two lucid states where you perceive glimpses into the near future:-",
@@ -2443,10 +2443,10 @@
 		{
 			"name": "Pass the Time",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 3,
 			"entries": [
 				"As part of your rigorous training, you would learn to pick up many games of luck or skill. In each bout, acolytes would attempt to utilize their unnatural foresight against each other in what was essentially a contest to peer further into the future than their opponent.",
@@ -2456,10 +2456,10 @@
 		{
 			"name": "Peel back the Veil",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 6,
 			"entries": [
 				"You achieve the first step towards understanding the nature of this world, utilizing your learnings as abilities.",
@@ -2470,10 +2470,10 @@
 		{
 			"name": "Living ahead of the moment",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 11,
 			"entries": [
 				"You have spent such time peering across the temporal realm that you have mastered it's interference with your reality. At the 11th level, you gain the following benefits:-",
@@ -2490,30 +2490,30 @@
 		{
 			"name": "A Body one with the Future",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 17,
 			"entries": [
 				"At the 17th level, The barriers to the temporal realm now remain a mere curtain for your mind and can even twist the threads of fate to some extent. You gain the following features",
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Predictive Impulse|Monk|N1HB|Awakened|ARC|17"
+					"subclassFeature": "Predictive Impulse|Monk|N1HB|Awakened|N1HB|17"
 				},
 				{
 					"type": "refSubclassFeature",
-					"subclassFeature": "Forge Fate|Monk|N1HB|Awakened|ARC|17"
+					"subclassFeature": "Forge Fate|Monk|N1HB|Awakened|N1HB|17"
 				}
 			]
 		},
 		{
 			"name": "Predictive Impulse",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 17,
 			"entries": [
 				"Whenever you use the attack action you may spend a Premonition die to make an additional attack using the result on it as the roll. Additionally, when you dodge an attack using a Premonition die, the next attack made against you is made with disadvantage till the state ends."
@@ -2522,10 +2522,10 @@
 		{
 			"name": "Forge Fate",
 			"className": "Monk",
-			"source": "ARC",
+			"source": "N1HB",
 			"classSource": "N1HB",
 			"subclassShortName": "Awakened",
-			"subclassSource": "ARC",
+			"subclassSource": "N1HB",
 			"level": 17,
 			"entries": [
 				"Once per long rest, when you roll your Premonition die, you may instead choose a number from 5-15 and keep the Premonition die with that number."

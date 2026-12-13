@@ -218,6 +218,7 @@
       element.style.visibility = "hidden";
       element.draggable = false;
       if (type) {
+        element.crossOrigin = "anonymous";
         element.muted = element.loop = element.playsInline = true;
         element.preload = "metadata";
         element.addEventListener("play", report);

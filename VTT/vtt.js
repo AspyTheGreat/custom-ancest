@@ -110,6 +110,7 @@
   let fullscreenPending = false;
   const inertMapSiblings = [];
   const defaultFeetPerCell = feetInput.valueAsNumber;
+  const chronicles = window.VttChronicles.create({ captureMap });
   const characters = window.VttCharacters?.create(sendChange, {
     rollInitiative: (tokenId, reference, revision) => turnTracker.rollSheet(tokenId, reference, revision),
   });
@@ -117,6 +118,10 @@
     sendChange, inspectToken: inspectTrackedToken, focusToken: focusTrackedToken,
     openToken: characters && (id => inspectTrackedToken(id).visible && characters.openToken(id)),
     unrestricted: () => visibility.unrestricted,
+    beforeCombatStart: () => chronicles.prepareCombatStart(),
+    afterCombatStart: () => chronicles.refresh(true),
+    beforeCombatEnd: () => chronicles.prepareCombatEnd(),
+    afterCombatEnd: () => chronicles.afterCombatEnd(),
   });
   const measurements = window.VttMeasurements.create({
     pointerPosition,
@@ -477,6 +482,94 @@
     board.style.setProperty("--grid-x", `${(columns.origin % grid.size) * fit}px`);
     board.style.setProperty("--grid-y", `${(rows.origin % grid.size) * fit}px`);
     renderedGrid = { lines, fit, magnification };
+  }
+
+  async function captureMap() {
+    if (!area || board.hidden || !camera.view) return null;
+    const bounds = viewport.getBoundingClientRect();
+    if (!(bounds.width > 0) || !(bounds.height > 0)) return null;
+    const scale = Math.min(1, 1600 / bounds.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bounds.width * scale));
+    canvas.height = Math.max(1, Math.round(bounds.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser cannot capture the battlefield image.");
+    context.scale(scale, scale);
+    context.fillStyle = getComputedStyle(viewport).backgroundColor || "#171124";
+    context.fillRect(0, 0, bounds.width, bounds.height);
+
+    function destination(element) {
+      const rect = element.getBoundingClientRect();
+      return [rect.left - bounds.left, rect.top - bounds.top, rect.width, rect.height];
+    }
+
+    for (const layer of document.querySelectorAll("#map-layers .vtt-map-media")) {
+      const style = getComputedStyle(layer);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      const ready = layer instanceof HTMLVideoElement ? layer.readyState >= 2 : layer.complete && layer.naturalWidth > 0;
+      if (ready) context.drawImage(layer, ...destination(layer));
+    }
+
+    const view = camera.view;
+    const [columns, rows] = axes();
+    const step = grid.size * view.scale;
+    if (step >= 2) {
+      context.save();
+      context.strokeStyle = gridStyle.color;
+      context.globalAlpha = gridStyle.opacity / 100;
+      context.lineWidth = Math.min(1 / scale, step / 5);
+      context.beginPath();
+      const firstColumn = Math.floor((view.visible.left - area.left - columns.origin) / grid.size);
+      const lastColumn = Math.ceil((view.visible.right - area.left - columns.origin) / grid.size);
+      for (let index = firstColumn; index <= lastColumn; index++) {
+        const x = view.x + (columns.origin + index * grid.size) * view.scale;
+        context.moveTo(x, 0);
+        context.lineTo(x, bounds.height);
+      }
+      const firstRow = Math.floor((view.visible.top - area.top - rows.origin) / grid.size);
+      const lastRow = Math.ceil((view.visible.bottom - area.top - rows.origin) / grid.size);
+      for (let index = firstRow; index <= lastRow; index++) {
+        const y = view.y + (rows.origin + index * grid.size) * view.scale;
+        context.moveTo(0, y);
+        context.lineTo(bounds.width, y);
+      }
+      context.stroke();
+      context.restore();
+    }
+
+    for (const [element, token] of tokens) {
+      if (element.parentElement !== tokenLayer || !inspectTrackedToken(token.id).visible) continue;
+      const [x, y, width, height] = destination(element);
+      if (token.image?.complete && token.image.naturalWidth > 0) {
+        context.save();
+        context.beginPath();
+        context.arc(x + width / 2, y + height / 2, Math.min(width, height) / 2, 0, Math.PI * 2);
+        context.clip();
+        context.drawImage(token.image, x, y, width, height);
+        context.restore();
+      } else {
+        context.fillStyle = getComputedStyle(element).getPropertyValue("--token-color") || "#8174ba";
+        context.beginPath();
+        context.arc(x + width / 2, y + height / 2, Math.min(width, height) / 2, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.strokeStyle = "#fff";
+      context.lineWidth = 2;
+      context.stroke();
+      context.fillStyle = "#fff";
+      context.font = "600 12px sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "top";
+      context.fillText(token.label, x + width / 2, y + height + 2, Math.max(50, width * 2));
+    }
+
+    const mask = document.getElementById("visibility-mask");
+    if (!mask.hidden && getComputedStyle(mask).display !== "none") {
+      context.drawImage(mask, ...destination(mask));
+    }
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.88));
+    if (!blob) throw new Error("The browser could not encode the battlefield screenshot.");
+    return new File([blob], `chronicles-${Date.now()}.jpg`, { type: "image/jpeg" });
   }
 
   function releaseDrag() {
@@ -1512,6 +1605,7 @@
     visibility.close();
     characters?.close();
     turnTracker.close();
+    chronicles.close();
     clearBoard(message);
     mapLibrary.close();
     window.VttChat.close();
@@ -1580,6 +1674,7 @@
       const role = room.isOwner ? "DM" : "Player";
       visibility.open(room);
       characters?.open(room, roomId);
+      chronicles.open(room);
       applyRoomState(room.initial);
       measurements.open(room.watchMeasurements);
       movement.open(room.watchTokenMovement);

@@ -910,6 +910,12 @@ class ClassesPage extends MixinComponentGlobalState(MixinBaseComponent(MixinProx
 			<span class="ve-bold ve-col-8 ve-pl-0 ve-pr-1">${cls.name}</span>
 			<span class="ve-col-4 ve-pl-0 ve-pr-1 ve-text-center ${Parser.sourceJsonToSourceClassname(cls.source)} ve-pr-0" title="${Parser.sourceJsonToFull(cls.source).qq()}">${source.qq()}</span>
 		</a>`;
+		// Native anchor dragging already works; these attributes make the emitted import payload explicit.
+		lnk.vee.attr("draggable", true);
+		lnk.vee.attr("data-vet-page", UrlUtil.PG_CLASSES);
+		lnk.vee.attr("data-vet-source", cls.source);
+		// The row `href` gains a page-state suffix after render; keep the bare entity hash for drag import.
+		lnk.vee.attr("data-vet-hash", hash);
 
 		const ele = veT`<li class="ve-lst__row ve-flex-col ${isExcluded ? "ve-lst__row--blocklisted" : ""}">${lnk}</li>`;
 
@@ -1853,6 +1859,27 @@ class ClassesPage extends MixinComponentGlobalState(MixinBaseComponent(MixinProx
 				evt.preventDefault();
 				this._state[stateKey] = !this._state[stateKey];
 			});
+
+		// Subclass tabs are buttons, so opt them into the compendium -> sheet import drag payload.
+		btn.vee.attr("draggable", true);
+		btn.vee.attr("title", `Drag ${sc.name} to the character sheet`);
+		btn.vee.onn("dragstart", evt => {
+			try {
+				const meta = {
+					type: (typeof VeCt !== "undefined" && VeCt.DRAG_TYPE_IMPORT) || "ve-Import",
+					page: "subclass",
+					name: sc.name,
+					source: sc.source,
+					className: cls.name || sc.className,
+					classSource: cls.source || sc.classSource,
+					subclassShortName: sc.shortName || sc.name,
+				};
+				evt.dataTransfer.setData("application/json", JSON.stringify(meta));
+				evt.dataTransfer.effectAllowed = "copy";
+				evt.stopPropagation();
+			} catch (e) { /* never break the class page */ }
+		});
+
 		const hkVisible = () => btn.vee.toggleClass(clsActive, !!this._state[stateKey]);
 		this._addHookBase(stateKey, hkVisible);
 		MiscUtil.pDefer(hkVisible);
