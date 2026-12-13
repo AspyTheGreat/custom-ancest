@@ -491,11 +491,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                   <div class="vtt-character-actions vtt-turn-actions">
                     <button class="tile" type="button" data-turn-op="start">Start combat</button>
                     <button class="tile" type="button" data-turn-op="end" hidden>End combat</button>
-                    <button class="tile" type="button" data-turn-op="previous">Previous turn</button>
-                    <button class="tile" type="button" data-turn-op="next">Next turn</button>
-                    <button class="tile" type="button" data-turn-op="sort">Sort initiative</button>
+                    <button class="tile" type="button" data-turn-op="previous" aria-label="Previous turn" title="Previous turn">&lt;&lt;</button>
+                    <button class="tile" type="button" data-turn-op="next" aria-label="Next turn" title="Next turn">&gt;&gt;</button>
+                    <button class="tile" type="button" data-turn-op="sort" aria-label="Sort initiative" title="Sort initiative"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L21 15"/><path d="M21 20v-5h-5"/></svg></button>
                     <button class="tile" type="button" data-turn-op="reset">Reset round</button>
-                    <button class="tile" type="button" data-turn-op="clear">Clear tracker</button>
+                    <button class="tile" type="button" data-turn-op="clear" aria-label="Clear tracker" title="Clear tracker">&times;</button>
                   </div>
                   <label class="vtt-turn-chronicles"><input id="turn-chronicles-tracking" type="checkbox" disabled> Track Chronicles</label>
                   <label class="vtt-turn-visibility"><input id="turn-hide-npcs" type="checkbox" checked> Hide unseen NPCs from turn tracker</label>
