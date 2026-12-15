@@ -14,6 +14,7 @@
     let preferences = new Map();
     let storageKey;
     let zIndex = 0;
+    let suspended = false;
 
     function save() {
       if (!storageKey) return;
@@ -39,7 +40,9 @@
     }
 
     function front(item) {
-      item.panel.style.zIndex = String(++zIndex);
+      const z = String(++zIndex);
+      item.panel.style.zIndex = z;
+      if (item.chip) item.chip.style.zIndex = z;
     }
 
     function close(id, forget = false) {
@@ -47,11 +50,108 @@
       if (item) {
         item.live.close();
         item.panel.remove();
+        item.chip?.remove();
         windows.delete(id);
         item.state.open = false;
         item.state.minimized = false;
       }
       if (forget) preferences.delete(id);
+    }
+
+    function characterName(item) {
+      try {
+        const value = item.frame.contentDocument?.querySelector('[data-path="name"]')?.value?.trim();
+        if (value) return value;
+      } catch {
+        // Same-origin access can be unavailable before the frame loads.
+      }
+      return item.entry.name || "Character";
+    }
+
+    function updateChip(item) {
+      const name = characterName(item);
+      item.chip.textContent = name;
+      item.chip.setAttribute("aria-label", `Restore ${name} character sheet`);
+    }
+
+    function placeChip(item) {
+      const chip = item.chip;
+      const width = chip.offsetWidth;
+      const height = chip.offsetHeight;
+      const maxX = Math.max(margin, host.clientWidth - margin - width);
+      const maxY = Math.max(margin, host.clientHeight - margin - height);
+      if (!Number.isFinite(item.state.chipX)) item.state.chipX = Number.isFinite(item.state.x) ? item.state.x : margin;
+      if (!Number.isFinite(item.state.chipY)) item.state.chipY = Number.isFinite(item.state.y) ? item.state.y : margin;
+      item.state.chipX = clamp(item.state.chipX, margin, maxX);
+      item.state.chipY = clamp(item.state.chipY, margin, maxY);
+      chip.style.left = `${item.state.chipX}px`;
+      chip.style.top = `${item.state.chipY}px`;
+    }
+
+    function syncItemVisibility(item) {
+      const showPanel = !suspended && !item.state.minimized;
+      item.panel.hidden = !showPanel;
+      const showChip = !suspended && item.state.minimized;
+      item.chip.hidden = !showChip;
+      if (showChip) {
+        updateChip(item);
+        placeChip(item);
+      }
+    }
+
+    function setMinimized(item, minimized) {
+      item.state.minimized = minimized;
+      syncItemVisibility(item);
+      front(item);
+    }
+
+    function show(item) {
+      item.state.minimized = false;
+      syncItemVisibility(item);
+      front(item);
+      item.live.focus();
+      item.handle.focus({ preventScroll: true });
+      save();
+      onChange();
+    }
+
+    function bindChip(item) {
+      const chip = item.chip;
+      let operation;
+      let moved = false;
+      chip.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || !event.isPrimary || suspended || !item.state.minimized) return;
+        moved = false;
+        event.preventDefault();
+        front(item);
+        chip.focus({ preventScroll: true });
+        chip.setPointerCapture(event.pointerId);
+        placeChip(item);
+        operation = { pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+          left: item.state.chipX, top: item.state.chipY };
+      });
+      chip.addEventListener("pointermove", event => {
+        if (event.pointerId !== operation?.pointerId) return;
+        const dx = event.clientX - operation.x;
+        const dy = event.clientY - operation.y;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+        if (!moved) return;
+        item.state.chipX = operation.left + dx;
+        item.state.chipY = operation.top + dy;
+        placeChip(item);
+      });
+      chip.addEventListener("lostpointercapture", () => {
+        if (operation) save();
+        operation = undefined;
+      });
+      chip.addEventListener("click", event => {
+        if (moved) {
+          moved = false;
+          event.preventDefault();
+          return;
+        }
+        show(item);
+      });
     }
 
     function handlePointer(handle, item, resize) {
@@ -108,17 +208,29 @@
       const send = (type, data) => frame.contentWindow?.postMessage({
         namespace: sheets.namespace, version: sheets.version, type, characterId: entry.id, data,
       }, location.origin);
-      const item = { entry, state, panel, frame, status, send };
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "vtt-sheet-chip";
+      chip.title = "Drag to move; click to restore the character sheet";
+      chip.hidden = true;
+      const item = { entry, state, panel, frame, status, send, chip };
       item.live = connect(entry, send);
       panel.className = "vtt-sheet-window";
       panel.dataset.sheetId = entry.id;
       panel.setAttribute("aria-label", entry.name);
-      const handle = button(entry.name, "Drag or use the arrow keys to move this window", () => front(item));
+      const handle = button(entry.name, "Drag or double-click to minimize this window; use the arrow keys to move", () => front(item));
       handle.classList.add("vtt-sheet-handle");
       item.handle = handle;
       handlePointer(handle, item, false);
+      handle.addEventListener("dblclick", event => {
+        if (event.target !== handle) return;
+        event.preventDefault();
+        setMinimized(item, true);
+        save();
+        onChange(entry.id);
+      });
       const minimize = button("Minimize", "Minimize character sheet", () => {
-        state.minimized = panel.hidden = true;
+        setMinimized(item, true);
         save();
         onChange(entry.id);
       });
@@ -146,14 +258,16 @@
       resize.classList.add("vtt-sheet-resize");
       resize.hidden = state.expanded;
       handlePointer(resize, item, true);
-      panel.hidden = state.minimized;
       panel.append(bar, status, frame, resize);
       panel.addEventListener("pointerdown", () => front(item));
       panel.addEventListener("focusin", () => { front(item); item.live.focus(); });
+      bindChip(item);
+      chip.addEventListener("focusin", () => front(item));
       windows.set(entry.id, item);
-      host.append(panel);
+      host.append(chip, panel);
       front(item);
       place(item);
+      syncItemVisibility(item);
       return item;
     }
 
@@ -173,15 +287,11 @@
         item.state.tokenId = tokenId;
         if (!item.rolling) item.send("initiative-roll-status", {});
       }
-      item.state.minimized = item.panel.hidden = false;
-      front(item);
-      item.live.focus();
-      item.handle.focus({ preventScroll: true });
-      save();
-      onChange();
+      show(item);
     }
 
     function openRoom(roomId, userId) {
+      suspended = false;
       storageKey = `nat1-vtt-sheets:${roomId}:${userId}`;
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -189,6 +299,8 @@
           if (![state?.x, state?.y, state?.width, state?.height].every(Number.isFinite)) continue;
           preferences.set(id, { x: state.x, y: state.y, width: state.width, height: state.height,
             open: state.open === true, minimized: state.minimized === true, expanded: state.expanded === true,
+            chipX: Number.isFinite(state.chipX) ? state.chipX : undefined,
+            chipY: Number.isFinite(state.chipY) ? state.chipY : undefined,
             tokenId: typeof state.tokenId === "string" ? state.tokenId : null });
         }
       } catch {
@@ -197,10 +309,11 @@
     }
 
     function setAllowed(entries) {
+      suspended = false;
       for (const id of preferences.keys()) if (!entries.has(id)) close(id, true);
       for (const [id, state] of preferences) if (state.open && !windows.has(id)) mount(entries.get(id), state);
       for (const item of windows.values()) {
-        item.panel.hidden = item.state.minimized;
+        syncItemVisibility(item);
         item.live.resume();
       }
       save();
@@ -228,7 +341,7 @@
       if (!item || event.source !== item.frame.contentWindow) return;
       if (["ready", "load-error", "character-retry", "character-discard", "initiative-roll-request"].includes(message.type) &&
         Object.keys(message).length === 4) {
-        if (message.type === "ready") { item.status.hidden = true; item.live.ready(); }
+        if (message.type === "ready") { item.status.hidden = true; item.live.ready(); if (item.state.minimized) updateChip(item); }
         if (message.type === "load-error") { item.status.hidden = false; item.status.textContent = "Character sheet unavailable."; }
         if (message.type === "character-retry") item.live.retry();
         if (message.type === "character-discard") item.live.discard();
@@ -245,14 +358,27 @@
         item.live.focus();
       }
     }));
-    new ResizeObserver(() => { for (const item of windows.values()) place(item); }).observe(host);
+    new ResizeObserver(() => {
+      for (const item of windows.values()) {
+        place(item);
+        if (item.state.minimized) placeChip(item);
+      }
+    }).observe(host);
 
     return { openRoom, open, setAllowed,
-      suspend() { for (const item of windows.values()) { item.panel.hidden = true; item.live.suspend(); } },
+      suspend() {
+        suspended = true;
+        for (const item of windows.values()) {
+          item.panel.hidden = true;
+          item.chip.hidden = true;
+          item.live.suspend();
+        }
+      },
       closeRoom() {
         save();
         for (const item of windows.values()) item.live.close();
         windows.clear();
+        suspended = false;
         host.replaceChildren();
         preferences = new Map();
         storageKey = undefined;

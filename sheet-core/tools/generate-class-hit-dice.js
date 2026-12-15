@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { extractClassSlotProgression } from '../src/class-progression.js';
 
 const classRoot = new URL('../../compendium/data/class/', import.meta.url);
 const outputUrl = new URL('class-hit-dice.json', classRoot);
@@ -42,6 +43,7 @@ const classOptions = classes
       faces: Number.isInteger(faces) && faces >= 2 && faces <= 100 ? faces : null,
       casterProgression: entity.casterProgression || null,
       spellcastingAbility: entity.spellcastingAbility || null,
+      slotProgression: extractClassSlotProgression(entity),
     };
   })
   .filter((entity) => entity.name)

@@ -160,7 +160,35 @@
   background: #32254a;
 }
 
-:is(.vtt-characters, .vtt-sheet-link, .vtt-sheet-window) :is(summary, button, select, input):focus-visible {
+.vtt-sheet-chip {
+  position: absolute;
+  max-width: min(15rem, calc(100vw - 1rem));
+  padding: 0.35rem 0.6rem;
+  overflow: hidden;
+  border: 1px solid #ffffff59;
+  border-radius: 0.4rem;
+  background: #14141c73;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px #0009;
+  white-space: nowrap;
+  box-shadow: 0 0.125rem 0.5rem #0006;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+}
+
+.vtt-sheet-chip[hidden] { display: none; }
+.vtt-sheet-chip:active { cursor: grabbing; }
+
+:is(.vtt-characters, .vtt-sheet-link, .vtt-sheet-window, .vtt-sheet-chip) :is(summary, button, select, input):focus-visible,
+.vtt-sheet-chip:focus-visible {
   outline: 2px solid #fcd34d;
   outline-offset: 1px;
 }

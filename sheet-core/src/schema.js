@@ -108,7 +108,7 @@ export function createCharacter(overrides = {}) {
       background: null,
       symbol: '',
     },
-    classes: [], // [{ ref, subclass, level, appended, spellcastingChoice, notes }]
+    classes: [], // [{ ref, subclass, level, appended, spellcastingChoice, casterOverride, notes }]
     abilities: {
       scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, // base scores entered
       scoreSources: [], // provenance of applied adjustments
@@ -129,6 +129,8 @@ export function createCharacter(overrides = {}) {
       known: [], prepared: [], alwaysPrepared: [], // spell refs (+ appended + snapshot)
       slots: {}, // { "1": { total, used }, ... } player-tracked; engine can compute totals
       additionalSlots: {}, // per-level extra slots added on top of class-derived slots
+      enableAdditionalSpellLevels: false, // reveals controls for adding spell levels beyond 1-9
+      additionalSpellLevels: [], // extra spell levels (10-99) added to the additional slots table
       notes: '',
     },
     hp: { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {} },
@@ -171,7 +173,12 @@ export function migrate(doc) {
   out.features = Array.isArray(doc.features) ? doc.features : [];
   out.feats = Array.isArray(doc.feats) ? doc.feats : [];
   out.inventory = Array.isArray(doc.inventory) ? doc.inventory : [];
-  out.spells = { known: [], prepared: [], alwaysPrepared: [], slots: {}, additionalSlots: {}, ...(doc.spells || {}) };
+  out.spells = {
+    known: [], prepared: [], alwaysPrepared: [], slots: {}, additionalSlots: {},
+    enableAdditionalSpellLevels: false, additionalSpellLevels: [],
+    ...(doc.spells || {}),
+  };
+  if (!Array.isArray(out.spells.additionalSpellLevels)) out.spells.additionalSpellLevels = [];
   out.hp = { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {}, ...(doc.hp || {}) };
   out.movement = { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0, ...(doc.movement || {}) };
   out.deathSaves = { successes: 0, failures: 0, ...(doc.deathSaves || {}) };

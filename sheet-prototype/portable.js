@@ -43,17 +43,80 @@ export function cancelSheet() {
   removePortable();
 }
 
+let minimizeTimer = null;
+
 function hideDock() {
+  clearTimeout(minimizeTimer);
   const dock = document.getElementById('nat1-portable-dock');
   if (dock) dock.classList.add('is-minimized');
+  hideMini();
   setTab(false);
 }
 function setTab(on) { const t = document.getElementById('nat1-portable-tab'); if (t) { t.setAttribute('aria-expanded', on ? 'true' : 'false'); t.textContent = on ? '▶' : '◀'; } }
+function currentCharacterName() {
+  try {
+    const iframe = document.getElementById('nat1-portable-iframe');
+    const value = iframe?.contentDocument?.querySelector('[data-path="name"]')?.value?.trim();
+    if (value) return value;
+  } catch (e) { /* same-origin access unavailable */ }
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHEET_KEY) || 'null');
+    const name = saved && typeof saved.name === 'string' ? saved.name.trim() : '';
+    if (name) return name;
+  } catch (e) { /* storage unavailable */ }
+  return 'Character Sheet';
+}
+function syncMiniName() {
+  const mini = document.getElementById('nat1-portable-mini');
+  if (!mini) return;
+  const name = currentCharacterName();
+  mini.textContent = name;
+  mini.setAttribute('aria-label', `Restore ${name} character sheet`);
+}
+function hideMini() {
+  const mini = document.getElementById('nat1-portable-mini');
+  if (mini) mini.hidden = true;
+}
+function constrainMiniToViewport(mini) {
+  if (!mini || mini.hidden) return;
+  const rect = mini.getBoundingClientRect();
+  const maxLeft = Math.max(0, window.innerWidth - rect.width);
+  const maxTop = Math.max(0, window.innerHeight - rect.height);
+  mini.style.left = `${Math.min(Math.max(rect.left, 0), maxLeft)}px`;
+  mini.style.top = `${Math.min(Math.max(rect.top, 0), maxTop)}px`;
+}
+function showMini() {
+  const mini = document.getElementById('nat1-portable-mini');
+  if (!mini) return;
+  syncMiniName();
+  mini.hidden = false;
+  constrainMiniToViewport(mini);
+}
+function restoreDock(dock) {
+  clearTimeout(minimizeTimer);
+  hideMini();
+  loadPortableSheet();
+  setTab(true);
+  dock.hidden = false;
+  requestAnimationFrame(() => dock.classList.remove('is-minimized'));
+}
 function minimizeDock(dock) {
+  const dockRect = dock.getBoundingClientRect();
   dock.classList.add('is-minimized');
   setTab(false);
-  window.setTimeout(() => {
-    if (dock.classList.contains('is-minimized')) dock.hidden = true;
+  clearTimeout(minimizeTimer);
+  minimizeTimer = window.setTimeout(() => {
+    if (!dock.classList.contains('is-minimized')) return;
+    dock.hidden = true;
+    const mini = document.getElementById('nat1-portable-mini');
+    if (!mini) return;
+    showMini();
+    if (mini.dataset.positioned !== 'true') {
+      const rect = mini.getBoundingClientRect();
+      mini.style.left = `${Math.min(Math.max(dockRect.left, 0), Math.max(0, window.innerWidth - rect.width))}px`;
+      mini.style.top = `${Math.min(Math.max(dockRect.top, 0), Math.max(0, window.innerHeight - rect.height))}px`;
+      mini.dataset.positioned = 'true';
+    }
   }, 200);
 }
 
@@ -101,6 +164,57 @@ function bindDockDrag(dock, handle) {
   handle.addEventListener('pointercancel', stopDragging);
   dock.addEventListener('pointerup', constrainToViewport);
   window.addEventListener('resize', constrainToViewport);
+}
+
+function bindMiniDrag(mini, dock) {
+  let drag = null;
+  let moved = false;
+
+  mini.addEventListener('pointerdown', (evt) => {
+    if (evt.button !== 0) return;
+    moved = false;
+    const rect = mini.getBoundingClientRect();
+    drag = {
+      pointerId: evt.pointerId,
+      startX: evt.clientX,
+      startY: evt.clientY,
+      left: rect.left,
+      top: rect.top,
+    };
+    mini.setPointerCapture(evt.pointerId);
+    evt.preventDefault();
+  });
+
+  mini.addEventListener('pointermove', (evt) => {
+    if (!drag || evt.pointerId !== drag.pointerId) return;
+    const dx = evt.clientX - drag.startX;
+    const dy = evt.clientY - drag.startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+    if (!moved) return;
+    const rect = mini.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - rect.width);
+    const maxTop = Math.max(0, window.innerHeight - rect.height);
+    mini.style.left = `${Math.min(Math.max(drag.left + dx, 0), maxLeft)}px`;
+    mini.style.top = `${Math.min(Math.max(drag.top + dy, 0), maxTop)}px`;
+    mini.dataset.positioned = 'true';
+  });
+
+  const stopDragging = (evt) => {
+    if (drag?.pointerId !== evt.pointerId) return;
+    drag = null;
+    if (moved) window.setTimeout(() => { moved = false; }, 0);
+  };
+
+  mini.addEventListener('pointerup', stopDragging);
+  mini.addEventListener('pointercancel', stopDragging);
+  mini.addEventListener('click', (evt) => {
+    if (moved) {
+      evt.preventDefault();
+      return;
+    }
+    restoreDock(dock);
+  });
+  window.addEventListener('resize', () => constrainMiniToViewport(mini));
 }
 
 function bindDockResize(dock) {
@@ -207,6 +321,7 @@ function setupSheetReady() {
       if (!iframe || !iframe.contentWindow) return;
       if (evt.source && evt.source !== iframe.contentWindow) return;
       sheetReady = true;
+      syncMiniName();
       const pending = pendingSheetMessages;
       pendingSheetMessages = [];
       for (const message of pending) iframe.contentWindow.postMessage(message, '*');
@@ -239,6 +354,12 @@ export function initPortableSheet(opts = {}) {
   tab.id = 'nat1-portable-tab'; tab.type = 'button'; tab.className = 'nat1-portable-tab';
   tab.title = 'Show/hide character sheet'; tab.setAttribute('aria-expanded', 'false'); tab.textContent = '◀';
 
+  const mini = document.createElement('button');
+  mini.id = 'nat1-portable-mini'; mini.type = 'button'; mini.className = 'nat1-portable-mini';
+  mini.hidden = true; mini.textContent = 'Character Sheet';
+  mini.title = 'Drag to move; click to restore the character sheet';
+  mini.setAttribute('aria-label', 'Restore Character Sheet');
+
   const dock = document.createElement('div');
   dock.id = 'nat1-portable-dock'; dock.className = 'nat1-portable-dock'; dock.hidden = true;
   dock.classList.add('is-minimized');
@@ -270,23 +391,19 @@ export function initPortableSheet(opts = {}) {
   cancel.title = 'Cancel character creation'; cancel.innerHTML = CROSS; cancel.addEventListener('click', cancelSheet);
 
   tab.addEventListener('click', () => {
-    const isOpening = dock.classList.contains('is-minimized');
-    setTab(isOpening);
-
-    if (isOpening) {
-      loadPortableSheet();
-      dock.hidden = false;
-      requestAnimationFrame(() => dock.classList.remove('is-minimized'));
+    if (dock.classList.contains('is-minimized')) {
+      restoreDock(dock);
       return;
     }
-
     minimizeDock(dock);
   });
+  bindMiniDrag(mini, dock);
 
   bindDockCompendiumDrop(dock);
   setupSheetReady();
 
-  document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel);
+  document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel); document.body.appendChild(mini);
+  syncMiniName();
   setupLeaveWarning();
   return tab;
 }
@@ -315,7 +432,8 @@ function bindDockCompendiumDrop(dock) {
 }
 
 export function removePortable() {
-  ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
+  clearTimeout(minimizeTimer);
+  ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-mini', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
   portableSheetSrc = '';
   sheetReady = false;
   pendingSheetMessages = [];

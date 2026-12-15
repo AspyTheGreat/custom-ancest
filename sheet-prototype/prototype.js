@@ -19,6 +19,7 @@ import {
   renderEntries, renderInline, serialize, SKILLS, ABILITIES,
   createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
   addEntryToCharacter, hasMartialWeaponProficiency, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
+  normalizeSlotProgression, extractClassSlotProgression,
   GLOBAL_MODIFIER_KEYS, normalizeGlobalModifierList,
   numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression,
 } from '../sheet-core/src/index.js';
@@ -85,7 +86,6 @@ const PAGES = [
 let character = null;
 let page = 1;
 let healthSettingsOpen = false;
-let classSettingsOpen = false;
 let compendiumProvider = null;
 let classHitDice = new Map();
 let classHitDiceErrors = new Map();
@@ -556,6 +556,9 @@ async function loadAvailableClasses() {
         name: entity.name || '',
         source: entity.source || '',
         faces: Number(entity.hd && entity.hd.faces),
+        casterProgression: entity.casterProgression || null,
+        spellcastingAbility: entity.spellcastingAbility || null,
+        slotProgression: extractClassSlotProgression(entity),
       }));
     }
     const unique = new Map();
@@ -568,6 +571,7 @@ async function loadAvailableClasses() {
         faces: option && option.faces != null && Number.isInteger(Number(option.faces)) ? Number(option.faces) : null,
         casterProgression: (option && option.casterProgression) || null,
         spellcastingAbility: (option && option.spellcastingAbility) || null,
+        slotProgression: normalizeSlotProgression(option && option.slotProgression),
       };
       unique.set(classOptionValue(normalized).toLowerCase(), normalized);
     }
@@ -1288,13 +1292,14 @@ function bindViewControls() {
     page = +button.dataset.page;
     render();
   }));
-  root.querySelectorAll('[data-class-settings-open]').forEach(button => button.addEventListener('click', () => {
-    classSettingsOpen = true;
+  root.querySelectorAll('[data-class-settings-jump]').forEach(button => button.addEventListener('click', () => {
+    page = 4;
     render();
-  }));
-  root.querySelectorAll('[data-class-settings-close]').forEach(button => button.addEventListener('click', () => {
-    classSettingsOpen = false;
-    render();
+    requestAnimationFrame(() => {
+      const panel = document.getElementById('nat1-class-settings');
+      panel?.scrollIntoView({ block: 'start' });
+      panel?.querySelector('[data-class-add]')?.focus({ preventScroll: true });
+    });
   }));
   for (const [key, state] of [['spellToggle', spellUi], ['featureToggle', featureUi], ['itemToggle', itemUi]]) {
     const attribute = key.replace('Toggle', '-toggle');
@@ -1348,6 +1353,10 @@ function sheetResolvedClasses() {
     const sourceMatch = compendiumClasses.find((option) => classOptionMatches(option, name, source));
     const matching = sourceMatch || compendiumClasses.find((option) => String(option.name || '').toLowerCase() === name.toLowerCase());
     const entity = snapshot || entry.entity || {};
+    const slotProgression = normalizeSlotProgression(entity.slotProgression)
+      || normalizeSlotProgression(entry.slotProgression)
+      || normalizeSlotProgression(matching && matching.slotProgression)
+      || null;
     return {
       ...entry,
       level: Math.max(0, Number(entry.level) || 0),
@@ -1356,15 +1365,16 @@ function sheetResolvedClasses() {
         name,
         source,
         hd: { ...(entity.hd || {}), faces: classHitDiceFaces(entry, index) },
-        casterProgression: matching?.casterProgression || entity.casterProgression || undefined,
+        casterProgression: matching?.casterProgression || entry.casterProgression || entity.casterProgression || undefined,
         spellcastingAbility: matching?.spellcastingAbility || entity.spellcastingAbility || undefined,
+        ...(slotProgression ? { slotProgression } : {}),
       },
     };
   });
 }
 
 function bindLiveControls(previous, scroll) {
-  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode], [data-class-settings-open], [data-class-settings-close]';
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode], [data-class-settings-jump]';
   const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
@@ -1394,7 +1404,6 @@ function render() {
   else if (page === 3) sheet.appendChild(page3(d));
   else sheet.appendChild(page4(d));
   root.appendChild(sheet);
-  root.appendChild(el(classSettingsDialog(d)));
   bindInputs(root);
   bindViewControls();
   // click-to-roll: ability mods + skill names/mods (rolls in the compendium dice roller or VTT room chat)
@@ -1440,6 +1449,61 @@ function render() {
     if (index < 0 || index >= character.classes.length) return;
     character.classes.splice(index, 1);
     classesChanged();
+  }));
+  root.querySelectorAll('[data-class-caster]').forEach((input) => input.addEventListener('change', () => {
+    if (LIVE || !character || !Array.isArray(character.classes)) return;
+    const index = +input.dataset.classIndex;
+    const classEntry = character.classes[index];
+    const value = input.dataset.classCaster;
+    if (!classEntry || !CASTER_OVERRIDE_OPTIONS.some(([option]) => option === value)) return;
+    classEntry.casterOverride = input.checked ? value : (classEntry.casterOverride === value ? null : classEntry.casterOverride);
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
+  root.querySelectorAll('[data-additional-spell-level-add]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
+    const input = root.querySelector('[data-additional-spell-level-input]');
+    if (!input) return;
+    input.setCustomValidity('');
+    const raw = input.value.trim();
+    const level = Number(raw);
+    if (!raw || !Number.isInteger(level) || level < 10 || level > 99) {
+      input.setCustomValidity('Enter a whole spell level from 10 to 99.');
+      input.reportValidity();
+      return;
+    }
+    const list = additionalSpellLevelList();
+    if (list.includes(level)) {
+      input.setCustomValidity(`Spell level ${level} is already in the table.`);
+      input.reportValidity();
+      return;
+    }
+    character.spells = character.spells || {};
+    list.push(level);
+    character.spells.additionalSpellLevels = list.sort((a, b) => a - b);
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
+  root.querySelector('[data-additional-spell-level-input]')?.addEventListener('input', (event) => {
+    event.target.setCustomValidity('');
+  });
+  root.querySelectorAll('[data-additional-spell-level-remove]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
+    const level = Number(btn.dataset.additionalSpellLevelRemove);
+    if (!Number.isInteger(level) || level < 10) return;
+    character.spells = character.spells || {};
+    character.spells.additionalSpellLevels = additionalSpellLevelList().filter((value) => value !== level);
+    if (character.spells.additionalSlots && typeof character.spells.additionalSlots === 'object') {
+      delete character.spells.additionalSlots[level];
+    }
+    if (character.spells.slots && typeof character.spells.slots === 'object') {
+      delete character.spells.slots[level];
+    }
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
   }));
   root.querySelectorAll('[data-global-modifier-add]').forEach((btn) => btn.addEventListener('click', () => {
     if (LIVE || !character) return;
@@ -1611,7 +1675,13 @@ function pageNav(active) {
   </div>`;
 }
 
-function classSettingsDialog(d) {
+const CASTER_OVERRIDE_OPTIONS = [
+  ['third', 'third caster'],
+  ['two-thirds', 'two-thirds caster'],
+  ['three-fourths', 'three-fourths caster'],
+];
+
+function classSettingsPanel(d) {
   const classes = Array.isArray(character.classes) ? character.classes : [];
   const canRemove = classes.length > 1;
   const rows = classes.map((classEntry, index) => {
@@ -1619,6 +1689,8 @@ function classSettingsDialog(d) {
     const className = ref.name || '';
     const classSource = ref.source || '';
     const customClass = !!classEntry.customClass;
+    const casterOverride = CASTER_OVERRIDE_OPTIONS.some(([value]) => value === classEntry?.casterOverride)
+      ? classEntry.casterOverride : null;
     const level = Math.max(0, Math.trunc(Number(classEntry && classEntry.level) || 0));
     const hitDiceFaces = classHitDiceFaces(classEntry, index);
     const currentChoice = classOptionValue({ name: className, source: classSource });
@@ -1648,6 +1720,9 @@ function classSettingsDialog(d) {
           <input class="f__input num" type="number" min="0" max="20" step="1" data-path="classes.${index}.level" value="${level}">
         </label>
         ${hitDiceField}
+        <div class="class-setting__casters" role="group" aria-label="Caster progression override">
+          ${CASTER_OVERRIDE_OPTIONS.map(([value, label]) => `<label class="c class-setting__caster"><input type="checkbox" data-class-caster="${value}" data-class-index="${index}" ${casterOverride === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}
+        </div>
         <label class="c class-setting__custom"><input type="checkbox" data-path="classes.${index}.customClass" ${customClass ? 'checked' : ''}><span>custom class</span></label>
         ${canRemove ? `<button type="button" class="rm class-setting__remove" data-class-remove="${index}" title="Remove class" aria-label="Remove class">x</button>` : ''}
       </section>`;
@@ -1656,31 +1731,36 @@ function classSettingsDialog(d) {
   const spellcasting = d.spellcasting || {};
   const slotRows = additionalSpellSlotRows(spellcasting);
   const settings = character.settings || {};
-  return `<dialog id="nat1-class-settings-dialog" class="class-settings-dialog" ${classSettingsOpen ? 'open' : ''} aria-labelledby="nat1-class-settings-title">
-    <div class="class-settings-dialog__header">
-      <h2 id="nat1-class-settings-title">CLASS SETTINGS</h2>
-      <button type="button" data-class-settings-close aria-label="Close class settings">x</button>
-    </div>
+  const enablingAdditionalLevels = !!(character.spells && character.spells.enableAdditionalSpellLevels);
+  const nextAdditionalLevel = nextAdditionalSpellLevel();
+  return `<div id="nat1-class-settings" class="class-settings-panel" aria-label="Class settings">
     <p class="muted">Class levels feed proficiency bonus, spell slots, hit dice, and other derived values.</p>
-    <div class="class-settings-dialog__list">
+    <div class="class-settings-panel__list">
       ${rows || '<p class="muted">No classes yet.</p>'}
     </div>
     <button type="button" class="feature-add class-setting__add" data-class-add aria-label="Add class" title="Add class">+</button>
-    <section class="class-settings-dialog__section">
+    <section class="class-settings-panel__section">
       <div class="section-title">PROFICIENCY BONUS</div>
-      <div class="class-settings-dialog__proficiency">
+      <div class="class-settings-panel__proficiency">
         <label class="sheet-setting__number">Proficiency bonus override (blank uses level-based bonus)
           <input type="number" min="0" max="20" step="1" data-path="settings.proficiencyBonus" value="${esc(settings.proficiencyBonus ?? '')}">
         </label>
         <span class="muted">Current: ${fmtMod(d.proficiencyBonus)}</span>
       </div>
     </section>
-    <section class="class-settings-dialog__section">
+    <section class="class-settings-panel__section">
       <div class="section-title">ADDITIONAL SPELL SLOTS</div>
       <p class="muted">Adds slots above the usual class logic.</p>
+      ${check('Enable additional spell levels', enablingAdditionalLevels, 'spells.enableAdditionalSpellLevels', 'additional-spell-levels__enable')}
+      ${enablingAdditionalLevels ? `<div class="additional-spell-levels__add">
+        <label class="f additional-spell-levels__field"><span class="f__label">Add spell level</span>
+          <input class="f__input num" type="number" min="10" max="99" step="1" data-additional-spell-level-input value="${nextAdditionalLevel}" aria-label="Spell level to add">
+        </label>
+        <button type="button" class="feature-add" data-additional-spell-level-add aria-label="Add spell level" title="Add spell level">+</button>
+      </div>` : ''}
       <table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>ADDITIONAL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody>${slotRows}</tbody></table>
     </section>
-    <section class="class-settings-dialog__section">
+    <section class="class-settings-panel__section">
       <div class="section-title">OTHER CLASS SETTINGS</div>
       ${check('Track hit dice per class', !!settings.hitDice?.trackPerClass, 'settings.hitDice.trackPerClass')}
       <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
@@ -1689,19 +1769,40 @@ function classSettingsDialog(d) {
         </select>
       </label>
     </section>
-    <div class="class-settings-dialog__actions"><button type="button" data-class-settings-close>Close</button></div>
-  </dialog>`;
+  </div>`;
+}
+
+function additionalSpellLevelList() {
+  const raw = character && character.spells ? character.spells.additionalSpellLevels : null;
+  const levels = Array.isArray(raw) ? raw : [];
+  const valid = levels
+    .map((value) => Number(value))
+    .filter((level) => Number.isInteger(level) && level >= 10 && level <= 99);
+  return [...new Set(valid)].sort((a, b) => a - b);
+}
+
+function nextAdditionalSpellLevel() {
+  const existing = new Set(additionalSpellLevelList());
+  let level = 10;
+  while (level <= 99 && existing.has(level)) level++;
+  return level <= 99 ? level : '';
 }
 
 function additionalSpellSlotRows(s) {
   const slots = Array.isArray(s.slots) ? s.slots : [];
   const extras = (character.spells && character.spells.additionalSlots) || {};
-  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => {
+  const enablingAdditionalLevels = !!(character.spells && character.spells.enableAdditionalSpellLevels);
+  const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  if (enablingAdditionalLevels) levels.push(...additionalSpellLevelList());
+  return levels.map((level) => {
     const slot = slots.find((x) => x.level === level) || {};
     const additional = nonNegativeInteger(extras[level]);
     const total = Number(slot.totalTracked ?? ((Number(slot.classTotal) || 0) + additional)) || 0;
     const used = Number(slot.used) || 0;
-    return `<tr><td>${level}</td><td><input type="number" min="0" step="1" data-path="spells.additionalSlots.${level}" value="${additional}"></td><td>${total}</td><td><input type="number" min="0" step="1" data-path="spells.slots.${level}.used" value="${esc(used)}"></td></tr>`;
+    const remove = enablingAdditionalLevels && level > 9
+      ? `<button type="button" class="rm additional-spell-levels__remove" data-additional-spell-level-remove="${level}" title="Remove spell level ${level}" aria-label="Remove spell level ${level}">x</button>`
+      : '';
+    return `<tr data-additional-slot-level="${level}"><td>${level}${remove}</td><td><input type="number" min="0" step="1" data-path="spells.additionalSlots.${level}" value="${additional}"></td><td>${total}</td><td><input type="number" min="0" step="1" data-path="spells.slots.${level}.used" value="${esc(used)}"></td></tr>`;
   }).join('');
 }
 
@@ -1727,6 +1828,11 @@ function setClassChoice(index, value) {
   classEntry.hitDiceFaces = null;
   classEntry.customClass = false;
   if (option && Number.isInteger(option.faces)) classEntry.hitDiceFaces = option.faces;
+  if (option && option.casterProgression) classEntry.casterProgression = option.casterProgression;
+  else delete classEntry.casterProgression;
+  const slotProgression = normalizeSlotProgression(option && option.slotProgression);
+  if (slotProgression) classEntry.slotProgression = slotProgression;
+  else delete classEntry.slotProgression;
   classesChanged();
 }
 
@@ -1757,6 +1863,7 @@ function blankClass() {
     notes: '',
     hitDiceFaces: null,
     customClass: false,
+    casterOverride: null,
   };
 }
 
@@ -1974,7 +2081,7 @@ function page1(d) {
             </div>
           </div>
           <div class="hp__row class-settings-summary">
-            <button type="button" class="f__label class-settings-open" data-class-settings-open aria-haspopup="dialog">CLASS SETTINGS</button>
+            <button type="button" class="f__label class-settings-open" data-class-settings-jump title="Go to class settings on the Settings page">CLASS SETTINGS</button>
             <span class="hd">${d.hp.hitDiceTotal}</span><span class="f__label">Total hit dice</span>
           </div>
           ${hitDiceMarkup()}
@@ -2055,7 +2162,7 @@ function page2(d) {
   </div>`);
 }
 
-// ================= PAGE 3 (Spells, separate later) =================
+// ================= PAGE 3 (Spells) =================
 function page3(d) {
   const s = d.spellcasting;
   return el(`
@@ -2077,7 +2184,6 @@ function page3(d) {
       </div>
     </div>
     ${pageNav(3)}
-    <p class="muted">Spells page is not part of this restructure and will be worked on separately.</p>
     ${s.hasSpellcasting ? '' : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
     <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
   </div>`);
@@ -2090,32 +2196,94 @@ let spellUi = { expanded: new Set(), editing: new Set() };
 
 function spellSnapshot(k) { return (k && k.snapshot && typeof k.snapshot === 'object') ? k.snapshot : (k || {}); }
 
+function spellLevelLabel(level) {
+  if (level === 0) return 'Cantrip';
+  if (level >= 1 && level <= 9) return SPELL_LEVEL_LABELS[level];
+  const lastTwo = level % 100;
+  const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[level % 10] || 'th');
+  return `${level}${suffix}`;
+}
+
 function spellLevelOf(k) {
   const sp = spellSnapshot(k);
   const lvl = k.level ?? sp.level;
   const n = Number(lvl);
-  return Number.isFinite(n) ? Math.max(0, Math.min(9, Math.trunc(n))) : null;
+  return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : null;
+}
+
+function spellSlotSummary(s, level) {
+  if (level === 0) return { total: null, remaining: null };
+  const slots = Array.isArray(s.slots) ? s.slots : [];
+  const slot = slots.find((entry) => entry && entry.level === level) || {};
+  const additional = nonNegativeInteger(slot.additional);
+  const total = Number(slot.totalTracked ?? ((Number(slot.classTotal) || 0) + additional)) || 0;
+  const used = Number(slot.used) || 0;
+  return { total, remaining: Math.max(0, total - used) };
 }
 
 function spellsByLevel(s) {
   const known = (Array.isArray(s.known) ? s.known : []);
   const prepared = (Array.isArray(s.prepared) ? s.prepared : []);
-  // render known + prepared together, split by spell level
-  if (!known.length && !prepared.length) return '<p class="muted">No spells added.</p>';
   // keep real known-array indices for data-path editing; prepared entries flagged
   const entries = [
     ...known.map((k, i) => ({ k, idx: i, list: 'known' })),
     ...prepared.map((k, i) => ({ k, idx: i, list: 'prepared' })),
   ];
-  // group by level
   const groups = new Map();
-  for (const e of entries) { const lvl = spellLevelOf(e.k); const g = lvl == null ? 'Other' : SPELL_LEVEL_LABELS[lvl]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); }
-  const order = [...SPELL_LEVEL_LABELS, 'Other'].filter((g) => groups.has(g));
-  return order.map((g) => `
-    <div class="spell-level">
-      <div class="spell-level__title">${esc(g)}</div>
-      ${groups.get(g).map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
+  for (const e of entries) {
+    const lvl = spellLevelOf(e.k);
+    const key = lvl == null ? 'other' : lvl;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
+  }
+  const levels = new Set();
+  for (let level = 0; level <= 9; level++) levels.add(level);
+  if (character.spells && character.spells.enableAdditionalSpellLevels) {
+    for (const level of additionalSpellLevelList()) levels.add(level);
+    for (const slot of (Array.isArray(s.slots) ? s.slots : [])) {
+      const level = Number(slot && slot.level);
+      if (Number.isInteger(level) && level > 9) levels.add(level);
+    }
+  }
+  for (const key of groups.keys()) if (typeof key === 'number') levels.add(key);
+  const renderLevel = (level) => {
+    const label = spellLevelLabel(level);
+    const { total, remaining } = spellSlotSummary(s, level);
+    const totalText = total == null ? '—' : String(total);
+    const remainingText = remaining == null ? '—' : String(remaining);
+    const headerLabel = total == null
+      ? `${label}: no spell slots`
+      : `${label}: ${totalText} slots total, ${remainingText} slots remaining`;
+    return `
+    <div class="spell-level" data-spell-level="${level}">
+      <div class="spell-level__header" role="group" aria-label="${esc(headerLabel)}">
+        <span class="spell-level__name">${esc(label)}</span>
+        <span class="spell-level__total" title="Slots total">${esc(totalText)}</span>
+        <span class="spell-level__remaining" title="Slots remaining">${esc(remainingText)}</span>
+      </div>
+      ${(groups.get(level) || []).map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
+    </div>`;
+  };
+  const extraLevels = [...levels].filter((level) => level > 9).sort((a, b) => a - b);
+  const columnLevels = [
+    [0, 1, 2, 3],
+    [4, 5, 6, 7],
+    [8, 9, ...extraLevels],
+  ];
+  const columns = columnLevels.map((column, index) => `
+    <div class="spell-column" data-spell-column="${index}">
+      ${column.map(renderLevel).join('')}
     </div>`).join('');
+  const otherEntries = groups.get('other') || [];
+  const other = otherEntries.length ? `
+    <div class="spell-level spell-level--other">
+      <div class="spell-level__header" role="group" aria-label="Other spell levels">
+        <span class="spell-level__name">Other</span>
+      </div>
+      ${otherEntries.map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
+    </div>` : '';
+  const empty = entries.length ? '' : '<p class="muted">No spells added.</p>';
+  return `<div class="spell-levels">${columns}</div>${other}${empty}`;
 }
 
 function spellEntry(k, idx, list) {
@@ -2291,6 +2459,10 @@ function page4(d) {
         ${globalModifierToggles}
         ${armorClassField}
       </section>
+      <section class="box box--class-settings">
+        <div class="section-title">CLASS SETTINGS</div>
+        ${classSettingsPanel(d)}
+      </section>
       <section class="box">
         <div class="section-title">ABILITY &amp; INITIATIVE</div>
         <div class="sheet-settings__grid">${abilityModifiers}</div>
@@ -2307,10 +2479,6 @@ function page4(d) {
           </label>
         </div>
         ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
-      </section>
-      <section class="box">
-        <div class="section-title">CLASS SETTINGS</div>
-        <button type="button" data-class-settings-open>Open class settings</button>
       </section>
     </div>
     <div class="section-title">CHARACTER SHEET</div>
@@ -2386,10 +2554,17 @@ function bindInputs(root) {
         input.reportValidity();
         return;
       }
-      const additionalSlotMatch = path.match(/^spells\.additionalSlots\.[1-9]$/);
+      const additionalSlotMatch = path.match(/^spells\.additionalSlots\.(\d+)$/);
       if (additionalSlotMatch && val == null) val = 0;
       if (additionalSlotMatch && val != null && (!Number.isInteger(val) || val < 0)) {
         input.setCustomValidity('Additional spell slots must be a whole number of zero or more.');
+        input.reportValidity();
+        return;
+      }
+      const slotUsedMatch = path.match(/^spells\.slots\.(\d+)\.used$/);
+      if (slotUsedMatch && val == null) val = 0;
+      if (slotUsedMatch && val != null && (!Number.isInteger(val) || val < 0)) {
+        input.setCustomValidity('Expended spell slots must be a whole number of zero or more.');
         input.reportValidity();
         return;
       }
