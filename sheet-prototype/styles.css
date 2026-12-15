@@ -420,6 +420,25 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .spell-level__name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.8; }
 .spell-level__total,.spell-level__remaining{ min-width:1.4em; text-align:right; font-variant-numeric:tabular-nums; }
 .spell-level__remaining{ opacity:.75; }
+.spell-level__slot-input{ width:3em; min-width:0; padding:0 2px; border:1px solid transparent; border-radius:3px; background:transparent; color:inherit; font:inherit; text-align:right; font-variant-numeric:tabular-nums; }
+.spell-level__slot-input:hover{ border-color:var(--line); }
+.spell-level__slot-input:focus{ border-color:var(--accent); outline:none; background:#fff; }
+/* Double the spell block text for readability; child overrides are 2x their base sizes. */
+.spells-known{ font-size:2rem; }
+.spells-known button,.spells-known input,.spells-known select,.spells-known textarea{ font:inherit; }
+.spells-known .section-title{ font-size:1.44rem; }
+.spells-known .f__label{ font-size:1.24rem; }
+.spells-known .spell-level__header{ font-size:22px; }
+.spells-known .spell__subtitle{ font-size:20px; }
+.spells-known .spell__settings{ font-size:22px; }
+.spells-known .spell__desc-body{ font-size:22px; }
+.spells-known .spell__edit{ font-size:22px; }
+.spells-known .spell__m{ font-size:22px; }
+/* Embed sheets use a 12px base (and 9px section titles), so double those values instead. */
+.sheet--embed .spells-known{ font-size:24px; }
+.sheet--embed .spells-known .section-title{ font-size:18px; }
+.sheet--embed .spells-known .f__label{ font-size:18px; }
+.sheet--embed .spells-known input,.sheet--embed .spells-known textarea{ font-size:22px; }
 @media (max-width:760px){ .spell-levels{ grid-template-columns:1fr; } }
 .sheet--embed .spell-levels{ grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }
 .spell{ border:1px solid var(--border, #444); border-radius:4px; margin-bottom:4px; padding:3px 5px; }

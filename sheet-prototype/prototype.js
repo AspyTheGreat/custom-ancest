@@ -1618,6 +1618,30 @@ function render() {
   });
   // spells (page 3): collapsible + settings
   root.querySelectorAll('[data-spell-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.editing, btn.dataset.spellSettings); render(); }));
+  root.querySelectorAll('[data-spell-remaining]').forEach((input) => {
+    input.addEventListener('input', () => input.setCustomValidity(''));
+    input.addEventListener('change', () => {
+      if (LIVE || !character) return;
+      const level = Number(input.dataset.spellRemaining);
+      if (!Number.isInteger(level) || level < 1) return;
+      const slot = (d.spellcasting.slots || []).find((entry) => entry && entry.level === level);
+      if (!slot) return;
+      const total = Math.max(0, Number(slot.totalTracked ?? slot.total) || 0);
+      const raw = input.value.trim();
+      const remaining = Number(raw);
+      if (raw === '' || !Number.isInteger(remaining) || remaining < 0 || remaining > total) {
+        input.setCustomValidity(`Current spell slots must be a whole number from 0 to ${total}.`);
+        input.reportValidity();
+        return;
+      }
+      character.spells = character.spells || {};
+      character.spells.slots = character.spells.slots || {};
+      character.spells.slots[level] = { ...(character.spells.slots[level] || {}), used: total - remaining };
+      character.updatedAt = new Date().toISOString();
+      void persist();
+      render();
+    });
+  });
   root.querySelectorAll('[data-spell-circle]').forEach((btn) => btn.addEventListener('click', () => {
     const [list, rawIndex] = btn.dataset.spellCircle.split('.');
     const spell = character.spells && character.spells[list] && character.spells[list][Number(rawIndex)];
@@ -2185,7 +2209,7 @@ function page3(d) {
     </div>
     ${pageNav(3)}
     ${s.hasSpellcasting ? '' : '<p class="muted">This character has no spellcasting class; slots are not derived.</p>'}
-    <div class="box"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
+    <div class="box spells-known"><div class="section-title">SPELLS KNOWN / PREPARED</div>${spellsByLevel(s)}</div>
   </div>`);
 }
 
@@ -2259,7 +2283,9 @@ function spellsByLevel(s) {
       <div class="spell-level__header" role="group" aria-label="${esc(headerLabel)}">
         <span class="spell-level__name">${esc(label)}</span>
         <span class="spell-level__total" title="Slots total">${esc(totalText)}</span>
-        <span class="spell-level__remaining" title="Slots remaining">${esc(remainingText)}</span>
+        ${level === 0
+          ? `<span class="spell-level__remaining" title="Slots remaining">${esc(remainingText)}</span>`
+          : `<input class="spell-level__slot-input" type="number" min="0" step="1" data-spell-remaining="${level}" value="${esc(remainingText)}" aria-label="${esc(label)} current spell slots" title="${LIVE ? 'Current spell slots (read-only in shared view)' : 'Current spell slots'}"${LIVE ? ' disabled' : ''}>`}
       </div>
       ${(groups.get(level) || []).map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
     </div>`;
