@@ -1062,7 +1062,7 @@ try { NavBar.init(); } catch (e) { /* index pages may lack #navbar/#navigation *
 				name: String(data.name || "Character").slice(0, 80),
 				label: String(data.label || "").slice(0, 120),
 			};
-			const run = () => Promise.resolve(dice.pRoll2(formula, rolledBy)).catch(function () {});
+			const run = () => Promise.resolve(dice.pRoll2(formula, rolledBy, { hideCopyButton: true })).catch(function () {});
 			if (dice._wrpRoll) run();
 			else if (typeof dice._pInit === "function") dice._pInit().then(run).catch(run);
 			else run();

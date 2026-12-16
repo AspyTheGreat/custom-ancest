@@ -253,8 +253,12 @@ test('caster progression overrides scale class level and use the full-caster slo
   const cases = [
     { level: 3, override: 'third', casterLevel: 1, slots: [2] },
     { level: 4, override: 'third', casterLevel: 2, slots: [3] },
+    { level: 3, override: 'quarter', casterLevel: 1, slots: [2] },
+    { level: 1, override: 'half', casterLevel: 1, slots: [2] },
+    { level: 5, override: 'half', casterLevel: 3, slots: [4, 2] },
     { level: 5, override: 'two-thirds', casterLevel: 4, slots: [4, 3] },
     { level: 4, override: 'three-fourths', casterLevel: 3, slots: [4, 2] },
+    { level: 5, override: 'full', casterLevel: 5, slots: [4, 3, 2] },
   ];
   for (const { level, override, casterLevel, slots } of cases) {
     const c = createCharacter();
@@ -283,6 +287,42 @@ test('caster override replaces the class progression when combined with another 
   // Wizard 5 + fighter (ceil(4 * 0.33) = 2) = caster level 7.
   assert.equal(d.spellcasting.castingLevel, 7);
   assert.deepEqual(d.spellcasting.slots.slice(1, 5).map((slot) => slot.total), [4, 3, 3, 1]);
+});
+
+test('caster override replaces an imported class table for a single class', () => {
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const wizard5Half = characterWithResolvedClasses([{ entity: wizard, level: 5, casterOverride: 'half' }]).d;
+  // Half-caster override replaces Wizard's full-caster table: ceil(5 / 2) = 3.
+  assert.equal(wizard5Half.spellcasting.castingLevel, 3);
+  assert.deepEqual(slotTotals(wizard5Half), [4, 2, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('pact caster override uses the N1HB Warlock slot table', () => {
+  const n1hbWarlock = actualClass('class-n1hb-warlock.json', 'N1HB');
+  const table = normalizeSlotProgression(extractClassSlotProgression(n1hbWarlock));
+  assert.ok(table, 'N1HB Warlock slot progression extracted');
+  for (let level = 1; level <= 20; level++) {
+    const c = createCharacter();
+    c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB' }, level, casterOverride: 'pact' }];
+    const d = derive(c, {
+      classes: [{ entity: { name: 'Fighter', spellcastingAbility: null, casterProgression: null }, level, casterOverride: 'pact' }],
+    });
+    const expected = Array.from({ length: 9 }, (_, index) => table[level - 1][index] || 0);
+    assert.equal(d.spellcasting.castingLevel, level, `pact level ${level} casting level`);
+    assert.deepEqual(slotTotals(d), expected, `pact level ${level} slots`);
+  }
+});
+
+test('pact caster override combines with shared casting like imported pact magic', () => {
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const fighter = actualClass('class-n1hb-fighter.json', 'N1HB');
+  const mixed = characterWithResolvedClasses([
+    { entity: wizard, level: 5 },
+    { entity: fighter, level: 7, casterOverride: 'pact' },
+  ]).d;
+  // Wizard 5 gives 4/3/2; N1HB Warlock 7 adds three 4th-level pact slots.
+  assert.equal(mixed.spellcasting.castingLevel, 12);
+  assert.deepEqual(slotTotals(mixed), [4, 3, 2, 3, 0, 0, 0, 0, 0]);
 });
 
 test('non-casting classes derive no spell slots unless an override is selected', () => {

@@ -7,7 +7,7 @@
 import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod, migrate, normalizeGlobalModifierList } from './schema.js';
 import {
   FULL_CASTER_SLOTS,
-  CASTER_OVERRIDE_FRACTION,
+  isCasterOverride,
   normalizeSlotProgression,
   extractClassSlotProgression,
   progressionHasSlots,
@@ -15,15 +15,17 @@ import {
   slotRowForProgression,
   fullCasterSlotRow,
   pactSlotRow,
+  casterOverrideSlotRow,
   slotRowFromCasterProgression,
   casterLevelContributionForProgression,
+  casterLevelContributionForOverride,
 } from './class-progression.js';
 
-export { FULL_CASTER_SLOTS, CASTER_OVERRIDE_FRACTION };
+export { FULL_CASTER_SLOTS, N1HB_PACT_SLOTS, CASTER_OVERRIDE_FRACTION } from './class-progression.js';
 
 function casterOverrideFor(classEntry) {
   const raw = classEntry && (classEntry.casterOverride ?? (classEntry.entity && classEntry.entity.casterOverride));
-  return raw && Object.hasOwn(CASTER_OVERRIDE_FRACTION, raw) ? raw : null;
+  return raw && isCasterOverride(raw) ? raw : null;
 }
 
 function classSlotProgression(classEntry) {
@@ -52,6 +54,12 @@ function classProgressionType(classEntry) {
   return ability ? 'full' : null;
 }
 
+function classUsesPactMagic(classEntry) {
+  const override = casterOverrideFor(classEntry);
+  if (override) return override === 'pact';
+  return classProgressionType(classEntry) === 'pact';
+}
+
 function classIsSlotCaster(classEntry) {
   if (casterOverrideFor(classEntry)) return true;
   const progression = classSlotProgression(classEntry);
@@ -63,7 +71,7 @@ function classIsSlotCaster(classEntry) {
 function casterLevelContribution(classEntry) {
   const level = Math.max(0, Number(classEntry && classEntry.level) || 0);
   const override = casterOverrideFor(classEntry);
-  if (override) return Math.ceil(level * CASTER_OVERRIDE_FRACTION[override]);
+  if (override) return casterLevelContributionForOverride(override, level);
   const type = classProgressionType(classEntry);
   return type && type !== 'none' ? casterLevelContributionForProgression(type, level) : 0;
 }
@@ -341,11 +349,11 @@ function deriveSpellcasting(character, mods, prof, resolved, overrides, flags) {
   if (!spellcastingAbility && spellClasses.length) spellcastingAbility = spellClasses[0].entity.spellcastingAbility;
   const abilityModVal = spellcastingAbility ? (mods[spellcastingAbility] ?? 0) : 0;
 
-  // Effective caster level for display/context; class overrides use their rounded-up fraction.
+  // Effective caster level for display/context; shared-pool overrides use their caster-level contribution.
   let castingLevel = 0;
   if (slotClasses.length) {
-    const shared = slotClasses.filter((c) => casterOverrideFor(c) || classProgressionType(c) !== 'pact');
-    const pact = slotClasses.filter((c) => !casterOverrideFor(c) && classProgressionType(c) === 'pact');
+    const pact = slotClasses.filter(classUsesPactMagic);
+    const shared = slotClasses.filter((c) => !classUsesPactMagic(c));
     let sharedLevel = 0;
     if (shared.length === 1) {
       const only = shared[0];
@@ -420,6 +428,8 @@ function additionalSpellLevels(character) {
 function singleClassSlotRow(classEntry) {
   const level = Math.max(0, Number(classEntry && classEntry.level) || 0);
   if (level <= 0) return [];
+  const override = casterOverrideFor(classEntry);
+  if (override) return casterOverrideSlotRow(override, level);
   const progression = classSlotProgression(classEntry);
   if (progression) return slotRowForProgression(progression, level);
   return slotRowFromCasterProgression(classProgressionType(classEntry), level);
@@ -429,22 +439,20 @@ function computeSlots(slotClasses, extraLevels = []) {
   const shared = [];
   const pact = [];
   for (const classEntry of slotClasses) {
-    if (casterOverrideFor(classEntry)) {
-      shared.push(classEntry);
+    if (classUsesPactMagic(classEntry)) {
+      pact.push(classEntry);
       continue;
     }
+    const override = casterOverrideFor(classEntry);
     const type = classProgressionType(classEntry);
-    if (type === 'pact') pact.push(classEntry);
-    else if (type && type !== 'none') shared.push(classEntry);
+    if (override || (type && type !== 'none')) shared.push(classEntry);
   }
 
-  // A single non-pact caster uses its imported class table directly. Multiple
+  // A single non-pact caster uses its class table or override directly. Multiple
   // shared casters combine rounded class-level contributions on the full-caster table.
   let sharedRow = [];
   if (shared.length === 1) {
-    const only = shared[0];
-    if (casterOverrideFor(only)) sharedRow = fullCasterSlotRow(casterLevelContribution(only));
-    else sharedRow = singleClassSlotRow(only);
+    sharedRow = singleClassSlotRow(shared[0]);
   } else if (shared.length > 1) {
     const effectiveLevel = shared.reduce((total, classEntry) => total + casterLevelContribution(classEntry), 0);
     sharedRow = fullCasterSlotRow(effectiveLevel);
@@ -455,8 +463,13 @@ function computeSlots(slotClasses, extraLevels = []) {
   let pactRow = [];
   for (const classEntry of pact) {
     const level = Math.max(0, Number(classEntry && classEntry.level) || 0);
-    const progression = classSlotProgression(classEntry);
-    const row = progression ? slotRowForProgression(progression, level) : pactSlotRow(level);
+    let row;
+    if (casterOverrideFor(classEntry) === 'pact') {
+      row = casterOverrideSlotRow('pact', level);
+    } else {
+      const progression = classSlotProgression(classEntry);
+      row = progression ? slotRowForProgression(progression, level) : pactSlotRow(level);
+    }
     pactRow = addSlotRows(pactRow, row);
   }
 

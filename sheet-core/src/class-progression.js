@@ -14,11 +14,26 @@ export const FULL_CASTER_SLOTS = [
   [4,3,3,3,3,2,1,1,1], [4,3,3,3,3,2,2,1,1],
 ];
 
+// N1HB Warlock pact-magic table (level -> slots per spell level 1..5).
+export const N1HB_PACT_SLOTS = [
+  [], [1], [2], [0,2], [0,2], [0,0,2], [0,0,2], [0,0,0,3], [0,0,0,3], [0,0,0,0,3],
+  [0,0,0,0,3], [0,0,0,0,3], [0,0,0,0,4], [0,0,0,0,4], [0,0,0,0,4], [0,0,0,0,4],
+  [0,0,0,0,4], [0,0,0,0,5], [0,0,0,0,5], [0,0,0,0,5], [0,0,0,0,5],
+];
+
 export const CASTER_OVERRIDE_FRACTION = {
+  quarter: 0.25,
   third: 0.33,
+  half: 0.5,
   'two-thirds': 0.66,
   'three-fourths': 0.75,
 };
+
+export function isCasterOverride(value) {
+  return typeof value === 'string' && (
+    value === 'full' || value === 'pact' || Object.hasOwn(CASTER_OVERRIDE_FRACTION, value)
+  );
+}
 
 function clampLevel(level) {
   const n = Math.trunc(Number(level) || 0);
@@ -145,6 +160,39 @@ export function pactSlotRow(level) {
   const cells = new Array(slotLevel).fill(0);
   cells[slotLevel - 1] = count;
   return trimSlotRow(cells);
+}
+
+/** N1HB Warlock pact-magic row for an effective caster level, capped at 20. */
+export function n1hbPactSlotRow(level) {
+  return N1HB_PACT_SLOTS[clampLevel(level)] || [];
+}
+
+/** Slot row for an explicit class caster-progression override. */
+export function casterOverrideSlotRow(type, level) {
+  const lvl = Math.max(0, Math.trunc(Number(level) || 0));
+  if (lvl <= 0) return [];
+  switch (type) {
+    case 'quarter':
+    case 'third':
+    case 'half':
+    case 'two-thirds':
+    case 'three-fourths':
+      return fullCasterSlotRow(Math.ceil(lvl * CASTER_OVERRIDE_FRACTION[type]));
+    case 'full': return fullCasterSlotRow(lvl);
+    case 'pact': return n1hbPactSlotRow(lvl);
+    default: return [];
+  }
+}
+
+/** Effective shared-caster level from an explicit override; pact slots are tracked separately. */
+export function casterLevelContributionForOverride(type, level) {
+  const lvl = Math.max(0, Math.trunc(Number(level) || 0));
+  if (lvl <= 0) return 0;
+  if (type === 'full') return lvl;
+  if (type === 'pact') return 0;
+  return Object.hasOwn(CASTER_OVERRIDE_FRACTION, type)
+    ? Math.ceil(lvl * CASTER_OVERRIDE_FRACTION[type])
+    : 0;
 }
 
 export function normalizeCasterProgressionType(value) {

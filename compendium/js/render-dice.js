@@ -577,6 +577,7 @@ Renderer.dice = class {
 	 * @param rolledBy.label The label for this roll.
 	 * @param [opts] Options object.
 	 * @param [opts.isResultUsed] If an input box should be provided for the user to enter the result (manual mode only).
+	 * @param [opts.hideCopyButton] If the copy-to-input control should be omitted from the roll item.
 	 */
 	static async pRoll2 (str, rolledBy, opts) {
 		opts = opts || {};
@@ -783,7 +784,7 @@ Renderer.dice = class {
 						<span class="ve-muted roll-result__breakdown">${fullHtml}</span>`}
 						${message ? `<span class="message">${message}</span>` : ""}
 					</div>
-					${opts.isTotalOnly ? "" : `<div class="out-roll-item-button-wrp">${btnCopyToInput}</div>`}
+					${opts.isTotalOnly || opts.hideCopyButton ? "" : `<div class="out-roll-item-button-wrp">${btnCopyToInput}</div>`}
 				</div>`
 					.vee.appendTo(eleOut);
 

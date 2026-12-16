@@ -162,7 +162,8 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .hp--critical { border-color:#7f1d1d; }
 .hp__title-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; }
 .hp__title-row .section-title { grid-column:2; margin-bottom:0; padding-bottom:3px; border-bottom:none; white-space:nowrap; }
-.hp-settings { flex:0 0 auto; padding:3px 7px; cursor:pointer; font:inherit; font-size:.65rem; border:1px solid var(--line); border-radius:3px; background:#fff; }
+.hp-settings { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; padding:3px 5px; cursor:pointer; font:inherit; line-height:1; border:1px solid var(--line); border-radius:3px; background:#fff; }
+.hp-settings svg { display:block; }
 .hp__title-row .hp-settings { grid-column:3; justify-self:end; }
 .hp-settings:hover { border-color:var(--accent); color:var(--accent); }
 .hp__settings { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:5px 0; }
@@ -420,25 +421,18 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; appeara
 .spell-level__name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.8; }
 .spell-level__total,.spell-level__remaining{ min-width:1.4em; text-align:right; font-variant-numeric:tabular-nums; }
 .spell-level__remaining{ opacity:.75; }
-.spell-level__slot-input{ width:3em; min-width:0; padding:0 2px; border:1px solid transparent; border-radius:3px; background:transparent; color:inherit; font:inherit; text-align:right; font-variant-numeric:tabular-nums; }
+.spell-level__header .spell-level__slot-input{ width:3em; min-width:0; padding:0 2px; border:1px solid transparent; border-radius:3px; background:transparent; color:inherit; font:inherit; text-align:right; font-variant-numeric:tabular-nums; }
 .spell-level__slot-input:hover{ border-color:var(--line); }
 .spell-level__slot-input:focus{ border-color:var(--accent); outline:none; background:#fff; }
-/* Double the spell block text for readability; child overrides are 2x their base sizes. */
+/* Double the spell block headings for readability; individual spell cards keep their original text sizes. */
 .spells-known{ font-size:2rem; }
-.spells-known button,.spells-known input,.spells-known select,.spells-known textarea{ font:inherit; }
 .spells-known .section-title{ font-size:1.44rem; }
-.spells-known .f__label{ font-size:1.24rem; }
 .spells-known .spell-level__header{ font-size:22px; }
-.spells-known .spell__subtitle{ font-size:20px; }
-.spells-known .spell__settings{ font-size:22px; }
-.spells-known .spell__desc-body{ font-size:22px; }
-.spells-known .spell__edit{ font-size:22px; }
-.spells-known .spell__m{ font-size:22px; }
+.spells-known .spell{ font-size:1rem; }
 /* Embed sheets use a 12px base (and 9px section titles), so double those values instead. */
 .sheet--embed .spells-known{ font-size:24px; }
 .sheet--embed .spells-known .section-title{ font-size:18px; }
-.sheet--embed .spells-known .f__label{ font-size:18px; }
-.sheet--embed .spells-known input,.sheet--embed .spells-known textarea{ font-size:22px; }
+.sheet--embed .spells-known .spell{ font-size:12px; }
 @media (max-width:760px){ .spell-levels{ grid-template-columns:1fr; } }
 .sheet--embed .spell-levels{ grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }
 .spell{ border:1px solid var(--border, #444); border-radius:4px; margin-bottom:4px; padding:3px 5px; }
@@ -583,8 +577,8 @@ input[type="checkbox"].modifier-circle:focus-visible{ outline:2px solid var(--ac
 .class-setting .f__input{ width:100%; min-width:0; }
 .class-setting__hit-dice{ display:grid; gap:3px; min-height:2.5rem; align-content:center; }
 .class-setting__hit-dice span:last-child{ font-size:.85rem; }
-.class-setting__casters{ display:flex; flex-wrap:wrap; align-content:center; gap:3px 10px; min-width:0; padding-bottom:4px; }
-.class-setting__caster{ white-space:nowrap; }
+.class-setting__caster{ min-width:0; }
+.class-setting__caster .f__input{ width:100%; min-width:0; }
 .class-setting__custom{ align-self:end; padding-bottom:4px; white-space:nowrap; }
 .class-setting__add{ margin-bottom:2px; }
 .class-settings-panel__section{ margin:4px 0 0; padding-top:8px; border-top:1px solid var(--line); }
@@ -600,5 +594,5 @@ input[type="checkbox"].modifier-circle:focus-visible{ outline:2px solid var(--ac
 @media (max-width: 42rem){
   .class-setting{ grid-template-columns:1fr 1fr; }
   .class-setting .f:first-child{ grid-column:1 / -1; }
-  .class-setting__casters{ grid-column:1 / -1; }
+  .class-setting__caster{ grid-column:1 / -1; }
 }

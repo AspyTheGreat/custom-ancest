@@ -761,7 +761,7 @@ async function rollCheck(label, mod, forcedMode, kind = 'check', fullFormula = n
     const total = typeof response === 'number' ? response : response?.total;
     if (typeof total === 'number' && Number.isFinite(total)) {
       rememberRoll(label, total - safe, safe, total);
-      notifyCriticalRoll(label, total, safe, kind);
+      notifyCriticalRoll(label, total, safe, kind, { silent: true });
     }
     else showRollToast(`${label}: ${response?.error || 'The Compendium roller did not return a result.'}`);
     return;
@@ -775,10 +775,10 @@ async function rollCheck(label, mod, forcedMode, kind = 'check', fullFormula = n
   }
 }
 
-function notifyCriticalRoll(label, total, modifier, kind) {
+function notifyCriticalRoll(label, total, modifier, kind, { silent = false } = {}) {
   const threshold = Number(character.settings.criticalRange) || 20;
   if (kind !== 'attack' || Number(total) - modifier < threshold) return false;
-  showRollToast(`${label}: Critical hit! (${total})`);
+  if (!silent) showRollToast(`${label}: Critical hit! (${total})`);
   return true;
 }
 
@@ -821,7 +821,7 @@ function sendToCompendiumDiceRoller(formula, label, context = {}) {
           try {
             if (!dice._wrpRoll && typeof dice._pInit === 'function') await Promise.resolve(dice._pInit());
             const nat1Meta = {};
-            const rendered = await dice.pRoll2(formula, { isUser: true, name, label }, { nat1Meta });
+            const rendered = await dice.pRoll2(formula, { isUser: true, name, label }, { nat1Meta, hideCopyButton: true });
             if (typeof rendered === 'number' && Number.isFinite(rendered) && nat1Meta.naturalD20 != null) {
               return { total: rendered, naturalD20: nat1Meta.naturalD20 };
             }
@@ -870,16 +870,19 @@ async function rollDamage(label, damageText, options = {}) {
   const pending = sendToCompendiumDiceRoller(formula, label, { effectContext: 'damage' });
   const result = { formula, total: null, type, label, critical: !!options.critical, hideDetails };
   if (pending === POSTED_ROLL) { // cross-origin bridge: the roller handles display
-    if (!options.silent) {
-      const extras = [type ? `${type} damage` : 'Damage', options.description].filter(Boolean);
-      showRollToast([hideDetails ? `${label}: Roll posted` : `${label}: ${formula}`, ...extras].join('\n'));
-    }
     return result;
   }
+  let handledByRoller = false;
   if (pending) {
     const response = await pending;
-    if (typeof response === 'number' && Number.isFinite(response)) result.total = response;
-    else if (Number.isFinite(response?.total)) result.total = response.total;
+    if (typeof response === 'number' && Number.isFinite(response)) {
+      result.total = response;
+      handledByRoller = true;
+    }
+    else if (Number.isFinite(response?.total)) {
+      result.total = response.total;
+      handledByRoller = true;
+    }
     else {
       result.error = response?.error || 'The Compendium roller did not return a result.';
       if (!options.silent) showRollToast(`${label}: ${result.error}`);
@@ -895,7 +898,7 @@ async function rollDamage(label, damageText, options = {}) {
     }
     result.total = total;
   }
-  if (!options.silent) {
+  if (!options.silent && !handledByRoller) {
     const lines = [`${label}: ${damageResultLine(result)}`];
     if (options.description) lines.push(String(options.description));
     showRollToast(lines.join('\n'));
@@ -982,7 +985,8 @@ async function rollAttack(label, attack, index) {
     const effects = saveEffect(a);
     if (effects) output.push(`Save effects: ${effects}`);
   }
-  showRollToast(output.join('\n'));
+  const handledByRoller = pending === POSTED_ROLL || (pending && !error);
+  if (!handledByRoller || error) showRollToast(output.join('\n'));
   return { formula, total, critical, damageCount: damageNumber };
 }
 
@@ -1450,13 +1454,13 @@ function render() {
     character.classes.splice(index, 1);
     classesChanged();
   }));
-  root.querySelectorAll('[data-class-caster]').forEach((input) => input.addEventListener('change', () => {
+  root.querySelectorAll('[data-class-caster]').forEach((select) => select.addEventListener('change', () => {
     if (LIVE || !character || !Array.isArray(character.classes)) return;
-    const index = +input.dataset.classIndex;
+    const index = +select.dataset.classCaster;
     const classEntry = character.classes[index];
-    const value = input.dataset.classCaster;
+    const value = select.value;
     if (!classEntry || !CASTER_OVERRIDE_OPTIONS.some(([option]) => option === value)) return;
-    classEntry.casterOverride = input.checked ? value : (classEntry.casterOverride === value ? null : classEntry.casterOverride);
+    classEntry.casterOverride = value || null;
     character.updatedAt = new Date().toISOString();
     void persist();
     render();
@@ -1700,9 +1704,14 @@ function pageNav(active) {
 }
 
 const CASTER_OVERRIDE_OPTIONS = [
-  ['third', 'third caster'],
+  ['', 'Default'],
+  ['quarter', 'quarter-caster'],
+  ['third', 'third-caster'],
+  ['half', 'half-caster'],
   ['two-thirds', 'two-thirds caster'],
   ['three-fourths', 'three-fourths caster'],
+  ['full', 'full caster'],
+  ['pact', 'pact caster'],
 ];
 
 function classSettingsPanel(d) {
@@ -1713,8 +1722,8 @@ function classSettingsPanel(d) {
     const className = ref.name || '';
     const classSource = ref.source || '';
     const customClass = !!classEntry.customClass;
-    const casterOverride = CASTER_OVERRIDE_OPTIONS.some(([value]) => value === classEntry?.casterOverride)
-      ? classEntry.casterOverride : null;
+    const casterOverride = CASTER_OVERRIDE_OPTIONS.some(([value]) => value && value === classEntry?.casterOverride)
+      ? classEntry.casterOverride : '';
     const level = Math.max(0, Math.trunc(Number(classEntry && classEntry.level) || 0));
     const hitDiceFaces = classHitDiceFaces(classEntry, index);
     const currentChoice = classOptionValue({ name: className, source: classSource });
@@ -1744,9 +1753,11 @@ function classSettingsPanel(d) {
           <input class="f__input num" type="number" min="0" max="20" step="1" data-path="classes.${index}.level" value="${level}">
         </label>
         ${hitDiceField}
-        <div class="class-setting__casters" role="group" aria-label="Caster progression override">
-          ${CASTER_OVERRIDE_OPTIONS.map(([value, label]) => `<label class="c class-setting__caster"><input type="checkbox" data-class-caster="${value}" data-class-index="${index}" ${casterOverride === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}
-        </div>
+        <label class="f class-setting__caster"><span class="f__label">Caster progression</span>
+          <select class="f__input" data-class-caster="${index}" aria-label="Caster progression override"${LIVE ? ' disabled' : ''}>
+            ${CASTER_OVERRIDE_OPTIONS.map(([value, label]) => `<option value="${value}" ${casterOverride === value ? 'selected' : ''}>${label}</option>`).join('')}
+          </select>
+        </label>
         <label class="c class-setting__custom"><input type="checkbox" data-path="classes.${index}.customClass" ${customClass ? 'checked' : ''}><span>custom class</span></label>
         ${canRemove ? `<button type="button" class="rm class-setting__remove" data-class-remove="${index}" title="Remove class" aria-label="Remove class">x</button>` : ''}
       </section>`;
@@ -2080,7 +2091,7 @@ function page1(d) {
         <div class="box hp ${healthClass}">
           <div class="hp__title-row">
             <div class="section-title">Health</div>
-            <button type="button" class="hp-settings" data-health-settings aria-expanded="${healthSettingsOpen ? 'true' : 'false'}">Settings</button>
+            <button type="button" class="hp-settings" data-health-settings aria-expanded="${healthSettingsOpen ? 'true' : 'false'}" aria-label="Health settings" title="Health settings"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 4a7.06 7.06 0 00-.06-.9l1.9-1.48-1.9-3.29-2.24.95a6.94 6.94 0 00-1.55-.9l-.34-2.39h-3.78l-.34 2.39a6.94 6.94 0 00-1.55.9l-2.24-.95-1.9 3.29 1.9 1.48a7.06 7.06 0 000 1.8l-1.9 1.48 1.9 3.29 2.24-.95c.46.38.99.68 1.55.9l.34 2.39h3.78l.34-2.39c.56-.22 1.09-.52 1.55-.9l2.24.95 1.9-3.29-1.9-1.48c.04-.3.06-.6.06-.9z" fill="currentColor"/></svg></button>
           </div>
           ${healthBarMarkup(d.hp)}
           <div class="hp__settings" ${healthSettingsOpen ? '' : 'hidden'}>
