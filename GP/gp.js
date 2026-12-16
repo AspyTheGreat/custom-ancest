@@ -40,6 +40,9 @@
   const mapPlayback = document.getElementById("map-playback");
   const mapStatus = document.getElementById("map-status");
   const tokenLayer = document.getElementById("tokens");
+  const tokenActions = document.getElementById("token-actions");
+  const weaponsActions = document.getElementById("weapons-actions");
+  const overrideActions = document.getElementById("override-actions");
   const status = document.getElementById("status");
   const emptyBoard = document.getElementById("empty-board");
   const boardHelp = document.getElementById("board-help");
@@ -48,6 +51,24 @@
   const roomStatus = document.getElementById("room-status");
 
   const colors = ["#c4b5fd", "#7dd3fc", "#86efac", "#fda4af", "#fcd34d"];
+  const projectileSpeed = 50;
+  const grenadeSpeed = projectileSpeed / 2;
+  const grenadeRadiusFeet = 10;
+  const feetPerSquare = 5;
+  const grenadeRadiusCells = grenadeRadiusFeet / feetPerSquare;
+  const smokePuffsPerFrame = 8;
+  const fullAutoIntervalMs = 100;
+  const continuousBeamIntervalMs = 50;
+  const weaponConfigs = {
+    "semi-auto": { label: "Semi-auto", capacity: 8, damage: "1d8", ammoPerProjectile: 1 },
+    "full-auto": { label: "Full-auto", capacity: 32, damage: "1d4", ammoPerProjectile: 1 },
+    grenade: { label: "Grenade", capacity: 4, damage: "2d8", ammoPerProjectile: 1 },
+    "laser-burst": { label: "Laser burst", capacity: 70, damage: "1d10", ammoPerProjectile: 10 },
+    "continuous-beam": { label: "Continuous beam", capacity: 200, damagePerAmmo: 1, ammoPerProjectile: 1 },
+    "climbing-laser": { label: "Climbing laser", capacity: 200, damagePerAmmo: 1, ammoPerProjectile: 1 },
+    shotgun: { label: "Shotgun", capacity: 9, damage: "1d8", ammoPerProjectile: 1 },
+    "sniper-rifle": { label: "Sniper-rifle", capacity: 10, damage: "1d12", ammoPerProjectile: 1 },
+  };
   const directions = {
     ArrowLeft: [-1, 0],
     ArrowRight: [1, 0],
@@ -65,6 +86,27 @@
   let room = null;
   let roomState = null;
   let selectedToken = null;
+  let activeAction = null;
+  let pendingShootSource = null;
+  let pendingCriticalShot = false;
+  let pendingRicochet = null;
+  let pendingGrenadeSource = null;
+  let shotOverride = "normal";
+  let overrideMenuOpen = false;
+  let fullAutoTarget = null;
+  let fullAutoTimer = null;
+  let fullAutoPointerId = null;
+  let continuousBeamSource = null;
+  let continuousBeamTarget = null;
+  let continuousBeamTimer = null;
+  let continuousBeamStartedAt = 0;
+  let continuousBeamAmmoSpent = 0;
+  let continuousBeamPointerId = null;
+  let altKeyPressed = false;
+  let laserSight = null;
+  let accuracyRoundel = null;
+  let grenadePreview = null;
+  let lastPointerMove = null;
   let map = null;
   let mapRequest = 0;
   let grid = { size: sizeInput.valueAsNumber, x: 0, y: 0 };
@@ -115,6 +157,39 @@
     return [Math.max(start, 0), Math.min(start + line.size, line.length)];
   }
 
+  // Numerically integrate the horizontal chord shared by a circle and square.
+  function circleSquareOverlapArea(centerX, centerY, radius, left, top, right, bottom) {
+    if (radius <= 0 || left >= right || top >= bottom) return 0;
+    const start = Math.max(left, centerX - radius);
+    const end = Math.min(right, centerX + radius);
+    if (start >= end) return 0;
+
+    const steps = 128;
+    const step = (end - start) / steps;
+    let total = horizontalOverlap(start) + horizontalOverlap(end);
+    for (let index = 1; index < steps; index += 1) {
+      total += (index % 2 === 0 ? 2 : 4) * horizontalOverlap(start + index * step);
+    }
+    return total * step / 3;
+
+    function horizontalOverlap(x) {
+      const horizontal = x - centerX;
+      const halfChord = Math.sqrt(Math.max(0, radius * radius - horizontal * horizontal));
+      const chordTop = clamp(centerY + halfChord, top, bottom);
+      const chordBottom = clamp(centerY - halfChord, top, bottom);
+      return Math.max(0, chordTop - chordBottom);
+    }
+  }
+
+  function grenadeTrajectoryPoint(origin, destination, progress, arcHeight) {
+    const t = clamp(progress, 0, 1);
+    return {
+      x: origin.x + (destination.x - origin.x) * t,
+      // A quadratic trajectory bulged northwards at its vertex.
+      y: origin.y + (destination.y - origin.y) * t - arcHeight * 4 * t * (1 - t),
+    };
+  }
+
   function tokenPosition(token, [columns, rows]) {
     const [left, right] = cellBounds(token.column, columns);
     const [top, bottom] = cellBounds(token.row, rows);
@@ -139,6 +214,8 @@
     const column = token.column - lines[0].first + 1;
     const row = token.row - lines[1].first + 1;
     element.setAttribute("aria-label", `${token.label}, column ${column}, row ${row}`);
+    renderTokenHealth(element);
+    if (element === pendingShootSource) updateLaserSightFromPointer(lastPointerMove);
   }
 
   function renderGrid(measuredWidth) {
@@ -334,6 +411,8 @@
   }
 
   function clearBoard(message) {
+    stopFullAuto();
+    stopContinuousBeam();
     cancelDrag();
     leaveMapFullscreen();
     if (appearance.open) appearance.close();
@@ -348,6 +427,19 @@
     tokens.clear();
     sharedTokens.clear();
     selectedToken = null;
+    activeAction = null;
+    pendingShootSource = null;
+    pendingCriticalShot = false;
+    pendingRicochet = null;
+    pendingGrenadeSource = null;
+    hideLaserSight();
+    hideAccuracyRoundel();
+    hideGrenadePreview();
+    renderTokenActions();
+    clearScreenShaking();
+    board.querySelectorAll(
+      ".gp-pellet, .gp-pellet-trail, .gp-critical-text, .gp-damage-rolls, .gp-grenade-projectile, .gp-grenade-explosion, .gp-laser-burst-beam, .gp-laser-smoke-puff, .gp-continuous-beam, .gp-continuous-damage",
+    ).forEach(element => element.remove());
     imageLabel.textContent = "Select a token";
     tokenSizeInput.value = 100;
     imageSettings.disabled = true;
@@ -520,8 +612,16 @@
     element.append(caption);
     element.title = token.label;
     element.style.setProperty("--token-color", color);
+    token.weapon = normalizeWeapon(token.weapon);
+    token.ammo ??= weaponCapacity(token.weapon);
+    token.ammo = clamp(Math.trunc(Number(token.ammo) || 0), 0, weaponCapacity(token.weapon));
+    token.health ??= 100;
+    token.health = clamp(Number(token.health) || 0, 0, 100);
+    token.maxHealth ??= 100;
+    token.dead ??= false;
     tokens.set(element, token);
     tokenLayer.append(element);
+    renderTokenHealth(element);
     return element;
   }
 
@@ -555,7 +655,7 @@
       await sendChange("add", { id, label, color, column, row, geometryVersion: Number(roomState.geometry_version) });
       const element = sharedTokens.get(id);
       if (!element) return;
-      selectToken(element);
+      selectToken(element, true);
       labelInput.value = "";
       status.textContent = `Added token ${label}.`;
     } catch (error) {
@@ -565,8 +665,1408 @@
     }
   });
 
-  function selectToken(element) {
-    if (selectedToken === element) return;
+  function hideLaserSight() {
+    laserSight?.remove();
+    laserSight = null;
+  }
+
+  function hideAccuracyRoundel() {
+    accuracyRoundel?.remove();
+    accuracyRoundel = null;
+  }
+
+  function isLaserWeapon(weaponKey) {
+    const key = normalizeWeapon(weaponKey);
+    return key === "laser-burst" || isContinuousBeamWeapon(key);
+  }
+
+  function isContinuousBeamWeapon(weaponKey) {
+    const key = normalizeWeapon(weaponKey);
+    return key === "continuous-beam" || key === "climbing-laser";
+  }
+
+  function measureDndDistance(sourceToken, targetToken) {
+    // D&D 5-5-5: orthogonal and diagonal steps each cost one 5-foot square.
+    const columns = Math.abs(targetToken.column - sourceToken.column);
+    const rows = Math.abs(targetToken.row - sourceToken.row);
+    return Math.max(columns, rows);
+  }
+
+  function shotAccuracy(sourceToken, targetToken) {
+    const distance = measureDndDistance(sourceToken, targetToken);
+    const distanceFeet = distance * feetPerSquare;
+    const totalHit = clamp(100 - distance / 2, 0, 100);
+    const critical = totalHit * 0.1;
+    const laserShot = isLaserWeapon(sourceToken.weapon);
+    const sniper = normalizeWeapon(sourceToken.weapon) === "sniper-rifle";
+    const miss = 100 - totalHit;
+
+    if (laserShot) {
+      return {
+        distance, distanceFeet, totalHit, hit: totalHit - critical, critical, miss,
+        ricochet: 0, critRicochet: 0, pierce: 0, penetrate: 0,
+      };
+    }
+
+    if (sniper) {
+      const pierce = totalHit * 0.1;
+      const penetrate = totalHit * 0.01;
+      const hit = totalHit - critical - pierce - penetrate;
+      return {
+        distance, distanceFeet, totalHit, hit, critical, miss, pierce, penetrate,
+        ricochet: 0, critRicochet: 0,
+      };
+    }
+
+    const ricochet = totalHit * 0.1;
+    const critRicochet = totalHit * 0.01;
+    const hit = totalHit - critical - ricochet - critRicochet;
+    return { distance, distanceFeet, totalHit, hit, critical, ricochet, critRicochet, miss, pierce: 0, penetrate: 0 };
+  }
+
+  function renderAccuracyRoundel(sourceElement, targetElement, destination) {
+    const sourceToken = tokens.get(sourceElement);
+    const targetToken = tokens.get(targetElement);
+    if (!sourceToken || !targetToken || !map) return;
+    const accuracy = shotAccuracy(sourceToken, targetToken);
+
+    if (!accuracyRoundel) {
+      accuracyRoundel = document.createElement("div");
+      accuracyRoundel.className = "gp-accuracy-roundel";
+      accuracyRoundel.setAttribute("role", "img");
+      board.append(accuracyRoundel);
+    }
+
+    const tokenRadius = destination.diameter / 2;
+    accuracyRoundel.style.left = `${(destination.x + tokenRadius) / map.width * 100}%`;
+    accuracyRoundel.style.top = `${(destination.y - tokenRadius) / map.height * 100}%`;
+    accuracyRoundel.dataset.distance = String(accuracy.distance);
+    accuracyRoundel.dataset.distanceFeet = String(accuracy.distanceFeet);
+    accuracyRoundel.dataset.totalHit = String(accuracy.totalHit);
+    accuracyRoundel.dataset.hit = String(accuracy.hit);
+    accuracyRoundel.dataset.miss = String(accuracy.miss);
+    accuracyRoundel.dataset.critical = String(accuracy.critical);
+    accuracyRoundel.dataset.ricochet = String(accuracy.ricochet);
+    accuracyRoundel.dataset.critRicochet = String(accuracy.critRicochet);
+    accuracyRoundel.dataset.pierce = String(accuracy.pierce ?? 0);
+    accuracyRoundel.dataset.penetrate = String(accuracy.penetrate ?? 0);
+
+    const sniper = normalizeWeapon(sourceToken.weapon) === "sniper-rifle";
+    const laserShot = isLaserWeapon(sourceToken.weapon);
+    const hitEnd = accuracy.miss + accuracy.hit;
+    const criticalEnd = hitEnd + accuracy.critical;
+    let description;
+    if (sniper) {
+      const pierceEnd = criticalEnd + (accuracy.pierce ?? 0);
+      const penetrateEnd = pierceEnd + (accuracy.penetrate ?? 0);
+      accuracyRoundel.style.background = `conic-gradient(
+        #000 0 ${accuracy.miss}%,
+        #fcd34d ${accuracy.miss}% ${hitEnd}%,
+        #ff3b30 ${hitEnd}% ${criticalEnd}%,
+        #22c55e ${criticalEnd}% ${pierceEnd}%,
+        var(--rainbow-color, #fff) ${pierceEnd}% ${penetrateEnd}%,
+        #a78bfa ${penetrateEnd}% 100%
+      )`;
+      description = `${accuracy.hit.toFixed(1)}% hit, ${accuracy.critical.toFixed(1)}% critical hit, ${(accuracy.pierce ?? 0).toFixed(1)}% pierce, ${(accuracy.penetrate ?? 0).toFixed(1)}% penetrate, ${accuracy.miss.toFixed(1)}% miss`;
+    } else if (laserShot) {
+      accuracyRoundel.style.background = `conic-gradient(
+        #000 0 ${accuracy.miss}%,
+        #fcd34d ${accuracy.miss}% ${hitEnd}%,
+        #ff3b30 ${hitEnd}% ${criticalEnd}%,
+        #000 ${criticalEnd}% 100%
+      )`;
+      description = `${accuracy.hit.toFixed(1)}% hit, ${accuracy.critical.toFixed(1)}% critical hit, ${accuracy.miss.toFixed(1)}% miss`;
+    } else {
+      const ricochetEnd = criticalEnd + accuracy.ricochet;
+      accuracyRoundel.style.background = `conic-gradient(
+        #000 0 ${accuracy.miss}%,
+        #fcd34d ${accuracy.miss}% ${hitEnd}%,
+        #ff3b30 ${hitEnd}% ${criticalEnd}%,
+        #22c55e ${criticalEnd}% ${ricochetEnd}%,
+        var(--rainbow-color, #fff) ${ricochetEnd}% 100%
+      )`;
+      description = `${accuracy.hit.toFixed(1)}% hit, ${accuracy.critical.toFixed(1)}% critical hit, ${accuracy.ricochet.toFixed(1)}% ricochet, ${(accuracy.critRicochet ?? 0).toFixed(1)}% critochet, ${accuracy.miss.toFixed(1)}% miss`;
+    }
+    accuracyRoundel.setAttribute("aria-label", description);
+    accuracyRoundel.title = `Accuracy: ${description}`;
+  }
+
+  function renderLaserSight(origin, destination) {
+    if (!map) return;
+    if (!laserSight) {
+      const namespace = "http://www.w3.org/2000/svg";
+      laserSight = document.createElementNS(namespace, "svg");
+      laserSight.classList.add("gp-laser-sight");
+      laserSight.setAttribute("aria-hidden", "true");
+      const defs = document.createElementNS(namespace, "defs");
+      const gradient = document.createElementNS(namespace, "linearGradient");
+      gradient.id = "gp-laser-sight-gradient";
+      gradient.setAttribute("gradientUnits", "userSpaceOnUse");
+      const gradientStart = document.createElementNS(namespace, "stop");
+      gradientStart.setAttribute("offset", "0");
+      gradientStart.setAttribute("stop-color", "#ff3b30");
+      gradientStart.setAttribute("stop-opacity", "0.4");
+      const gradientEnd = document.createElementNS(namespace, "stop");
+      gradientEnd.setAttribute("offset", "1");
+      gradientEnd.setAttribute("stop-color", "#ff3b30");
+      gradientEnd.setAttribute("stop-opacity", "0");
+      gradient.append(gradientStart, gradientEnd);
+      defs.append(gradient);
+      const sniperGradient = gradient.cloneNode(true);
+      sniperGradient.id = "gp-laser-sight-gradient-sniper";
+      for (const stop of sniperGradient.querySelectorAll("stop")) stop.setAttribute("stop-opacity", "0.75");
+      defs.append(sniperGradient);
+      const line = document.createElementNS(namespace, "line");
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      laserSight.append(defs, line);
+      board.append(laserSight);
+    }
+
+    const line = laserSight.querySelector("line");
+    const gradients = laserSight.querySelectorAll("linearGradient");
+    const mapWidth = map.width;
+    const mapHeight = map.height;
+    const coordinates = {
+      x1: `${origin.x / mapWidth * 100}%`,
+      y1: `${origin.y / mapHeight * 100}%`,
+      x2: `${destination.x / mapWidth * 100}%`,
+      y2: `${destination.y / mapHeight * 100}%`,
+    };
+    laserSight.classList.toggle("is-sniper", weaponFor(pendingShootSource) === "sniper-rifle");
+    for (const [attribute, value] of Object.entries(coordinates)) {
+      line.setAttribute(attribute, value);
+      for (const gradient of gradients) gradient.setAttribute(attribute, value);
+    }
+  }
+
+  function snappingDisabled(event) {
+    return Boolean(event?.altKey || altKeyPressed);
+  }
+
+  function updateLaserSightFromPointer(event = lastPointerMove) {
+    if (grenadeTargetingPending()) {
+      hideLaserSight();
+      hideAccuracyRoundel();
+      return;
+    }
+    if (!pendingShootSource || !map || !tokens.has(pendingShootSource)) {
+      hideLaserSight();
+      return;
+    }
+
+    const lines = axes();
+    const origin = tokenPosition(tokens.get(pendingShootSource), lines);
+    const eventTarget = event?.target instanceof Element
+      ? event.target.closest(".gp-token")
+      : null;
+    const hasPointerPosition = event && Number.isFinite(event.clientX) && Number.isFinite(event.clientY);
+    let pointedTarget = null;
+    if (hasPointerPosition && !snappingDisabled(event)) {
+      const underPointer = document.elementFromPoint(event.clientX, event.clientY);
+      pointedTarget = underPointer instanceof Element ? underPointer.closest(".gp-token") : null;
+    }
+    const hoveredTarget = snappingDisabled(event)
+      ? null
+      : [pointedTarget, eventTarget].find(candidate =>
+        candidate && candidate !== pendingShootSource && tokens.has(candidate)
+      ) ?? null;
+    let destination;
+
+    if (hoveredTarget) {
+      destination = tokenPosition(tokens.get(hoveredTarget), lines);
+    } else if (hasPointerPosition) {
+      destination = pointerPosition(event);
+    } else {
+      destination = origin;
+    }
+
+    renderLaserSight(origin, destination);
+    if (pendingShootSource && !pendingCriticalShot && hoveredTarget) {
+      renderAccuracyRoundel(pendingShootSource, hoveredTarget, destination);
+    } else {
+      hideAccuracyRoundel();
+    }
+  }
+
+  function grenadeRadiusPx() {
+    return Math.max(1, Number(grid.size) || 1) * grenadeRadiusCells;
+  }
+
+  function clampPointToMap(point) {
+    return {
+      x: clamp(point.x, 0, map?.width ?? point.x),
+      y: clamp(point.y, 0, map?.height ?? point.y),
+    };
+  }
+
+  function snappedCellCenter(point) {
+    const [columns, rows] = axes();
+    const clamped = clampPointToMap(point);
+    const column = cellAt(clamped.x, columns);
+    const row = cellAt(clamped.y, rows);
+    const [left, right] = cellBounds(column, columns);
+    const [top, bottom] = cellBounds(row, rows);
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  }
+
+  function pointForEvent(event) {
+    if (event && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+      return clampPointToMap(pointerPosition(event));
+    }
+    const sourceElement = grenadeTargetingPending();
+    if (sourceElement && tokens.has(sourceElement) && map) {
+      return tokenPosition(tokens.get(sourceElement), axes());
+    }
+    return { x: (map?.width ?? 0) / 2, y: (map?.height ?? 0) / 2 };
+  }
+
+  function grenadeTargetFromEvent(event) {
+    const point = pointForEvent(event);
+    return snappingDisabled(event) ? clampPointToMap(point) : snappedCellCenter(point);
+  }
+
+  function findGrenadeAffectedTokens(center, radius) {
+    const [columns, rows] = axes();
+    const affected = [];
+    for (const [element, token] of tokens) {
+      const [left, right] = cellBounds(token.column, columns);
+      const [top, bottom] = cellBounds(token.row, rows);
+      const squareArea = (right - left) * (bottom - top);
+      if (squareArea <= 0) continue;
+      const overlap = circleSquareOverlapArea(center.x, center.y, radius, left, top, right, bottom);
+      if (overlap > squareArea / 2) affected.push(element);
+    }
+    return affected;
+  }
+
+  function hideGrenadePreview() {
+    grenadePreview?.remove();
+    grenadePreview = null;
+    for (const element of tokenLayer.querySelectorAll(".is-grenade-affected")) {
+      element.classList.remove("is-grenade-affected");
+    }
+  }
+
+  function grenadeTargetingPending() {
+    if (pendingGrenadeSource) return pendingGrenadeSource;
+    if (activeAction === "shoot" && pendingShootSource && weaponFor(pendingShootSource) === "grenade") {
+      return pendingShootSource;
+    }
+    return null;
+  }
+
+  function renderGrenadePreview(event = lastPointerMove) {
+    const sourceElement = grenadeTargetingPending();
+    if (!sourceElement || !tokens.has(sourceElement) || !map) {
+      hideGrenadePreview();
+      return;
+    }
+
+    if (!grenadePreview) {
+      grenadePreview = document.createElement("div");
+      grenadePreview.className = "gp-grenade-aoe";
+      grenadePreview.setAttribute("aria-hidden", "true");
+      board.append(grenadePreview);
+    }
+
+    const center = grenadeTargetFromEvent(event);
+    const radius = grenadeRadiusPx();
+    grenadePreview.style.left = `${center.x / map.width * 100}%`;
+    grenadePreview.style.top = `${center.y / map.height * 100}%`;
+    grenadePreview.style.width = `${radius * 2 / map.width * 100}%`;
+    grenadePreview.style.height = `${radius * 2 / map.height * 100}%`;
+
+    const affected = new Set(findGrenadeAffectedTokens(center, radius));
+    for (const [element] of tokens) element.classList.toggle("is-grenade-affected", affected.has(element));
+  }
+
+  function findPierceTargets(source, target) {
+    const sourceToken = tokens.get(source);
+    const targetToken = tokens.get(target);
+    if (!sourceToken || !targetToken || source === target || !map) return [];
+    const lines = axes();
+    const origin = tokenPosition(sourceToken, lines);
+    const destination = tokenPosition(targetToken, lines);
+    const deltaX = destination.x - origin.x;
+    const deltaY = destination.y - origin.y;
+    const lengthSquared = deltaX * deltaX + deltaY * deltaY;
+    if (lengthSquared === 0) return [];
+
+    const squareSize = Math.max(1, Number(grid.size) || 1);
+    const hitRadius = squareSize * 0.39;
+    const candidates = [];
+    for (const [element, token] of tokens) {
+      if (element === source || element === target) continue;
+      const center = tokenPosition(token, lines);
+      // Fractional distance from source towards target; values above 1 lie beyond the first target.
+      const projection = ((center.x - origin.x) * deltaX + (center.y - origin.y) * deltaY) / lengthSquared;
+      if (projection <= 1) continue;
+      const closestX = origin.x + deltaX * projection;
+      const closestY = origin.y + deltaY * projection;
+      const perpendicularDistance = Math.hypot(center.x - closestX, center.y - closestY);
+      if (perpendicularDistance <= hitRadius) candidates.push({ element, projection });
+    }
+    return candidates.sort((a, b) => a.projection - b.projection).map(candidate => candidate.element);
+  }
+
+  function applyPierceTargetOutcome(source, target, outcome) {
+    const sourceToken = tokens.get(source);
+    const targetToken = tokens.get(target);
+    if (!sourceToken || !targetToken || !map || source === target) return;
+
+    const impacts = {
+      hit: { text: "HIT!", kind: "hit" },
+      crit: { text: "CRIT!", kind: "crit" },
+      miss: { text: "MISS!", kind: "miss" },
+      pierce: { text: "PIERCE!", kind: "pierce" },
+      penetrate: { text: "PENETRATE!!!", kind: "penetrate" },
+    };
+    const impact = impacts[outcome] ?? impacts.miss;
+    const destination = tokenPosition(targetToken, axes());
+    showImpactText(destination, map.width, map.height, impact.text, impact.kind);
+    if (outcome === "miss") return;
+
+    const damageRoll = rollWeaponDamage(weaponFor(source), outcome === "crit");
+    damageToken(target, damageRoll.total);
+    showDamageRolls(destination, map.width, map.height, damageRoll.rolls, impact.text, damageRoll.faces);
+  }
+
+  function processPiercing(source, target, penetrate = false) {
+    const candidates = findPierceTargets(source, target);
+    const nextTarget = candidates[0];
+    if (!nextTarget) return;
+
+    if (penetrate) {
+      applyPierceTargetOutcome(source, nextTarget, "pierce");
+      return;
+    }
+
+    const sourceToken = tokens.get(source);
+    const targetToken = tokens.get(nextTarget);
+    if (!sourceToken || !targetToken) return;
+    let outcome = rollShootOutcome(sourceToken, targetToken);
+    if (outcome === "pierce") outcome = "hit";
+    if (outcome === "penetrate") outcome = "crit";
+    applyPierceTargetOutcome(source, nextTarget, outcome);
+  }
+
+  function findTokenAtCenter(destination) {
+    const lines = axes();
+    for (const [element, token] of tokens) {
+      const center = tokenPosition(token, lines);
+      if (Math.abs(center.x - destination.x) < 0.01 && Math.abs(center.y - destination.y) < 0.01) return element;
+    }
+    return null;
+  }
+
+  function applyGrenadeSoot(element, centered) {
+    if (!element) return;
+    element.classList.remove("is-grenade-soot", "is-grenade-soot-center");
+    void element.offsetWidth;
+    const className = centered ? "is-grenade-soot-center" : "is-grenade-soot";
+    element.classList.add(className);
+
+    function onAnimationEnd(event) {
+      if (event.target !== element) return;
+      element.classList.remove("is-grenade-soot", "is-grenade-soot-center");
+      element.removeEventListener("animationend", onAnimationEnd);
+    }
+    element.addEventListener("animationend", onAnimationEnd);
+  }
+
+  function showGrenadeExplosion(destination, radius, applyWeaponDamage = false) {
+    if (!map) return;
+    const explosion = document.createElement("div");
+    explosion.className = "gp-grenade-explosion";
+    explosion.setAttribute("aria-hidden", "true");
+    explosion.style.left = `${destination.x / map.width * 100}%`;
+    explosion.style.top = `${destination.y / map.height * 100}%`;
+    explosion.style.width = `${radius * 2 / map.width * 100}%`;
+    explosion.style.height = `${radius * 2 / map.height * 100}%`;
+    board.append(explosion);
+    explosion.addEventListener("animationend", () => explosion.remove(), { once: true });
+
+    const affected = new Set(findGrenadeAffectedTokens(destination, radius));
+    const centerToken = findTokenAtCenter(destination);
+    if (centerToken) affected.add(centerToken);
+    for (const element of affected) applyGrenadeSoot(element, element === centerToken);
+
+    if (applyWeaponDamage) {
+      for (const element of affected) {
+        const token = tokens.get(element);
+        if (!token) continue;
+        const damageRoll = rollWeaponDamage("grenade");
+        const tokenCenter = tokenPosition(token, axes());
+        damageToken(element, damageRoll.total);
+        showDamageRolls(tokenCenter, map.width, map.height, damageRoll.rolls, "GRENADE!", damageRoll.faces);
+      }
+    }
+
+    if (centerToken) {
+      const token = tokens.get(centerToken);
+      if (token) {
+        const tokenCenter = tokenPosition(token, axes());
+        showImpactText(tokenCenter, map.width, map.height, "2X!!", "grenade-double");
+      }
+    }
+  }
+
+  function normalizeWeapon(value) {
+    return Object.hasOwn(weaponConfigs, value) ? value : "semi-auto";
+  }
+
+  function weaponConfigFor(weaponKey) {
+    return weaponConfigs[normalizeWeapon(weaponKey)];
+  }
+
+  function weaponFor(element) {
+    return normalizeWeapon(tokens.get(element)?.weapon);
+  }
+
+  function weaponCapacity(weaponKey) {
+    return weaponConfigFor(weaponKey).capacity;
+  }
+
+  function ammoPerProjectile(weaponKey) {
+    return weaponConfigFor(weaponKey).ammoPerProjectile;
+  }
+
+  function renderTokenAmmo() {
+    const element = selectedToken;
+    const token = element ? tokens.get(element) : null;
+    if (!element || !token) return;
+
+    let ammo = element.querySelector(".gp-token-ammo");
+    if (!ammo) {
+      ammo = document.createElement("span");
+      ammo.className = "gp-token-ammo";
+      ammo.setAttribute("aria-live", "polite");
+      element.append(ammo);
+    }
+    const shown = activeAction === "shoot";
+    const capacity = weaponCapacity(token.weapon);
+    const count = clamp(Math.trunc(Number(token.ammo ?? capacity)), 0, capacity);
+    ammo.hidden = !shown;
+    ammo.textContent = `${count}`;
+    ammo.title = `Ammo ${count} / ${capacity}`;
+    ammo.setAttribute("aria-label", `Ammo count ${count}`);
+  }
+
+  function renderWeaponsActions() {
+    if (!weaponsActions) return;
+    const token = selectedToken ? tokens.get(selectedToken) : null;
+    const shown = Boolean(token && activeAction === "shoot");
+    const activeWeapon = normalizeWeapon(token?.weapon);
+    weaponsActions.hidden = !shown;
+    for (const button of weaponsActions.querySelectorAll("button[data-weapon]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.weapon === activeWeapon));
+    }
+  }
+
+  function renderOverrideActions() {
+    if (!overrideActions) return;
+    overrideActions.hidden = !overrideMenuOpen;
+    const sniper = weaponFor(selectedToken) === "sniper-rifle";
+    const laserShot = isLaserWeapon(weaponFor(selectedToken));
+    for (const button of overrideActions.querySelectorAll("button[data-override]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.override === shotOverride));
+      const ricochetOverride = button.dataset.override === "ricochet" || button.dataset.override === "critochet";
+      if (ricochetOverride) button.disabled = laserShot;
+      if (button.dataset.override === "ricochet") button.textContent = sniper ? "PIERCE!" : "Ricochet";
+      if (button.dataset.override === "critochet") button.textContent = sniper ? "PENETRATE!!!" : "CRITOCHET!!!";
+    }
+  }
+
+  function reloadWeapon(element) {
+    const token = tokens.get(element);
+    if (!token) return;
+    token.ammo = weaponCapacity(token.weapon);
+    renderTokenActions();
+  }
+
+  function renderTokenActions() {
+    const token = selectedToken ? tokens.get(selectedToken) : null;
+    const shotPending = Boolean(token && pendingShootSource);
+    const grenadePending = Boolean(token && grenadeTargetingPending());
+    tokenActions.hidden = !token;
+    tokenActions.setAttribute("aria-label", token ? `Actions for ${token.label}` : "Token actions");
+    for (const button of tokenActions.querySelectorAll("button[data-action]")) {
+      if (button.dataset.action === "deselect") continue;
+      button.setAttribute("aria-pressed", String(button.dataset.action === activeAction));
+    }
+    const overrideButton = tokenActions.querySelector("button[data-action=\"override\"]");
+    if (overrideButton) {
+      overrideButton.setAttribute("aria-pressed", String(overrideMenuOpen));
+      overrideButton.setAttribute("aria-expanded", String(overrideMenuOpen));
+    }
+    if (shotPending && !grenadePending) updateLaserSightFromPointer();
+    else {
+      hideLaserSight();
+      hideAccuracyRoundel();
+    }
+    if (grenadePending) renderGrenadePreview();
+    else hideGrenadePreview();
+    renderTokenAmmo();
+    renderWeaponsActions();
+    renderOverrideActions();
+  }
+
+  function appendPelletTrail(left, top) {
+    const trail = document.createElement("div");
+    trail.className = "gp-pellet-trail";
+    trail.setAttribute("aria-hidden", "true");
+    trail.style.left = `${left}%`;
+    trail.style.top = `${top}%`;
+    board.append(trail);
+    trail.addEventListener("animationend", () => trail.remove(), { once: true });
+  }
+
+  function appendPelletTrailSegment(fromLeft, fromTop, toLeft, toTop, puffs) {
+    for (let puff = 1; puff <= puffs; puff += 1) {
+      const progress = puff / puffs;
+      appendPelletTrail(
+        fromLeft + (toLeft - fromLeft) * progress,
+        fromTop + (toTop - fromTop) * progress,
+      );
+    }
+  }
+
+  function rollDie(faces) {
+    return 1 + Math.floor(Math.random() * faces);
+  }
+
+  function rollWeaponDamage(weaponKey, critical = false) {
+    const damage = weaponConfigFor(weaponKey).damage || "1d8";
+    const match = /^(\d+)d(\d+)$/i.exec(damage);
+    const diceCount = match ? Number(match[1]) : 1;
+    const faces = match ? Number(match[2]) : 8;
+    const totalDice = diceCount * (critical ? 2 : 1);
+    const rolls = Array.from({ length: totalDice }, () => rollDie(faces));
+    return { rolls, total: rolls.reduce((sum, value) => sum + value, 0), faces };
+  }
+
+  const gravityNumberDurationMs = 550;
+  const gravityAnimationFrames = new WeakMap();
+
+  function gravityNumberPose(progress, { driftX = 0, rise = 20, fall = 16 } = {}) {
+    const p = clamp(progress, 0, 1);
+    const safeRise = Math.max(0, rise);
+    const safeFall = Math.max(0, fall);
+    // Equal acceleration on both sides requires this physical peak time.
+    const peakFraction = safeRise + safeFall === 0
+      ? 0.5
+      : Math.sqrt(safeRise) / (Math.sqrt(safeRise) + Math.sqrt(safeRise + safeFall));
+    let vertical;
+    if (p <= peakFraction) {
+      const local = peakFraction === 0 ? 1 : p / peakFraction;
+      vertical = -safeRise * (1 - (1 - local) * (1 - local));
+    } else {
+      const local = peakFraction === 1 ? 1 : (p - peakFraction) / (1 - peakFraction);
+      vertical = -safeRise + (safeRise + safeFall) * local * local;
+    }
+
+    let scale;
+    if (p <= peakFraction) {
+      const local = peakFraction === 0 ? 1 : p / peakFraction;
+      scale = 0.8 + 0.25 * local;
+    } else {
+      const local = peakFraction === 1 ? 1 : (p - peakFraction) / (1 - peakFraction);
+      scale = 1.05 - 0.15 * local;
+    }
+    const opacity = p <= peakFraction
+      ? 1
+      : 1 - (peakFraction === 1 ? 0 : (p - peakFraction) / (1 - peakFraction));
+    return { x: driftX * p, y: vertical, scale, opacity };
+  }
+
+  function startGravityNumberAnimation(element, { centered = false, onFinish = null } = {}) {
+    const previousFrame = gravityAnimationFrames.get(element);
+    if (previousFrame !== undefined) cancelAnimationFrame(previousFrame);
+
+    const motion = {
+      driftX: (Math.random() - 0.5) * 64,
+      rise: 18 + Math.random() * 18,
+      fall: 14 + Math.random() * 14,
+    };
+    element.style.animation = "none";
+    element.style.setProperty("--continuous-drift-x", `${motion.driftX}px`);
+    element.style.setProperty("--continuous-rise", `${motion.rise}px`);
+    element.style.setProperty("--continuous-fall", `${motion.fall}px`);
+    let startedAt = null;
+
+    function renderFrame(now) {
+      if (!element.isConnected) {
+        gravityAnimationFrames.delete(element);
+        return;
+      }
+      if (startedAt === null) startedAt = now;
+      const progress = clamp((now - startedAt) / gravityNumberDurationMs, 0, 1);
+      const pose = gravityNumberPose(progress, motion);
+      element.style.opacity = String(pose.opacity);
+      element.style.transform = centered
+        ? `translate(calc(-50% + ${pose.x}px), calc(-50% + ${pose.y}px)) scale(${pose.scale})`
+        : `translate(${pose.x}px, ${pose.y}px) scale(${pose.scale})`;
+
+      if (progress >= 1) {
+        gravityAnimationFrames.delete(element);
+        onFinish?.();
+        return;
+      }
+      const frame = requestAnimationFrame(renderFrame);
+      gravityAnimationFrames.set(element, frame);
+    }
+
+    const frame = requestAnimationFrame(renderFrame);
+    gravityAnimationFrames.set(element, frame);
+  }
+
+  function showDamageRolls(destination, mapWidth, mapHeight, rolls, hitType, faces = 8) {
+    if (!rolls.length) return;
+    const container = document.createElement("div");
+    container.className = "gp-damage-rolls";
+    container.setAttribute("aria-hidden", "true");
+    container.dataset.hitType = hitType;
+    container.style.left = `${destination.x / mapWidth * 100}%`;
+    container.style.top = `${destination.y / mapHeight * 100}%`;
+
+    const dice = rolls.map(() => {
+      const die = document.createElement("span");
+      die.className = "gp-damage-roll";
+      die.textContent = "1";
+      container.append(die);
+      return die;
+    });
+    board.append(container);
+
+    let frame = 0;
+    let completedDice = 0;
+    const rollingFrames = 18;
+    function renderRollingNumber() {
+      if (!container.isConnected) return;
+      if (frame < rollingFrames) {
+        for (const die of dice) die.textContent = String(rollDie(faces));
+        frame += 1;
+        requestAnimationFrame(renderRollingNumber);
+        return;
+      }
+      for (let index = 0; index < dice.length; index += 1) dice[index].textContent = String(rolls[index]);
+      container.classList.add("is-landed");
+      for (const die of dice) {
+        startGravityNumberAnimation(die, {
+          onFinish: () => {
+            completedDice += 1;
+            if (completedDice === dice.length) container.remove();
+          },
+        });
+      }
+    }
+    renderRollingNumber();
+  }
+
+  function showImpactText(destination, mapWidth, mapHeight, text, kind) {
+    const impactText = document.createElement("div");
+    impactText.className = `gp-critical-text gp-impact-${kind}`;
+    impactText.textContent = text;
+    impactText.setAttribute("aria-hidden", "true");
+    impactText.style.left = `${destination.x / mapWidth * 100}%`;
+    impactText.style.top = `${destination.y / mapHeight * 100}%`;
+    board.append(impactText);
+    impactText.addEventListener("animationend", () => impactText.remove(), { once: true });
+  }
+
+  function renderTokenHealth(element) {
+    const token = tokens.get(element);
+    if (!element || !token) return;
+
+    let healthBar = element.querySelector(".gp-token-health");
+    if (!healthBar) {
+      healthBar = document.createElement("div");
+      healthBar.className = "gp-token-health";
+      healthBar.setAttribute("role", "progressbar");
+      healthBar.setAttribute("aria-label", "Health");
+      healthBar.setAttribute("aria-valuemin", "0");
+      healthBar.setAttribute("aria-valuemax", "100");
+      const fill = document.createElement("div");
+      fill.className = "gp-token-health-fill";
+      healthBar.append(fill);
+      element.append(healthBar);
+    }
+
+    const health = clamp(Number(token.health ?? 100), 0, 100);
+    healthBar.setAttribute("aria-valuenow", String(health));
+    healthBar.querySelector(".gp-token-health-fill").style.width = `${health}%`;
+  }
+
+  function markTokenDead(element) {
+    if (!element || !tokens.has(element)) return;
+    const token = tokens.get(element);
+    if (token) {
+      token.dead = true;
+      token.health = 0;
+    }
+    element.classList.add("is-dead");
+    renderTokenHealth(element);
+    element.querySelector(".gp-dead-x")?.remove();
+
+    const namespace = "http://www.w3.org/2000/svg";
+    const xMark = document.createElementNS(namespace, "svg");
+    xMark.classList.add("gp-dead-x");
+    xMark.setAttribute("viewBox", "0 0 100 100");
+    xMark.setAttribute("aria-hidden", "true");
+    for (const [x1, y1, x2, y2] of [[15, 15, 85, 85], [85, 15, 15, 85]]) {
+      const line = document.createElementNS(namespace, "line");
+      line.setAttribute("x1", String(x1));
+      line.setAttribute("y1", String(y1));
+      line.setAttribute("x2", String(x2));
+      line.setAttribute("y2", String(y2));
+      xMark.append(line);
+    }
+    element.append(xMark);
+  }
+
+  function clearTokenDead(element) {
+    if (!element) return;
+    const token = tokens.get(element);
+    if (token) {
+      token.dead = false;
+      token.health = token.maxHealth ?? 100;
+    }
+    element.classList.remove("is-dead");
+    renderTokenHealth(element);
+    element.querySelector(".gp-dead-x")?.remove();
+  }
+
+  function damageToken(element, amount) {
+    const token = tokens.get(element);
+    if (!token || !Number.isFinite(amount) || amount <= 0) return;
+    const currentHealth = clamp(Number(token.health ?? token.maxHealth ?? 100), 0, token.maxHealth ?? 100);
+    const nextHealth = clamp(currentHealth - amount, 0, token.maxHealth ?? 100);
+    token.health = nextHealth;
+    renderTokenHealth(element);
+    if (nextHealth === 0 && (!token.dead || !element.querySelector(".gp-dead-x"))) markTokenDead(element);
+  }
+
+  const shakingClasses = [
+    "is-shaking", "is-critical-shaking", "is-crit-ricochet-shaking",
+    "is-sniper-shaking", "is-sniper-critical-shaking", "is-sniper-crit-ricochet-shaking",
+  ];
+
+  function clearScreenShaking() {
+    board.classList.remove(...shakingClasses);
+  }
+
+  function shakeScreen(level = "normal", amplified = false) {
+    const shakingClass = amplified
+      ? level === "crit-ricochet"
+        ? "is-sniper-crit-ricochet-shaking"
+        : level === "critical"
+          ? "is-sniper-critical-shaking"
+          : "is-sniper-shaking"
+      : level === "crit-ricochet"
+        ? "is-crit-ricochet-shaking"
+        : level === "critical"
+          ? "is-critical-shaking"
+          : "is-shaking";
+    clearScreenShaking();
+    void board.offsetWidth;
+    board.classList.add(shakingClass);
+  }
+
+  board.addEventListener("animationend", (event) => {
+    if (event.target === board) clearScreenShaking();
+  });
+
+  function showLargeSmokePuff(destination, critical = false) {
+    if (!map) return;
+    const smoke = document.createElement("div");
+    smoke.className = `gp-laser-smoke-puff${critical ? " is-bigger" : ""}`;
+    smoke.setAttribute("aria-hidden", "true");
+    smoke.style.left = `${destination.x / map.width * 100}%`;
+    smoke.style.top = `${destination.y / map.height * 100}%`;
+    board.append(smoke);
+    smoke.addEventListener("animationend", () => smoke.remove(), { once: true });
+  }
+
+  function animateLaserBurst(origin, destination, impact, critical = false) {
+    if (!map) return;
+    const namespace = "http://www.w3.org/2000/svg";
+    const beam = document.createElementNS(namespace, "svg");
+    beam.classList.add("gp-laser-burst-beam");
+    beam.classList.toggle("is-critical", critical);
+    beam.setAttribute("viewBox", "0 0 100 100");
+    beam.setAttribute("preserveAspectRatio", "none");
+    beam.setAttribute("aria-hidden", "true");
+    const outer = document.createElementNS(namespace, "line");
+    outer.classList.add("outer");
+    const inner = document.createElementNS(namespace, "line");
+    inner.classList.add("inner");
+    beam.append(outer, inner);
+    board.append(beam);
+
+    const mapWidth = map.width;
+    const mapHeight = map.height;
+    const coordinates = {
+      x1: `${origin.x / mapWidth * 100}%`,
+      y1: `${origin.y / mapHeight * 100}%`,
+      x2: `${destination.x / mapWidth * 100}%`,
+      y2: `${destination.y / mapHeight * 100}%`,
+    };
+    for (const [attribute, value] of Object.entries(coordinates)) {
+      outer.setAttribute(attribute, value);
+      inner.setAttribute(attribute, value);
+    }
+
+    let frame = 0;
+    function renderFrame() {
+      if (!beam.isConnected) return;
+      if (frame === 5) { beam.remove(); return; }
+      beam.classList.toggle("is-dim", frame % 2 === 1);
+      frame += 1;
+      requestAnimationFrame(renderFrame);
+    }
+    renderFrame();
+
+    if (!impact.suppressImpactText) showImpactText(destination, mapWidth, mapHeight, impact.text, impact.kind);
+    impact.onArrive?.();
+  }
+
+  function animateShootPellet(origin, destination, impact, sniperShot = false) {
+    if (!map) return;
+    const pellet = document.createElement("div");
+    pellet.className = `gp-pellet${sniperShot ? " is-sniper" : ""}`;
+    pellet.setAttribute("aria-hidden", "true");
+    const namespace = "http://www.w3.org/2000/svg";
+    const shape = document.createElementNS(namespace, "svg");
+    shape.classList.add("gp-pellet-shape");
+    shape.setAttribute("viewBox", "0 0 24 24");
+    shape.setAttribute("aria-hidden", "true");
+    const triangle = document.createElementNS(namespace, "polygon");
+    triangle.setAttribute("points", "12 1 22 21 2 21");
+    shape.append(triangle);
+    pellet.append(shape);
+    board.append(pellet);
+
+    const mapWidth = map.width;
+    const mapHeight = map.height;
+    const deltaX = destination.x - origin.x;
+    const deltaY = destination.y - origin.y;
+    const distance = Math.hypot(deltaX, deltaY);
+    const speed = sniperShot ? projectileSpeed * 1.3 : projectileSpeed;
+    const travelFrames = Math.max(1, Math.ceil(distance / speed));
+    const renderedFrames = travelFrames + 1;
+    const unitX = distance === 0 ? 0 : deltaX / distance;
+    const unitY = distance === 0 ? 0 : deltaY / distance;
+    const directionAngle = Math.atan2(deltaY, deltaX) * 180 / Math.PI + 90;
+    pellet.style.setProperty("--projectile-angle", `${directionAngle}deg`);
+    let frame = 0;
+    let impactShown = false;
+
+    function renderFrame() {
+      if (!pellet.isConnected) return;
+      if (frame === renderedFrames) {
+        pellet.remove();
+        return;
+      }
+
+      const travelled = Math.min(distance, frame * speed);
+      const previousTravelled = Math.min(distance, Math.max(0, (frame - 1) * speed));
+      const x = origin.x + unitX * travelled;
+      const y = origin.y + unitY * travelled;
+      const previousX = origin.x + unitX * previousTravelled;
+      const previousY = origin.y + unitY * previousTravelled;
+      const left = x / mapWidth * 100;
+      const top = y / mapHeight * 100;
+      pellet.style.left = `${left}%`;
+      pellet.style.top = `${top}%`;
+      if (frame === 0) appendPelletTrail(left, top);
+      else appendPelletTrailSegment(
+        previousX / mapWidth * 100,
+        previousY / mapHeight * 100,
+        left,
+        top,
+        smokePuffsPerFrame,
+      );
+
+      if (frame === travelFrames && !impactShown) {
+        if (!impact.suppressImpactText) showImpactText(destination, mapWidth, mapHeight, impact.text, impact.kind);
+        impact.onArrive?.();
+        impactShown = true;
+      }
+
+      frame += 1;
+      requestAnimationFrame(renderFrame);
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  function animateGrenade(origin, destination, applyWeaponDamage = false) {
+    if (!map) return;
+    const projectile = document.createElement("div");
+    projectile.className = "gp-grenade-projectile";
+    projectile.setAttribute("aria-hidden", "true");
+    board.append(projectile);
+
+    const mapWidth = map.width;
+    const mapHeight = map.height;
+    const deltaX = destination.x - origin.x;
+    const deltaY = destination.y - origin.y;
+    const distance = Math.hypot(deltaX, deltaY);
+    const travelFrames = Math.max(1, Math.ceil(distance / grenadeSpeed));
+    const arcHeight = distance * 0.2;
+    let frame = 0;
+
+    function renderFrame() {
+      if (!projectile.isConnected) return;
+      if (frame === travelFrames) {
+        projectile.remove();
+        showGrenadeExplosion(destination, grenadeRadiusPx(), applyWeaponDamage);
+        return;
+      }
+
+      const point = grenadeTrajectoryPoint(origin, destination, frame / travelFrames, arcHeight);
+      projectile.style.left = `${point.x / mapWidth * 100}%`;
+      projectile.style.top = `${point.y / mapHeight * 100}%`;
+      frame += 1;
+      requestAnimationFrame(renderFrame);
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  function launchGrenadeFromEvent(event) {
+    const source = grenadeTargetingPending();
+    if (!source || !tokens.has(source) || !map) return;
+    const sourceToken = tokens.get(source);
+    const origin = tokenPosition(sourceToken, axes());
+    const destination = grenadeTargetFromEvent(event);
+    const sourceLabel = sourceToken.label || "Token";
+    const ammoCost = ammoPerProjectile("grenade");
+    const capacity = weaponCapacity("grenade");
+    const ammo = Number(sourceToken.ammo ?? capacity);
+
+    if (ammo < ammoCost) {
+      status.textContent = `${sourceLabel}: reload Grenade; not enough ammo.`;
+      renderTokenActions();
+      return;
+    }
+    sourceToken.ammo = clamp(Math.trunc(ammo - ammoCost), 0, capacity);
+    renderTokenAmmo();
+
+    pendingGrenadeSource = null;
+    pendingShootSource = null;
+    pendingCriticalShot = false;
+    pendingRicochet = null;
+    activeAction = null;
+    hideGrenadePreview();
+    renderTokenActions();
+    animateGrenade(origin, destination, weaponFor(source) === "grenade");
+    status.textContent = `${sourceLabel} launched a grenade.`;
+  }
+
+  function rollShootOutcome(sourceToken, targetToken, forcedOutcome = null) {
+    if (forcedOutcome) {
+      if (isLaserWeapon(sourceToken.weapon) && (forcedOutcome === "ricochet" || forcedOutcome === "crit-ricochet")) return "hit";
+      return forcedOutcome;
+    }
+    const accuracy = shotAccuracy(sourceToken, targetToken);
+    const roll = Math.random() * 100;
+    let threshold = accuracy.miss;
+    if (roll < threshold) return "miss";
+    threshold += accuracy.hit;
+    if (roll < threshold) return "hit";
+    threshold += accuracy.critical;
+    if (roll < threshold) return "crit";
+
+    if (isLaserWeapon(sourceToken.weapon)) return "hit";
+
+    if (normalizeWeapon(sourceToken.weapon) === "sniper-rifle") {
+      threshold += accuracy.pierce ?? 0;
+      if (roll < threshold) return "pierce";
+      return "penetrate";
+    }
+
+    threshold += accuracy.ricochet;
+    if (roll < threshold) return "ricochet";
+    return "crit-ricochet";
+  }
+
+  function findRicochetTarget(source, target, originalShooter = source) {
+    for (const [element] of tokens) {
+      if (element === source || element === target || element === originalShooter || !element.isConnected) continue;
+      return element;
+    }
+    return null;
+  }
+
+  function performShoot(source, target, {
+    criticalShot = false,
+    forcedOutcome = null,
+    killShot = false,
+    ricochetDepth = 0,
+    originalShooter = null,
+  } = {}) {
+    const sourceToken = tokens.get(source);
+    const targetToken = tokens.get(target);
+    if (!sourceToken || !targetToken || source === target || !map) return;
+    const ricochetOriginalShooter = originalShooter ?? source;
+
+    const lines = axes();
+    const origin = tokenPosition(sourceToken, lines);
+    const destination = tokenPosition(targetToken, lines);
+    const weaponShot = activeAction === "shoot" && !killShot;
+    const weaponKey = weaponFor(source);
+    const sniperShot = weaponShot && weaponKey === "sniper-rifle";
+    const laserShot = isLaserWeapon(weaponKey);
+    const applyOverride = weaponShot && !criticalShot && shotOverride !== "normal";
+    let outcome;
+    if (applyOverride && shotOverride === "critical") outcome = "crit";
+    else if (applyOverride && shotOverride === "miss") outcome = "miss";
+    else if (applyOverride && shotOverride === "ricochet") outcome = sniperShot ? "pierce" : "ricochet";
+    else if (applyOverride && shotOverride === "critochet") outcome = sniperShot ? "penetrate" : "crit-ricochet";
+    else if (criticalShot) outcome = "crit";
+    else if (forcedOutcome) outcome = forcedOutcome;
+    else outcome = rollShootOutcome(sourceToken, targetToken, null);
+
+    if (laserShot && (outcome === "ricochet" || outcome === "crit-ricochet")) outcome = "hit";
+
+    const impacts = sniperShot
+      ? {
+        hit: { text: "HIT!", kind: "hit" },
+        crit: { text: "CRIT!", kind: "crit" },
+        miss: { text: "MISS!", kind: "miss" },
+        pierce: { text: "PIERCE!", kind: "pierce" },
+        penetrate: { text: "PENETRATE!!!", kind: "penetrate" },
+      }
+      : {
+        hit: { text: "HIT!", kind: "hit" },
+        crit: { text: "CRIT!", kind: "crit" },
+        miss: { text: "MISS!", kind: "miss" },
+        ricochet: { text: "RICOCHET!", kind: "ricochet" },
+        "crit-ricochet": { text: "CRITOCHET!!!", kind: "crit-ricochet" },
+      };
+    let impact = { ...(impacts[outcome] ?? impacts.miss) };
+    if (killShot && outcome === "hit") {
+      impact = {
+        text: "KILL!",
+        kind: "kill-hit",
+        onArrive: () => markTokenDead(target),
+        suppressImpactText: true,
+      };
+    } else if (weaponShot && outcome !== "miss") {
+      const criticalDamage = outcome === "crit" || outcome === "crit-ricochet";
+      const damageRoll = rollWeaponDamage(weaponKey, criticalDamage);
+      impact.onArrive = () => {
+        damageToken(target, damageRoll.total);
+        showDamageRolls(destination, map.width, map.height, damageRoll.rolls, impact.text, damageRoll.faces);
+      };
+    }
+
+    if (sniperShot && (outcome === "pierce" || outcome === "penetrate")) {
+      const previousOnArrive = impact.onArrive;
+      impact.onArrive = () => {
+        previousOnArrive?.();
+        processPiercing(source, target, outcome === "penetrate");
+      };
+    }
+
+    if (weaponShot && weaponKey === "laser-burst" && outcome !== "miss") {
+      const previousOnArrive = impact.onArrive;
+      impact.onArrive = () => {
+        previousOnArrive?.();
+        showLargeSmokePuff(destination, outcome === "crit" || outcome === "crit-ricochet");
+        applyGrenadeSoot(target, false);
+      };
+    }
+
+    const shakeLevel = outcome === "miss"
+      ? null
+      : outcome === "hit"
+        ? "normal"
+        : outcome === "crit-ricochet" || outcome === "penetrate"
+          ? "crit-ricochet"
+          : "critical";
+    if (shakeLevel) shakeScreen(shakeLevel, sniperShot);
+    else clearScreenShaking();
+    if (weaponShot && weaponKey === "laser-burst") {
+      animateLaserBurst(origin, destination, impact, outcome === "crit" || outcome === "crit-ricochet");
+    } else animateShootPellet(origin, destination, impact, sniperShot);
+
+    if (!criticalShot && (outcome === "ricochet" || outcome === "crit-ricochet")) {
+      pendingShootSource = target;
+      pendingCriticalShot = false;
+      pendingRicochet = outcome;
+      activeAction = killShot ? "kill" : "shoot";
+
+      const ricochetTarget = ricochetDepth < Math.max(1, tokens.size)
+        ? findRicochetTarget(source, target, ricochetOriginalShooter)
+        : null;
+      if (ricochetTarget) {
+        shootAtTarget(ricochetTarget, {
+          ricochetDepth: ricochetDepth + 1,
+          originalShooter: ricochetOriginalShooter,
+        });
+      }
+    }
+    const sourceLabel = sourceToken.label || "Token";
+    const targetLabel = targetToken.label || "another token";
+    status.textContent = `${sourceLabel} shot ${targetLabel}: ${impact.text}`;
+    renderTokenActions();
+  }
+
+  function renderContinuousBeam() {
+    if (!continuousBeamSource || !continuousBeamTarget || !map) return;
+    const sourceToken = tokens.get(continuousBeamSource);
+    const targetToken = tokens.get(continuousBeamTarget);
+    if (!sourceToken || !targetToken) return;
+
+    let beam = board.querySelector(".gp-continuous-beam");
+    if (!beam) {
+      const namespace = "http://www.w3.org/2000/svg";
+      beam = document.createElementNS(namespace, "svg");
+      beam.classList.add("gp-continuous-beam");
+      beam.setAttribute("viewBox", "0 0 100 100");
+      beam.setAttribute("preserveAspectRatio", "none");
+      beam.setAttribute("aria-hidden", "true");
+      const outer = document.createElementNS(namespace, "line");
+      outer.classList.add("outer");
+      const inner = document.createElementNS(namespace, "line");
+      inner.classList.add("inner");
+      beam.append(outer, inner);
+      board.append(beam);
+    }
+
+    const lines = axes();
+    const origin = tokenPosition(sourceToken, lines);
+    const destination = tokenPosition(targetToken, lines);
+    const mapWidth = map.width;
+    const mapHeight = map.height;
+    const coordinates = {
+      x1: `${origin.x / mapWidth * 100}%`,
+      y1: `${origin.y / mapHeight * 100}%`,
+      x2: `${destination.x / mapWidth * 100}%`,
+      y2: `${destination.y / mapHeight * 100}%`,
+    };
+    for (const line of beam.querySelectorAll("line")) {
+      for (const [attribute, value] of Object.entries(coordinates)) line.setAttribute(attribute, value);
+    }
+
+    const heldMs = Math.max(0, Date.now() - continuousBeamStartedAt);
+    const glow = Math.min(30, 4 + heldMs / 250);
+    const glowStrength = Math.min(100, 50 + heldMs / 50);
+    beam.style.setProperty("--continuous-glow", `${glow}px`);
+    beam.style.setProperty("--continuous-glow-strength", `${glowStrength}%`);
+  }
+
+  function showContinuousDamage(destination, amount = 1) {
+    if (!map) return;
+    const damage = document.createElement("div");
+    damage.className = "gp-continuous-damage";
+    damage.textContent = String(amount);
+    damage.setAttribute("aria-hidden", "true");
+    damage.style.left = `${destination.x / map.width * 100}%`;
+    damage.style.top = `${destination.y / map.height * 100}%`;
+    board.append(damage);
+    startGravityNumberAnimation(damage, { centered: true, onFinish: () => damage.remove() });
+  }
+
+  function continuousBeamTargetIsUnderPointer() {
+    if (!continuousBeamTarget || !lastPointerMove ||
+        !Number.isFinite(lastPointerMove.clientX) || !Number.isFinite(lastPointerMove.clientY)) return true;
+    const underPointer = document.elementFromPoint(lastPointerMove.clientX, lastPointerMove.clientY);
+    return Boolean(underPointer instanceof Element && underPointer.closest(".gp-token") === continuousBeamTarget);
+  }
+
+  function continuousBeamTick() {
+    if (!continuousBeamSource?.isConnected || !continuousBeamTarget?.isConnected ||
+        activeAction !== "shoot" || !isContinuousBeamWeapon(weaponFor(continuousBeamSource))) {
+      stopContinuousBeam();
+      return;
+    }
+    if (!continuousBeamTargetIsUnderPointer()) { stopContinuousBeam(); return; }
+
+    const sourceToken = tokens.get(continuousBeamSource);
+    const targetToken = tokens.get(continuousBeamTarget);
+    if (!sourceToken || !targetToken) { stopContinuousBeam(); return; }
+    const weaponKey = weaponFor(continuousBeamSource);
+    const capacity = weaponCapacity(weaponKey);
+    if ((Number(sourceToken.ammo ?? capacity) || 0) <= 0) { stopContinuousBeam(); return; }
+
+    sourceToken.ammo = clamp(Math.trunc(Number(sourceToken.ammo ?? 0) - 1), 0, capacity);
+    renderTokenAmmo();
+    // Climbing laser scales only with ammo spent during this hold.
+    const damagePerTick = weaponKey === "climbing-laser"
+      ? 1 + Math.floor(continuousBeamAmmoSpent / 20)
+      : 1;
+    damageToken(continuousBeamTarget, damagePerTick);
+    continuousBeamAmmoSpent += 1;
+
+    if (map) {
+      const destination = tokenPosition(targetToken, axes());
+      const left = destination.x / map.width * 100;
+      const top = destination.y / map.height * 100;
+      appendPelletTrail(left, top);
+      showContinuousDamage(destination, damagePerTick);
+    }
+    renderContinuousBeam();
+    if (sourceToken.ammo <= 0) stopContinuousBeam();
+  }
+
+  function stopContinuousBeam() {
+    if (continuousBeamTimer !== null) clearInterval(continuousBeamTimer);
+    continuousBeamTimer = null;
+    continuousBeamSource = null;
+    continuousBeamTarget = null;
+    continuousBeamAmmoSpent = 0;
+    continuousBeamPointerId = null;
+    board.querySelector(".gp-continuous-beam")?.remove();
+  }
+
+  function startContinuousBeam(element, event) {
+    stopContinuousBeam();
+    stopFullAuto();
+    continuousBeamSource = pendingShootSource ?? selectedToken;
+    continuousBeamTarget = element;
+    continuousBeamPointerId = event.pointerId ?? null;
+    continuousBeamStartedAt = Date.now();
+    lastPointerMove = event;
+
+    if (!continuousBeamSource || !tokens.has(continuousBeamSource)) { stopContinuousBeam(); return; }
+    pendingCriticalShot = false;
+    pendingRicochet = null;
+    renderContinuousBeam();
+    continuousBeamTimer = setInterval(continuousBeamTick, continuousBeamIntervalMs);
+  }
+
+  function stopFullAuto() {
+    if (fullAutoTimer !== null) clearInterval(fullAutoTimer);
+    fullAutoTimer = null;
+    fullAutoTarget = null;
+    fullAutoPointerId = null;
+  }
+
+  function fullAutoTargetIsUnderPointer() {
+    if (!fullAutoTarget || !lastPointerMove ||
+        !Number.isFinite(lastPointerMove.clientX) || !Number.isFinite(lastPointerMove.clientY)) return true;
+    const underPointer = document.elementFromPoint(lastPointerMove.clientX, lastPointerMove.clientY);
+    return Boolean(underPointer instanceof Element && underPointer.closest(".gp-token") === fullAutoTarget);
+  }
+
+  function fireFullAutoProjectile(element) {
+    if (activeAction !== "shoot" || weaponFor(selectedToken) !== "full-auto") { stopFullAuto(); return false; }
+    pendingShootSource = selectedToken;
+    pendingCriticalShot = false;
+    pendingRicochet = null;
+    return shootAtTarget(element);
+  }
+
+  function fullAutoTick() {
+    if (!fullAutoTarget?.isConnected || activeAction !== "shoot" || weaponFor(selectedToken) !== "full-auto") {
+      stopFullAuto();
+      return;
+    }
+    if (!fullAutoTargetIsUnderPointer()) return;
+    if (!fireFullAutoProjectile(fullAutoTarget)) stopFullAuto();
+  }
+
+  function startFullAuto(element, event) {
+    stopFullAuto();
+    fullAutoTarget = element;
+    fullAutoPointerId = event.pointerId ?? null;
+    lastPointerMove = event;
+    if (!fireFullAutoProjectile(element)) { stopFullAuto(); return; }
+    fullAutoTimer = setInterval(fullAutoTick, fullAutoIntervalMs);
+  }
+
+  function shootAtTarget(element, { ricochetDepth = 0, originalShooter = null } = {}) {
+    const shootSource = pendingShootSource;
+    if (!shootSource || shootSource === element || !tokens.has(element)) return false;
+    const criticalShot = pendingCriticalShot;
+    const ricochet = pendingRicochet;
+    const killShot = activeAction === "kill";
+    const weaponShot = activeAction === "shoot";
+    const shootSourceToken = tokens.get(shootSource);
+    const weaponKey = normalizeWeapon(shootSourceToken?.weapon);
+    const ricochetOriginalShooter = originalShooter ?? shootSource;
+
+    if (weaponShot) {
+      const ammoCost = ammoPerProjectile(weaponKey);
+      const capacity = weaponCapacity(weaponKey);
+      const ammo = Number(shootSourceToken.ammo ?? capacity);
+      if (ammo < ammoCost) {
+        status.textContent = `${shootSourceToken.label || "Token"}: reload ${weaponConfigFor(weaponKey).label}; not enough ammo.`;
+        renderTokenActions();
+        return false;
+      }
+      shootSourceToken.ammo = clamp(Math.trunc(ammo - ammoCost), 0, capacity);
+      renderTokenAmmo();
+    }
+
+    pendingShootSource = null;
+    pendingCriticalShot = false;
+    pendingRicochet = null;
+    const shotOptions = criticalShot
+      ? { criticalShot: true }
+      : ricochet === "crit-ricochet" && !isLaserWeapon(weaponKey)
+        ? { forcedOutcome: "crit" }
+        : {};
+    performShoot(shootSource, element, {
+      ...shotOptions,
+      killShot,
+      ricochetDepth,
+      originalShooter: ricochetOriginalShooter,
+    });
+    if (!pendingShootSource) {
+      pendingShootSource = selectedToken;
+      pendingCriticalShot = criticalShot;
+    }
+    renderTokenActions();
+    return true;
+  }
+
+  function deselectToken() {
+    const token = selectedToken ? tokens.get(selectedToken) : null;
+    stopFullAuto();
+    stopContinuousBeam();
+    if (drag) cancelDrag();
+    if (document.activeElement instanceof Element &&
+        (document.activeElement === selectedToken || tokenActions.contains(document.activeElement))) {
+      document.activeElement.blur();
+    }
+    selectedToken?.setAttribute("aria-pressed", "false");
+    selectedToken = null;
+    activeAction = null;
+    pendingShootSource = null;
+    pendingCriticalShot = false;
+    pendingRicochet = null;
+    pendingGrenadeSource = null;
+    renderTokenActions();
+    hideLaserSight();
+    hideAccuracyRoundel();
+    hideGrenadePreview();
+    imageSettings.disabled = true;
+    imageLabel.textContent = "Select a token";
+    removeImageButton.disabled = true;
+    tokenSizeInput.value = 100;
+    tokenSizeInput.disabled = true;
+    status.textContent = token?.label ? `${token.label} deselected.` : "Token deselected.";
+  }
+
+  function selectToken(element, force = false) {
+    if (pendingShootSource && pendingShootSource !== element) {
+      shootAtTarget(element);
+      return;
+    }
+    if (selectedToken === element) {
+      renderTokenActions();
+      return;
+    }
+    if (!force && activeAction && selectedToken) {
+      if (document.activeElement === element && selectedToken.isConnected) {
+        selectedToken.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (document.activeElement === tokenSizeInput) tokenSizeInput.blur();
     selectedToken?.setAttribute("aria-pressed", "false");
     selectedToken = element;
@@ -576,6 +2076,7 @@
     imageLabel.textContent = `Image for ${token.label}`;
     removeImageButton.disabled = !(token.image || token.imagePath);
     setTokenSizeInput(token);
+    renderTokenActions();
   }
 
   function setTokenSizeInput(token) {
@@ -615,6 +2116,116 @@
   tokenLayer.addEventListener("focusin", (event) => {
     if (tokens.has(event.target)) selectToken(event.target);
   });
+
+  weaponsActions?.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest("button[data-weapon]")
+      : null;
+    if (!button || !weaponsActions.contains(button) || !selectedToken) return;
+    const token = tokens.get(selectedToken);
+    if (!token) return;
+
+    const weaponKey = normalizeWeapon(button.dataset.weapon);
+    if (token.weapon !== weaponKey) {
+      token.weapon = weaponKey;
+      token.ammo = weaponCapacity(weaponKey);
+      pendingRicochet = null;
+    }
+    if (isLaserWeapon(weaponKey) && (shotOverride === "ricochet" || shotOverride === "critochet")) {
+      shotOverride = "normal";
+    }
+    renderTokenActions();
+    status.textContent = `${token.label}: ${weaponConfigFor(weaponKey).label} selected; ${token.ammo} ammo.`;
+  });
+
+  overrideActions?.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest("button[data-override]")
+      : null;
+    if (!button || !overrideActions.contains(button)) return;
+    shotOverride = button.dataset.override || "normal";
+    overrideMenuOpen = false;
+    renderTokenActions();
+    status.textContent = `Override: ${button.textContent.trim()} selected.`;
+  });
+
+  tokenActions.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest("button[data-action]")
+      : null;
+    if (!button || !tokenActions.contains(button) || !selectedToken) return;
+    const token = tokens.get(selectedToken);
+    if (!token) return;
+    const action = button.dataset.action;
+    const label = button.textContent.trim();
+
+    if (action === "deselect") {
+      deselectToken();
+      return;
+    }
+
+    if (action === "override") {
+      overrideMenuOpen = !overrideMenuOpen;
+      renderTokenActions();
+      return;
+    }
+
+    if (action === "reload") {
+      reloadWeapon(selectedToken);
+      status.textContent = `${token.label} reloaded: ${tokens.get(selectedToken)?.ammo ?? 0} ammo.`;
+      renderTokenActions();
+      return;
+    }
+
+    if (action === "heal") clearTokenDead(selectedToken);
+
+    if (action === "shoot" || action === "critical-shot" || action === "kill") {
+      const critical = action === "critical-shot";
+      if (activeAction !== action || !pendingShootSource) pendingShootSource = selectedToken;
+      pendingCriticalShot = critical;
+      pendingRicochet = null;
+      pendingGrenadeSource = null;
+      activeAction = action;
+      if (critical) status.textContent = `${token.label}: choose another token for a critical shot.`;
+      else if (action === "kill") status.textContent = `${token.label}: choose another token to kill.`;
+      else status.textContent = `${token.label}: choose another token to shoot.`;
+    } else if (action === "grenade") {
+      activeAction = "grenade";
+      pendingShootSource = null;
+      pendingCriticalShot = false;
+      pendingRicochet = null;
+      pendingGrenadeSource = selectedToken;
+      status.textContent = `${token.label}: choose a square for a grenade. Hold Alt to prevent snapping.`;
+    } else {
+      activeAction = action;
+      pendingShootSource = null;
+      pendingCriticalShot = false;
+      pendingRicochet = null;
+      pendingGrenadeSource = null;
+      if (action === "heal") status.textContent = `${token.label} healed.`;
+      else status.textContent = `${token.label}: ${label} selected.`;
+    }
+    renderTokenActions();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!selectedToken && !activeAction && !pendingShootSource && !pendingGrenadeSource) return;
+    event.preventDefault();
+    deselectToken();
+  });
+
+  function refreshTargetingForAlt(event) {
+    if (event.key !== "Alt") return;
+    altKeyPressed = event.type === "keydown";
+    const current = lastPointerMove
+      ? Object.create(lastPointerMove, { altKey: { value: altKeyPressed } })
+      : { altKey: altKeyPressed };
+    updateLaserSightFromPointer(current);
+    if (activeAction === "grenade") renderGrenadePreview(current);
+  }
+  document.addEventListener("keydown", refreshTargetingForAlt);
+  document.addEventListener("keyup", refreshTargetingForAlt);
 
   tokenImageInput.addEventListener("change", async () => {
     const file = tokenImageInput.files[0];
@@ -709,10 +2320,53 @@
     };
   }
 
+  board.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || drag) return;
+
+    if (grenadeTargetingPending()) {
+      event.preventDefault();
+      launchGrenadeFromEvent(event);
+      return;
+    }
+
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".gp-token")) return;
+    if (!selectedToken && !activeAction && !pendingShootSource && !pendingGrenadeSource) return;
+    event.preventDefault();
+    deselectToken();
+  });
+
   tokenLayer.addEventListener("pointerdown", (event) => {
-    const element = event.target;
+    const element = event.target instanceof Element
+      ? event.target.closest(".gp-token")
+      : null;
+
+    if (grenadeTargetingPending() && event.button === 0 && !drag) {
+      event.preventDefault();
+      event.stopPropagation();
+      launchGrenadeFromEvent(event);
+      return;
+    }
+
     const token = tokens.get(element);
-    if (!token || token.moving || drag || event.button !== 0) return;
+    if (!element || !token || drag || event.button !== 0) return;
+
+    if (pendingShootSource && pendingShootSource !== element) {
+      event.preventDefault();
+      if (activeAction === "shoot" && weaponFor(pendingShootSource) === "full-auto") {
+        startFullAuto(element, event);
+      } else if (activeAction === "shoot" && isContinuousBeamWeapon(weaponFor(pendingShootSource))) {
+        startContinuousBeam(element, event);
+      } else shootAtTarget(element);
+      return;
+    }
+
+    if (activeAction && selectedToken && element !== selectedToken) {
+      event.preventDefault();
+      return;
+    }
+
+    if (token.moving) return;
     selectToken(element);
     const pointer = pointerPosition(event);
     const center = tokenPosition(token, axes());
@@ -724,6 +2378,13 @@
     };
     element.setPointerCapture(event.pointerId);
     element.classList.add("is-dragging");
+  });
+
+  window.addEventListener("pointermove", (event) => {
+    lastPointerMove = event;
+    altKeyPressed = event.altKey;
+    updateLaserSightFromPointer(event);
+    renderGrenadePreview(event);
   });
 
   window.addEventListener("pointermove", (event) => {
@@ -741,6 +2402,13 @@
       placeToken(drag.element, clamp(x + drag.offsetX, 0, map.width), clamp(y + drag.offsetY, 0, map.height));
     });
   });
+
+  document.addEventListener("pointerup", stopFullAuto);
+  document.addEventListener("pointercancel", stopFullAuto);
+  window.addEventListener("blur", stopFullAuto);
+  document.addEventListener("pointerup", stopContinuousBeam);
+  document.addEventListener("pointercancel", stopContinuousBeam);
+  window.addEventListener("blur", stopContinuousBeam);
 
   window.addEventListener("pointerup", (event) => {
     if (event.pointerId !== drag?.pointerId) return;
@@ -869,6 +2537,7 @@
         renderToken(element, token, lines);
       }
     }
+    if (activeAction === "grenade" && pendingGrenadeSource) renderGrenadePreview(lastPointerMove);
   }
 
   async function sendChange(action, data) {

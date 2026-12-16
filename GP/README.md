@@ -66,6 +66,47 @@ Use **Pin chat** to dock chat beside the board on wide screens. The pin preferen
 
 Token labels appear below their artwork. Select a token and set **Size (%)** from 25% to 300%. Shared-room resizing is a DM control. Run the latest [supabase.sql](supabase.sql) to enable it.
 
+Selecting a token shows its actions: **Slash**, **Shoot**, **Kill**, **Override**, **Defend**, **Heal**, **Reload**, and **Deselect**. Left-clicking **Deselect**, left-clicking empty board, or pressing Escape clears token selection and any pending action. Choose **Shoot** or **Kill**, then select another token; **Critical** under **Override** changes Shoot to forced-critical mode. An acute triangle travels to the target with a smoke trail at a constant speed regardless of distance. Clicking another token while an action is pending does not change which token is selected; Shoot, Critical, Kill, Ricochet, and CRITOCHET use it as their target. Until manually deselected, Shoot, Critical, and Kill remain selected after clicking a target. While awaiting a target, a slightly transparent laser sight extends from the shot origin to the pointer and snaps to the centre of a hovered target token; its end fades into transparency. Holding **Alt** prevents snapping. The other actions are listed without additional effects except **Kill**, **Heal**, **Reload**, and the weapons below.
+
+**Shoot** rolls its displayed outcomes. A hit floats **HIT!** in yellow and shakes; a miss floats **MISS!** in gray without shake; a critical hit floats **CRIT!** in red with Critical screen shake; **RICOCHET!** floats in green with Critical screen shake; **CRITOCHET!!!** floats in rapidly changing rainbow with greater screen shake and a longer fade.
+
+When **RICOCHET!** or **CRITOCHET!!!** procs, GP automatically tries a target that isn't the original shooter when one is available; another shot starts from the first target. **CRITOCHET!!!** makes that attempt critical with all critical-hit effects. If no automatic target is found, a valid target can still be chosen. Shoot remains selected until Deselect or Escape.
+
+**Weapons** appears when Shoot is selected. **Semi-auto** is the default: 8 ammo, **1d8** damage. Other choices are **Full-auto** (32 ammo, **1d4**), **Grenade** (4 ammo, **2d8**; replaces a separate Grenade action), **Laser burst** (70 ammo, **1d10**; each projectile costs 10), **Continuous beam** (200 ammo; separate continuously-hitting beam), **Climbing laser** (200 ammo; clone of Continuous beam whose per-tick damage rises), **Shotgun** (9 ammo, **1d8**), and **Sniper-rifle** (10 ammo, **1d12**). Weapon choices and ammo are per token. Remaining ammo appears beside the selected token. **Full-auto** repeatedly fires while the mouse is held over the target. **Reload** restores current weapon ammo to capacity. **Sniper-rifle** uses a thicker, non-tapering, more-opaque but still transparent laser pointer. Grenade damage dice apply to affected tokens; its other effects are described below. Choosing Grenade does not require a separate top-level Grenade action.
+
+**Laser burst** replaces projectile travel with a red-and-white beam flashing for five frames; on a critical hit it is blue-and-white. The target emits a large dissipating smoke puff, darkens and lightens like a Grenade hit, and smoke is larger on a critical. The target still receives **1d10** damage, doubled dice on a critical.
+
+Laser weapons cannot ricochet. Their ricochet and critochet chances are added to regular hit chance.
+
+**Continuous beam** automatically hits for as long as the mouse is held over the target. The beam stays the same width while its glow intensifies progressively. The target produces smoke. Ammo drains rapidly; **1 ammo = 1 damage**, with no dice rolling. Fading numbers rise and fall along gravity curves, with random sideways drift, before fading. Releasing the mouse, moving off target, exhausting ammo, or ending Shoot removes the beam.
+
+**Climbing laser** works like **Continuous beam**, except damage per tick starts at **1** and increases by **1 per 20 ammo spent** during the current hold. Each tick spends 1 ammo.
+
+**Sniper-rifle** has a larger, faster projectile and 30% amplified recoil shake. Instead of ricochet, **PIERCE!** travels through the target and makes a hit attempt on the next target in the projectile path. Instead of **CRITOCHET!!!**, **PENETRATE!!!** guarantees a pierce on the next target in the projectile path. Its sniper-specific chance replaces ricochet. Instead of ricochet + **CRITOCHET!!!** for sniper, use **PIERCE!** + **PENETRATE!!!**.
+
+For dice-based hits, roll the weapon's damage dice; a critical hit rolls twice. Every die briefly shows rolling numbers before landing on its actual result; once rolling finishes, the numbers pop up and fall along gravity curves, then fade. The target's health is reduced by the total. Fading hit/miss/critical/ricochet/pierce text appears next to the type of hit. Damage rolls occur outside the token without a surrounding box.
+
+**Override** opens **Normal**, **Critical**, **Miss**, **Ricochet / PIERCE!**, and **CRITOCHET!!! / PENETRATE!!!**. **Critical** makes every bullet projectile a crit; **Miss** forces misses; **Ricochet** forces ricochet; **CRITOCHET!!!** forces crit ricochet. Sniper relabels ricochet as **PIERCE!** and **CRITOCHET!!!** as **PENETRATE!!!**. Ricochet overrides are disabled for laser weapons. **Normal** restores ordinary outcomes. Critical damage rolls are doubled.
+
+**Kill** uses **Shoot**'s targeting, accuracy, projectile, and other outcomes. On an ordinary **hit**, a large red X appears for a few frames, accelerates sharply, then shrinks into place on the target token and remains to mark it dead instead of floating **HIT!**. **Heal** removes that X. Other outcomes retain their **Shoot** effects.
+
+Grenade launches a round brown projectile at half bullet speed. While aiming, a red-tinted circle with an opaque red border shows an area of effect 10 feet in radius. Its centre snaps to the selected square unless **Alt** is held. GP grids assume 5 feet per square. Tokens whose squares have more than half their area inside the circle glow yellow. Any square on the map can be targeted; **Alt** targets the raw point instead of snapping. The projectile follows a parabolic path curved northwards, with arc height 20% of the source-to-target distance, then explodes with an effect as wide as the area-of-effect circle. Affected tokens darken briefly and recover. A token at the explosion centre darkens more deeply for longer and shows red **2X!!** fading text.
+
+Every token has local health, defaulting to 100 out of 100. Hover a token to show its health bar. Damage reduces health; when health reaches 0 the kill X animation takes place. **Heal** restores the target to full health and removes the X.
+
+While **Shoot** awaits a target, hovering another token shows a thick accuracy roundel at the target’s top right. Black is a miss, yellow is an ordinary hit, red is a critical hit, green is **RICOCHET!**, and rainbow is **CRITOCHET!!!**. Laser weapons show no ricochet sectors. Distance uses D&D **5-5-5** measuring on a **5-foot square** grid: orthogonal and diagonal steps cost the same. In grid cells, `distance = max(abs(column difference), abs(row difference))`; `distanceFeet = distance * 5`.
+
+```text
+totalHit     = clamp(100 - distance / 2, 0, 100)
+critical     = totalHit * 0.1
+ricochet     = totalHit * 0.1
+critRicochet = totalHit * 0.01
+hit          = totalHit - critical - ricochet - critRicochet
+miss         = 100 - totalHit
+
+For lasers: ricochet = critRicochet = 0; hit = totalHit - critical.
+```
+
 ## Animated maps
 
 The map picker accepts GIF, MP4, and WebM alongside still images. GIFs follow their file's loop settings. MP4 and WebM maps loop silently, and each viewer can pause or resume their own playback. Shared videos stream from private storage using a time-limited URL.

@@ -197,6 +197,35 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       </dialog>
 
       <div class="gp-table">
+        <ul class="gp-token-actions" id="token-actions" aria-label="Token actions" hidden>
+          <li><button class="tile gp-token-action" type="button" data-action="slash" aria-pressed="false">Slash</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="shoot" aria-pressed="false">Shoot</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="kill" aria-pressed="false">Kill</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="override" aria-pressed="false" aria-expanded="false" aria-controls="override-actions">Override</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="defend" aria-pressed="false">Defend</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="heal" aria-pressed="false">Heal</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="reload" aria-pressed="false">Reload</button></li>
+          <li><button class="tile gp-token-action" type="button" data-action="deselect" aria-keyshortcuts="Escape" title="Left click to deselect; Escape also works">Deselect</button></li>
+        </ul>
+        <ul class="gp-token-actions gp-weapons-actions" id="weapons-actions" aria-label="Weapons" hidden>
+          <li class="gp-weapons-title" role="presentation">Weapons</li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="semi-auto" aria-pressed="true">Semi-auto<span class="gp-weapon-detail">1d8 · capacity 8</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="full-auto" aria-pressed="false">Full-auto<span class="gp-weapon-detail">1d4 · capacity 32</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="grenade" aria-pressed="false">Grenade<span class="gp-weapon-detail">2d8 · capacity 4</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="laser-burst" aria-pressed="false">Laser burst<span class="gp-weapon-detail">1d10 · capacity 70 · 10 ammo</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="continuous-beam" aria-pressed="false">Continuous beam<span class="gp-weapon-detail">capacity 200 · 1 ammo = 1 damage</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="climbing-laser" aria-pressed="false">Climbing laser<span class="gp-weapon-detail">capacity 200 · +1 per tick per 20 ammo</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="shotgun" aria-pressed="false">Shotgun<span class="gp-weapon-detail">1d8 · capacity 9</span></button></li>
+          <li><button class="tile gp-token-action" type="button" data-weapon="sniper-rifle" aria-pressed="false">Sniper-rifle<span class="gp-weapon-detail">1d12 · capacity 10</span></button></li>
+        </ul>
+        <ul class="gp-token-actions gp-override-actions" id="override-actions" aria-label="Override" hidden>
+          <li class="gp-submenu-title" role="presentation">Override</li>
+          <li><button class="tile gp-token-action" type="button" data-override="normal" aria-pressed="true">Normal</button></li>
+          <li><button class="tile gp-token-action" type="button" data-override="critical" aria-pressed="false">Critical</button></li>
+          <li><button class="tile gp-token-action" type="button" data-override="miss" aria-pressed="false">Miss</button></li>
+          <li><button class="tile gp-token-action" type="button" data-override="ricochet" aria-pressed="false">Ricochet</button></li>
+          <li><button class="tile gp-token-action" type="button" data-override="critochet" aria-pressed="false">CRITOCHET!!!</button></li>
+        </ul>
         <details class="gp-map-library" id="map-library" hidden>
           <summary>Map library</summary>
           <p id="map-library-status" role="status"></p>
