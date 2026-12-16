@@ -6,6 +6,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # nat1 project
 
+## Hosted site
+
+https://infinitum-wiki.netlify.app/
+
 ## Archive accounts
 
 Open **Account** on the home page to continue as a guest or sign in with Discord. Guests can set a display name and link Discord to keep the same account on other devices. The home page and VTT share the same Supabase session for a given browser profile and site origin. See the [VTT setup guide](VTT/README.md#discord-sign-in) for the Discord redirect URLs.

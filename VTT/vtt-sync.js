@@ -374,6 +374,21 @@
           return result;
         },
       },
+      chronicles: {
+        read: () => roomRpc("vtt_chronicles_read"),
+        change: (action, data) => roomRpc("vtt_chronicles_change", { p_action: action, p_data: data }),
+        async roster() {
+          const members = await roomRpc("vtt_member_roster");
+          requireOpenRoom();
+          return members;
+        },
+        async asset(path) {
+          requireOpenRoom();
+          const blob = await downloadAsset(path);
+          requireOpenRoom();
+          return URL.createObjectURL(blob);
+        },
+      },
       watchMeasurements: (receive, status) => watchBroadcast("measurement", receive, status),
       watchTokenMovement: receive => watchBroadcast("token-movement", receive),
       async mapPlacementLimit() {
@@ -396,12 +411,17 @@
           return roomRpc("vtt_post_chat", { p_request: request, p_body: message });
         },
         async postCharacterRoll(request, roll) {
-          return roomRpc("vtt_post_character_roll", {
+          const parameters = {
             p_request: request,
             p_formula: roll.formula,
             p_label: roll.label,
             p_character_name: roll.name,
-          });
+          };
+          if (roll.rollContext !== undefined || roll.effectContext !== undefined) {
+            parameters.p_roll_context = roll.rollContext ?? null;
+            parameters.p_effect_context = roll.effectContext ?? null;
+          }
+          return roomRpc("vtt_post_character_roll", parameters);
         },
         watch(onMessages, onStatus) {
           let reading = false;

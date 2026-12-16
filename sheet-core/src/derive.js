@@ -4,7 +4,7 @@
 // Derivation engine. Pure. Conservative: applies only unambiguous data;
 // anything uncertain is FLAGGED, never blocking. User derivedOverrides win.
 // Full rules-validation engine is a later phase (cl.6).
-import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod, migrate } from './schema.js';
+import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod, migrate, normalizeGlobalModifierList } from './schema.js';
 
 // Standard full-caster spell slot table (level -> slots per spell level 1..9). 2024 unchanged.
 export const FULL_CASTER_SLOTS = [
@@ -42,6 +42,36 @@ export function effectiveScores(character) {
 }
 
 function defaultScores() { return { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }; }
+
+export function numericModifierTotal(value) {
+  return normalizeGlobalModifierList(value).reduce((sum, modifier) => {
+    if (modifier.enabled === false) return sum;
+    const raw = String(modifier.value ?? '').trim();
+    const n = Number(raw);
+    return Number.isFinite(n) ? sum + n : sum;
+  }, 0);
+}
+
+export function diceModifierExpressions(value) {
+  return normalizeGlobalModifierList(value)
+    .filter((modifier) => modifier.enabled !== false)
+    .map((modifier) => String(modifier.value ?? '').trim())
+    .filter((expression) => expression && !Number.isFinite(Number(expression)));
+}
+
+export function allModifierExpressions(value) {
+  return normalizeGlobalModifierList(value)
+    .filter((modifier) => modifier.enabled !== false)
+    .map((modifier) => String(modifier.value ?? '').trim())
+    .filter(Boolean);
+}
+
+export function appendFormulaExpression(formula, expression) {
+  const extra = String(expression || '').trim();
+  if (!extra) return formula;
+  const prefix = extra.startsWith('+') || extra.startsWith('-') ? '' : '+';
+  return `${formula}${prefix}${extra}`;
+}
 
 export function abilityMods(scores) {
   const out = {};
@@ -87,7 +117,7 @@ export function derive(character, resolved = {}) {
     else if (c.ref && !ent) flags.push(flag('unresolved-class', `class ${c.ref.name || ''} unresolved; derived stats may be incomplete`));
   }
   const saveBonusRaw = Number(character.proficiencies && character.proficiencies.saveBonus);
-  const saveBonus = (Number.isFinite(saveBonusRaw) ? saveBonusRaw : 0) + (Number(globalModifiers.savingThrow) || 0);
+  const saveBonus = (Number.isFinite(saveBonusRaw) ? saveBonusRaw : 0) + numericModifierTotal(globalModifiers.savingThrow);
   const savingThrows = {};
   for (const a of ABILITIES) {
     const expertise = saveExpertise.has(a);
@@ -119,7 +149,7 @@ export function derive(character, resolved = {}) {
     const originalAbility = s.ability; // default governing ability (rendered bold in dropdown)
     const ability = (abilityOverrides[s.id] && ABILITIES.includes(abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
     const jackBonus = jackOfAllTrades && !proficient ? Math.floor(prof / 2) : 0;
-    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + (Number(globalModifiers.skill) || 0);
+    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + numericModifierTotal(globalModifiers.skill);
     return { ...s, ability, originalAbility, proficient, expertise: exp, mod: bonus };
   });
 
@@ -175,6 +205,7 @@ export function derive(character, resolved = {}) {
 }
 
 function normSkill(s) { return SKILL_NAME_TO_ID[String(s).toLowerCase()] || String(s); }
+function nonNegativeInteger(value) { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : 0; }
 
 /** Materialize the same integer modifier used by sheet rolls for the VTT transaction. */
 export function projectInitiative(character, { required = true } = {}) {
@@ -220,7 +251,10 @@ function deriveHP(character, mods, resolved, flags) {
     let first = true;
     for (const c of classes) {
       const ent = c.entity || null;
-      const faces = ent && ent.hd && ent.hd.faces ? ent.hd.faces : null;
+      const savedFaces = Number(c.hitDiceFaces);
+      const faces = Number.isInteger(savedFaces) && savedFaces >= 2
+        ? savedFaces
+        : (ent && ent.hd && ent.hd.faces ? ent.hd.faces : null);
       const lv = Number(c.level) || 0;
       if (!faces || !lv) { ok = false; break; }
       // first level max die; subsequent average; + CON each level
@@ -257,16 +291,21 @@ function deriveSpellcasting(character, mods, prof, resolved, overrides, flags) {
     flags.push(flag('spellcasting-inferred', 'spellcasting class not resolved; slots estimated'));
   }
   let slots = computeSlots(castingLevel, spellClasses);
-  // merge player-tracked used counts
+  // merge player-tracked used counts + per-level additional slots
   const tracked = (character.spells && character.spells.slots) || {};
+  const additionalSlots = (character.spells && character.spells.additionalSlots) || {};
   slots = slots.map((s, i) => {
     const key = String(i); const t = tracked[key] || tracked[s.level] || {};
-    return { ...s, used: Number(t.used) || 0, totalTracked: t.total != null ? t.total : s.total };
+    const used = Number(t.used) || 0;
+    if (s.level === 0) return { ...s, used, totalTracked: t.total != null ? t.total : s.total };
+    const classTotal = t.total != null ? nonNegativeInteger(t.total) : nonNegativeInteger(s.total);
+    const additional = nonNegativeInteger(additionalSlots[s.level]);
+    return { ...s, used, classTotal, additional, totalTracked: classTotal + additional };
   });
 
   const globalModifiers = character.settings && character.settings.globalModifiers || {};
-  let spellSaveDC = 8 + prof + abilityModVal + (Number(globalModifiers.spellSaveDc) || 0);
-  let spellAttackBonus = prof + abilityModVal + (Number(globalModifiers.magicAttack) || 0);
+  let spellSaveDC = 8 + prof + abilityModVal + numericModifierTotal(globalModifiers.spellSaveDc);
+  let spellAttackBonus = prof + abilityModVal + numericModifierTotal(globalModifiers.magicAttack);
   spellSaveDC = applyDerivedOverride(spellSaveDC, 'spellSaveDc', overrides, flags);
   spellAttackBonus = applyDerivedOverride(spellAttackBonus, 'spellAttack', overrides, flags);
 
