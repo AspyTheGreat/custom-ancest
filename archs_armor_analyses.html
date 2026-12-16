@@ -1,0 +1,371 @@
+<!--
+SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arch's Armor Analyses</title>
+    <link rel="icon" type="image/png" href="assets/favicon.ico">
+    <style>
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: #181818;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            padding: 24px clamp(16px, 3vw, 40px);
+            max-width: 1680px;
+            margin: auto;
+        }
+
+        h1, h2 { color: #689FD9; }
+        h1 { margin: 0 0 4px; }
+        h3 { color: #e8c97a; margin-bottom: 6px; }
+
+        .secret-apostrophe {
+            color: inherit;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .secret-apostrophe:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 3px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background-color: rgba(55,55,55,0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 18px 22px;
+            margin-bottom: 20px;
+        }
+
+        .page-heading { min-width: 0; }
+        .page-subtitle { color: #aaa; margin: 0; }
+
+        .back-button {
+            flex: 0 0 auto;
+            color: #e0e0e0;
+            text-decoration: none;
+            background-color: rgba(60,60,60,0.8);
+            border: 1px solid #747474;
+            border-radius: 4px;
+            padding: 8px 14px;
+        }
+
+        .back-button:hover, .back-button:focus-visible {
+            color: white;
+            border-color: #689FD9;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) minmax(250px, 1fr);
+            align-items: stretch;
+            gap: 16px;
+        }
+
+        .section {
+            background-color: rgba(55,55,55,0.65);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .column-panel { min-width: 0; }
+        .column-panel > h2 { margin-top: 0; }
+        .control-section { margin-bottom: 18px; }
+        .control-section:last-child { margin-bottom: 0; }
+        .control-section h2 { font-size: 18px; margin: 0 0 10px; }
+
+        .hidden { display: none; }
+
+        .control-group { display: grid; gap: 6px; }
+
+        select, .my-button {
+            background-color: rgba(60,60,60,0.8);
+            color: white;
+            border: 1px solid #747474;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        select:disabled { cursor: not-allowed; opacity: 0.6; }
+
+        .mastery-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .mastery-hint { font-size: 12px; color: #aaa; margin: 4px 0 0 24px; }
+
+        /* ---- Feature dropdown ---- */
+        #armor-features-section { padding: 0; }
+        #armor-features-section summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #689FD9;
+            list-style-position: inside;
+        }
+
+        #armor-features-section[open] summary { border-bottom: 1px solid #444; }
+        .feature-count { color: #aaa; font-size: 12px; font-weight: normal; }
+        .feature-dropdown-content { padding: 12px 15px; }
+
+        #points-readout {
+            font-weight: bold;
+            color: #689FD9;
+            margin-bottom: 8px;
+        }
+
+        #validation-message {
+            color: #ff4444;
+            font-weight: bold;
+            font-size: 14px;
+            min-height: 1.2em;
+            margin-bottom: 8px;
+        }
+
+        .feature-option {
+            display: block;
+            padding: 8px 10px;
+            margin-bottom: 4px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .feature-option:hover { background-color: rgba(51,51,51,0.9); }
+
+        .feature-name { font-weight: bold; }
+        .feature-meta { color: #888; margin-left: 6px; }
+        .feature-description { display: block; color: #ccc; margin: 4px 0 0 22px; }
+        .feature-effects { margin: 4px 0 0 22px; color: #ccc; }
+        .empty-note { color: #888; }
+
+        /* ---- Selection details ---- */
+        #latest-selection-title { margin: 0 0 8px; color: #e8c97a; }
+        #latest-selection-description { margin-top: 0; color: #ccc; }
+
+        .selection-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .selection-stat {
+            background-color: rgba(42,42,42,0.85);
+            border-radius: 6px;
+            padding: 9px 11px;
+        }
+
+        .selection-stat-label { display: block; font-size: 12px; color: #aaa; }
+        .selection-stat-value { color: #e8c97a; font-weight: bold; }
+
+        .selection-content { padding-bottom: 135px; }
+        .armor-illustration {
+            position: absolute;
+            right: 16px;
+            bottom: 12px;
+            width: min(155px, 36%);
+            margin: 0;
+            color: #689FD9;
+            opacity: 0.78;
+            pointer-events: none;
+        }
+
+        .armor-illustration svg { display: block; width: 100%; height: auto; }
+        #selection-column { position: relative; overflow: hidden; }
+
+        /* ---- Cumulative output ---- */
+        #ac-reading {
+            font-size: 22px;
+            font-weight: bold;
+            color: #689FD9;
+            border: 1px solid #689FD9;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        #cumulative-features { margin: 0 0 16px 0; padding-left: 22px; }
+        #cumulative-features li { margin-bottom: 4px; }
+
+        #cost-weight-section {
+            border-top: 1px solid #555;
+            padding-top: 10px;
+        }
+
+        #total-cost, #total-weight {
+            font-weight: bold;
+            color: #e8c97a;
+        }
+
+        .totals-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 12px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .totals-row .total-box {
+            background-color: rgba(42,42,42,0.85);
+            border-radius: 6px;
+            padding: 10px 16px;
+            text-align: center;
+            min-width: 140px;
+        }
+
+        .total-box .total-label { display: block; font-size: 12px; color: #888; }
+        .total-box .total-value { font-size: 18px; }
+
+        .breakdown { font-size: 12px; color: #888; margin: 4px 0 0; }
+
+        @media (max-width: 1050px) {
+            .workspace-grid { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); }
+            #summary-column { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 14px; }
+            .page-header { align-items: flex-start; padding: 15px; }
+            .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+            #summary-column { grid-column: auto; }
+            .armor-illustration { width: 115px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="page-header">
+        <div class="page-heading">
+            <h1>Arch<a class="secret-apostrophe" href="GP/index.html" title="Open GP">'</a>s Armor Analyses</h1>
+            <p class="page-subtitle">Plan and analyze D&amp;D armor: type, profile, features, AC, cost, weight, and modification points.</p>
+        </div>
+        <a class="back-button" href="experimental.html" aria-label="Back to Experimental">&larr; Back</a>
+    </header>
+
+    <main class="workspace-grid">
+        <section class="section column-panel" id="controls-column" aria-label="Armor selections">
+            <h2>Selections</h2>
+
+            <div class="control-section" id="armor-type-section">
+                <h2>Armor Type</h2>
+                <div class="control-group">
+                    <label for="armor-type-select">Armor type:</label>
+                    <select id="armor-type-select">
+                        <option value="">Select an armor type</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-section hidden" id="armor-profile-section">
+                <h2>Armor Profile</h2>
+                <div class="control-group">
+                    <label for="armor-profile-select">Armor profile:</label>
+                    <select id="armor-profile-select">
+                        <option value="">Select an armor profile</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-section" id="armor-mastery-section">
+                <label class="mastery-label">
+                    <input type="checkbox" id="armor-mastery-checkbox">
+                    Armor Mastery
+                </label>
+                <p class="mastery-hint">Reveals additional armor features and grants 1 extra modification point.</p>
+            </div>
+
+            <details class="section hidden" id="armor-features-section">
+                <summary>
+                    <span>Armor Features</span>
+                    <span class="feature-count" id="feature-count">0 selected</span>
+                </summary>
+                <div class="feature-dropdown-content">
+                    <div id="points-readout"></div>
+                    <div id="validation-message" role="alert"></div>
+                    <div id="armor-features-list"></div>
+                </div>
+            </details>
+        </section>
+
+        <section class="section column-panel" id="selection-column" aria-labelledby="selection-heading">
+            <div class="selection-content">
+                <h2 id="selection-heading">Selection Details</h2>
+                <h3 id="latest-selection-title">Choose an armor selection</h3>
+                <p id="latest-selection-description" class="empty-note">Details for your latest selection will appear here.</p>
+                <div class="selection-stat-grid" id="selection-stat-grid"></div>
+            </div>
+            <figure class="armor-illustration">
+                <svg viewBox="0 0 160 170" role="img" aria-labelledby="armor-art-title">
+                    <title id="armor-art-title">Stylized armor cuirass</title>
+                    <path d="M56 18 35 27 16 48l18 20 12-10-4 93h76l-4-93 12 10 18-20-19-21-21-9-24 16-24-16Z"
+                          fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="m56 18 24 16 24-16M80 34v117M44 76h72M43 101h74"
+                          fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="80" cy="58" r="5" fill="currentColor"/>
+                </svg>
+            </figure>
+        </section>
+
+        <section class="section column-panel" id="summary-column" aria-labelledby="summary-heading">
+            <h2 id="summary-heading">Cumulative Armor</h2>
+            <div id="ac-reading">AC: not selected</div>
+            <div class="totals-row">
+                <div class="total-box">
+                    <span class="total-label">Modification Points</span>
+                    <span class="total-value" id="total-modification-points">0 / 0</span>
+                </div>
+                <div class="total-box">
+                    <span class="total-label">Strength Requirement</span>
+                    <span class="total-value" id="strength-requirement">None</span>
+                </div>
+            </div>
+            <ul id="cumulative-features">
+                <li class="empty-note">Select an armor type and profile to see cumulative features.</li>
+            </ul>
+            <div id="cost-weight-section">
+                <h3>Cost &amp; Weight</h3>
+                <div class="totals-row">
+                    <div class="total-box">
+                        <span class="total-label">Total Cost</span>
+                        <span class="total-value" id="total-cost">0 GP</span>
+                    </div>
+                    <div class="total-box">
+                        <span class="total-label">Weight</span>
+                        <span class="total-value" id="total-weight">0 lbs</span>
+                    </div>
+                </div>
+                <p class="breakdown" id="cost-breakdown">Type 0 GP + Profile 0 GP + Features 0 GP</p>
+                <p class="breakdown" id="weight-breakdown">Type 0 lbs + Profile 0 lbs + Features 0 lbs</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/armor_analyses.js"></script>
+</body>
+</html>
