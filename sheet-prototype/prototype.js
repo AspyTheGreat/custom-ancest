@@ -5,8 +5,8 @@
 // Layout per requirements:
 //  Page 1 (Stats): 3 equal vertical columns.
 //   Col1 (two pieces, break ~2/3 down):
-//     piece1: ability scores+mods thin column + right column [inspiration, proficiency bonus, saving throws, skills]
-//     piece2: passive perception, tool proficiencies & custom skill, other proficiencies & languages
+//     piece1: ability scores+mods thin column + right column [inspiration, proficiency bonus, saving throws, skills, passive perception, senses]
+//     piece2: tool proficiencies & custom skill, other proficiencies & languages
 //   Col2: AC/initiative/speed row, Hit Points, attacks, equipment
 //   Col3: Short/Long rest buttons, 6 other-resource boxes (2x3, editable), tall features & traits
 //  Page 2 (Background): appearance/backstory + personality traits/ideals/bonds/flaws (moved here)
@@ -16,7 +16,7 @@
 // Per-skill governing-ability dropdown (default = original ability, in bold).
 import {
   createCharacter, derive,
-  renderEntries, renderInline, serialize, SKILLS, ABILITIES,
+  renderEntries, renderInline, serialize, SKILLS, SENSES, defaultSenses, ABILITIES,
   createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
   addEntryToCharacter, hasMartialWeaponProficiency, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
   normalizeSlotProgression, extractClassSlotProgression,
@@ -518,9 +518,14 @@ function applyCharacterDefaults(c) {
   c.proficiencies.tools = c.proficiencies.tools || [];
   c.proficiencies.customSkills = c.proficiencies.customSkills || [];
   c.proficiencies.skillAbilityOverrides = c.proficiencies.skillAbilityOverrides || {};
+  if (!c.proficiencies.reliableTalent || typeof c.proficiencies.reliableTalent !== 'object' || Array.isArray(c.proficiencies.reliableTalent)) c.proficiencies.reliableTalent = {};
   c.hp = c.hp || {};
   if (!c.hp.hitDiceSpent || typeof c.hp.hitDiceSpent !== 'object' || Array.isArray(c.hp.hitDiceSpent)) c.hp.hitDiceSpent = {};
   c.movement = c.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
+  c.senses = c.senses && typeof c.senses === 'object' && !Array.isArray(c.senses) ? c.senses : defaultSenses();
+  for (const { key } of SENSES) {
+    if (!c.senses[key] || typeof c.senses[key] !== 'object' || Array.isArray(c.senses[key])) c.senses[key] = { state: 'white', value: null };
+  }
   c.resources = Array.isArray(c.resources) ? c.resources : [];
   c.attacks = Array.isArray(c.attacks) ? c.attacks : [];
   c.settings = mergeSheetSettings(c.settings);
@@ -658,6 +663,33 @@ function checkFormula(mod) {
   const safe = normaliseMod(mod);
   const die = safeCoreDie();
   return safe === 0 ? die : `${die}${safe > 0 ? '+' : ''}${safe}`;
+}
+
+function checkFormulaWithReliable(mod, reliable) {
+  const formula = checkFormula(mod);
+  if (!reliable) return formula;
+  const die = safeCoreDie();
+  if (!formula.startsWith(die)) return formula;
+  return `${die}r10<10${formula.slice(die.length)}`;
+}
+
+function customSkillKey(cs, index) {
+  const raw = cs && cs.id != null && String(cs.id) ? String(cs.id) : String(index);
+  return `custom-${raw.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
+function skillIsReliableTalent(key) {
+  const map = character && character.proficiencies && character.proficiencies.reliableTalent;
+  return !!(map && map[key] === 'reliable');
+}
+
+function skillCheckFormula(mod, key) {
+  return checkFormulaWithReliable(mod, skillIsReliableTalent(key));
+}
+
+function skillCheckFormulaWithGlobal(mod, key) {
+  const modifiers = (character.settings.globalModifiers && character.settings.globalModifiers.skill) || [];
+  return appendDiceExpressions(skillCheckFormula(mod, key), modifiers);
 }
 
 function appendDiceExpressions(formula, value) {
@@ -1308,7 +1340,9 @@ function bindViewControls() {
   for (const [key, state] of [['spellToggle', spellUi], ['featureToggle', featureUi], ['itemToggle', itemUi]]) {
     const attribute = key.replace('Toggle', '-toggle');
     root.querySelectorAll(`[data-${attribute}]`).forEach(button => button.addEventListener('click', () => {
-      toggleSet(state.expanded, button.dataset[key]);
+      const id = button.dataset[key];
+      toggleSet(state.expanded, id);
+      if (attribute === 'spell-toggle' && !state.expanded.has(id)) state.editing.delete(id);
       render();
     }));
   }
@@ -1622,6 +1656,18 @@ function render() {
   });
   // spells (page 3): collapsible + settings
   root.querySelectorAll('[data-spell-settings]').forEach((btn) => btn.addEventListener('click', () => { toggleSet(spellUi.editing, btn.dataset.spellSettings); render(); }));
+  root.querySelectorAll('[data-spell-class]').forEach((select) => select.addEventListener('change', () => {
+    if (LIVE || !character) return;
+    const [list, rawIndex] = select.dataset.spellClass.split('.');
+    const spell = character.spells && character.spells[list] && character.spells[list][Number(rawIndex)];
+    if (!spell) return;
+    const selected = characterSpellClasses().find((entry) => entry.key === select.value) || null;
+    spell.spellClass = selected ? selected.key : null;
+    spell.spellcastingAbility = selected && selected.ability ? selected.ability : null;
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
   root.querySelectorAll('[data-spell-remaining]').forEach((input) => {
     input.addEventListener('input', () => input.setCustomValidity(''));
     input.addEventListener('change', () => {
@@ -1630,11 +1676,12 @@ function render() {
       if (!Number.isInteger(level) || level < 1) return;
       const slot = (d.spellcasting.slots || []).find((entry) => entry && entry.level === level);
       if (!slot) return;
+      input.setCustomValidity('');
       const total = Math.max(0, Number(slot.totalTracked ?? slot.total) || 0);
       const raw = input.value.trim();
       const remaining = Number(raw);
-      if (raw === '' || !Number.isInteger(remaining) || remaining < 0 || remaining > total) {
-        input.setCustomValidity(`Current spell slots must be a whole number from 0 to ${total}.`);
+      if (raw === '' || !Number.isInteger(remaining) || remaining < 0) {
+        input.setCustomValidity('Current spell slots must be a whole number of 0 or more.');
         input.reportValidity();
         return;
       }
@@ -1645,7 +1692,34 @@ function render() {
       void persist();
       render();
     });
+    input.addEventListener('wheel', (event) => {
+      if (LIVE || input.disabled || document.activeElement !== input || event.deltaY === 0) return;
+      event.preventDefault();
+      const level = Number(input.dataset.spellRemaining);
+      if (!Number.isInteger(level) || level < 1) return;
+      const current = Number(input.value);
+      if (!Number.isInteger(current)) return;
+      const next = Math.max(0, current + (event.deltaY < 0 ? 1 : -1));
+      if (next === current) return;
+      input.value = String(next);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      const replacement = root.querySelector(`[data-spell-remaining="${level}"]`);
+      if (replacement && !replacement.disabled) replacement.focus({ preventScroll: true });
+    }, { passive: false });
   });
+  root.querySelectorAll('[data-spell-step]').forEach((btn) => btn.addEventListener('click', () => {
+    if (LIVE || !character) return;
+    const input = btn.closest('.spell-level__slot')?.querySelector('[data-spell-remaining]');
+    if (!input || input.disabled) return;
+    const level = Number(input.dataset.spellRemaining);
+    if (!Number.isInteger(level) || level < 1) return;
+    const current = Number(input.value);
+    if (!Number.isInteger(current)) return;
+    const next = Math.max(0, current + Number(btn.dataset.spellStep));
+    if (next === current) return;
+    input.value = String(next);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }));
   root.querySelectorAll('[data-spell-circle]').forEach((btn) => btn.addEventListener('click', () => {
     const [list, rawIndex] = btn.dataset.spellCircle.split('.');
     const spell = character.spells && character.spells[list] && character.spells[list][Number(rawIndex)];
@@ -1793,7 +1867,7 @@ function classSettingsPanel(d) {
         </label>
         <button type="button" class="feature-add" data-additional-spell-level-add aria-label="Add spell level" title="Add spell level">+</button>
       </div>` : ''}
-      <table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>ADDITIONAL</th><th>TOTAL</th><th>EXPENDED</th></tr></thead><tbody>${slotRows}</tbody></table>
+      <table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>ADDITIONAL</th></tr></thead><tbody>${slotRows}</tbody></table>
     </section>
     <section class="class-settings-panel__section">
       <div class="section-title">OTHER CLASS SETTINGS</div>
@@ -1824,20 +1898,16 @@ function nextAdditionalSpellLevel() {
 }
 
 function additionalSpellSlotRows(s) {
-  const slots = Array.isArray(s.slots) ? s.slots : [];
   const extras = (character.spells && character.spells.additionalSlots) || {};
   const enablingAdditionalLevels = !!(character.spells && character.spells.enableAdditionalSpellLevels);
   const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   if (enablingAdditionalLevels) levels.push(...additionalSpellLevelList());
   return levels.map((level) => {
-    const slot = slots.find((x) => x.level === level) || {};
     const additional = nonNegativeInteger(extras[level]);
-    const total = Number(slot.totalTracked ?? ((Number(slot.classTotal) || 0) + additional)) || 0;
-    const used = Number(slot.used) || 0;
     const remove = enablingAdditionalLevels && level > 9
       ? `<button type="button" class="rm additional-spell-levels__remove" data-additional-spell-level-remove="${level}" title="Remove spell level ${level}" aria-label="Remove spell level ${level}">x</button>`
       : '';
-    return `<tr data-additional-slot-level="${level}"><td>${level}${remove}</td><td><input type="number" min="0" step="1" data-path="spells.additionalSlots.${level}" value="${additional}"></td><td>${total}</td><td><input type="number" min="0" step="1" data-path="spells.slots.${level}.used" value="${esc(used)}"></td></tr>`;
+    return `<tr data-additional-slot-level="${level}"><td>${level}${remove}</td><td><input type="number" min="0" step="1" data-path="spells.additionalSlots.${level}" value="${additional}"></td></tr>`;
   }).join('');
 }
 
@@ -1946,19 +2016,21 @@ function page1(d) {
   const skills = SKILLS.map((s) => {
     const sk = d.skills.find((x) => x.id === s.id);
     const label = `${s.name} check`;
-    const formula = checkFormulaWithGlobal(sk.mod, 'skill');
+    const formula = skillCheckFormulaWithGlobal(sk.mod, s.id);
     return `
     <div class="skill">
       ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
-      <button type="button" class="skill__name rollable" data-roll-formula="${checkFormula(sk.mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
+      <button type="button" class="skill__name rollable" data-roll-formula="${skillCheckFormula(sk.mod, s.id)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
       ${abilityDropdown(sk)}
-      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(sk.mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
+      <button type="button" class="skill__mod rollable" data-roll-formula="${skillCheckFormula(sk.mod, s.id)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
     </div>`;
   }).join('');
 
   const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => {
     const customMod = customSkillMod(cs, d);
     const customLabel = `${cs.name || 'Custom skill'} check`;
+    const key = customSkillKey(cs, i);
+    const formula = skillCheckFormulaWithGlobal(customMod, key);
     return `
     <div class="skill custom-skill">
       ${stateCircle(proficiencyState(!!cs.proficient, !!cs.expertise), 'custom-skill-circle', i, cs.name || 'Custom skill')}
@@ -1966,16 +2038,24 @@ function page1(d) {
       <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability">
         ${ABILITIES.map((a) => `<option value="${a}" ${cs.ability === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
       </select>
-      <button type="button" class="skill__mod rollable" data-roll-formula="${checkFormula(customMod)}" data-roll-full-formula="${checkFormulaWithGlobal(customMod, 'skill')}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${checkFormulaWithGlobal(customMod, 'skill')})">${fmtMod(customMod)}</button>
+      <button type="button" class="skill__mod rollable" data-roll-formula="${skillCheckFormula(customMod, key)}" data-roll-full-formula="${formula}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${formula})">${fmtMod(customMod)}</button>
       <button type="button" class="rm" data-remove-custom="${i}" title="remove">x</button>
     </div>`;
   }).join('');
   const skillOptions = `
     <div class="skill-options">
-      ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
-      ${check('Guidance', !!character.proficiencies.guidance, 'proficiencies.guidance')}
       ${showGlobalModifiers.skill ? globalModifierEditor('skill', 'Skill modifier') : ''}
     </div>`;
+  const sensesList = SENSES.map(({ key, name }) => {
+    const entry = (character.senses && character.senses[key]) || {};
+    const state = entry.state || 'white';
+    return `
+    <div class="sense">
+      ${stateCircle(state, 'sense-circle', key, name)}
+      <span class="sense__name">${esc(name)}</span>
+      <input class="sense__value" type="number" min="0" step="1" data-path="senses.${key}.value" value="${esc(entry.value ?? '')}" placeholder="ft" aria-label="${esc(name)} range in feet" title="${esc(name)} range in feet">
+    </div>`;
+  }).join('');
 
   const realResourceCount = (character.resources || []).length;
   const resources = d.resources.map((r, i) => {
@@ -2054,6 +2134,8 @@ function page1(d) {
               <div class="prof-bonus box"><span class="f__label">PROFICIENCY BONUS</span><div class="big">${fmtMod(d.proficiencyBonus)}</div></div>
               <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}</div>
               <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div>${skillOptions}</div>
+              <div class="box passive-perception-box"><div class="section-title">PASSIVE PERCEPTION</div><div class="passive-perception__value">${d.passivePerception}</div></div>
+              <div class="box senses-box"><div class="section-title">SENSES</div><div class="senses-list">${sensesList}</div></div>
             </div>
           </div>
         </div>
@@ -2078,7 +2160,6 @@ function page1(d) {
           <div class="combat__item"><span class="f__label">INITIATIVE</span>${numField('', d.initiative, 'derivedOverrides.initiative', `class="ac-in" placeholder="${d.mods.dex}"`)}
             <button type="button" class="initiative-roll rollable" data-roll-formula="${checkFormula(d.initiative)}" data-roll-full-formula="${checkFormulaWithExpressions(d.initiative, character.settings.initiative.modifier)}" data-roll-label="Initiative" data-roll-mode="${esc(character.settings.initiative.rollMode)}" title="Roll initiative (${checkFormulaWithExpressions(d.initiative, character.settings.initiative.modifier)})">Roll</button>
           </div>
-          <div class="combat__item combat__item--passive"><span class="f__label">PASSIVE PERCEPTION</span><div class="combat__num">${d.passivePerception}</div></div>
         </div>
         <div class="box speeds-section">
           <div class="movement-row">${movementFields}</div>
@@ -2200,12 +2281,29 @@ function page2(d) {
 // ================= PAGE 3 (Spells) =================
 function page3(d) {
   const s = d.spellcasting;
+  const spellClasses = characterSpellClasses();
+  const seenClassNames = new Set();
+  const classOptionList = spellClasses.filter((entry) => {
+    if (seenClassNames.has(entry.name)) return false;
+    seenClassNames.add(entry.name);
+    return true;
+  });
+  const currentClass = s.spellcastingClass || '';
+  const classFallback = currentClass && !classOptionList.some((entry) => entry.name === currentClass)
+    ? `<option value="${esc(currentClass)}" selected>${esc(currentClass)}</option>`
+    : '';
+  const classOptions = classOptionList
+    .map((entry) => `<option value="${esc(entry.name)}"${currentClass === entry.name ? ' selected' : ''}>${esc(entry.label)}</option>`)
+    .join('');
+  const currentAbility = (s.spellcastingAbility || '').toLowerCase();
+  const abilityOptions = `<option value=""${currentAbility ? '' : ' selected'}>—</option>`
+    + ABILITIES.map((ability) => `<option value="${ability}"${currentAbility === ability ? ' selected' : ''}>${ABILITY_LABEL[ability]}</option>`).join('');
   return el(`
   <div class="page3">
     <div class="spellcast-top">
       <div class="sc-left">
-        <label class="f sc-class"><span class="f__label">SPELLCASTING CLASS</span><input class="f__input" data-path="spells.spellcastingClass" value="${esc(s.spellcastingClass || '')}"></label>
-        <label class="f sc-ability"><span class="f__label">SPELLCASTING ABILITY</span><input class="f__input" data-path="spells.spellcastingAbility" value="${esc((s.spellcastingAbility || '').toUpperCase())}"></label>
+        <label class="f sc-class"><span class="f__label">SPELLCASTING CLASS</span><select class="f__input" data-path="spells.spellcastingClass"><option value=""${currentClass ? '' : ' selected'}>—</option>${classFallback}${classOptions}</select></label>
+        <label class="f sc-ability"><span class="f__label">SPELLCASTING ABILITY</span><select class="f__input" data-path="spells.spellcastingAbility">${abilityOptions}</select></label>
       </div>
       <div class="sc-right">
         <div class="box stat"><span class="f__label">SPELL SAVE DC</span><div class="big">${esc(appendDiceExpressions(String(s.spellSaveDC), character.settings.globalModifiers.spellSaveDc))}</div></div>
@@ -2296,7 +2394,13 @@ function spellsByLevel(s) {
         <span class="spell-level__total" title="Slots total">${esc(totalText)}</span>
         ${level === 0
           ? `<span class="spell-level__remaining" title="Slots remaining">${esc(remainingText)}</span>`
-          : `<input class="spell-level__slot-input" type="number" min="0" step="1" data-spell-remaining="${level}" value="${esc(remainingText)}" aria-label="${esc(label)} current spell slots" title="${LIVE ? 'Current spell slots (read-only in shared view)' : 'Current spell slots'}"${LIVE ? ' disabled' : ''}>`}
+          : `<span class="spell-level__slot">
+              <span class="spell-level__slot-stepper">
+                <button type="button" class="spell-level__slot-step" data-spell-step="1" data-spell-step-level="${level}" tabindex="-1" aria-label="Increase ${esc(label)} current spell slots" title="Increase current spell slots"${LIVE ? ' disabled' : ''}>▲</button>
+                <button type="button" class="spell-level__slot-step" data-spell-step="-1" data-spell-step-level="${level}" tabindex="-1" aria-label="Decrease ${esc(label)} current spell slots" title="Decrease current spell slots"${LIVE ? ' disabled' : ''}>▼</button>
+              </span>
+              <input class="spell-level__slot-input" type="number" min="0" step="1" data-spell-remaining="${level}" value="${esc(remainingText)}" aria-label="${esc(label)} current spell slots" title="${LIVE ? 'Current spell slots (read-only in shared view)' : 'Current spell slots'}"${LIVE ? ' disabled' : ''}>
+            </span>`}
       </div>
       ${(groups.get(level) || []).map((e) => spellEntry(e.k, e.idx, e.list)).join('')}
     </div>`;
@@ -2333,9 +2437,6 @@ function spellEntry(k, idx, list) {
   const source = k.source || sp.source || '';
   const basePath = list === 'prepared' ? `spells.prepared.${idx}` : `spells.known.${idx}`;
   const snapPath = `${basePath}.snapshot`;
-  const desc = expanded
-    ? rich((Array.isArray(sp.entries) ? sp.entries : []).map((e) => typeof e === 'string' ? e : '').filter(Boolean).join(' ')) || (() => { try { return renderEntries(sp.entries || []); } catch { return ''; } })()
-    : '';
   return `
   <section class="spell${expanded ? ' is-expanded' : ''}${editing ? ' is-editing' : ''}" data-spell-key="${key}">
     <div class="spell__header">
@@ -2346,31 +2447,139 @@ function spellEntry(k, idx, list) {
         ${source ? `<span class="spell__subtitle">${esc(source)}</span>` : ''}
       </button>
       <div class="spell__actions">
-        <button type="button" class="spell__settings" data-spell-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Spell settings" title="Settings">⚙</button>
+        <button type="button" class="spell__info" data-spell-toggle="${key}" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="Spell info" title="Spell info"><span class="spell__info-glyph" aria-hidden="true">i</span></button>
+        ${expanded ? `<button type="button" class="spell__settings${editing ? ' is-active' : ''}" data-spell-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Spell settings" title="Spell settings">⚙</button>` : ''}
         ${editing ? `<button type="button" class="spell__remove" data-spell-remove="${key}" data-spell-list="${list}" data-spell-idx="${idx}" aria-label="Delete spell" title="Delete spell">${TRASH_SVG}</button>` : ''}
       </div>
     </div>
-    ${expanded ? `<div class="spell__desc">${desc ? `<div class="spell__desc-body">${desc}</div>` : '<span class="muted">No description.</span>'}</div>` : ''}
-    ${editing ? spellSettings(sp, snapPath, key, list, idx, name) : ''}
+    ${expanded ? (editing ? spellSettings(k, sp, basePath, snapPath, key, list, idx, name) : spellInfo(sp)) : ''}
   </section>`;
 }
 
-function spellSettings(sp, snapPath, key, list, idx, name) {
+function characterSpellClasses() {
+  return sheetResolvedClasses().map((classEntry, index) => {
+    const ref = (classEntry && classEntry.ref) || {};
+    const entity = (classEntry && classEntry.entity) || {};
+    const name = String(ref.name || entity.name || '').trim();
+    if (!name) return null;
+    const source = String(ref.source || entity.source || '').trim();
+    const ability = typeof entity.spellcastingAbility === 'string'
+      ? entity.spellcastingAbility.toLowerCase()
+      : '';
+    return {
+      index,
+      name,
+      key: classOptionValue({ name, source }),
+      label: classOptionLabel({ name, source }),
+      ability: ABILITIES.includes(ability) ? ability : '',
+    };
+  }).filter(Boolean);
+}
+
+function spellAbility(value) {
+  const ability = typeof value === 'string' ? value.toLowerCase() : '';
+  return ABILITIES.includes(ability) ? ability : '';
+}
+
+function spellSelectOptions(options, selected) {
+  const list = options.map(([value, label]) => [String(value), label]);
+  const current = selected == null ? '' : String(selected);
+  if (current && !list.some(([value]) => value === current)) list.push([current, current]);
+  return list.map(([value, label]) =>
+    `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
+}
+
+function spellSettings(spell, sp, basePath, snapPath, key, list, idx, name) {
   const comp = (sp.components && typeof sp.components === 'object') ? sp.components : {};
-  const mText = componentMaterialText(comp.m) || (typeof comp.mText === 'string' ? comp.mText : '');
+  const mText = typeof comp.mText === 'string' ? comp.mText : componentMaterialText(comp.m);
+
+  const spellClasses = characterSpellClasses();
+  const savedClass = typeof spell.spellClass === 'string' ? spell.spellClass : '';
+  const selectedClass = spellClasses.find((entry) => entry.key === savedClass) || null;
+  const currentAbility = spellAbility(spell.spellcastingAbility) || (selectedClass ? selectedClass.ability : '');
+  const unknownClass = savedClass && !selectedClass
+    ? `<option value="${esc(savedClass)}" selected>${esc(savedClass.replace('|', ' (').replace(/\|$/, '') + (savedClass.includes('|') ? ')' : ''))}</option>`
+    : '';
+
+  const castingTimeValue = spellCastingTimeText(sp);
+  const rangeValue = spellRangeText(sp);
+  const durationValue = spellDurationText(sp);
+  const descriptionValue = spellDescriptionText(sp);
+  const concentrationValue = spellConcentration(sp);
+  const schoolOptions = Object.entries(SPELL_SCHOOL_NAMES).filter(([school]) => school !== 'O' && school !== 'X');
+
   return `
   <div class="spell__edit">
-    <label class="f__label">CASTING TIME</label><div class="spell__field">${esc(spellCastingTime(sp.time)) || '<span class="muted">—</span>'}</div>
-    <label class="f__label">RANGE</label><div class="spell__field">${esc(spellRange(sp.range)) || '<span class="muted">—</span>'}</div>
-    <label class="f__label">COMPONENTS</label>
-    <div class="spell__comps">
-      <label><input type="checkbox" data-path="${snapPath}.components.v" ${comp.v ? 'checked' : ''}> V</label>
-      <label><input type="checkbox" data-path="${snapPath}.components.s" ${comp.s ? 'checked' : ''}> S</label>
-      <label><input type="checkbox" data-path="${snapPath}.components.m" ${(comp.m != null && comp.m !== '' && comp.m !== false) ? 'checked' : ''}> M</label>
-      <input type="text" class="spell__m" data-path="${snapPath}.components.mText" value="${esc(mText)}" placeholder="material components" aria-label="Material components">
+    <div class="spell__setting">
+      <span class="f__label">CLASS</span>
+      <div class="spell__controls">
+        <select class="spell__input spell__select" data-spell-class="${esc(key)}" aria-label="Spell class"${LIVE ? ' disabled' : ''}>
+          <option value=""${savedClass ? '' : ' selected'}>Default</option>
+          ${unknownClass}
+          ${spellClasses.map((entry) => `<option value="${esc(entry.key)}"${entry.key === savedClass ? ' selected' : ''}>${esc(entry.label)}</option>`).join('')}
+        </select>
+      </div>
     </div>
-    <label class="f__label">SCHOOL</label><div class="spell__field">${esc(spellSchool(sp.school)) || '<span class="muted">—</span>'}</div>
-    <label class="f__label">DURATION</label><div class="spell__field">${esc(spellDuration(sp.duration)) || '<span class="muted">—</span>'}</div>
+    <div class="spell__setting">
+      <span class="f__label">SPELLCASTING ABILITY</span>
+      <div class="spell__controls">
+        <select class="spell__input spell__select" data-path="${basePath}.spellcastingAbility" aria-label="Spellcasting ability"${LIVE ? ' disabled' : ''}>
+          <option value=""${currentAbility ? '' : ' selected'}>Default</option>
+          ${ABILITIES.map((ability) => `<option value="${ability}"${currentAbility === ability ? ' selected' : ''}>${ABILITY_LABEL[ability]}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">CASTING TIME</span>
+      <div class="spell__controls">
+        <input class="spell__input spell__text" type="text" data-path="${snapPath}.castingTime" value="${esc(castingTimeValue)}" placeholder="e.g. 1 action" aria-label="Casting time"${LIVE ? ' disabled' : ''}>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">RANGE</span>
+      <div class="spell__controls">
+        <input class="spell__input spell__text" type="text" data-path="${snapPath}.rangeText" value="${esc(rangeValue)}" placeholder="e.g. 60 feet" aria-label="Range"${LIVE ? ' disabled' : ''}>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">COMPONENTS</span>
+      <div class="spell__comps">
+        <label><input type="checkbox" data-path="${snapPath}.components.v" ${comp.v ? 'checked' : ''}${LIVE ? ' disabled' : ''}> V</label>
+        <label><input type="checkbox" data-path="${snapPath}.components.s" ${comp.s ? 'checked' : ''}${LIVE ? ' disabled' : ''}> S</label>
+        <label><input type="checkbox" data-path="${snapPath}.components.m" ${(comp.m != null && comp.m !== '' && comp.m !== false) ? 'checked' : ''}${LIVE ? ' disabled' : ''}> M</label>
+        <input type="text" class="spell__m" data-path="${snapPath}.components.mText" value="${esc(mText)}" placeholder="material components" aria-label="Material components"${LIVE ? ' disabled' : ''}>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">SCHOOL</span>
+      <div class="spell__controls">
+        <select class="spell__input spell__select" data-path="${snapPath}.school" aria-label="Spell school"${LIVE ? ' disabled' : ''}>
+          <option value=""${sp.school ? '' : ' selected'}>None</option>
+          ${spellSelectOptions(schoolOptions, sp.school || '')}
+        </select>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">DURATION</span>
+      <div class="spell__controls">
+        <input class="spell__input spell__text" type="text" data-path="${snapPath}.durationText" value="${esc(durationValue)}" placeholder="e.g. up to 1 minute" aria-label="Duration"${LIVE ? ' disabled' : ''}>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">CONCENTRATION</span>
+      <div class="spell__controls">
+        <label class="spell__switch">
+          <input type="checkbox" data-path="${snapPath}.concentration" ${concentrationValue ? 'checked' : ''}${LIVE ? ' disabled' : ''} aria-label="Concentration">
+          <span class="spell__switch-text">Requires concentration</span>
+        </label>
+      </div>
+    </div>
+    <div class="spell__setting">
+      <span class="f__label">DESCRIPTION</span>
+      <div class="spell__controls">
+        <textarea class="spell__input spell__textarea" rows="4" data-path="${snapPath}.description" placeholder="Spell description" aria-label="Spell description"${LIVE ? ' disabled' : ''}>${esc(descriptionValue)}</textarea>
+      </div>
+    </div>
   </div>`;
 }
 
@@ -2381,10 +2590,84 @@ function componentMaterialText(m) {
   return String(m);
 }
 
+function spellCastingTimeText(sp) {
+  if (sp && typeof sp.castingTime === 'string') return sp.castingTime;
+  return spellCastingTime(sp && sp.time);
+}
+
+function spellRangeText(sp) {
+  if (sp && typeof sp.rangeText === 'string') return sp.rangeText;
+  return spellRange(sp && sp.range);
+}
+
+function spellDurationText(sp) {
+  if (sp && typeof sp.durationText === 'string') return sp.durationText;
+  return spellDuration(sp && sp.duration).replace(/^Concentration,\s*/i, '');
+}
+
+function spellConcentration(sp) {
+  if (sp && typeof sp.concentration === 'boolean') return sp.concentration;
+  const duration = sp && sp.duration;
+  const arr = Array.isArray(duration) ? duration : (duration ? [duration] : []);
+  return arr.some((entry) => entry && typeof entry === 'object' && entry.concentration === true);
+}
+
+function spellDurationDisplay(sp) {
+  const text = spellDurationText(sp);
+  if (!spellConcentration(sp)) return text;
+  if (/^concentration\b/i.test(text)) return text;
+  return text ? `Concentration, ${text}` : 'Concentration';
+}
+
+function spellComponentsText(comp) {
+  const c = (comp && typeof comp === 'object') ? comp : {};
+  const parts = [];
+  if (c.v) parts.push('V');
+  if (c.s) parts.push('S');
+  const material = typeof c.mText === 'string' && c.mText.trim() ? c.mText.trim() : componentMaterialText(c.m);
+  const hasMaterial = (c.m != null && c.m !== '' && c.m !== false) || Boolean(material);
+  if (hasMaterial) parts.push(material ? `M (${material})` : 'M');
+  return parts.join(', ');
+}
+
+function spellDescriptionHtml(sp) {
+  if (sp && typeof sp.description === 'string') return sp.description.trim() ? rich(sp.description) : '';
+  const entries = Array.isArray(sp && sp.entries) ? sp.entries : [];
+  const plain = entries.map((e) => typeof e === 'string' ? e : '').filter(Boolean).join(' ');
+  return rich(plain) || (() => { try { return renderEntries(entries); } catch { return ''; } })();
+}
+
+function spellDescriptionText(sp) {
+  if (sp && typeof sp.description === 'string') return sp.description;
+  const entries = Array.isArray(sp && sp.entries) ? sp.entries : [];
+  return entries.map((entry) => {
+    if (typeof entry === 'string') return entry;
+    if (entry && typeof entry === 'object' && typeof entry.entry === 'string') return entry.entry;
+    return '';
+  }).filter(Boolean).join('\n\n');
+}
+
+function spellInfo(sp) {
+  const rows = [
+    ['CASTING TIME', spellCastingTimeText(sp)],
+    ['RANGE', spellRangeText(sp)],
+    ['COMPONENTS', spellComponentsText(sp.components)],
+    ['DURATION', spellDurationDisplay(sp)],
+    ['SCHOOL', spellSchool(sp.school)],
+  ];
+  const grid = rows.map(([label, value]) =>
+    `<div class="spell__info-row"><span class="spell__info-label">${label}</span><span class="spell__info-value">${value ? esc(value) : '—'}</span></div>`).join('');
+  const desc = spellDescriptionHtml(sp);
+  return `<div class="spell__details">
+    <div class="spell__info-grid">${grid}</div>
+    <div class="spell__desc">${desc ? `<div class="spell__desc-body">${desc}</div>` : '<span class="muted">No description.</span>'}</div>
+  </div>`;
+}
+
 function spellCastingTime(time) {
   if (!time) return '';
   const arr = Array.isArray(time) ? time : [time];
-  return arr.map((t) => { const num = t.number ?? 1; const unit = t.unit || ''; const cond = t.condition ? ` (${t.condition})` : ''; return `${num} ${unit}${num === 1 ? '' : ''}${cond}`.trim(); }).join(', ');
+  return arr.map((t) => { const num = t.number ?? 1; const unit = t.unit === 'bonus' ? 'bonus action' : (t.unit || ''); const cond = t.condition ? ` (${t.condition})` : ''; return `${num} ${unit}${cond}`.trim(); }).join(', ');
 }
 
 function spellRange(range) {
@@ -2395,11 +2678,11 @@ function spellRange(range) {
   if (type === 'touch') return 'Touch';
   if (type === 'sight') return 'Sight';
   if (type === 'unlimited') return 'Unlimited';
-  if (d.type === 'feet' || d.type === 'miles') return `${d.amount} ${d.type}`;
+  if (d.type === 'feet' || d.type === 'miles') return d.amount != null && d.amount !== '' ? `${d.amount} ${d.type}` : d.type;
   if (d.type === 'self') return 'Self';
   if (d.type === 'touch') return 'Touch';
   if (type === 'point' && d.type) return `${d.amount ?? ''} ${d.type}`.trim();
-  if (d.type) return `${d.amount ? d.amount + ' ' : ''}${d.type}`;
+  if (d.type) return `${d.amount != null && d.amount !== '' ? d.amount + ' ' : ''}${d.type}`;
   return type || '';
 }
 
@@ -2462,6 +2745,22 @@ function page4(d) {
         <input type="number" step="1" data-path="settings.globalModifiers.armorClass" value="${esc(settings.globalModifiers.armorClass ?? 0)}">
       </label>
     </div>`;
+  const reliableTalent = character.proficiencies.reliableTalent || {};
+  const skillSettingEntries = [
+    ...SKILLS.map((s) => ({ key: s.id, name: s.name })),
+    ...(character.proficiencies.customSkills || []).map((cs, i) => ({ key: customSkillKey(cs, i), name: cs.name || `Custom skill ${i + 1}` })),
+  ];
+  const skillSettingRows = skillSettingEntries.map(({ key, name }) => {
+    const reliable = reliableTalent[key] === 'reliable';
+    return `
+      <label class="skill-setting__row">
+        <span class="skill-setting__name">${esc(name)}</span>
+        <select data-path="proficiencies.reliableTalent.${esc(key)}" aria-label="${esc(name)} reliable talent">
+          <option value="default"${reliable ? '' : ' selected'}>Default</option>
+          <option value="reliable"${reliable ? ' selected' : ''}>Reliable Talent</option>
+        </select>
+      </label>`;
+  }).join('');
   const abilityModifiers = ABILITIES.map((ability) => `
     <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
       <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
@@ -2516,6 +2815,11 @@ function page4(d) {
           </label>
         </div>
         ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
+      </section>
+      <section class="box box--skill-settings">
+        <div class="section-title">SKILLS</div>
+        <div class="skill-settings-list">${skillSettingRows}</div>
+        ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
       </section>
     </div>
     <div class="section-title">CHARACTER SHEET</div>
@@ -2576,6 +2880,9 @@ function bindInputs(root) {
       }
       input.setCustomValidity('');
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
+      if (/^spells\.(?:known|prepared|alwaysPrepared)\.\d+\.spellcastingAbility$/.test(path)) {
+        val = typeof val === 'string' && val ? val.toLowerCase() : null;
+      }
       if (input.type === 'number' && val !== '') val = Number(val);
       if (input.type === 'number' && val === '') val = null;
       const classLevelMatch = path.match(/^classes\.(\d+)\.level$/);
@@ -2602,6 +2909,12 @@ function bindInputs(root) {
       if (slotUsedMatch && val == null) val = 0;
       if (slotUsedMatch && val != null && (!Number.isInteger(val) || val < 0)) {
         input.setCustomValidity('Expended spell slots must be a whole number of zero or more.');
+        input.reportValidity();
+        return;
+      }
+      const senseValueMatch = path.match(/^senses\.[A-Za-z]+\.value$/);
+      if (senseValueMatch && val != null && (!Number.isInteger(val) || val < 0)) {
+        input.setCustomValidity('Sense range must be a whole number of feet, zero or more.');
         input.reportValidity();
         return;
       }
@@ -2678,6 +2991,17 @@ function bindInputs(root) {
     const state = nextProfState(proficiencyState(!!skill.proficient, !!skill.expertise));
     skill.proficient = state !== 'white';
     skill.expertise = state === 'blue';
+    character.updatedAt = new Date().toISOString(); persist(); render();
+  }));
+  root.querySelectorAll('[data-sense-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const key = btn.dataset.senseCircle;
+    if (!SENSES.some((sense) => sense.key === key)) return;
+    character.senses = character.senses || {};
+    if (!character.senses[key] || typeof character.senses[key] !== 'object' || Array.isArray(character.senses[key])) {
+      character.senses[key] = { state: 'white', value: null };
+    }
+    const entry = character.senses[key];
+    entry.state = nextProfState(entry.state || 'white');
     character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
