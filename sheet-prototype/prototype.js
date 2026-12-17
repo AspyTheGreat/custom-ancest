@@ -47,6 +47,7 @@ const documentFields = window.Nat1CharacterDocument;
 const root = document.getElementById('proto-root');
 let live;
 const pendingVttRolls = new Map();
+const pendingVttMessages = new Map();
 const LIVE_CHARACTER_ID = `${sheetParams.get('campaign') || ''}/${sheetParams.get('character') || ''}`;
 
 if (LIVE) {
@@ -54,8 +55,18 @@ if (LIVE) {
     const message = event.data;
     if (event.origin !== location.origin || event.source !== window.parent ||
         message?.namespace !== 'nat1-character-sheet' || message.version !== 1 ||
-        message.type !== 'roll-result' || message.characterId !== LIVE_CHARACTER_ID ||
-        typeof message.data?.requestId !== 'string') return;
+        message.characterId !== LIVE_CHARACTER_ID || typeof message.data?.requestId !== 'string') return;
+    if (message.type === 'chat-message-result') {
+      const pendingMessage = pendingVttMessages.get(message.data.requestId);
+      if (!pendingMessage) return;
+      clearTimeout(pendingMessage.timer);
+      pendingVttMessages.delete(message.data.requestId);
+      pendingMessage.resolve({
+        error: typeof message.data.error === 'string' ? message.data.error.slice(0, 250) : null,
+      });
+      return;
+    }
+    if (message.type !== 'roll-result') return;
     const pending = pendingVttRolls.get(message.data.requestId);
     if (!pending) return;
     clearTimeout(pending.timer);
@@ -873,6 +884,30 @@ function sendToCompendiumDiceRoller(formula, label, context = {}) {
   return null;
 }
 
+function postVttChatMessage(message) {
+  return new Promise(resolve => {
+    const requestId = crypto.randomUUID();
+    const timer = window.setTimeout(() => {
+      pendingVttMessages.delete(requestId);
+      resolve({ error: 'The VTT did not respond. Check the room connection and try again.' });
+    }, 15000);
+    pendingVttMessages.set(requestId, { resolve, timer });
+    try {
+      window.parent.postMessage({
+        namespace: 'nat1-character-sheet',
+        version: 1,
+        type: 'chat-message-request',
+        characterId: LIVE_CHARACTER_ID,
+        data: { requestId, message },
+      }, location.origin);
+    } catch (error) {
+      clearTimeout(timer);
+      pendingVttMessages.delete(requestId);
+      resolve({ error: error.message || 'Could not contact the VTT room.' });
+    }
+  });
+}
+
 function doubleDamageDice(formula) {
   return String(formula || '').replace(/(\d*)d(\d+)/gi, (_match, countText, faces) => `${Math.max(1, Number(countText || 1)) * 2}d${faces}`);
 }
@@ -1412,7 +1447,7 @@ function sheetResolvedClasses() {
 }
 
 function bindLiveControls(previous, scroll) {
-  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-roll-mode], [data-class-settings-jump]';
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-spell-post], [data-roll-mode], [data-class-settings-jump]';
   const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
@@ -1470,6 +1505,13 @@ function render() {
   }));
   root.querySelectorAll('[data-roll-formula][data-auto-damage-formula]').forEach((btn) => btn.addEventListener('click', () => {
     if (character.settings.autoDamageRoll) rollDamage(btn.dataset.damageLabel || 'Damage', btn.dataset.autoDamageFormula);
+  }));
+  // spell name click: post the spell description, save DC, and damage to chat or the dice roller
+  root.querySelectorAll('[data-spell-post]').forEach((btn) => btn.addEventListener('click', () => {
+    const record = spellRecordByKey(btn.dataset.spellPost);
+    if (!record) return;
+    const sp = spellSnapshot(record);
+    void postSpellInfo(record.name || sp.name || '(untitled spell)', sp);
   }));
   root.querySelectorAll('[data-class-choice]').forEach((select) => select.addEventListener('change', () => {
     if (LIVE) return;
@@ -2441,8 +2483,10 @@ function spellEntry(k, idx, list) {
   <section class="spell${expanded ? ' is-expanded' : ''}${editing ? ' is-editing' : ''}" data-spell-key="${key}">
     <div class="spell__header">
       ${stateCircle(state, 'spell-circle', key, `${name} tracking state`)}
-      <button type="button" class="spell__toggle" data-spell-toggle="${key}" aria-expanded="${expanded ? 'true' : 'false'}">
+      <button type="button" class="spell__toggle" data-spell-toggle="${key}" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="${expanded ? 'Collapse' : 'Expand'} ${esc(name)} details" title="${expanded ? 'Collapse' : 'Expand'} details">
         <span class="spell__chevron" aria-hidden="true">${expanded ? '▾' : '▸'}</span>
+      </button>
+      <button type="button" class="spell__name rollable" data-spell-post="${key}" title="Post ${esc(name)}" aria-label="Post ${esc(name)}">
         <span class="spell__title">${esc(name)}</span>
         ${source ? `<span class="spell__subtitle">${esc(source)}</span>` : ''}
       </button>
@@ -2645,6 +2689,158 @@ function spellDescriptionText(sp) {
     if (entry && typeof entry === 'object' && typeof entry.entry === 'string') return entry.entry;
     return '';
   }).filter(Boolean).join('\n\n');
+}
+
+function spellDescriptionPlainText(sp) {
+  if (sp && typeof sp.description === 'string') return stripSpellTags(sp.description);
+  const entries = Array.isArray(sp && sp.entries) ? sp.entries : [];
+  const parts = [];
+  const visit = (value, prefix = '') => {
+    if (typeof value === 'string') { const text = stripSpellTags(value).trim(); if (text) parts.push(prefix + text); return; }
+    if (Array.isArray(value)) { value.forEach((item) => visit(item, prefix)); return; }
+    if (!value || typeof value !== 'object') return;
+    const label = value.name ? `${stripSpellTags(String(value.name)).trim()}. ` : '';
+    if (typeof value.entry === 'string') { const text = stripSpellTags(value.entry).trim(); if (text) parts.push(prefix + label + text); return; }
+    if (Array.isArray(value.items)) {
+      value.items.forEach((item) => visit(item, prefix || '• '));
+      return;
+    }
+    if (value.entries != null) visit(value.entries, prefix + label);
+    else if (value.entry != null) visit(value.entry, prefix + label);
+  };
+  visit(entries);
+  return parts.join('\n');
+}
+
+function stripSpellTags(text) {
+  return String(text || '')
+    .replace(/\{@atk\s+([^}]+)\}/gi, (_match, codes) => codes.split(/[,|]/).map((code) => ({
+      mw: 'Melee Weapon Attack', rw: 'Ranged Weapon Attack', ms: 'Melee Spell Attack', rs: 'Ranged Spell Attack',
+    }[String(code).trim().toLowerCase()] || code.trim())).join(', '))
+    .replace(/\{@(\w+)\s*([^{}]*)\}/g, (_match, tag, body) => {
+      if (String(tag).toLowerCase() === 'br') return '\n';
+      return String(body).split('|')[0] || '';
+    });
+}
+
+function spellSavingThrowAttribute(sp) {
+  const raw = sp && (sp.savingThrow ?? sp.saveAttribute ?? sp.savingThrowAttribute);
+  const first = Array.isArray(raw) ? raw[0] : raw;
+  const key = normaliseAttackAttribute(first, 'none');
+  return key === 'none' ? null : key;
+}
+
+function spellDamageRolls(sp) {
+  const rolls = [];
+  const visit = (value) => {
+    if (typeof value === 'string') {
+      for (const match of value.matchAll(/\{@(?:damage|scaledamage)\s+([^}|]+)/gi)) {
+        const formula = match[1].replace(/\s+/g, '');
+        if (/^\d{0,3}d\d{1,4}(?:[+-]\d{1,7})*$/i.test(formula)) rolls.push(formula);
+      }
+    } else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === 'object') {
+      if (value.entries != null) visit(value.entries);
+      else if (value.entry != null) visit(value.entry);
+    }
+  };
+  visit(sp && sp.entries);
+  if (!rolls.length && sp && typeof sp.description === 'string') visit(sp.description);
+  return rolls;
+}
+
+function spellPostData(sp, fallbackName) {
+  const source = sp || {};
+  const name = String(fallbackName || source.name || '(untitled spell)').trim() || '(untitled spell)';
+  const description = spellDescriptionPlainText(source).trim();
+  const saveAttribute = spellSavingThrowAttribute(source);
+  const save = saveAttribute
+    ? `DC ${saveDcOutput({ dcAttribute: 'spell' })} ${attributeName(saveAttribute)} saving throw`
+    : '';
+  const damageTypes = Array.isArray(source.damageInflict)
+    ? source.damageInflict
+    : (typeof source.damageInflict === 'string' && source.damageInflict ? [source.damageInflict] : []);
+  const damage = spellDamageRolls(source)
+    .map((roll, index) => {
+      const type = String(damageTypes[index] || damageTypes[0] || '').trim();
+      return type ? `${roll} ${type}` : roll;
+    })
+    .join(', ');
+  return { name, description, save, damage };
+}
+
+function spellPostLines(data) {
+  const lines = [data.name];
+  if (data.save) lines.push(`Save: ${data.save}`);
+  if (data.damage) lines.push(`Damage: ${data.damage}`);
+  if (data.description) lines.push(data.description);
+  return lines;
+}
+
+function spellPostText(data) {
+  return spellPostLines(data).join('\n');
+}
+
+function spellPostHtml(data) {
+  const lines = [data.name];
+  if (data.save) lines.push(`Save: ${data.save}`);
+  if (data.damage) lines.push(`Damage: ${data.damage}`);
+  if (data.description) lines.push(data.description);
+  return `<div class="spell-post">${lines.map((line, index) =>
+    (index === 0 ? `<strong>${esc(line)}</strong>` : esc(line).replace(/\n/g, '<br>'))).join('<br>')}</div>`;
+}
+
+function spellPostChatMessages(data) {
+  const header = [data.name];
+  if (data.save) header.push(`Save: ${data.save}`);
+  if (data.damage) header.push(`Damage: ${data.damage}`);
+  const description = data.description ? data.description.replace(/\s+/g, ' ').trim() : '';
+  const full = description ? `${header.join(' | ')} - ${description}` : header.join(' | ');
+  const messages = [];
+  let rest = full;
+  while (rest.length > 300) {
+    let cut = rest.lastIndexOf(' ', 300);
+    if (cut < 120) cut = 300;
+    messages.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).trimStart();
+  }
+  if (rest) messages.push(rest);
+  return messages;
+}
+
+async function postSpellInfo(name, sp) {
+  const data = spellPostData(sp, name);
+  const text = spellPostText(data);
+  if (LIVE && window.parent && window.parent !== window) {
+    for (const chunk of spellPostChatMessages(data)) {
+      const result = await postVttChatMessage(chunk);
+      if (result && result.error) { showRollToast(`${data.name}: ${result.error}`); return; }
+    }
+    return;
+  }
+  if (window.parent && window.parent !== window) {
+    try {
+      const dice = window.parent.Renderer && window.parent.Renderer.dice;
+      if (dice && typeof dice.addElement === 'function') {
+        if (!dice._wrpRoll && typeof dice._pInit === 'function') await Promise.resolve(dice._pInit());
+        dice.addElement({ rolledBy: { name: character?.name || 'Character' }, html: spellPostHtml(data) });
+        return;
+      }
+    } catch (error) { /* cross-origin or unavailable: fall through to the message bridge */ }
+    try {
+      window.parent.postMessage({ type: 'nat1:post', text, name: character?.name || 'Character' }, '*');
+      return;
+    } catch (error) { /* no parent */ }
+  }
+  showRollToast(text);
+}
+
+function spellRecordByKey(key) {
+  const match = /^(known|prepared)\.(\d+)$/.exec(String(key || ''));
+  if (!match) return null;
+  const list = character && character.spells && Array.isArray(character.spells[match[1]])
+    ? character.spells[match[1]] : [];
+  return list[Number(match[2])] || null;
 }
 
 function spellInfo(sp) {

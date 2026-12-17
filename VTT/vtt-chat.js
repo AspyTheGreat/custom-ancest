@@ -21,6 +21,8 @@
   let sending = false;
   let processingCharacterRolls = false;
   const pendingCharacterRolls = [];
+  let processingCharacterMessages = false;
+  const pendingCharacterMessages = [];
   let draft;
   let clearedThrough = 0;
 
@@ -152,6 +154,10 @@
       replyCharacterRoll(request, { error: "The VTT room closed before the roll was sent." });
     }
     pendingCharacterRolls.length = 0;
+    for (const request of pendingCharacterMessages) {
+      replyCharacterMessage(request, { error: "The VTT room closed before the message was sent." });
+    }
+    pendingCharacterMessages.length = 0;
     clearedThrough = 0;
     messageInput.value = "";
     feedback.textContent = "";
@@ -178,6 +184,7 @@
       if (!error) {
         connection.textContent = "";
         processCharacterRolls();
+        processCharacterMessages();
       } else if (error.code === "PGRST205" || error.code === "42P01") {
         connection.textContent = "Chat needs the latest VTT/supabase.sql applied in Supabase.";
       } else {
@@ -254,6 +261,32 @@
     }
   }
 
+  async function processCharacterMessages() {
+    if (processingCharacterMessages || !ready || !chat) return;
+    processingCharacterMessages = true;
+    try {
+      while (ready && chat && pendingCharacterMessages.length) {
+        const request = pendingCharacterMessages.shift();
+        const activeChat = chat;
+        try {
+          const posted = await activeChat.post(crypto.randomUUID(), request.body);
+          if (chat === activeChat && !posted?.cleared) {
+            panel.open = true;
+            addMessages([posted], true);
+            log.scrollTop = log.scrollHeight;
+          }
+          replyCharacterMessage(request, { ok: true });
+        } catch (error) {
+          if (chat === activeChat) feedback.textContent = error.message || "Could not post that message.";
+          replyCharacterMessage(request, { error: error.message || "Could not post that message." });
+        }
+      }
+    } finally {
+      processingCharacterMessages = false;
+      if (ready && chat && pendingCharacterMessages.length) processCharacterMessages();
+    }
+  }
+
   function naturalD20FromRoll(roll) {
     const firstD20 = (Array.isArray(roll?.terms) ? roll.terms : []).find(term => term?.sides === 20 && Array.isArray(term.faces) && term.faces.length);
     if (!firstD20) return undefined;
@@ -272,6 +305,22 @@
     }, location.origin);
   }
 
+  function replyCharacterMessage(request, result) {
+    request.source.postMessage({
+      namespace: "nat1-character-sheet",
+      version: 1,
+      type: "chat-message-result",
+      characterId: request.characterId,
+      data: { requestId: request.requestId, ...result },
+    }, location.origin);
+  }
+
+  function isOpenSheetFrame(event, characterId) {
+    return [...document.querySelectorAll(".vtt-sheet-window iframe")].some(frame =>
+      frame.contentWindow === event.source &&
+      frame.closest(".vtt-sheet-window")?.dataset.sheetId === characterId);
+  }
+
   function isOpenSheetRoll(event, data) {
     if (event.origin !== location.origin || !event.source ||
         data.namespace !== "nat1-character-sheet" || data.version !== 1 ||
@@ -288,14 +337,47 @@
         typeof name !== "string" || !name.trim() || name.length > 160 ||
         (rollContext != null && !["attack", "spell", "misc", "none"].includes(rollContext)) ||
         (effectContext != null && !["damage", "healing", "misc", "none"].includes(effectContext))) return false;
-    return [...document.querySelectorAll(".vtt-sheet-window iframe")].some(frame =>
-      frame.contentWindow === event.source &&
-      frame.closest(".vtt-sheet-window")?.dataset.sheetId === data.characterId);
+    return isOpenSheetFrame(event, data.characterId);
+  }
+
+  function isOpenSheetChatMessage(event, data) {
+    if (event.origin !== location.origin || !event.source ||
+        data.namespace !== "nat1-character-sheet" || data.version !== 1 ||
+        data.type !== "chat-message-request" || typeof data.characterId !== "string" ||
+        Object.keys(data).length !== 5 || !data.data || typeof data.data !== "object" ||
+        Array.isArray(data.data)) return false;
+    const { requestId, message } = data.data;
+    if (Object.keys(data.data).length !== 2 || typeof requestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId) ||
+        typeof message !== "string" || !message.trim() || message.length > 300) return false;
+    return isOpenSheetFrame(event, data.characterId);
   }
 
   window.addEventListener("message", async (event) => {
     const data = event.data;
-    if (!data || !isOpenSheetRoll(event, data)) return;
+    if (!data || typeof data !== "object") return;
+    if (isOpenSheetChatMessage(event, data)) {
+      const request = {
+        characterId: data.characterId,
+        source: event.source,
+        requestId: data.data.requestId,
+        body: data.data.message.trim(),
+      };
+      if (!chat) {
+        feedback.textContent = "Join a room before posting from a character sheet.";
+        replyCharacterMessage(request, { error: feedback.textContent });
+        return;
+      }
+      if (pendingCharacterMessages.length >= 20) {
+        feedback.textContent = "Character message queue is full. Wait for chat to reconnect.";
+        replyCharacterMessage(request, { error: feedback.textContent });
+        return;
+      }
+      pendingCharacterMessages.push(request);
+      processCharacterMessages();
+      return;
+    }
+    if (!isOpenSheetRoll(event, data)) return;
     const roll = {
       requestId: data.data.requestId,
       formula: data.data.formula.trim(),

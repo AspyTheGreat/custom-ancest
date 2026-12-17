@@ -62,6 +62,25 @@ test("sheet roll modes never wait for an embedded browser prompt", () => {
   assert.equal(rollModeFor(), "advantage");
 });
 
+test("spell chat messages split to fit VTT chat while preserving the full description", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function spellPostChatMessages(");
+  const end = source.indexOf("\nasync function postSpellInfo(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const spellPostChatMessages = vm.runInNewContext(`(${source.slice(start, end)})`, {});
+  const description = Array.from({ length: 40 }, (_, i) => `Sentence ${i + 1} describes the spell effect in detail.`).join(" ");
+  const messages = spellPostChatMessages({
+    name: "Fireball", save: "DC 15 Dexterity saving throw", damage: "8d6 fire", description,
+  });
+  assert.ok(messages.length > 1);
+  for (const message of messages) {
+    assert.ok(message.length > 0 && message.length <= 300);
+  }
+  assert.match(messages[0], /^Fireball \| Save: DC 15 Dexterity saving throw \| Damage: 8d6 fire - Sentence 1 /);
+  assert.equal(messages.join(" "), `Fireball | Save: DC 15 Dexterity saving throw | Damage: 8d6 fire - ${description}`);
+});
+
 test("live renderer authenticates its parent and hydrates without echoing a save", async () => {
   const { createLiveSheet } = await loadAdapter("live.js");
   const messages = [], views = [], statuses = [];
