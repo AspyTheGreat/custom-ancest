@@ -312,6 +312,30 @@ test('addClassImport adds limited-use class features to character resources with
   assert.equal(second.character.resources.length, 2);
 });
 
+test('addClassImport stores the imported class slot progression on the class entry', async () => {
+  const paladin = {
+    name: 'Paladin',
+    source: 'PHB',
+    casterProgression: '1/2',
+    spellcastingAbility: 'cha',
+    classTableGroups: [{
+      title: 'Spell Slots per Spell Level',
+      colLabels: ['1st', '2nd', '3rd'],
+      rowsSpellProgression: [
+        [0, 0, 0],
+        [2, 0, 0],
+        [3, 0, 0],
+        [3, 0, 0],
+        [4, 2, 0],
+      ],
+    }],
+  };
+  const result = await addClassImport(createCharacter(), { classEntity: paladin, level: 5 });
+  const entry = result.character.classes[0];
+  assert.equal(entry.casterProgression, '1/2');
+  assert.deepEqual(entry.slotProgression, [[], [2], [3], [3], [4, 2]]);
+});
+
 test('addEntryToCharacter extracts limited-use resources from species traits', () => {
   const c = createCharacter({ name: 'Lyra' });
   const species = {

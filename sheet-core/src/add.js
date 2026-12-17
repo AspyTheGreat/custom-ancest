@@ -7,6 +7,7 @@
 import { featureKeyOf, keyOf, snapshot } from './content-ref.js';
 import { renderEntries } from './render.js';
 import { derive } from './derive.js';
+import { extractClassSlotProgression } from './class-progression.js';
 
 // compendium kind -> where it goes on the character + display label
 export const ADD_TARGETS = {
@@ -69,12 +70,23 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
 
   if (target === 'classes') {
     c.classes = c.classes || [];
+    const classEntity = classEntityFrom(entryOrRef);
+    const casterProgression = classEntity && typeof classEntity.casterProgression === 'string'
+      ? classEntity.casterProgression
+      : null;
+    const slotProgression = extractClassSlotProgression(classEntity);
     const existing = c.classes.find((x) => sameRef(x.ref, ref));
-    if (!existing) c.classes.push({ ref, subclass: null, level: opts.level ?? 1, appended: [], notes: '' });
-    else {
+    if (!existing) {
+      const classEntry = { ref, subclass: null, level: opts.level ?? 1, appended: [], notes: '' };
+      if (casterProgression) classEntry.casterProgression = casterProgression;
+      if (slotProgression) classEntry.slotProgression = slotProgression;
+      c.classes.push(classEntry);
+    } else {
       duplicate = true;
       // Importing a class again should not reduce progress made on the sheet.
       if (opts.level != null) existing.level = Math.max(Number(existing.level) || 1, Number(opts.level) || 1);
+      if (casterProgression && !existing.casterProgression) existing.casterProgression = casterProgression;
+      if (slotProgression && !existing.slotProgression) existing.slotProgression = slotProgression;
     }
   } else if (target === 'classes.subclass') {
     c.classes = c.classes || [];
@@ -544,6 +556,12 @@ function limitedUseInfo(rawText) {
   }
   if (maxSource === 'proficiencyBonus') notes.push('max = proficiency bonus');
   return { max, maxSource, notes: notes.join('; '), resetOn };
+}
+
+function classEntityFrom(entryOrRef) {
+  if (!entryOrRef || typeof entryOrRef !== 'object') return null;
+  if (entryOrRef.mode) return entryOrRef.snapshot || null;
+  return entryOrRef;
 }
 
 function buildRecord(kind, ref, opts, flagged) {

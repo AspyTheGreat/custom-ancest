@@ -1049,9 +1049,30 @@ try { NavBar.init(); } catch (e) { /* index pages may lack #navbar/#navigation *
 		try {
 			if (evt.origin && evt.origin !== window.location.origin) return;
 			const data = evt.data;
-			if (!data || data.type !== "nat1:roll") return;
+			if (!data || (data.type !== "nat1:roll" && data.type !== "nat1:post")) return;
 			const dice = window.Renderer && window.Renderer.dice;
-			if (!dice || typeof dice.pRoll2 !== "function") return;
+			if (!dice) return;
+
+			const escapeText = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+			const runWhenReady = run => {
+				if (dice._wrpRoll) run();
+				else if (typeof dice._pInit === "function") dice._pInit().then(run).catch(run);
+				else run();
+			};
+
+			if (data.type === "nat1:post") {
+				if (typeof dice.addElement !== "function") return;
+				const text = String(data.text || "").slice(0, 4000);
+				if (!text.trim()) return;
+				const name = String(data.name || "Character").slice(0, 80);
+				const html = `<div class="spell-post">${escapeText(text).replace(/\n/g, "<br>")}</div>`;
+				runWhenReady(() => {
+					try { dice.addElement({ rolledBy: { name }, html }); } catch (e) { /* never break the host page */ }
+				});
+				return;
+			}
+
+			if (typeof dice.pRoll2 !== "function") return;
 
 			const formula = String(data.formula || "1d20").trim().slice(0, 200);
 			// only allow plain dice expressions (no slash commands/macros)
@@ -1062,10 +1083,7 @@ try { NavBar.init(); } catch (e) { /* index pages may lack #navbar/#navigation *
 				name: String(data.name || "Character").slice(0, 80),
 				label: String(data.label || "").slice(0, 120),
 			};
-			const run = () => Promise.resolve(dice.pRoll2(formula, rolledBy)).catch(function () {});
-			if (dice._wrpRoll) run();
-			else if (typeof dice._pInit === "function") dice._pInit().then(run).catch(run);
-			else run();
+			runWhenReady(() => { Promise.resolve(dice.pRoll2(formula, rolledBy, { hideCopyButton: true })).catch(function () {}); });
 		} catch (e) { /* never break the host page */ }
 	});
 })();

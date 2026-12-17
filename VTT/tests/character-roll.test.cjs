@@ -7,9 +7,10 @@ const { resolve } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function createChatFixture(postCharacterRoll) {
+function createChatFixture(postCharacterRoll, post) {
   const listeners = new Map();
   const sent = [];
+  const posted = [];
   const animations = [];
   let setStatus;
   let receiveMessages;
@@ -88,12 +89,35 @@ function createChatFixture(postCharacterRoll) {
         },
       };
     },
+    async post(request, message) {
+      posted.push({ request, message });
+      if (post) return post(request, message);
+      return { id: "9", body: message, display_name: "Player", roll: null };
+    },
   });
 
   return {
     sent,
+    posted,
     animations,
     replies,
+    sendMessage(message, context = {}, source = sheetWindow) {
+      listeners.get("message")({
+        origin: "https://nat1.test",
+        source,
+        data: {
+          namespace: "nat1-character-sheet",
+          version: 1,
+          type: "chat-message-request",
+          characterId: wrapper.dataset.sheetId,
+          data: {
+            requestId: "30000000-0000-4000-8000-000000000002",
+            message,
+            ...context,
+          },
+        },
+      });
+    },
     receive(source = sheetWindow, context = {}) {
       listeners.get("message")({
         origin: "https://nat1.test",
@@ -202,6 +226,42 @@ test("VTT returns a posting error to the character sheet", async () => {
 
   assert.equal(fixture.replies[0].message.type, "roll-result");
   assert.equal(fixture.replies[0].message.data.error, "The room rejected the roll.");
+});
+
+test("VTT posts spell messages from the matching open sheet and replies to the sheet", async () => {
+  const fixture = createChatFixture();
+  const body = "Fireball | Save: DC 15 Dexterity saving throw | Damage: 8d6 fire - A bright streak flashes.";
+  fixture.sendMessage(body);
+  assert.equal(fixture.posted.length, 0);
+  fixture.markReady();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(fixture.posted.length, 1);
+  assert.equal(fixture.posted[0].message, body);
+  assert.equal(fixture.replies[0].message.type, "chat-message-result");
+  assert.equal(fixture.replies[0].message.data.requestId, "30000000-0000-4000-8000-000000000002");
+  assert.equal(fixture.replies[0].message.data.ok, true);
+});
+
+test("VTT returns a chat message posting error to the character sheet", async () => {
+  const fixture = createChatFixture(undefined, async () => { throw new Error("The room rejected the message."); });
+  fixture.sendMessage("Fireball");
+  fixture.markReady();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(fixture.replies[0].message.type, "chat-message-result");
+  assert.equal(fixture.replies[0].message.data.error, "The room rejected the message.");
+});
+
+test("VTT ignores spell messages from other sheets and over the length limit", async () => {
+  const fixture = createChatFixture();
+  fixture.sendMessage("Fireball", {}, {});
+  fixture.sendMessage("x".repeat(301));
+  fixture.markReady();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(fixture.posted.length, 0);
+  assert.equal(fixture.replies.length, 0);
 });
 
 test("room chat renders scripted formulas and kept dice details", () => {

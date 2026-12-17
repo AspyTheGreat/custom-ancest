@@ -50,8 +50,12 @@ Each open sheet subscribes to its row UUID while authorized. Realtime delivers c
 | VTT → renderer | `character-sync-status` | `state`, `repository`, `busy`, `canManage`, `editing`, `checkedAt`, `message`, and `reconcile` |
 | Renderer → VTT | `initiative-roll-request` | No payload, or the selected token ID |
 | VTT → renderer | `initiative-roll-status` | A result or error `message`, or `choices` with eligible `tokenId` and `name` |
+| Renderer → VTT | `chat-message-request` | `requestId` and a trimmed `message` of at most 300 characters, posted to room chat from a matching open sheet when a spell name is clicked |
+| VTT → renderer | `chat-message-result` | `requestId` with `ok: true` or an `error` message |
 
 Each message has namespace `nat1-character-sheet`, `version: 1`, `type`, and composite `characterId`. Payload messages add `data`. Both sides check origin, sender and reference. Snapshot handling does not post edits back to the parent.
+
+Clicking a spell name posts its cleaned description plus save DC and damage (when present) to room chat in live mode, splitting long descriptions into consecutive messages of at most 300 characters. Outside live rooms the sheet writes the same information directly to the Compendium dice roller (or a `nat1:post` parent bridge) and falls back to a local toast when standalone.
 
 ## Initiative
 

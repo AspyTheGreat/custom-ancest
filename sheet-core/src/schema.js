@@ -75,6 +75,18 @@ export const SKILLS = [
   { id: 'survival', name: 'Survival', ability: 'wis' },
 ];
 
+export const SENSES = [
+  { key: 'darkvision', name: 'Darkvision' },
+  { key: 'blindsight', name: 'Blindsight' },
+  { key: 'tremorsense', name: 'Tremorsense' },
+  { key: 'truesight', name: 'Truesight' },
+  { key: 'aethersense', name: 'Aethersense' },
+];
+
+export function defaultSenses() {
+  return Object.fromEntries(SENSES.map(({ key }) => [key, { state: 'white', value: null }]));
+}
+
 export const SKILL_NAME_TO_ID = Object.fromEntries(
   SKILLS.flatMap((s) => [[s.name.toLowerCase(), s.id], [s.id.toLowerCase(), s.id]]),
 );
@@ -108,7 +120,7 @@ export function createCharacter(overrides = {}) {
       background: null,
       symbol: '',
     },
-    classes: [], // [{ ref, subclass, level, appended, spellcastingChoice, notes }]
+    classes: [], // [{ ref, subclass, level, appended, spellcastingChoice, casterOverride, notes }]
     abilities: {
       scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, // base scores entered
       scoreSources: [], // provenance of applied adjustments
@@ -118,6 +130,7 @@ export function createCharacter(overrides = {}) {
       skills: [], saves: [], saveExpertise: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
       customSkills: [], // user-defined skills: [{ id, name, ability, proficient, expertise, notes }]
       skillAbilityOverrides: {}, // per-skill governing-ability override: { skillId: 'str'|... }
+      reliableTalent: {}, // per-skill Reliable Talent option: { skillKey: 'reliable' | 'default' }
       jackOfAllTrades: false, guidance: false, skillBonus: 0, saveBonus: 0,
     },
     features: [], // [{ ref|null, snapshot|null, grantedBy, level, name, appended, notes }]
@@ -129,10 +142,13 @@ export function createCharacter(overrides = {}) {
       known: [], prepared: [], alwaysPrepared: [], // spell refs (+ appended + snapshot)
       slots: {}, // { "1": { total, used }, ... } player-tracked; engine can compute totals
       additionalSlots: {}, // per-level extra slots added on top of class-derived slots
+      enableAdditionalSpellLevels: false, // reveals controls for adding spell levels beyond 1-9
+      additionalSpellLevels: [], // extra spell levels (10-99) added to the additional slots table
       notes: '',
     },
     hp: { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {} },
     movement: { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 },
+    senses: defaultSenses(), // per-sense tri-state checkbox + range in feet: { darkvision: { state, value }, ... }
     deathSaves: { successes: 0, failures: 0 },
     resources: [], // trackables; [{ id, name, current, max, notes, resetOn: 'none' | 'short' | 'long' }]
     attacks: [], // player-defined attacks; [{ name, bonus, damage, notes }]
@@ -162,18 +178,32 @@ export function migrate(doc) {
   };
   out.proficiencies = {
     skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
-    customSkills: [], skillAbilityOverrides: {}, saveBonus: 0,
+    customSkills: [], skillAbilityOverrides: {}, reliableTalent: {}, saveBonus: 0,
     ...(doc.proficiencies || {}),
   };
   if (!Array.isArray(out.proficiencies.customSkills)) out.proficiencies.customSkills = [];
   if (out.proficiencies.skillAbilityOverrides == null || typeof out.proficiencies.skillAbilityOverrides !== 'object') out.proficiencies.skillAbilityOverrides = {};
+  if (out.proficiencies.reliableTalent == null || typeof out.proficiencies.reliableTalent !== 'object' || Array.isArray(out.proficiencies.reliableTalent)) out.proficiencies.reliableTalent = {};
   out.classes = Array.isArray(doc.classes) ? doc.classes : [];
   out.features = Array.isArray(doc.features) ? doc.features : [];
   out.feats = Array.isArray(doc.feats) ? doc.feats : [];
   out.inventory = Array.isArray(doc.inventory) ? doc.inventory : [];
-  out.spells = { known: [], prepared: [], alwaysPrepared: [], slots: {}, additionalSlots: {}, ...(doc.spells || {}) };
+  out.spells = {
+    known: [], prepared: [], alwaysPrepared: [], slots: {}, additionalSlots: {},
+    enableAdditionalSpellLevels: false, additionalSpellLevels: [],
+    ...(doc.spells || {}),
+  };
+  if (!Array.isArray(out.spells.additionalSpellLevels)) out.spells.additionalSpellLevels = [];
   out.hp = { maxOverride: null, bonusMax: 0, current: null, temp: 0, showConditionLabels: false, hitDiceSpent: {}, ...(doc.hp || {}) };
   out.movement = { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0, ...(doc.movement || {}) };
+  const rawSenses = doc.senses && typeof doc.senses === 'object' && !Array.isArray(doc.senses) ? doc.senses : {};
+  out.senses = { ...defaultSenses(), ...rawSenses };
+  for (const { key } of SENSES) {
+    const entry = out.senses[key];
+    const state = entry && ['white', 'green', 'blue'].includes(entry.state) ? entry.state : 'white';
+    const rawValue = entry && entry.value != null && entry.value !== '' ? Number(entry.value) : null;
+    out.senses[key] = { state, value: rawValue != null && Number.isFinite(rawValue) && rawValue >= 0 ? rawValue : null };
+  }
   out.deathSaves = { successes: 0, failures: 0, ...(doc.deathSaves || {}) };
   out.currency = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, ...(doc.currency || {}) };
   out.resources = Array.isArray(doc.resources) ? doc.resources : [];

@@ -3,7 +3,30 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacter, derive, proficiencyBonus, FULL_CASTER_SLOTS, numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression } from '../src/index.js';
+import { readFileSync } from 'node:fs';
+import { createCharacter, derive, proficiencyBonus, FULL_CASTER_SLOTS, numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression, extractClassSlotProgression, normalizeSlotProgression } from '../src/index.js';
+
+function actualClass(file, source) {
+  const list = JSON.parse(readFileSync(new URL(`../../compendium/data/class/${file}`, import.meta.url), 'utf8')).class || [];
+  const entity = list.find((entry) => entry.source === source);
+  assert.ok(entity, `missing class fixture ${file} ${source}`);
+  return entity;
+}
+
+function slotTotals(derived) {
+  return derived.spellcasting.slots.slice(1).map((slot) => slot.total);
+}
+
+function characterWithResolvedClasses(entries) {
+  const c = createCharacter();
+  c.classes = entries.map((entry) => ({
+    ref: { type: 'class', name: entry.entity.name, source: entry.entity.source },
+    level: entry.level,
+    casterOverride: entry.casterOverride ?? null,
+  }));
+  const d = derive(c, { classes: entries });
+  return { c, d };
+}
 
 const n1Fighter = { name: 'Fighter', source: 'N1HB', hd: { number: 1, faces: 10 }, proficiency: ['str', 'con'], spellcastingAbility: null, startingProficiencies: { skills: [{ choose: { from: ['athletics'], count: 1 } }] } };
 
@@ -200,4 +223,207 @@ test('additional spell slots add to class-derived totals without replacing them'
   assert.equal(slots[2].classTotal, 0);
   assert.equal(slots[2].additional, 2);
   assert.equal(slots[2].totalTracked, 2);
+});
+
+test('additional spell levels extend derived slots and keep tracked counts separate', () => {
+  const c = createCharacter();
+  c.classes = [{ ref: { type: 'class', name: 'Wizard', source: 'XPHB' }, level: 1 }];
+  c.spells.enableAdditionalSpellLevels = true;
+  c.spells.additionalSpellLevels = [12, 10, 10, 5];
+  c.spells.additionalSlots = { 1: 1, 10: 2, 12: 1 };
+  c.spells.slots = { 10: { used: 1 } };
+  const d = derive(c, { classes: [{ entity: { name: 'Wizard', spellcastingAbility: 'int', casterProgression: 'full' }, level: 1 }] });
+  assert.deepEqual(d.spellcasting.slots.map((slot) => slot.level), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+  const first = d.spellcasting.slots.find((slot) => slot.level === 1);
+  assert.equal(first.classTotal, 2);
+  assert.equal(first.additional, 1);
+  assert.equal(first.totalTracked, 3);
+  const tenth = d.spellcasting.slots.find((slot) => slot.level === 10);
+  assert.equal(tenth.total, 0);
+  assert.equal(tenth.classTotal, 0);
+  assert.equal(tenth.additional, 2);
+  assert.equal(tenth.totalTracked, 2);
+  assert.equal(tenth.used, 1);
+  const twelfth = d.spellcasting.slots.find((slot) => slot.level === 12);
+  assert.equal(twelfth.totalTracked, 1);
+  assert.equal(twelfth.used, 0);
+});
+
+test('caster progression overrides scale class level and use the full-caster slot table', () => {
+  const cases = [
+    { level: 3, override: 'third', casterLevel: 1, slots: [2] },
+    { level: 4, override: 'third', casterLevel: 2, slots: [3] },
+    { level: 3, override: 'quarter', casterLevel: 1, slots: [2] },
+    { level: 1, override: 'half', casterLevel: 1, slots: [2] },
+    { level: 5, override: 'half', casterLevel: 3, slots: [4, 2] },
+    { level: 5, override: 'two-thirds', casterLevel: 4, slots: [4, 3] },
+    { level: 4, override: 'three-fourths', casterLevel: 3, slots: [4, 2] },
+    { level: 5, override: 'full', casterLevel: 5, slots: [4, 3, 2] },
+  ];
+  for (const { level, override, casterLevel, slots } of cases) {
+    const c = createCharacter();
+    c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB' }, level, casterOverride: override }];
+    const d = derive(c, {
+      classes: [{ entity: { name: 'Fighter', spellcastingAbility: null, casterProgression: null }, level, casterOverride: override }],
+    });
+    assert.equal(d.spellcasting.castingLevel, casterLevel, `${override} level ${level} casting level`);
+    assert.deepEqual(d.spellcasting.slots.slice(1, slots.length + 1).map((slot) => slot.total), slots);
+    assert.equal(d.spellcasting.hasSpellcasting, true);
+  }
+});
+
+test('caster override replaces the class progression when combined with another caster', () => {
+  const c = createCharacter();
+  c.classes = [
+    { ref: { type: 'class', name: 'Wizard', source: 'XPHB' }, level: 5 },
+    { ref: { type: 'class', name: 'Fighter', source: 'N1HB' }, level: 4, casterOverride: 'third' },
+  ];
+  const d = derive(c, {
+    classes: [
+      { entity: { name: 'Wizard', spellcastingAbility: 'int', casterProgression: 'full' }, level: 5 },
+      { entity: { name: 'Fighter', spellcastingAbility: null, casterProgression: null }, level: 4, casterOverride: 'third' },
+    ],
+  });
+  // Wizard 5 + fighter (ceil(4 * 0.33) = 2) = caster level 7.
+  assert.equal(d.spellcasting.castingLevel, 7);
+  assert.deepEqual(d.spellcasting.slots.slice(1, 5).map((slot) => slot.total), [4, 3, 3, 1]);
+});
+
+test('caster override replaces an imported class table for a single class', () => {
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const wizard5Half = characterWithResolvedClasses([{ entity: wizard, level: 5, casterOverride: 'half' }]).d;
+  // Half-caster override replaces Wizard's full-caster table: ceil(5 / 2) = 3.
+  assert.equal(wizard5Half.spellcasting.castingLevel, 3);
+  assert.deepEqual(slotTotals(wizard5Half), [4, 2, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('pact caster override uses the N1HB Warlock slot table', () => {
+  const n1hbWarlock = actualClass('class-n1hb-warlock.json', 'N1HB');
+  const table = normalizeSlotProgression(extractClassSlotProgression(n1hbWarlock));
+  assert.ok(table, 'N1HB Warlock slot progression extracted');
+  for (let level = 1; level <= 20; level++) {
+    const c = createCharacter();
+    c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB' }, level, casterOverride: 'pact' }];
+    const d = derive(c, {
+      classes: [{ entity: { name: 'Fighter', spellcastingAbility: null, casterProgression: null }, level, casterOverride: 'pact' }],
+    });
+    const expected = Array.from({ length: 9 }, (_, index) => table[level - 1][index] || 0);
+    assert.equal(d.spellcasting.castingLevel, level, `pact level ${level} casting level`);
+    assert.deepEqual(slotTotals(d), expected, `pact level ${level} slots`);
+  }
+});
+
+test('pact caster override combines with shared casting like imported pact magic', () => {
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const fighter = actualClass('class-n1hb-fighter.json', 'N1HB');
+  const mixed = characterWithResolvedClasses([
+    { entity: wizard, level: 5 },
+    { entity: fighter, level: 7, casterOverride: 'pact' },
+  ]).d;
+  // Wizard 5 gives 4/3/2; N1HB Warlock 7 adds three 4th-level pact slots.
+  assert.equal(mixed.spellcasting.castingLevel, 12);
+  assert.deepEqual(slotTotals(mixed), [4, 3, 2, 3, 0, 0, 0, 0, 0]);
+});
+
+test('non-casting classes derive no spell slots unless an override is selected', () => {
+  for (const [file, source] of [['class-fighter.json', 'PHB'], ['class-barbarian.json', 'PHB']]) {
+    const entity = actualClass(file, source);
+    const { d } = characterWithResolvedClasses([{ entity, level: 5 }]);
+    assert.deepEqual(slotTotals(d), [0, 0, 0, 0, 0, 0, 0, 0, 0], `${entity.name} has no slots`);
+    assert.equal(d.spellcasting.castingLevel, 0);
+    assert.equal(d.spellcasting.hasSpellcasting, false);
+  }
+});
+
+test('a resolved non-caster with known spells does not receive inferred full-caster slots', () => {
+  const fighter = actualClass('class-fighter.json', 'PHB');
+  const c = createCharacter();
+  c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'PHB' }, level: 3 }];
+  c.spells.known = [{ name: 'Light', source: 'XPHB', level: 0 }];
+  const d = derive(c, { classes: [{ entity: fighter, level: 3 }] });
+  assert.deepEqual(slotTotals(d), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('imported full and half caster classes use their actual slot tables', () => {
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const wizard5 = characterWithResolvedClasses([{ entity: wizard, level: 5 }]).d;
+  assert.deepEqual(slotTotals(wizard5), [4, 3, 2, 0, 0, 0, 0, 0, 0]);
+  assert.equal(wizard5.spellcasting.castingLevel, 5);
+
+  const paladin = actualClass('class-paladin.json', 'PHB');
+  const paladin5 = characterWithResolvedClasses([{ entity: paladin, level: 5 }]).d;
+  assert.deepEqual(slotTotals(paladin5), [4, 2, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(paladin5.spellcasting.castingLevel, 3);
+
+  const ranger = actualClass('class-ranger.json', 'PHB');
+  const ranger5 = characterWithResolvedClasses([{ entity: ranger, level: 5 }]).d;
+  assert.deepEqual(slotTotals(ranger5), [4, 2, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('imported 2024 half casters and artificers use their level-1 slot tables', () => {
+  for (const [file, source, level, expected] of [
+    ['class-paladin.json', 'XPHB', 1, [2, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ['class-ranger.json', 'XPHB', 1, [2, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ['class-artificer.json', 'TCE', 1, [2, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ['class-artificer.json', 'TCE', 5, [4, 2, 0, 0, 0, 0, 0, 0, 0]],
+  ]) {
+    const entity = actualClass(file, source);
+    const { d } = characterWithResolvedClasses([{ entity, level }]);
+    assert.deepEqual(slotTotals(d), expected, `${entity.name} ${entity.source} level ${level}`);
+  }
+});
+
+test('imported pact magic uses the warlock table and combines with shared casting', () => {
+  const warlock = actualClass('class-warlock.json', 'XPHB');
+  const warlock5 = characterWithResolvedClasses([{ entity: warlock, level: 5 }]).d;
+  assert.deepEqual(slotTotals(warlock5), [0, 0, 2, 0, 0, 0, 0, 0, 0]);
+
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const mixed = characterWithResolvedClasses([
+    { entity: wizard, level: 5 },
+    { entity: warlock, level: 2 },
+  ]).d;
+  // Wizard 5 gives 4/3/2; warlock 2 adds two pact slots at 1st level.
+  assert.deepEqual(slotTotals(mixed), [6, 3, 2, 0, 0, 0, 0, 0, 0]);
+});
+
+test('custom imported class tables override generic progression categories', () => {
+  const flickwrist = actualClass('class-n1hb-flickwrist.json', 'N1HB');
+  const { d } = characterWithResolvedClasses([{ entity: flickwrist, level: 1 }]);
+  assert.deepEqual(slotTotals(d), [2, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(d.spellcasting.castingLevel, 1);
+
+  const custom = {
+    name: 'Custom Caster', source: 'HB', casterProgression: null, spellcastingAbility: 'cha',
+    classTableGroups: [{
+      title: 'Spell Slots per Spell Level',
+      colLabels: ['1st', '2nd'],
+      rows: [['-', '-'], ['1', '-'], ['2', '-'], ['2', '1']],
+    }],
+  };
+  assert.deepEqual(extractClassSlotProgression(custom), [[], [1], [2], [2, 1]]);
+  assert.deepEqual(normalizeSlotProgression(extractClassSlotProgression(custom)), [[], [1], [2], [2, 1]]);
+  const custom3 = characterWithResolvedClasses([{ entity: custom, level: 3 }]).d;
+  assert.deepEqual(slotTotals(custom3), [2, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('multiclass half casters contribute rounded-down levels to the shared table', () => {
+  const paladin = actualClass('class-paladin.json', 'PHB');
+  const wizard = actualClass('class-wizard.json', 'XPHB');
+  const paladin6Wizard1 = characterWithResolvedClasses([
+    { entity: paladin, level: 6 },
+    { entity: wizard, level: 1 },
+  ]).d;
+  // Paladin 6 contributes 3, wizard 1 contributes 1 => caster level 4 => 4/3.
+  assert.equal(paladin6Wizard1.spellcasting.castingLevel, 4);
+  assert.deepEqual(slotTotals(paladin6Wizard1), [4, 3, 0, 0, 0, 0, 0, 0, 0]);
+
+  const artificer = actualClass('class-artificer.json', 'TCE');
+  const artificer3Wizard1 = characterWithResolvedClasses([
+    { entity: artificer, level: 3 },
+    { entity: wizard, level: 1 },
+  ]).d;
+  // Artificer 3 contributes ceil(3/2) = 2, wizard 1 contributes 1 => caster level 3.
+  assert.equal(artificer3Wizard1.spellcasting.castingLevel, 3);
+  assert.deepEqual(slotTotals(artificer3Wizard1), [4, 2, 0, 0, 0, 0, 0, 0, 0]);
 });
