@@ -81,6 +81,18 @@ test('Jack of All Trades and a skill bonus affect only the intended modifiers', 
   assert.equal(athletics.mod, d.mods.str + 2 * d.proficiencyBonus + 1);
 });
 
+test('per-skill custom bonuses add numeric values and keep dice expressions out of the modifier', () => {
+  const c = level3Fighter();
+  c.proficiencies.skillBonuses = { acrobatics: '2', athletics: ' 1d4 ', stealth: '1d4 + 1' };
+  const d = derive(c);
+  const acrobatics = d.skills.find((s) => s.id === 'acrobatics');
+  const athletics = d.skills.find((s) => s.id === 'athletics');
+  const stealth = d.skills.find((s) => s.id === 'stealth');
+  assert.equal(acrobatics.mod, d.mods.dex + 2);
+  assert.equal(athletics.mod, d.mods.str);
+  assert.equal(stealth.mod, d.mods.dex);
+});
+
 test('saving throw expertise adds double proficiency bonus', () => {
   const c = level3Fighter();
   c.proficiencies.saveExpertise = ['dex'];
@@ -175,10 +187,11 @@ test('resource reset timing is preserved and invalid values default to none', ()
   c.resources = [
     { name: 'Short-rest resource', resetOn: 'short' },
     { name: 'Long-rest resource', resetOn: 'long' },
+    { name: 'Dawn resource', resetOn: 'dawn' },
     { name: 'Invalid reset resource', resetOn: 'weekly' },
   ];
 
-  assert.deepEqual(derive(c).resources.map((resource) => resource.resetOn), ['short', 'long', 'none']);
+  assert.deepEqual(derive(c).resources.map((resource) => resource.resetOn), ['short', 'long', 'dawn', 'none']);
 });
 
 test('full caster slot table level 5', () => {

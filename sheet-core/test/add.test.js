@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacter, addEntryToCharacter, hasMartialWeaponProficiency, refFromEntry, addTargetFor, INELIGIBLE } from '../src/index.js';
+import { createCharacter, addEntryToCharacter, customAncestryToRace, hasMartialWeaponProficiency, refFromEntry, addTargetFor, INELIGIBLE } from '../src/index.js';
 
 const feat = { name: 'Alert', source: 'XPHB' };
 const item = { name: 'Longsword', source: 'XPHB' };
@@ -186,6 +186,27 @@ test('snapshot homebrew mode (cl.5) stores embedded copy', () => {
   const added = r.character.features[0];
   assert.equal(added.ref.mode, 'snapshot');
   assert.ok(added.snapshot && added.snapshot.name === 'Stormblade');
+});
+
+test('importing Jack of All Trades auto-enables the option; other features do not', () => {
+  const jack = { name: 'Jack of All Trades', source: 'XPHB', className: 'Bard', classSource: 'XPHB', level: 2, entries: ['Add half your Proficiency Bonus.'] };
+  const enabled = addEntryToCharacter(createCharacter(), 'classfeature', jack).character;
+  assert.equal(enabled.proficiencies.jackOfAllTrades, true);
+  const other = { name: 'Bardic Inspiration', source: 'XPHB', className: 'Bard', classSource: 'XPHB', level: 1, entries: ['x'] };
+  const unchanged = addEntryToCharacter(createCharacter(), 'classfeature', other).character;
+  assert.equal(unchanged.proficiencies.jackOfAllTrades, false);
+});
+
+test('importing a Halfling or custom ancestry with Halfling Luck auto-enables it; other ancestries do not', () => {
+  const halfling = { name: 'Halfling', source: 'XPHB', entries: [{ name: 'Luck', entries: ['When you roll a 1 on the d20 of a D20 Test, you can reroll the die.'] }] };
+  const fromHalfling = addEntryToCharacter(createCharacter(), 'race', halfling).character;
+  assert.equal(fromHalfling.proficiencies.halflingLuck, true);
+  const custom = customAncestryToRace({ raceName: 'Lucky Folk', traits: [{ name: 'Halfling Luck', desc: 'Reroll natural 1s.' }] });
+  const fromCustom = addEntryToCharacter(createCharacter(), 'race', custom).character;
+  assert.equal(fromCustom.proficiencies.halflingLuck, true);
+  const elf = { name: 'Elf', source: 'XPHB', entries: [{ name: 'Darkvision', entries: ['You have Darkvision.'] }] };
+  const fromElf = addEntryToCharacter(createCharacter(), 'race', elf).character;
+  assert.equal(fromElf.proficiencies.halflingLuck, false);
 });
 
 test('refFromEntry produces name|source key', () => {

@@ -208,13 +208,15 @@ export function derive(character, resolved = {}) {
     }
   }
   const abilityOverrides = (character.proficiencies && character.proficiencies.skillAbilityOverrides) || {};
+  const customSkillBonuses = (character.proficiencies && character.proficiencies.skillBonuses) || {};
   const skills = SKILLS.map((s) => {
     const exp = expertise.has(s.id);
     const proficient = skillProf.has(s.id) || exp;
     const originalAbility = s.ability; // default governing ability (rendered bold in dropdown)
     const ability = (abilityOverrides[s.id] && ABILITIES.includes(abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
     const jackBonus = jackOfAllTrades && !proficient ? Math.floor(prof / 2) : 0;
-    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + numericModifierTotal(globalModifiers.skill);
+    const customBonus = numericSkillBonus(customSkillBonuses[s.id]);
+    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + customBonus + numericModifierTotal(globalModifiers.skill);
     return { ...s, ability, originalAbility, proficient, expertise: exp, mod: bonus };
   });
 
@@ -270,6 +272,8 @@ export function derive(character, resolved = {}) {
 }
 
 function normSkill(s) { return SKILL_NAME_TO_ID[String(s).toLowerCase()] || String(s); }
+// Per-skill custom bonus: plain numbers modify the derived modifier; dice expressions are appended to the roll.
+function numericSkillBonus(value) { const n = Number(String(value ?? '').trim()); return Number.isFinite(n) ? n : 0; }
 function nonNegativeInteger(value) { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : 0; }
 
 /** Materialize the same integer modifier used by sheet rolls for the VTT transaction. */
@@ -291,7 +295,7 @@ function normalizeResources(resources) {
   const out = [];
   for (let i = 0; i < count; i++) {
     const r = arr[i] || {};
-    const resetOn = r.resetOn === 'short' || r.resetOn === 'long' ? r.resetOn : 'none';
+    const resetOn = r.resetOn === 'short' || r.resetOn === 'long' || r.resetOn === 'dawn' ? r.resetOn : 'none';
     out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '', maxSource: r.maxSource ?? null, resetOn });
   }
   return out;

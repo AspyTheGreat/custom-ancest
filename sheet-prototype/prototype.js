@@ -18,7 +18,7 @@ import {
   createCharacter, derive,
   renderEntries, renderInline, serialize, SKILLS, SENSES, defaultSenses, ABILITIES,
   createLocalStorageAdapter, createLocalVaultAdapter, deserialize,
-  addEntryToCharacter, hasMartialWeaponProficiency, customAncestryToRace, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
+  addEntryToCharacter, hasMartialWeaponProficiency, customAncestryToRace, featureNotes, createFetchProvider, SHEET_SETTINGS_DEFAULT, migrate, projectInitiative,
   normalizeSlotProgression, extractClassSlotProgression,
   GLOBAL_MODIFIER_KEYS, normalizeGlobalModifierList,
   numericModifierTotal, diceModifierExpressions, allModifierExpressions, appendFormulaExpression,
@@ -89,13 +89,14 @@ const ABILITY_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', i
 
 const PAGES = [
   { n: 1, label: 'Stats' },
-  { n: 2, label: 'Background' },
+  { n: 2, label: 'Bio' },
   { n: 3, label: 'Spells' },
   { n: 4, label: 'Settings' },
 ];
 
 let character = null;
 let page = 1;
+let backstoryPageIndex = 0;
 let healthSettingsOpen = false;
 let compendiumProvider = null;
 let classHitDice = new Map();
@@ -530,6 +531,7 @@ function applyCharacterDefaults(c) {
   c.proficiencies.customSkills = c.proficiencies.customSkills || [];
   c.proficiencies.skillAbilityOverrides = c.proficiencies.skillAbilityOverrides || {};
   if (!c.proficiencies.reliableTalent || typeof c.proficiencies.reliableTalent !== 'object' || Array.isArray(c.proficiencies.reliableTalent)) c.proficiencies.reliableTalent = {};
+  if (!c.proficiencies.skillBonuses || typeof c.proficiencies.skillBonuses !== 'object' || Array.isArray(c.proficiencies.skillBonuses)) c.proficiencies.skillBonuses = {};
   c.hp = c.hp || {};
   if (!c.hp.hitDiceSpent || typeof c.hp.hitDiceSpent !== 'object' || Array.isArray(c.hp.hitDiceSpent)) c.hp.hitDiceSpent = {};
   c.movement = c.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
@@ -670,18 +672,33 @@ function normaliseMod(mod) {
   return Number.isFinite(v) ? Math.trunc(v) : 0;
 }
 
-function checkFormula(mod) {
-  const safe = normaliseMod(mod);
-  const die = safeCoreDie();
-  return safe === 0 ? die : `${die}${safe > 0 ? '+' : ''}${safe}`;
+function halflingLuckEnabled() {
+  return !!(character && character.proficiencies && character.proficiencies.halflingLuck);
 }
 
 function checkFormulaWithReliable(mod, reliable) {
-  const formula = checkFormula(mod);
-  if (!reliable) return formula;
+  const safe = normaliseMod(mod);
   const die = safeCoreDie();
-  if (!formula.startsWith(die)) return formula;
-  return `${die}r10<10${formula.slice(die.length)}`;
+  let suffix = '';
+  // Halfling Luck rerolls a natural 1 once before Reliable Talent lifts low rolls to 10.
+  if (halflingLuckEnabled()) suffix += 'ro<2';
+  if (reliable) suffix += 'r10<10';
+  const base = `${die}${suffix}`;
+  return safe === 0 ? base : `${base}${safe > 0 ? '+' : ''}${safe}`;
+}
+
+function checkFormula(mod) {
+  return checkFormulaWithReliable(mod, false);
+}
+
+// Insert Halfling Luck's one-time reroll of a natural 1 after the leading die term of an arbitrary formula.
+function applyHalflingLuck(formula) {
+  if (!halflingLuckEnabled()) return formula;
+  const source = String(formula || '');
+  const match = /^(\s*\d*d\d+(?:d[hl]\d*|k[hl]\d*|!!|!|r\d+[<>]\d+|(?:ro|rr|ra)[<>]\d+)*)/i.exec(source);
+  if (!match) return source;
+  if (/ro[<>]/i.test(match[0])) return source;
+  return `${match[0]}ro<2${source.slice(match[0].length)}`;
 }
 
 function customSkillKey(cs, index) {
@@ -694,13 +711,33 @@ function skillIsReliableTalent(key) {
   return !!(map && map[key] === 'reliable');
 }
 
+function skillCustomBonus(key) {
+  const map = character && character.proficiencies && character.proficiencies.skillBonuses;
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
+  const raw = map[key];
+  return raw == null ? '' : String(raw).trim();
+}
+
+function skillBonusNumeric(value) {
+  const n = Number(String(value ?? '').trim());
+  return Number.isFinite(n) ? n : 0;
+}
+
+function isValidBonusExpression(value) {
+  const text = String(value ?? '').trim();
+  return text === '' || (/^[0-9dDkhlKHLroarROAR+\-\s<>!]+$/.test(text) && /[0-9]/.test(text));
+}
+
 function skillCheckFormula(mod, key) {
   return checkFormulaWithReliable(mod, skillIsReliableTalent(key));
 }
 
 function skillCheckFormulaWithGlobal(mod, key) {
   const modifiers = (character.settings.globalModifiers && character.settings.globalModifiers.skill) || [];
-  return appendDiceExpressions(skillCheckFormula(mod, key), modifiers);
+  let formula = appendDiceExpressions(skillCheckFormula(mod, key), modifiers);
+  const customBonus = skillCustomBonus(key);
+  if (customBonus) formula = appendDiceExpressions(formula, customBonus);
+  return formula;
 }
 
 function appendDiceExpressions(formula, value) {
@@ -766,8 +803,9 @@ function formulaForMode(mod, mode) {
   const roll = mode === 'advantage' ? `${count * 2}d${faces}kh${count}`
     : mode === 'disadvantage' ? `${count * 2}d${faces}kl${count}`
       : die;
+  const luck = halflingLuckEnabled() ? 'ro<2' : '';
   const safe = normaliseMod(mod);
-  return safe === 0 ? roll : `${roll}${safe > 0 ? '+' : ''}${safe}`;
+  return safe === 0 ? `${roll}${luck}` : `${roll}${luck}${safe > 0 ? '+' : ''}${safe}`;
 }
 
 function rollTitle(label, mod) {
@@ -1363,6 +1401,58 @@ function bindViewControls() {
     page = +button.dataset.page;
     render();
   }));
+
+  root.querySelectorAll('[data-backstory-page]').forEach((ta) => ta.addEventListener('input', () => {
+    const idx = Number(ta.dataset.backstoryPage) || 0;
+    const id = character.identity || (character.identity = {});
+    if (!Array.isArray(id.backstoryPages) || !id.backstoryPages.length) {
+      id.backstoryPages = [id.backstory || ''];
+    }
+    id.backstoryPages[idx] = ta.value;
+    if (idx === 0) id.backstory = ta.value;
+    character.updatedAt = new Date().toISOString();
+    persist();
+  }));
+
+  root.querySelectorAll('[data-backstory-nav]').forEach((btn) => btn.addEventListener('click', () => {
+    const id = character.identity || (character.identity = {});
+    if (!Array.isArray(id.backstoryPages) || !id.backstoryPages.length) {
+      id.backstoryPages = [id.backstory || ''];
+    }
+    const action = btn.dataset.backstoryNav;
+    if (action === 'prev' && backstoryPageIndex > 0) {
+      backstoryPageIndex -= 1;
+    } else if (action === 'next' && backstoryPageIndex < id.backstoryPages.length - 1) {
+      backstoryPageIndex += 1;
+    } else if (action === 'add') {
+      id.backstoryPages.push('');
+      backstoryPageIndex = id.backstoryPages.length - 1;
+      character.updatedAt = new Date().toISOString();
+      persist();
+    }
+    render();
+  }));
+
+  root.querySelectorAll('[data-img-upload]').forEach((input) => input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPath(character, input.dataset.imgUpload, String(reader.result || ''));
+      character.updatedAt = new Date().toISOString();
+      persist();
+      render();
+    };
+    reader.readAsDataURL(file);
+  }));
+
+  root.querySelectorAll('[data-img-clear]').forEach((btn) => btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setPath(character, btn.dataset.imgClear, '');
+    character.updatedAt = new Date().toISOString();
+    persist();
+    render();
+  }));
   root.querySelectorAll('[data-class-settings-jump]').forEach(button => button.addEventListener('click', () => {
     page = 4;
     render();
@@ -1447,7 +1537,7 @@ function sheetResolvedClasses() {
 }
 
 function bindLiveControls(previous, scroll) {
-  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-item-toggle], [data-spell-toggle], [data-spell-post], [data-roll-mode], [data-class-settings-jump]';
+  const viewControls = '[data-page], [data-health-settings], [data-prof-tab], [data-feature-toggle], [data-feature-showhidden], [data-feature-post], [data-item-toggle], [data-spell-toggle], [data-spell-post], [data-roll-mode], [data-class-settings-jump]';
   const rollControls = '[data-roll-formula], [data-roll-damage], [data-roll-hit-die]';
   root.querySelectorAll('button, input, select, textarea').forEach(control => {
     if (control.dataset.rollLabel === 'Initiative') {
@@ -1512,6 +1602,12 @@ function render() {
     if (!record) return;
     const sp = spellSnapshot(record);
     void postSpellInfo(record.name || sp.name || '(untitled spell)', sp);
+  }));
+  root.querySelectorAll('[data-feature-post]').forEach((btn) => btn.addEventListener('click', () => {
+    const index = +btn.dataset.featurePost;
+    const feature = Array.isArray(character.features) ? character.features[index] : null;
+    if (!feature) return;
+    void postFeatureInfo(feature.name || feature.snapshot?.name || '(untitled feature)', feature);
   }));
   root.querySelectorAll('[data-class-choice]').forEach((select) => select.addEventListener('change', () => {
     if (LIVE) return;
@@ -1884,8 +1980,20 @@ function classSettingsPanel(d) {
   const settings = character.settings || {};
   const enablingAdditionalLevels = !!(character.spells && character.spells.enableAdditionalSpellLevels);
   const nextAdditionalLevel = nextAdditionalSpellLevel();
+  const abilityModifiers = ABILITIES.map((ability) => `
+    <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
+      <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
+    </label>`).join('');
   return `<div id="nat1-class-settings" class="class-settings-panel" aria-label="Class settings">
     <p class="muted">Class levels feed proficiency bonus, spell slots, hit dice, and other derived values.</p>
+    <div class="class-settings-panel__hit-dice">
+      ${check('Track hit dice per class', !!settings.hitDice?.trackPerClass, 'settings.hitDice.trackPerClass')}
+      <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
+        <select data-path="settings.hitDice.fallbackFaces">
+          ${[4, 6, 8, 10, 12, 20].map((faces) => `<option value="${faces}" ${Number(settings.hitDice?.fallbackFaces) === faces ? 'selected' : ''}>d${faces}</option>`).join('')}
+        </select>
+      </label>
+    </div>
     <div class="class-settings-panel__list">
       ${rows || '<p class="muted">No classes yet.</p>'}
     </div>
@@ -1899,26 +2007,36 @@ function classSettingsPanel(d) {
         <span class="muted">Current: ${fmtMod(d.proficiencyBonus)}</span>
       </div>
     </section>
-    <section class="class-settings-panel__section">
-      <div class="section-title">ADDITIONAL SPELL SLOTS</div>
-      <p class="muted">Adds slots above the usual class logic.</p>
-      ${check('Enable additional spell levels', enablingAdditionalLevels, 'spells.enableAdditionalSpellLevels', 'additional-spell-levels__enable')}
-      ${enablingAdditionalLevels ? `<div class="additional-spell-levels__add">
-        <label class="f additional-spell-levels__field"><span class="f__label">Add spell level</span>
-          <input class="f__input num" type="number" min="10" max="99" step="1" data-additional-spell-level-input value="${nextAdditionalLevel}" aria-label="Spell level to add">
-        </label>
-        <button type="button" class="feature-add" data-additional-spell-level-add aria-label="Add spell level" title="Add spell level">+</button>
-      </div>` : ''}
-      <table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>ADDITIONAL</th></tr></thead><tbody>${slotRows}</tbody></table>
-    </section>
-    <section class="class-settings-panel__section">
-      <div class="section-title">OTHER CLASS SETTINGS</div>
-      ${check('Track hit dice per class', !!settings.hitDice?.trackPerClass, 'settings.hitDice.trackPerClass')}
-      <label class="sheet-setting__number">Fallback hit die (used when class data is unavailable)
-        <select data-path="settings.hitDice.fallbackFaces">
-          ${[4, 6, 8, 10, 12, 20].map((faces) => `<option value="${faces}" ${Number(settings.hitDice?.fallbackFaces) === faces ? 'selected' : ''}>d${faces}</option>`).join('')}
-        </select>
-      </label>
+    <section class="class-settings-panel__section class-settings-panel__split">
+      <div class="class-settings-panel__column">
+        <div class="section-title">ADDITIONAL SPELL SLOTS</div>
+        <p class="muted">Adds slots above the usual class logic.</p>
+        ${check('Enable additional spell levels', enablingAdditionalLevels, 'spells.enableAdditionalSpellLevels', 'additional-spell-levels__enable')}
+        ${enablingAdditionalLevels ? `<div class="additional-spell-levels__add">
+          <label class="f additional-spell-levels__field"><span class="f__label">Add spell level</span>
+            <input class="f__input num" type="number" min="10" max="99" step="1" data-additional-spell-level-input value="${nextAdditionalLevel}" aria-label="Spell level to add">
+          </label>
+          <button type="button" class="feature-add" data-additional-spell-level-add aria-label="Add spell level" title="Add spell level">+</button>
+        </div>` : ''}
+        <table class="slots class-setting__slots"><thead><tr><th>LEVEL</th><th>ADDITIONAL</th></tr></thead><tbody>${slotRows}</tbody></table>
+      </div>
+      <div class="class-settings-panel__column">
+        <div class="section-title">ABILITY &amp; INITIATIVE</div>
+        <div class="sheet-settings__grid">${abilityModifiers}</div>
+        <div class="initiative-settings">
+          <label>Initiative style
+            <select data-path="settings.initiative.rollMode">
+              <option value="normal" ${settings.initiative.rollMode === 'normal' ? 'selected' : ''}>Normal</option>
+              <option value="advantage" ${settings.initiative.rollMode === 'advantage' ? 'selected' : ''}>Advantage</option>
+              <option value="disadvantage" ${settings.initiative.rollMode === 'disadvantage' ? 'selected' : ''}>Disadvantage</option>
+            </select>
+          </label>
+          <label class="sheet-setting__number">Initiative bonus
+            <input type="text" data-path="settings.initiative.modifier" value="${esc(settings.initiative.modifier ?? '')}" placeholder="Number or dice script, e.g. 1d4 + 1" title="Initiative bonus: number or dice expression, e.g. 2 or 1d4 + 1">
+          </label>
+        </div>
+        ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
+      </div>
     </section>
   </div>`;
 }
@@ -2031,7 +2149,7 @@ function page1(d) {
     const formula = checkFormula(d.mods[a]);
     return `
     <div class="ability">
-      <button type="button" class="ability__roll rollable" data-roll-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, d.mods[a]))}" aria-label="Roll ${esc(label)} (${formula})">
+      <button type="button" class="ability__roll rollable" data-roll-formula="${formula}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, d.mods[a]))}" aria-label="Roll ${esc(label)} (${formula})">
         <span class="ability__name">${ABILITY_LABEL[a]}</span>
         <span class="ability__mod">${fmtMod(d.mods[a])}</span>
       </button>
@@ -2069,7 +2187,7 @@ function page1(d) {
   }).join('');
 
   const customSkills = (d.proficiencies.customSkills || []).map((cs, i) => {
-    const customMod = customSkillMod(cs, d);
+    const customMod = customSkillMod(cs, d, i);
     const customLabel = `${cs.name || 'Custom skill'} check`;
     const key = customSkillKey(cs, i);
     const formula = skillCheckFormulaWithGlobal(customMod, key);
@@ -2126,6 +2244,7 @@ function page1(d) {
             <option value="none" ${r.resetOn === 'none' ? 'selected' : ''}>Never</option>
             <option value="short" ${r.resetOn === 'short' ? 'selected' : ''}>Short rest</option>
             <option value="long" ${r.resetOn === 'long' ? 'selected' : ''}>Long rest</option>
+            <option value="dawn" ${r.resetOn === 'dawn' ? 'selected' : ''}>Dawn</option>
           </select>
         </label>
         <input class="resource__notes" type="text" data-path="resources.${i}.notes" value="${esc(r.notes || '')}" placeholder="notes" aria-label="Resource notes">
@@ -2264,6 +2383,7 @@ function page1(d) {
         ${character.settings.shortLongRest !== false ? `<div class="rests">
           <button type="button" class="rest-btn" data-rest="short">Short Rest</button>
           <button type="button" class="rest-btn" data-rest="long">Long Rest</button>
+          <button type="button" class="rest-btn" data-rest="dawn">Dawn</button>
         </div>` : ''}
         <div class="section-title">OTHER RESOURCES</div>
         ${resourcesBlock}
@@ -2281,14 +2401,15 @@ function abilityDropdown(sk) {
   </select>`;
 }
 
-function customSkillMod(cs, d) {
+function customSkillMod(cs, d, index = 0) {
   const ab = cs.ability || 'str';
   const base = d.mods[ab] ?? 0;
   const proficient = !!cs.proficient || !!cs.expertise;
   const proficiency = cs.expertise ? 2 * d.proficiencyBonus : (proficient ? d.proficiencyBonus : (character.proficiencies.jackOfAllTrades ? Math.floor(d.proficiencyBonus / 2) : 0));
   const bonusRaw = Number(character.proficiencies.skillBonus);
   const bonus = Number.isFinite(bonusRaw) ? bonusRaw : 0;
-  return base + proficiency + bonus + numericModifierTotal(character.settings.globalModifiers.skill);
+  const customBonus = skillBonusNumeric(skillCustomBonus(customSkillKey(cs, index)));
+  return base + proficiency + bonus + customBonus + numericModifierTotal(character.settings.globalModifiers.skill);
 }
 
 // ================= PAGE 2 (Background) =================
@@ -2298,6 +2419,22 @@ function page2(d) {
   <div class="page2">
     <div class="hrow">${field('CHARACTER NAME', character.name, 'name', 'class="charname"')}</div>
     ${pageNav(2)}
+    <div class="grid2 bio-images">
+      <div class="f f--img">
+        <label>CHARACTER PORTRAIT</label>
+        <div class="img-box">
+          ${id.portrait ? `<img src="${esc(id.portrait)}" alt="Character Portrait" class="img-box__preview" /><button type="button" class="img-box__clear" data-img-clear="identity.portrait" title="Remove portrait">&times;</button>` : '<span class="img-box__empty">No portrait</span>'}
+          <input type="file" accept="image/*" data-img-upload="identity.portrait" class="img-box__input" />
+        </div>
+      </div>
+      <div class="f f--img">
+        <label>CHARACTER TOKEN</label>
+        <div class="img-box">
+          ${id.token ? `<img src="${esc(id.token)}" alt="Character Token" class="img-box__preview" /><button type="button" class="img-box__clear" data-img-clear="identity.token" title="Remove token">&times;</button>` : '<span class="img-box__empty">No token</span>'}
+          <input type="file" accept="image/*" data-img-upload="identity.token" class="img-box__input" />
+        </div>
+      </div>
+    </div>
     <div class="hrow">
       ${field('AGE', id.age, 'identity.age')}
       ${field('HEIGHT', id.height, 'identity.height')}
@@ -2308,13 +2445,30 @@ function page2(d) {
       ${field('SKIN', id.skin, 'identity.skin')}
     </div>
     <div class="grid2">
-      <div>${area('CHARACTER APPEARANCE', id.appearance, 'identity.appearance', 'class="tall"')}${area('CHARACTER BACKSTORY', id.backstory, 'identity.backstory', 'class="tall"')}</div>
-      <div>${area('ALLIES & ORGANIZATIONS', id.alliesOrganizations, 'identity.alliesOrganizations', 'class="tall"')}${area('ADDITIONAL FEATURES & TRAITS', id.additionalFeaturesTraits, 'identity.additionalFeaturesTraits', 'class="tall"')}${area('TREASURE', id.treasure, 'identity.treasure')}</div>
+      <div>${area('CHARACTER APPEARANCE', id.appearance, 'identity.appearance', 'class="tall"')}${area('TREASURE', id.treasure, 'identity.treasure', 'class="tall"')}</div>
+      <div>${area('ALLIES & ORGANIZATIONS', id.alliesOrganizations, 'identity.alliesOrganizations', 'class="tall"')}${area('ADDITIONAL FEATURES & TRAITS', id.additionalFeaturesTraits, 'identity.additionalFeaturesTraits', 'class="tall"')}</div>
     </div>
     <!-- moved here from Stats page -->
     <div class="grid2">
       <div>${area('PERSONALITY TRAITS', id.personalityTraits, 'identity.personalityTraits', 'class="tall"')}${area('IDEALS', id.ideals, 'identity.ideals', 'class="tall"')}</div>
       <div>${area('BONDS', id.bonds, 'identity.bonds', 'class="tall"')}${area('FLAWS', id.flaws, 'identity.flaws', 'class="tall"')}</div>
+    </div>
+    <div class="backstory-full">
+      ${(() => {
+        const pages = Array.isArray(id.backstoryPages) && id.backstoryPages.length ? id.backstoryPages : [id.backstory || ''];
+        const idx = Math.max(0, Math.min(backstoryPageIndex, pages.length - 1));
+        backstoryPageIndex = idx;
+        return `<div class="f f--area">
+          <label>CHARACTER BACKSTORY</label>
+          <textarea data-backstory-page="${idx}">${esc(pages[idx] || '')}</textarea>
+          <div class="backstory-pager">
+            <button type="button" class="backstory-pager__btn" data-backstory-nav="prev" ${idx === 0 ? 'disabled' : ''} title="Previous page">&larr;</button>
+            <span class="backstory-pager__count">Page ${idx + 1} of ${pages.length}</span>
+            <button type="button" class="backstory-pager__btn" data-backstory-nav="next" ${idx >= pages.length - 1 ? 'disabled' : ''} title="Next page">&rarr;</button>
+            <button type="button" class="backstory-pager__btn" data-backstory-nav="add" title="Add page">+</button>
+          </div>
+        </div>`;
+      })()}
     </div>
     <div class="flags">${(d.flags||[]).length ? '' : ''}</div>
   </div>`);
@@ -2809,7 +2963,25 @@ function spellPostChatMessages(data) {
 }
 
 async function postSpellInfo(name, sp) {
-  const data = spellPostData(sp, name);
+  await postInfoToChat(spellPostData(sp, name));
+}
+
+async function postFeatureInfo(name, feature) {
+  await postInfoToChat(featurePostData(feature, name));
+}
+
+function featurePostData(feature, fallbackName) {
+  const source = feature || {};
+  const snapshot = source.snapshot && typeof source.snapshot === 'object' ? source.snapshot : source;
+  const name = String(fallbackName || source.name || snapshot.name || '(untitled feature)').trim() || '(untitled feature)';
+  let description = typeof source.notes === 'string' ? source.notes.trim() : '';
+  if (!description) {
+    try { description = featureNotes(snapshot).trim(); } catch { description = ''; }
+  }
+  return { name, description, save: '', damage: '' };
+}
+
+async function postInfoToChat(data) {
   const text = spellPostText(data);
   if (LIVE && window.parent && window.parent !== window) {
     for (const chunk of spellPostChatMessages(data)) {
@@ -2948,19 +3120,17 @@ function page4(d) {
   ];
   const skillSettingRows = skillSettingEntries.map(({ key, name }) => {
     const reliable = reliableTalent[key] === 'reliable';
+    const customBonus = skillCustomBonus(key);
     return `
       <label class="skill-setting__row">
         <span class="skill-setting__name">${esc(name)}</span>
+        <input class="skill-setting__bonus" type="text" data-path="proficiencies.skillBonuses.${esc(key)}" value="${esc(customBonus)}" placeholder="Bonus" aria-label="${esc(name)} custom bonus" title="Custom bonus: number or dice expression, e.g. 2 or 1d4">
         <select data-path="proficiencies.reliableTalent.${esc(key)}" aria-label="${esc(name)} reliable talent">
           <option value="default"${reliable ? '' : ' selected'}>Default</option>
           <option value="reliable"${reliable ? ' selected' : ''}>Reliable Talent</option>
         </select>
       </label>`;
   }).join('');
-  const abilityModifiers = ABILITIES.map((ability) => `
-    <label class="sheet-setting__number">${ABILITY_NAME[ability]} modifier
-      <input type="number" step="1" data-path="settings.abilityModifiers.${ability}" value="${esc(settings.abilityModifiers[ability] ?? 0)}">
-    </label>`).join('');
   return el(`
   <div class="page4">
     <div class="section-title">SHEET SETTINGS</div>
@@ -2995,27 +3165,11 @@ function page4(d) {
         <div class="section-title">CLASS SETTINGS</div>
         ${classSettingsPanel(d)}
       </section>
-      <section class="box">
-        <div class="section-title">ABILITY &amp; INITIATIVE</div>
-        <div class="sheet-settings__grid">${abilityModifiers}</div>
-        <div class="initiative-settings">
-          <label>Initiative style
-            <select data-path="settings.initiative.rollMode">
-              <option value="normal" ${settings.initiative.rollMode === 'normal' ? 'selected' : ''}>Normal</option>
-              <option value="advantage" ${settings.initiative.rollMode === 'advantage' ? 'selected' : ''}>Advantage</option>
-              <option value="disadvantage" ${settings.initiative.rollMode === 'disadvantage' ? 'selected' : ''}>Disadvantage</option>
-            </select>
-          </label>
-          <label class="sheet-setting__number">Initiative bonus
-            <input type="text" data-path="settings.initiative.modifier" value="${esc(settings.initiative.modifier ?? '')}" placeholder="Number or dice script, e.g. 1d4 + 1">
-          </label>
-        </div>
-        ${check('Add Dexterity to initiative', settings.initiative.addDex !== false, 'settings.initiative.addDex')}
-      </section>
       <section class="box box--skill-settings">
         <div class="section-title">SKILLS</div>
         <div class="skill-settings-list">${skillSettingRows}</div>
         ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
+        ${check('Halfling Luck', !!character.proficiencies.halflingLuck, 'proficiencies.halflingLuck')}
       </section>
     </div>
     <div class="section-title">CHARACTER SHEET</div>
@@ -3075,6 +3229,23 @@ function bindInputs(root) {
         return;
       }
       input.setCustomValidity('');
+      const skillBonusMatch = path.match(/^proficiencies\.skillBonuses\./);
+      if (skillBonusMatch && typeof val === 'string') {
+        val = val.trim();
+        if (!isValidBonusExpression(val)) {
+          input.setCustomValidity('Enter a number or dice expression such as 1d4 or 1d4 + 2.');
+          input.reportValidity();
+          return;
+        }
+      }
+      if (path === 'settings.initiative.modifier' && typeof val === 'string') {
+        val = val.trim();
+        if (!isValidBonusExpression(val)) {
+          input.setCustomValidity('Enter a number or dice expression such as 2 or 1d4 + 1.');
+          input.reportValidity();
+          return;
+        }
+      }
       if (path === 'spells.spellcastingAbility' && typeof val === 'string') val = val.toLowerCase();
       if (/^spells\.(?:known|prepared|alwaysPrepared)\.\d+\.spellcastingAbility$/.test(path)) {
         val = typeof val === 'string' && val ? val.toLowerCase() : null;
@@ -3315,11 +3486,13 @@ function bindInputs(root) {
 
   // Long rests also reset resources that recover on a short rest.
   root.querySelectorAll('[data-rest]').forEach((btn) => btn.addEventListener('click', () => {
-    const type = btn.dataset.rest; // 'short' | 'long'
+    const type = btn.dataset.rest; // 'short' | 'long' | 'dawn'
     let didResetResource = false;
     (Array.isArray(character.resources) ? character.resources : []).forEach((resource) => {
       if (!resource) return;
-      const resetsOnRest = resource.resetOn === 'short' || (type === 'long' && resource.resetOn === 'long');
+      const resetsOnRest = type === 'dawn'
+        ? resource.resetOn === 'dawn'
+        : resource.resetOn === 'short' || (type === 'long' && resource.resetOn === 'long');
       if (!resetsOnRest || resource.max == null || resource.max === '') return;
       const max = Number(resource.max);
       if (!Number.isFinite(max) || resource.current === max) return;
@@ -3475,6 +3648,7 @@ const X_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true
 // dustbin/trash icon for delete buttons (replaces the X on data-*-remove / data-insp-remove)
 const TRASH_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 const EYE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+const CHAT_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 5h16v10H9l-5 4V5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const SUN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" aria-label="successes"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 const SKULL_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" aria-label="failures"><path d="M12 3a8 8 0 00-8 8c0 3 1.7 5.6 4.2 7v2a1 1 0 001 1h5.6a1 1 0 001-1v-2c2.5-1.4 4.2-4 4.2-7a8 8 0 00-8-8z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/><path d="M10.5 16l1.5-2 1.5 2" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
 
@@ -3683,6 +3857,7 @@ function featureEntry(f, i) {
           ${grantedBy ? `<span class="feature__subtitle">${esc(grantedBy)}</span>` : ''}
         </span>
       </button>
+      <button type="button" class="feature__post" data-feature-post="${key}" aria-label="Post ${esc(titleText)} to chat" title="Post to chat">${CHAT_SVG}</button>
       <button type="button" class="feature__hide" data-feature-hide="${key}" aria-pressed="${f.hidden ? 'true' : 'false'}" aria-label="${f.hidden ? 'Show feature' : 'Hide feature'}" title="${f.hidden ? 'Show feature' : 'Hide feature'}">${EYE_SVG}</button>
       <div class="feature__actions">
         <button type="button" class="feature__settings" data-feature-settings="${key}" aria-pressed="${editing ? 'true' : 'false'}" aria-label="Edit feature" title="Settings">
@@ -3851,6 +4026,7 @@ function attackDamageEntries(a) {
 
 function attackRollFormula(a) {
   let formula = String(a.attackRoll || a.attackRollExpression || '1d20').trim() || '1d20';
+  formula = applyHalflingLuck(formula);
   const attribute = attackAttribute(a);
   formula = appendFormulaExpression(formula, abilityModifier(attribute));
   if (a.proficient) formula = appendFormulaExpression(formula, attackDerived().proficiencyBonus);

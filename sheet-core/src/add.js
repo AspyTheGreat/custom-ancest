@@ -113,9 +113,17 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
       c.features.push(record);
       appendResources(c, resourcesFromFeature(entryOrRef, opts.notes), 'feat');
     } else duplicate = true;
+    if (isJackOfAllTrades(record.name || ref.name, entryOrRef)) {
+      c.proficiencies = c.proficiencies || {};
+      c.proficiencies.jackOfAllTrades = true;
+    }
   } else if (target === 'feats') {
     c.feats = c.feats || [];
     if (!c.feats.some((x) => sameRef(x.ref, ref))) c.feats.push(record); else duplicate = true;
+    if (isJackOfAllTrades(record.name || ref.name, entryOrRef)) {
+      c.proficiencies = c.proficiencies || {};
+      c.proficiencies.jackOfAllTrades = true;
+    }
   } else if (target === 'inventory') {
     c.inventory = c.inventory || [];
     c.inventory.push({ ...record, quantity: opts.quantity ?? 1, equipped: false, attuned: false, containerId: null });
@@ -140,6 +148,10 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
     }
     // limited-use race abilities -> trackable resources (current + max filled; reset info in notes)
     appendResources(c, resourcesFromRace(entryOrRef, kind), 'race');
+    if (raceHasHalflingLuck(entryOrRef, kind)) {
+      c.proficiencies = c.proficiencies || {};
+      c.proficiencies.halflingLuck = true;
+    }
   } else if (target === 'identity.background') {
     c.identity = c.identity || {}; c.identity.background = ref;
   }
@@ -392,6 +404,24 @@ function featureRecord(name, notes, grantedBy, source, kind) {
     appended: [], notes: notes || '',
     eligibility: { status: 'unknown', reasons: [] }, addedWhileIneligible: false,
   };
+}
+
+// Importing an entry that grants one of these features auto-enables the matching sheet option.
+function isJackOfAllTrades(name, entryOrRef) {
+  const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
+  return [name, entity.name].some((value) => /^jack of all trades$/i.test(String(value || '').trim()));
+}
+
+export function raceHasHalflingLuck(entryOrRef, kind = 'race') {
+  const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
+  if (/\bhalfling\b/i.test(String(entity.name || ''))) return true;
+  return featuresFromRace(entryOrRef, kind).some((feat) => {
+    const name = String(feat.name || '');
+    const text = String(feat.notes || '');
+    if (/halfling luck/i.test(name) || /halfling luck/i.test(text)) return true;
+    // Standard 5e trait name is just "Luck"; require it to describe rerolling a 1 on a d20.
+    return /\bluck\b/i.test(name) && /natural 1|roll(?:s|ing)? (?:a |the )?1\b/i.test(text);
+  });
 }
 
 /** Expand a race/species/subrace (or custom ancestry) entity into feature records. */
