@@ -1,0 +1,1555 @@
+# SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+ITEM RESOURCE TAG MANUAL VERIFICATION
+File: compendium/data/items.json (item array)
+Generated: 2026-12-19
+
+SUMMARY
+  Applied item resource tags: 374
+  resetOn totals: {"none":288,"dawn":74,"long":6,"short":6}
+  resetOn + notes breakdown: {"none + notes":255,"none":33,"dawn":74,"long":6,"short":6}
+  Rules applied:
+    - max = item charges (structured charges, or parsed from "has N charges" / Bag of Tricks text)
+    - single-use recharge items with no charges field use max = 1
+    - deterministic full recharge: recharge dawn -> dawn, restShort -> short, restLong -> long
+    - dice-based recharge (e.g. 1d6 + 1): resetOn = "none" (default), recharge recorded in notes
+    - partial fixed recharge (amount < max): resetOn = "none", recharge recorded in notes
+    - no recharge field, dusk, midnight, or special: resetOn = "none"
+
+UNTAGGED / SKIPPED ITEMS WITH CHARGE METADATA
+  Stonemaker War Pick [BMT]: charges is dice text "{@dice 1d6 + 1}", not a fixed numeric pool.
+
+==========================================================================================
+APPLIED ITEM RESOURCE TAGS (374)
+==========================================================================================
+
+Abracadabrus [IDRotF]
+  native charges=20 | recharge="dawn" | rechargeAmount="{@dice 1d20}"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 1d20 at dawn (manual)"}
+
+Alchemical Compendium [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Amethyst Lodestone [FTD]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Amulet of the Black Skull [ToA]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Antigravity Belt [QftIS] (G)
+  native charges=10
+  resource: {"max":10,"resetOn":"none"}
+
+Astromancy Archive [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Atlas of Endless Horizons [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Azorius Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Azuredge [WDH] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Baba Yaga's Mortar and Pestle [TCE]
+  native charges=12 | recharge="dawn" | rechargeAmount=12
+  resource: {"max":12,"resetOn":"dawn"}
+
+Baba Yaga's Pestle [TCE] (M)
+  native charges=12 | recharge="dawn" | rechargeAmount=12
+  resource: {"max":12,"resetOn":"dawn"}
+
+Bag of Tricks, Gray [DMG]
+  recharge="dawn"
+  resource: {"max":3,"resetOn":"dawn"}
+
+Bag of Tricks, Gray [XDMG]
+  recharge="dawn"
+  resource: {"max":3,"resetOn":"dawn"}
+
+Bag of Tricks, Rust [DMG]
+  recharge="dawn"
+  resource: {"max":3,"resetOn":"dawn"}
+
+Bag of Tricks, Rust [XDMG]
+  recharge="dawn"
+  resource: {"max":3,"resetOn":"dawn"}
+
+Bag of Tricks, Tan [DMG]
+  recharge="dawn"
+  resource: {"max":3,"resetOn":"dawn"}
+
+Bag of Tricks, Tan [XDMG]
+  recharge="dawn"
+  resource: {"max":3,"resetOn":"dawn"}
+
+Balance Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Battering Shield [EGW] (S)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Bauble of True Blood [ICC]
+  native charges=9 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":9,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Belashyrra's Beholder Crown [ERLW]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 3}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 3 at dawn (manual)"}
+
+Bell Branch [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Bellows of Strangulation [AU]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Blackstaff [WDH]
+  native charges=20 | recharge="dawn" | rechargeAmount="{@dice 2d8 + 4}"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 2d8 + 4 at dawn (manual)"}
+
+Blasted Goggles [BMT]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Blood Amulet [AU]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Blood Fury Tattoo [TCE]
+  native charges=10 | recharge="dawn" | rechargeAmount=10
+  resource: {"max":10,"resetOn":"dawn"}
+
+Boros Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Breastplate of Balance [BMT] (MA)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Brooch of the Elements [NF]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Cap of Vanishing [WttHC]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Cape of Enlargement [PaBTSO]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Charm of Plant Command [GoS]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Cloak of Invisibility [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Clockwork Amulet [XDMG]
+  native charges=1 | recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Comet Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Constantori's Portrait [KftGV]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Crook of Rao [TCE]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Crown of Whirling Comets [BMT]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Crystalline Chronicle [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Cube of Force [DMG]
+  native charges=36 | recharge="dawn" | rechargeAmount="{@dice 1d20}"
+  resource: {"max":36,"resetOn":"none","notes":"recharge: 1d20 at dawn (manual)"}
+
+Cube of Force [XDMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Cubic Gate [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Cubic Gate [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Deck of Dimensions [BMT]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Demonomicon of Iggwilv [TCE]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d8}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d8 at dawn (manual)"}
+
+Demonomicon of Iggwilv [XDMG]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d8}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d8 at dawn (manual)"}
+
+Diamond Staff [AU] (M|XPHB)
+  native charges=20 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Dimir Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Donjon Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Dragongleam [HotDQ] (M)
+  native charges=10
+  resource: {"max":10,"resetOn":"none"}
+
+Dragonstaff of Ahghairon [WDH]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d10}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d10 at dawn (manual)"}
+
+Duplicitous Manuscript [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Earring of Message [CRCotN]
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Earworm [ERLW]
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Eldritch Staff [WBtW] (M)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Enspelled Staff (Cantrip) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 1) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 2) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 3) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 4) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 5) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 6) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 7) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Enspelled Staff (Level 8) [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Euryale Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Eye of Vecna [DMG]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 4}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 4 at dawn (manual)"}
+
+Eye of Vecna [XDMG]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 4}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 4 at dawn (manual)"}
+
+Eyes of Charming [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Eyes of Charming [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Failed Experiment Wand [AI] (WD|DMG)
+  native charges=2 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":2,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Fates Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Figurine of Wondrous Power, Ivory Goats [DMG]
+  native charges=24
+  resource: {"max":24,"resetOn":"none"}
+
+Figurine of Wondrous Power, Ivory Goats [XDMG]
+  native charges=24
+  resource: {"max":24,"resetOn":"none"}
+
+Flames Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Fool Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Fulminating Treatise [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Galder's Bubble Pipe [LLK]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Gem Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Gem of Brightness [DMG]
+  native charges=50
+  resource: {"max":50,"resetOn":"none"}
+
+Gem of Brightness [XDMG]
+  native charges=50
+  resource: {"max":50,"resetOn":"none"}
+
+Gem of Seeing [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Gem of Seeing [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ghost Step Tattoo [TCE]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Golgari Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Gruul Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Guardian Emblem [TCE]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Gulthias Staff [CoS]
+  native charges=10 | recharge="dusk" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dusk (manual)"}
+
+Hag Eye [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Hammer of Runic Focus [BMT] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Hammer of Thunderbolts [DMG] (M)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Hand of Vecna [DMG]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 4}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 4 at dawn (manual)"}
+
+Hand of Vecna [XDMG]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 4}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 4 at dawn (manual)"}
+
+Hat of Vermin [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Hat of Vermin [XGE]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Hat of Vortexes [NF]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Hazirawn [HotDQ] (M)
+  native charges=4 | recharge="midnight" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at midnight (manual)"}
+
+Heart Weaver's Primer [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Helm of Devil Command [BGDIA]
+  native charges=3 | recharge="special"
+  resource: {"max":3,"resetOn":"none"}
+
+Helm of Domination [WoW]
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 4}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 4 at dawn (manual)"}
+
+Helm of Perfect Potential [BGG]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Helm of Teleportation [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Helm of Teleportation [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Helm of the Gods [MOT]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Heretic [QftIS] (M)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Heward's Handy Spice Pouch [XDMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Heward's Handy Spice Pouch [XGE]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Hither-Thither Staff [HAT-LMI] (M)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Holy Symbol of Ravenkind [CoS]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Horn of Silent Alarm [XDMG] (INS|XPHB)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Horn of Silent Alarm [XGE] (INS)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Hunter's Coat [EGW] (LA)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Iggwilv's Cauldron [WBtW]
+  native charges=3
+  resource: {"max":3,"resetOn":"none"}
+
+Insect Repellent (block of incense) [ToA] (G)
+  native charges=1
+  resource: {"max":1,"resetOn":"none"}
+
+Insect Repellent (greasy salve) [ToA] (G)
+  native charges=20
+  resource: {"max":20,"resetOn":"none"}
+
+Instrument of Scribing [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Instrument of Scribing [XGE] (INS)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Invincible's Reins [ICC]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ironfang [PotA] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Izzet Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Jester Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Jewel of Three Prayers (Awakened) [CRCotN]
+  native charges=5
+  resource: {"max":5,"resetOn":"none"}
+
+Jewel of Three Prayers (Dormant) [CRCotN]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Jewel of Three Prayers (Exalted) [CRCotN]
+  native charges=7
+  resource: {"max":7,"resetOn":"none"}
+
+Key Card [BMT]
+  native charges=5 | recharge="dawn" | rechargeAmount="5"
+  resource: {"max":5,"resetOn":"dawn"}
+
+Khrusor, Spear of Heliod [MOT] (M)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Knight Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Korolnor Scepter [SKT] (M)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Libram of Souls and Flesh [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Life-Staff of the Web Lair [WoW] (M|XPHB)
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d6 + 2 at dawn (manual)"}
+
+Longbow of the Healing Hearth [BGG] (R)
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Lorehold Primer [SCC]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Lost Crown of Besilmer [PotA]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Mace of Terror [DMG] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Mace of Terror [XDMG] (M|XPHB)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Martialist's Quarterstaff [AU] (M|XPHB)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Mask of Changed Appearance [NF]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Mask of the Beast [ToA]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Medallion of Thoughts [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Medallion of Thoughts [XDMG]
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Mind Sharpener [EFA] (RG|XDMG)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Mizzium Mortar [GGR]
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Moon Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Mythallar Cloak [NF]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d10}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d10 at dawn (manual)"}
+
+Needler Pistol [QftIS] (G)
+  native charges=10
+  resource: {"max":10,"resetOn":"none"}
+
+Nightbringer [MCV2DC] (M)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Niko's Mace [UtHftLH] (M)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Orb of Damara [FRAiF]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 2}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d4 + 2 at dawn (manual)"}
+
+Orb of Dragonkind [DMG]
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 3}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 3 at dawn (manual)"}
+
+Orb of Dragonkind [XDMG]
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 3}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 3 at dawn (manual)"}
+
+Orb of Skoraeus [BGG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Orrery of the Wanderer [AI] (OTH)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 4}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 4 at dawn (manual)"}
+
+Orzhov Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Paralysis Pistol [QftIS] (G)
+  native charges=6
+  resource: {"max":6,"resetOn":"none"}
+
+Pipes of Haunting [DMG] (INS)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Pipes of Haunting [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Pipes of the Sewers [DMG] (INS)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Pipes of the Sewers [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Planecaller's Codex [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Powered Armor [QftIS] (HA)
+  native charges=24
+  resource: {"max":24,"resetOn":"none"}
+
+Prismari Primer [SCC]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Prismatic Rune [AU]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Protective Verses [TCE] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Puzzle Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Quandrix Primer [SCC]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Queen Ehlissa's Marvelous Nightingale [AU]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Rakdos Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Repulsion Shield [EFA] (S|XPHB)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Ring of Air Elemental Command [DMG] (RG|DMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Animal Influence [DMG] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of Animal Influence [XDMG] (RG|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of Earth Elemental Command [DMG] (RG|DMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Elemental Command (Air) [XDMG] (RG|XDMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Elemental Command (Earth) [XDMG] (RG|XDMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Elemental Command (Fire) [XDMG] (RG|XDMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Elemental Command (Water) [XDMG] (RG|XDMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Evasion [DMG] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of Evasion [XDMG] (RG|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of Fire Elemental Command [DMG] (RG|DMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Obscuring [EGW] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of Puzzler's Wit [BMT] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d4 - 1}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d4 - 1 at dawn (manual)"}
+
+Ring of Shooting Stars [DMG] (RG|DMG)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Ring of Shooting Stars [XDMG] (RG|XDMG)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Ring of the Orator [PaBTSO] (RG|DMG)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Ring of the Ram [DMG] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of the Ram [XDMG] (RG|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ring of Treachery [CoA] (RG|DMG)
+  native charges=3 | recharge="restLong" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"long"}
+
+Ring of Water Elemental Command [DMG] (RG|DMG)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Ring of Winter [ToA] (RG|DMG)
+  native charges=12 | recharge="dawn" | rechargeAmount=12
+  resource: {"max":12,"resetOn":"dawn"}
+
+Rival Coin [XDMG]
+  native charges=1 | recharge="dawn" | rechargeAmount=1
+  resource: {"max":1,"resetOn":"dawn"}
+
+Robe of Scintillating Colors [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Robe of Scintillating Colors [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Robe of Stars [DMG]
+  native charges=6 | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none"}
+
+Robe of Stars [XDMG]
+  native charges=6 | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none"}
+
+Robot Controller [QftIS] (G)
+  native charges=3
+  resource: {"max":3,"resetOn":"none"}
+
+Rod of Resurrection [DMG] (RD|DMG)
+  native charges=5 | recharge="dawn" | rechargeAmount=1
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1 at dawn (manual)"}
+
+Rod of Resurrection [XDMG] (RD|XDMG)
+  native charges=5 | recharge="dawn" | rechargeAmount=1
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1 at dawn (manual)"}
+
+Rod of Retribution [EGW] (RD|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Rod of Seven Parts [VEoR] (RD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 3}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 3 at dawn (manual)"}
+
+Rod of the Vonindod [SKT] (RD|DMG)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Rogue Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Ruby Rod of Asmodeus [CoA] (RD|DMG)
+  native charges=66 | recharge="dusk" | rechargeAmount="{@dice 6d6}"
+  resource: {"max":66,"resetOn":"none","notes":"recharge: 6d6 at dusk (manual)"}
+
+Ruby Weave Gem [FTD] (SCF)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Ruin Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Sage Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Sage's Mirror [CoA]
+  native charges=3 | recharge="dusk" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"none"}
+
+Scarab of Protection [DMG]
+  native charges=12
+  resource: {"max":12,"resetOn":"none"}
+
+Scarab of Protection [XDMG]
+  native charges=12
+  resource: {"max":12,"resetOn":"none"}
+
+Selesnya Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Shard Solitaire (Black Sapphire) [KftGV]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Shard Solitaire (Diamond) [KftGV]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Shard Solitaire (Jacinth) [KftGV]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Shard Solitaire (Rainbow Pearl) [KftGV]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Shard Solitaire (Ruby) [KftGV]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Shield of the Hidden Lord [BGDIA] (S)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Shrieking Greaves [BMT]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Silverquill Primer [SCC]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Simic Guild Signet [GGR] (RG|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Skull Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Spider Staff [LMoP]
+  native charges=10 | recharge="dusk" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dusk (manual)"}
+
+Spider Staff [PaBTSO] (M)
+  native charges=10 | recharge="dusk" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dusk (manual)"}
+
+Spindle of Fate [BMT] (WD|DMG)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Spirit Board [XDMG]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Spirit-Binding Censer [AUD]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Staff of Birdcalls [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Birdcalls [XGE]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Charming [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d8 + 2}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d8 + 2 at dawn (manual)"}
+
+Staff of Defense [LMoP]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Defense [PaBTSO] (M)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Dunamancy [EGW]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Fate [CM] (M)
+  native charges=6 | recharge="special"
+  resource: {"max":6,"resetOn":"none"}
+
+Staff of Fire [DMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Fire [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Flowers [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Flowers [XGE]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Frost [DMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Frost [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Healing [DMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Healing [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Power [DMG]
+  native charges=20 | recharge="dawn" | rechargeAmount="{@dice 2d8 + 4}"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 2d8 + 4 at dawn (manual)"}
+
+Staff of Power [XDMG] (M|XPHB)
+  native charges=20 | recharge="dawn" | rechargeAmount="{@dice 2d8 + 4}"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 2d8 + 4 at dawn (manual)"}
+
+Staff of Striking [DMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Striking [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Swarming Insects [DMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of Swarming Insects [XDMG] (M|XPHB)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of the Forgotten One [ToA]
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 3}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 3 at dawn (manual)"}
+
+Staff of the Lost [AU] (M|XPHB)
+  native charges=3
+  resource: {"max":3,"resetOn":"none"}
+
+Staff of the Magi [DMG]
+  native charges=50 | recharge="dawn" | rechargeAmount="{@dice 4d6 + 2}"
+  resource: {"max":50,"resetOn":"none","notes":"recharge: 4d6 + 2 at dawn (manual)"}
+
+Staff of the Magi [XDMG] (M|XPHB)
+  native charges=50 | recharge="dawn" | rechargeAmount="{@dice 4d6 + 2}"
+  resource: {"max":50,"resetOn":"none","notes":"recharge: 4d6 + 2 at dawn (manual)"}
+
+Staff of the Woodlands [DMG]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Staff of the Woodlands [XDMG] (M|XPHB)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d6}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d6 at dawn (manual)"}
+
+Staff of Withering [DMG]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Staff of Withering [XDMG] (M|XPHB)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Star Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Stone of Golorr [WDH]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Stonespeaker Crystal [OotA]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Sun Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Sundial of Eternal Dusk [ICC]
+  native charges=20 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 3}"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 1d6 + 3 at dawn (manual)"}
+
+Talisman of Pure Good [DMG]
+  native charges=7
+  resource: {"max":7,"resetOn":"none"}
+
+Talisman of Pure Good [XDMG]
+  native charges=7
+  resource: {"max":7,"resetOn":"none"}
+
+Talisman of Ultimate Evil [DMG]
+  native charges=6
+  resource: {"max":6,"resetOn":"none"}
+
+Talisman of Ultimate Evil [XDMG]
+  native charges=6
+  resource: {"max":6,"resetOn":"none"}
+
+Talons Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Tearulai [WDMM] (M)
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 2}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d4 + 2 at dawn (manual)"}
+
+Teeth of Dahlver-Nar [TCE]
+  native charges=8 | recharge="dawn" | rechargeAmount=8
+  resource: {"max":8,"resetOn":"dawn"}
+
+Throne Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Tidecaller Trident [BMT] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Tloques' Berserker Battleaxe [TftYP] (M)
+  native charges=12 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":12,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Trident of Fish Command [DMG] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Trident of Fish Command [XDMG] (M|XPHB)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Ventilating Lungs [ERLW]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Vithrak, Gaze of the Deadman [WoW] (RG|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Void Card [BMT]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Voyager Staff [GGR]
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Wand of Binding [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Binding [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Conducting [XDMG] (WD|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Wand of Conducting [XGE] (WD|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Wand of Enemy Detection [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Enemy Detection [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Entangle [TftYP] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Enthralling [AUD] (WD|XDMG)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Wand of Fear [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Fear [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Fireballs [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Fireballs [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Freshness [AU] (WD|XDMG)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Wand of Lightning Bolts [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Lightning Bolts [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Magic Detection [DMG] (WD|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Wand of Magic Detection [XDMG] (WD|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Wand of Magic Missiles [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Magic Missiles [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Orcus [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 3}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 3 at dawn (manual)"}
+
+Wand of Orcus [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 3}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d4 + 3 at dawn (manual)"}
+
+Wand of Paralysis [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Paralysis [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Polymorph [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Polymorph [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Pyrotechnics [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Pyrotechnics [XGE] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Scowls [XGE] (WD|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Wand of Secrets [DMG] (WD|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Wand of Secrets [XDMG] (WD|XDMG)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Wand of Slumber [AU] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Smiles [XGE] (WD|DMG)
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Wand of Teeth [AU] (WD|XDMG)
+  native charges=10 | recharge="dawn" | rechargeAmount="{@dice 1d10}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d10 at dawn (manual)"}
+
+Wand of Viscid Globs [OotA] (WD|DMG)
+  native charges=7 | recharge="midnight" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at midnight (manual)"}
+
+Wand of Web [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Web [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Winter [HotDQ] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Wonder [DMG] (WD|DMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wand of Wonder [XDMG] (WD|XDMG)
+  native charges=7 | recharge="dawn" | rechargeAmount="{@dice 1d6 + 1}"
+  resource: {"max":7,"resetOn":"none","notes":"recharge: 1d6 + 1 at dawn (manual)"}
+
+Wave [XDMG] (M|XPHB)
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Windskiff [FRAiF]
+  native charges=3 | recharge="dawn" | rechargeAmount=3
+  resource: {"max":3,"resetOn":"dawn"}
+
+Winged Boots [XDMG]
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Wingwear [PotA]
+  native charges=3
+  resource: {"max":3,"resetOn":"none"}
+
+Witherbloom Primer [SCC]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Wrought-Iron Tower [CoA] (M)
+  native charges=10 | recharge="dawn" | rechargeAmount=10
+  resource: {"max":10,"resetOn":"dawn"}
+
+Wyrmskull Throne [SKT]
+  native charges=9 | recharge="dawn" | rechargeAmount=9
+  resource: {"max":9,"resetOn":"dawn"}
+
+Armor of Persistence [DRK] (HA)
+  native charges=5 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Sharp Tongue [tct] (M)
+  native charges=4 | recharge="dawn" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at dawn (manual)"}
+
+Gloves of Embers [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 - 1}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d4 - 1 at dawn (manual)"}
+
+Gloves of the Bonfire [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Gloves of Furnace Flame [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d6 + 2 at dawn (manual)"}
+
+Gloves of Infernal Mastery [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Gloves of Droplets [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 - 1}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d4 - 1 at dawn (manual)"}
+
+Gloves of the Water Winding [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Gloves of Glacier Guiding [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d6 + 2 at dawn (manual)"}
+
+Gloves of the North Wind [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Gloves of Sparks [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 - 1}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d4 - 1 at dawn (manual)"}
+
+Gloves of Charge Channeling [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Gloves of Violent Voltage [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d6 + 2 at dawn (manual)"}
+
+Gloves of Storm Steering [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Gloves of Fingersnaps [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 - 1}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d4 - 1 at dawn (manual)"}
+
+Gloves of Whip Crack [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Gloves of Thunderstrike [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d6 + 2 at dawn (manual)"}
+
+Gloves of Void Collapse [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Gloves of Basic Acids [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 - 1}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d4 - 1 at dawn (manual)"}
+
+Gloves of Bitter Study [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d4 + 1}"
+  resource: {"max":5,"resetOn":"none","notes":"recharge: 1d4 + 1 at dawn (manual)"}
+
+Gloves of Auric Diffusion [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d6 + 2 at dawn (manual)"}
+
+Gloves of the Alkahest [tct] (M)
+  recharge="dawn" | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":10,"resetOn":"none","notes":"recharge: 1d6 + 4 at dawn (manual)"}
+
+Medallion of Gargoyles [AGI]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+(Akadi) -999999999 °C [AGI] (M)
+  native charges=20 | recharge="dawn" | rechargeAmount="1d20; on 20, regains all charges and gains an additional 10 charges; on 1, regains 5 charges; else, 1d12+8 charges up to 20"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 1d20; on 20, regains all charges and gains an additional 10 charges; on 1, regains 5 charges; else, 1d12+8 charges up to 20 at dawn (manual)"}
+
+(Talos) Rakshak, The Aegis of Arborea [AGI] (S)
+  native charges=20 | recharge="dawn" | rechargeAmount="1d20; on 20, regains all charges and an additional 10; on 1, regains 10 charges; else, 1d12+8 charges up to 20"
+  resource: {"max":20,"resetOn":"none","notes":"recharge: 1d20; on 20, regains all charges and an additional 10; on 1, regains 10 charges; else, 1d12+8 charges up to 20 at dawn (manual)"}
+
+(Daedalus) The Grand Design [AGI] (R)
+  native charges=15 | recharge="dawn" | rechargeAmount="1d20; on 20, +10 charges; on 1, 5 charges; else, 1d12+3 charges up to 15"
+  resource: {"max":15,"resetOn":"none","notes":"recharge: 1d20; on 20, +10 charges; on 1, 5 charges; else, 1d12+3 charges up to 15 at dawn (manual)"}
+
+Armor of the Valiant Soul (Dormant) [TalDoreiCampaignSettingReborn] (MA)
+  recharge="restLong"
+  resource: {"max":1,"resetOn":"long"}
+
+Boots of Haste [TalDoreiCampaignSettingReborn]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Boots of the Vigilant [TalDoreiCampaignSettingReborn]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Cabal's Ruin (Awakened) [TalDoreiCampaignSettingReborn]
+  native charges=6 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 2}"
+  resource: {"max":6,"resetOn":"none","notes":"recharge: 1d4 + 2 at dawn (manual)"}
+
+Cabal's Ruin (Dormant) [TalDoreiCampaignSettingReborn]
+  native charges=4 | recharge="restShort" | rechargeAmount="{@dice 1d4}"
+  resource: {"max":4,"resetOn":"none","notes":"recharge: 1d4 at short rest (manual)"}
+
+Cabal's Ruin (Exalted) [TalDoreiCampaignSettingReborn]
+  native charges=10 | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":10,"resetOn":"none"}
+
+Circlet of Barbed Vision (Dormant) [TalDoreiCampaignSettingReborn]
+  recharge="restShort"
+  resource: {"max":1,"resetOn":"short"}
+
+Coat of the Crest [TalDoreiCampaignSettingReborn]
+  native charges=3 | recharge="dawn" | rechargeAmount="{@dice 1d3}"
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1d3 at dawn (manual)"}
+
+Condemner (Dormant) [TalDoreiCampaignSettingReborn] (R)
+  recharge="restShort"
+  resource: {"max":1,"resetOn":"short"}
+
+Deathwalker's Ward (Exalted) [TalDoreiCampaignSettingReborn]
+  recharge="restLong"
+  resource: {"max":1,"resetOn":"long"}
+
+Fenthras (Awakened) [TalDoreiCampaignSettingReborn]
+  recharge="restShort"
+  resource: {"max":1,"resetOn":"short"}
+
+Fenthras (Dormant) [TalDoreiCampaignSettingReborn] (R)
+  recharge="restShort"
+  resource: {"max":1,"resetOn":"short"}
+
+Flamefriend Lantern [TalDoreiCampaignSettingReborn]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Kiss of the Changebringer (Awakened) [TalDoreiCampaignSettingReborn]
+  recharge="restLong"
+  resource: {"max":1,"resetOn":"long"}
+
+Kiss of the Changebringer (Exalted) [TalDoreiCampaignSettingReborn]
+  recharge="restShort"
+  resource: {"max":1,"resetOn":"short"}
+
+Magician's Judge [TalDoreiCampaignSettingReborn] (M)
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Mirror of Infinite Transpondence [TalDoreiCampaignSettingReborn]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Plate of the Dawnmartyr (Exalted) [TalDoreiCampaignSettingReborn]
+  recharge="restLong"
+  resource: {"max":1,"resetOn":"long"}
+
+Pyremaul (Awakened) [TalDoreiCampaignSettingReborn]
+  recharge="restShort"
+  resource: {"max":1,"resetOn":"short"}
+
+Pyremaul (Exalted) [TalDoreiCampaignSettingReborn]
+  recharge="special"
+  resource: {"max":1,"resetOn":"none"}
+
+Spire of Conflux (Awakened) [TalDoreiCampaignSettingReborn]
+  native charges=12 | rechargeAmount="{@dice 1d6 + 2}"
+  resource: {"max":12,"resetOn":"none"}
+
+Spire of Conflux (Dormant) [TalDoreiCampaignSettingReborn] (M)
+  native charges=8 | recharge="dawn" | rechargeAmount="{@dice 1d4 + 2}"
+  resource: {"max":8,"resetOn":"none","notes":"recharge: 1d4 + 2 at dawn (manual)"}
+
+Spire of Conflux (Exalted) [TalDoreiCampaignSettingReborn]
+  native charges=20 | rechargeAmount="{@dice 1d6 + 4}"
+  resource: {"max":20,"resetOn":"none"}
+
+Star Razor (Dormant) [TalDoreiCampaignSettingReborn] (M)
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Stormrider Boots [TalDoreiCampaignSettingReborn]
+  recharge="dawn"
+  resource: {"max":1,"resetOn":"dawn"}
+
+Summer's Dance [TalDoreiCampaignSettingReborn] (M)
+  native charges=3 | recharge="dawn" | rechargeAmount=1
+  resource: {"max":3,"resetOn":"none","notes":"recharge: 1 at dawn (manual)"}
+
+Titanstone Knuckles (Awakened) [TalDoreiCampaignSettingReborn]
+  recharge="restLong"
+  resource: {"max":1,"resetOn":"long"}
+
+Wraps of Dyamak (Awakened) [TalDoreiCampaignSettingReborn]
+  recharge="special"
+  resource: {"max":1,"resetOn":"none"}
+
+NOTES FIELD VALUES USED (27 distinct)
+  recharge: 1 at dawn (manual)
+  recharge: 1d10 at dawn (manual)
+  recharge: 1d20 at dawn (manual)
+  recharge: 1d20; on 20, +10 charges; on 1, 5 charges; else, 1d12+3 charges up to 15 at dawn (manual)
+  recharge: 1d20; on 20, regains all charges and an additional 10; on 1, regains 10 charges; else, 1d12+8 charges up to 20 at dawn (manual)
+  recharge: 1d20; on 20, regains all charges and gains an additional 10 charges; on 1, regains 5 charges; else, 1d12+8 charges up to 20 at dawn (manual)
+  recharge: 1d3 at dawn (manual)
+  recharge: 1d4 + 1 at dawn (manual)
+  recharge: 1d4 + 2 at dawn (manual)
+  recharge: 1d4 + 3 at dawn (manual)
+  recharge: 1d4 + 4 at dawn (manual)
+  recharge: 1d4 - 1 at dawn (manual)
+  recharge: 1d4 at dawn (manual)
+  recharge: 1d4 at midnight (manual)
+  recharge: 1d4 at short rest (manual)
+  recharge: 1d6 + 1 at dawn (manual)
+  recharge: 1d6 + 1 at midnight (manual)
+  recharge: 1d6 + 2 at dawn (manual)
+  recharge: 1d6 + 3 at dawn (manual)
+  recharge: 1d6 + 4 at dawn (manual)
+  recharge: 1d6 + 4 at dusk (manual)
+  recharge: 1d6 at dawn (manual)
+  recharge: 1d8 + 2 at dawn (manual)
+  recharge: 1d8 at dawn (manual)
+  recharge: 2d8 + 4 at dawn (manual)
+  recharge: 4d6 + 2 at dawn (manual)
+  recharge: 6d6 at dusk (manual)
+
+LIMITATIONS
+- Dice-based and partial recharge amounts are intentionally not auto-reset; resetOn is "none".
+- Items without structured charge/recharge metadata and without parsable charge text are not tagged.
+- Dusk, midnight, special, and no-recharge charge pools use default resetOn "none".

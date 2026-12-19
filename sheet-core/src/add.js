@@ -8,6 +8,7 @@ import { featureKeyOf, keyOf, snapshot } from './content-ref.js';
 import { renderEntries } from './render.js';
 import { derive } from './derive.js';
 import { extractClassSlotProgression } from './class-progression.js';
+import { normalizeMaxByLevel, resourceMaxForCharacter } from './resource-level.js';
 
 // compendium kind -> where it goes on the character + display label
 export const ADD_TARGETS = {
@@ -113,12 +114,21 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
       c.features.push(record);
       appendResources(c, resourcesFromFeature(entryOrRef, opts.notes), 'feat');
     } else duplicate = true;
+    if (isJackOfAllTrades(record.name || ref.name, entryOrRef)) {
+      c.proficiencies = c.proficiencies || {};
+      c.proficiencies.jackOfAllTrades = true;
+    }
   } else if (target === 'feats') {
     c.feats = c.feats || [];
     if (!c.feats.some((x) => sameRef(x.ref, ref))) c.feats.push(record); else duplicate = true;
+    if (isJackOfAllTrades(record.name || ref.name, entryOrRef)) {
+      c.proficiencies = c.proficiencies || {};
+      c.proficiencies.jackOfAllTrades = true;
+    }
   } else if (target === 'inventory') {
     c.inventory = c.inventory || [];
     c.inventory.push({ ...record, quantity: opts.quantity ?? 1, equipped: false, attuned: false, containerId: null });
+    appendResources(c, resourcesFromItem(entryOrRef), 'item');
     appendImportedAttack(c, kind, entryOrRef);
   } else if (target === 'spells.known') {
     c.spells = c.spells || { known: [], prepared: [], alwaysPrepared: [], slots: {} };
@@ -140,6 +150,10 @@ export function addEntryToCharacter(character, kind, entryOrRef, opts = {}) {
     }
     // limited-use race abilities -> trackable resources (current + max filled; reset info in notes)
     appendResources(c, resourcesFromRace(entryOrRef, kind), 'race');
+    if (raceHasHalflingLuck(entryOrRef, kind)) {
+      c.proficiencies = c.proficiencies || {};
+      c.proficiencies.halflingLuck = true;
+    }
   } else if (target === 'identity.background') {
     c.identity = c.identity || {}; c.identity.background = ref;
   }
@@ -297,11 +311,11 @@ function appendResources(c, resources, idPrefix = 'res') {
   c.resources = c.resources || [];
   const pb = proficiencyBonusOf(c);
   for (const res of resources) {
-    const max = res.maxSource === 'proficiencyBonus' ? pb : (res.max ?? null);
+    const max = resourceMaxFor(c, res, pb);
     const notes = res.notes || '';
     const exists = c.resources.some((x) => (x.name || '').toLowerCase() === res.name.toLowerCase() && (x.notes || '') === notes);
     if (exists) continue;
-    c.resources.push({
+    const stored = {
       id: `${idPrefix}_${slugify(res.name)}_${c.resources.length}`,
       name: res.name,
       current: max ?? '',
@@ -309,8 +323,21 @@ function appendResources(c, resources, idPrefix = 'res') {
       notes,
       maxSource: res.maxSource || null,
       resetOn: res.resetOn || 'none',
-    });
+    };
+    // Level-scaled resources keep their table and owning class so derive() can
+    // recalculate the maximum as the class or character level changes.
+    if (res.maxSource === 'classLevel' || res.maxSource === 'characterLevel') {
+      if (Array.isArray(res.maxByLevel)) stored.maxByLevel = res.maxByLevel;
+      stored.className = res.className || null;
+      stored.classSource = res.classSource || null;
+      stored.fallbackLevel = res.fallbackLevel ?? null;
+    }
+    c.resources.push(stored);
   }
+}
+
+function resourceMaxFor(c, res, pb) {
+  return resourceMaxForCharacter(c, res, pb);
 }
 
 function proficiencyBonusOf(c) {
@@ -363,7 +390,7 @@ function namedTraits(entries, out = [], depth = 0) {
     const inner = e.entries || e.entry || [];
     if (hasName && (e.type === 'entries' || e.type == null || e.type === 'section' || e.type === 'inset')) {
       const text = htmlToText(renderEntriesSafe(inner));
-      if (e.name) out.push({ name: String(e.name), text });
+      if (e.name) out.push({ name: String(e.name), text, resource: e.resource });
     } else if (Array.isArray(inner)) {
       namedTraits(inner, out, depth + 1);
     }
@@ -392,6 +419,24 @@ function featureRecord(name, notes, grantedBy, source, kind) {
     appended: [], notes: notes || '',
     eligibility: { status: 'unknown', reasons: [] }, addedWhileIneligible: false,
   };
+}
+
+// Importing an entry that grants one of these features auto-enables the matching sheet option.
+function isJackOfAllTrades(name, entryOrRef) {
+  const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
+  return [name, entity.name].some((value) => /^jack of all trades$/i.test(String(value || '').trim()));
+}
+
+export function raceHasHalflingLuck(entryOrRef, kind = 'race') {
+  const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
+  if (/\bhalfling\b/i.test(String(entity.name || ''))) return true;
+  return featuresFromRace(entryOrRef, kind).some((feat) => {
+    const name = String(feat.name || '');
+    const text = String(feat.notes || '');
+    if (/halfling luck/i.test(name) || /halfling luck/i.test(text)) return true;
+    // Standard 5e trait name is just "Luck"; require it to describe rerolling a 1 on a d20.
+    return /\bluck\b/i.test(name) && /natural 1|roll(?:s|ing)? (?:a |the )?1\b/i.test(text);
+  });
 }
 
 /** Expand a race/species/subrace (or custom ancestry) entity into feature records. */
@@ -430,7 +475,10 @@ export function customAncestryToRace(state) {
     const nm = t.name || t.label || '';
     const txt = t.desc || t.text || t.notes || '';
     if (!nm && !txt) continue;
-    traits.push({ name: nm || name, text: txt });
+    const trait = { name: nm || name, text: txt };
+    // Preserve explicit resource tags from the custom-ancestry export (data-resource attributes).
+    if (t.resource !== undefined) trait.resource = t.resource;
+    traits.push(trait);
   }
   // creature-speed in custom ancestry is text like "20 ft. (-40)" (or a number); extract ft if present
   const speedMatch = /(\d+)\s*ft/i.exec(String(s['creature-speed'] ?? ''));
@@ -473,6 +521,12 @@ export function resourcesFromRace(entryOrRef, kind = 'race') {
   const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
   const out = [];
   for (const t of featureTraits(entity)) {
+    // An explicit `resource` tag on the race feature/custom trait overrides text heuristics.
+    if (t.resource != null) {
+      const explicit = normalizeResourceTag(t.resource, t.name || entity.name || 'Race feature');
+      if (explicit) out.push(explicit);
+      continue;
+    }
     const info = limitedUseInfo(`${t.name}. ${t.text}`);
     if (!info) continue;
     out.push({ name: t.name || entity.name || 'Race feature', ...info });
@@ -483,10 +537,21 @@ export function resourcesFromRace(entryOrRef, kind = 'race') {
 /**
  * Find a limited-use resource on a class/subclass feature (e.g. Action Surge, Rage, Second Wind).
  * Returns [] or [{ name, max|null, maxSource|null, notes, resetOn }].
+ * An explicit `resource` tag on the feature entity overrides text heuristics.
  */
 export function resourcesFromFeature(entryOrRef, fallbackNotes = '') {
   const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
   const name = entity.name || '';
+  if (entity.resource != null) {
+    const explicit = normalizeResourceTag(entity.resource, name || 'Feature', { className: entity.className });
+    if (!explicit) return [];
+    if (explicit.maxSource === 'classLevel') {
+      explicit.className = entity.className || null;
+      explicit.classSource = entity.classSource || null;
+      explicit.fallbackLevel = entity.level ?? null;
+    }
+    return [explicit];
+  }
   const text = featureNotes(entity) || fallbackNotes || '';
   if (!name && !text) return [];
   const info = limitedUseInfo(`${name}. ${text}`);
@@ -494,12 +559,148 @@ export function resourcesFromFeature(entryOrRef, fallbackNotes = '') {
   return [{ name: name || 'Feature', ...info }];
 }
 
+const ITEM_RECHARGE_RESET = { dawn: 'dawn', restshort: 'short', restlong: 'long' };
+
+/**
+ * Find a charge pool on a magic item (e.g. Wand of Magic Missiles).
+ * Explicit `resource` tags override the item's native `charges`/`recharge` fields.
+ * Dice-based or partial recharges use resetOn: "none" (the default) because the
+ * sheet can only model a full reset; notes retain the recharge wording.
+ */
+export function resourcesFromItem(entryOrRef) {
+  const entity = (entryOrRef && entryOrRef.snapshot) || entryOrRef || {};
+  const name = entity.name || 'Item';
+  if (entity.resource != null) {
+    const explicit = normalizeResourceTag(entity.resource, name);
+    return explicit ? [explicit] : [];
+  }
+  const max = Number(entity.charges);
+  if (!Number.isInteger(max) || max <= 0) return [];
+  const recharge = itemRechargeInfo(entity, max);
+  const resource = { name, max, resetOn: recharge.resetOn };
+  if (recharge.notes) resource.notes = recharge.notes;
+  return [resource];
+}
+
+function itemRechargeInfo(entity, max) {
+  const key = String(entity.recharge || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  const amountText = entity.rechargeAmount == null ? '' : String(entity.rechargeAmount).trim();
+  const amountLabel = plainRechargeAmount(amountText);
+  const timing = key === 'restshort' ? 'short rest' : key === 'restlong' ? 'long rest' : key;
+  const resetOn = ITEM_RECHARGE_RESET[key] || 'none';
+  if (!key) return { resetOn: 'none' };
+
+  // A random recharge cannot be expressed as a full reset; leave the default and
+  // record the rule for manual tracking.
+  if (/\bd\d+\b/i.test(amountLabel)) {
+    return { resetOn: 'none', notes: `recharge: ${amountLabel} at ${timing} (manual)` };
+  }
+  const amount = Number(amountText);
+  if (amountText === '') {
+    // Native data omits the amount when the item regains all of its charges.
+    return resetOn === 'none' ? { resetOn: 'none' } : { resetOn };
+  }
+  if (Number.isFinite(amount)) {
+    if (amount >= max) return resetOn === 'none' ? { resetOn: 'none' } : { resetOn };
+    return { resetOn: 'none', notes: `recharge: ${amount} at ${timing} (manual)` };
+  }
+  return { resetOn: 'none', notes: `recharge: ${amountLabel} at ${timing} (manual)` };
+}
+
+function plainRechargeAmount(value) {
+  return String(value || '')
+    .replace(/\{@(?:dice|damage|d20)\s+([^}]+)\}/gi, '$1')
+    .replace(/\{@\w+\s+([^}]+)\}/g, '$1')
+    .trim();
+}
+
 // named traits (custom `traits` + 5etools named `entries`) + ability handled separately (not a limited-use resource)
 function featureTraits(entity) {
   const custom = (Array.isArray(entity.traits) ? entity.traits : [])
-    .map((t) => ({ name: t.name || t.label || '', text: t.text || t.desc || t.notes || '' }))
+    .map((t) => ({
+      name: t.name || t.label || '',
+      text: t.text || t.desc || t.notes || '',
+      resource: t.resource,
+    }))
     .filter((t) => t.name || t.text);
   return [...custom, ...namedTraits(entity.entries || [])];
+}
+
+// Normalize an explicit `resource` tag on a feature/race JSON entry or custom ancestry trait.
+// Canonical form: { name?, max?, maxSource?, maxByLevel?, resetOn?, notes? }. `max` can also be
+// "proficiencyBonus"/"prof"/"pb"; numbers and a bare numeric/PB string are accepted too.
+// `maxByLevel` is a level -> maximum table (object/array) for class/character level scaling;
+// `maxSource: "classLevel" | "characterLevel"` without a table uses that level directly.
+// Invalid, null, or false tags return null (false suppresses text-based extraction).
+function normalizeResourceTag(tag, fallbackName = '', context = {}) {
+  if (tag == null || tag === false) return null;
+  let raw = tag;
+  if (raw === true) raw = {};
+  if (typeof raw === 'number') raw = Number.isFinite(raw) && raw >= 0 ? { max: raw } : null;
+  if (typeof raw === 'string') {
+    const text = raw.trim();
+    if (!text) raw = null;
+    else if (/^(?:proficiency(?:bonus)?|prof(?:iciency)?\s*bonus|pb)$/i.test(text)) raw = { proficiency: true };
+    else if (Number.isFinite(Number(text)) && Number(text) >= 0) raw = { max: Number(text) };
+    else raw = null;
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+  const rawTable = raw.maxByLevel ?? raw.levelTable ?? raw.table;
+  const maxByLevel = rawTable != null ? normalizeMaxByLevel(rawTable) : null;
+  if (rawTable != null && !maxByLevel) return null;
+
+  const pbPattern = /^(?:proficiency(?:bonus)?|prof(?:iciency)?\s*bonus|pb)$/i;
+  const rawMaxSource = typeof raw.maxSource === 'string' ? raw.maxSource.trim().toLowerCase().replace(/[\s_-]+/g, '') : '';
+  let maxSource = pbPattern.test(String(raw.maxSource || '').trim())
+    ? 'proficiencyBonus'
+    : rawMaxSource === 'classlevel' || rawMaxSource === 'class'
+      ? 'classLevel'
+      : rawMaxSource === 'characterlevel' || rawMaxSource === 'character' || rawMaxSource === 'level'
+        ? 'characterLevel'
+        : null;
+  // Shorthand tag: { proficiency: true } (or a proficiency-ish string) means the
+  // resource maximum equals the character's proficiency bonus.
+  const proficiencyFlag = raw.proficiency === true
+    || (typeof raw.proficiency === 'string' && pbPattern.test(raw.proficiency.trim()));
+  if (proficiencyFlag) maxSource = 'proficiencyBonus';
+  let max = null;
+  if (raw.max != null && raw.max !== '') {
+    if (typeof raw.max === 'string' && pbPattern.test(raw.max.trim())) maxSource = 'proficiencyBonus';
+    else if (!proficiencyFlag && Number.isFinite(Number(raw.max)) && Number(raw.max) >= 0) max = Number(raw.max);
+  }
+  // A level table takes precedence over a fixed maximum/proficiency shorthand.
+  if (maxByLevel) {
+    if (maxSource !== 'characterLevel') maxSource = 'classLevel';
+    max = null;
+  } else if (maxSource === 'classLevel' || maxSource === 'characterLevel') {
+    max = null;
+  }
+  if (maxSource !== 'proficiencyBonus' && maxSource !== 'classLevel' && maxSource !== 'characterLevel' && max == null) max = 1;
+
+  const resetKey = String(raw.resetOn ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  let resetOn = 'none';
+  if (resetKey === 'short' || resetKey === 'shortrest' || resetKey === 'shortorlongrest' || resetKey === 'shortorlong') resetOn = 'short';
+  else if (resetKey === 'long' || resetKey === 'longrest' || resetKey === 'day' || resetKey === 'perday') resetOn = 'long';
+  else if (resetKey === 'dawn' || resetKey === 'perdawn') resetOn = 'dawn';
+
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : fallbackName;
+  const className = context.className || (typeof raw.className === 'string' ? raw.className.trim() : '');
+  const notes = typeof raw.notes === 'string' && raw.notes.trim()
+    ? raw.notes.trim()
+    : defaultResourceNotes(maxSource, resetOn, className, !!maxByLevel);
+  return { name, max, maxSource, maxByLevel, notes, resetOn };
+}
+
+function defaultResourceNotes(maxSource, resetOn, className = '', hasLevelTable = false) {
+  const notes = [];
+  if (resetOn === 'short') notes.push('reset: short rest');
+  else if (resetOn === 'long') notes.push('reset: long rest');
+  else if (resetOn === 'dawn') notes.push('reset: dawn');
+  if (maxSource === 'proficiencyBonus') notes.push('max = proficiency bonus');
+  else if (maxSource === 'classLevel') notes.push(`max = ${className ? `${className} class level` : 'class level'}${hasLevelTable ? ' table' : ''}`);
+  else if (maxSource === 'characterLevel') notes.push(`max = character level${hasLevelTable ? ' table' : ''}`);
+  return notes.join('; ');
 }
 
 // 5etools inline tags -> readable text

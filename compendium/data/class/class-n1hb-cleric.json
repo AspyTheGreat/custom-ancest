@@ -1679,7 +1679,11 @@
 				"Beginning at 10th level, you can call on your deity to intervene on your behalf when your need is great.",
 				"Imploring your deity's aid requires you to use your action. Describe the assistance you seek, and roll percentile dice. If you roll a number equal to or lower than your cleric level, your deity intervenes. The DM chooses the nature of the intervention; the effect of any cleric spell or cleric domain spell would be appropriate. If your deity intervenes, you can't use this feature again for 7 days. Otherwise, you can use it again after you finish a long rest.",
 				"Alternatively, as a {@action Magic|XPHB} action, choose any Cleric spell of level 5 or lower that doesn't require a {@variantrule Reaction|XPHB} to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can't use this feature again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Greater Divine Intervention",
@@ -1838,7 +1842,29 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 0
+					},
+					{
+						"level": 2,
+						"max": 2
+					},
+					{
+						"level": 6,
+						"max": 3
+					},
+					{
+						"level": 18,
+						"max": 4
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Cleric class level table"
+			}
 		},
 		{
 			"name": "Channel Divinity: Harness Divine Power",
@@ -1854,7 +1880,25 @@
 			"entries": [
 				"{@i 2nd-level cleric {@variantrule optional class features|tce|optional feature}}",
 				"You can expend a use of your Channel Divinity to fuel your spells. As a bonus action, you touch your holy symbol, utter a prayer, and regain one expended spell slot, the level of which can be no higher than half your proficiency bonus (rounded up). The number of times you can use this feature is based on the level you've reached in this class: 2nd level, once; 6th level, twice; and 18th level, thrice. You regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 2,
+						"max": 1
+					},
+					{
+						"level": 6,
+						"max": 2
+					},
+					{
+						"level": 18,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Cleric class level table"
+			}
 		},
 		{
 			"name": "Divine Domain feature",
@@ -1933,7 +1977,29 @@
 			"level": 6,
 			"entries": [
 				"Beginning at 6th level, you can use your Channel Divinity twice between rests."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 0
+					},
+					{
+						"level": 2,
+						"max": 2
+					},
+					{
+						"level": 6,
+						"max": 3
+					},
+					{
+						"level": 18,
+						"max": 4
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Cleric class level table"
+			}
 		},
 		{
 			"name": "Divine Domain feature",
@@ -2130,7 +2196,29 @@
 			"level": 18,
 			"entries": [
 				"Beginning at 18th level, you can use your Channel Divinity three times between rests."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 0
+					},
+					{
+						"level": 2,
+						"max": 2
+					},
+					{
+						"level": 6,
+						"max": 3
+					},
+					{
+						"level": 18,
+						"max": 4
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Cleric class level table"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -3282,7 +3370,11 @@
 				"{@i 1st-level Peace Domain feature}",
 				"You can forge an empowering bond among people who are at peace with one another. As an action, you choose a number of willing creatures within 30 feet of you (this can include yourself) equal to your proficiency bonus. You create a magical bond among them for 10 minutes or until you use this feature again. While any bonded creature is within 30 feet of another, the creature can roll a {@dice d4} and add the number rolled to an attack roll, an ability check, or a saving throw it makes. Each creature can add the {@dice d4} no more than once per turn.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Channel Divinity: Twilight Sanctuary",
@@ -3881,7 +3973,11 @@
 			"entries": [
 				"At 6th level, you can sacrifice a portion of your own vitality to recover expended spell slots as an action. The spell slots can have a combined level equal to or less than half your cleric level (rounded up), and none of the slots can be 6th level or higher. You take {@damage 1d6} necrotic damage for each spell slot level recovered, which can't be reduced in any way. You can't use this feature again until you finish a long rest.",
 				"For example, if you're an 8th-level cleric, you can recover up to four levels of spell slots—a single 4th-level slot, two 2nd-level slots, a 3rd-level slot and a 1st-level slot, or four 1st-level slots. You then take {@damage 4d6} necrotic damage."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Channel Divinity: Blood Puppet (17th Level)",
@@ -3913,7 +4009,11 @@
 			"entries": [
 				"At 17th level, you can use your action to emit a deathly aura of necrotic energy that causes the veins of nearby foes to burst and bleed. For 1 minute, any hostile creature that moves within 30 feet of you for the first time on a turn or starts its turn there takes {@damage 5d6} necrotic damage. Hostile creatures can't regain hit points while within the aura.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Moon Domain",
@@ -3951,7 +4051,11 @@
 			"entries": [
 				"When you choose this domain at 1st level, you learn to shine light upon the mind's most dire moments, shielding those you protect. When a creature within 60 feet of you that you can see makes a Wisdom saving throw, you can use your reaction to grant that creature advantage on the save.",
 				"You can use this feature a number of times equal to your proficiency bonus, regaining all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Domain Spells",
@@ -4070,7 +4174,11 @@
 				"This eclipse lasts while you concentrate (as if concentrating on a spell) for up to 1 minute. Concentrating on this feature counts as concentrating on a Moon Domain spell for the purpose of your {@subclassFeature Channel Divinity: Mind of Two Moons|Cleric|N1HB|Moon|TalDoreiCampaignSettingReborn|6|TalDoreiCampaignSettingReborn|Mind of Two Moons} feature.",
 				"Additionally, once per turn when you deal radiant damage to any creatures in this area of dim light, you can curse one of those creatures until the eclipse ends (no action required). A creature cursed in this way has its speed halved and can't regain hit points while it is within the area of dim light.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Channel Divinity: Knowledge of the Ages",
@@ -4973,7 +5081,11 @@
 						"When an enemy dies within 60 feet of you, you or one creature you can see within 60 feet of yourself regains {@variantrule Hit Points|XPHB} equal to twice your Cleric level. You can't use this feature if you have the {@condition Incapacitated|XPHB} condition. Once you use this feature, you can't use it again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}, unless you expend a level 6+ spell slot (no action required) to restore your use of it."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Channel Divinity: Order's Demand",
@@ -5169,7 +5281,11 @@
 			"entries": [
 				"{@i 6th-level Twilight Domain feature}",
 				"You can draw on the mystical power of night to rise into the air. As a bonus action when you are in dim light or darkness, you can magically give yourself a flying speed equal to your walking speed for 1 minute. You can use this bonus action a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Divine Strike",
@@ -5244,7 +5360,11 @@
 			"entries": [
 				"At 1st level, you gain the ability to imbue magic into a weapon or armor. At the end of a long rest, you can touch one nonmagical object that is a suit of armor or a {@filter simple or martial weapon|items|source=phb|category=basic|type=martial weapon;simple weapon}. Until the end of your next long rest or until you die, the object becomes a magic item, granting a +1 bonus to AC if it's armor or a +1 bonus to attack and damage rolls if it's a weapon.",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Disciple of Life",
@@ -5326,7 +5446,11 @@
 				"{@i 1st-level Twilight Domain feature}",
 				"You can see through the deepest gloom. You have {@sense darkvision} out to a range of 300 feet. In that radius, you can see in dim light as if it were bright light and in darkness as if it were dim light.",
 				"As an action, you can magically share the {@sense darkvision} of this feature with willing creatures you can see within 10 feet of you, up to a number of creatures equal to your Wisdom modifier (minimum of one creature). The shared {@sense darkvision} lasts for 1 hour. Once you share it, you can't do so again until you finish a long rest, unless you expend a spell slot of any level to share it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Vigilant Blessing",

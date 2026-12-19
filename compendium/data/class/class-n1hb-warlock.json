@@ -1514,7 +1514,11 @@
 			"level": 2,
 			"entries": [
 				"You can perform an esoteric rite for 1 minute. At the end of it, you regain expended Pact Magic spell slots but no more than a number equal to half your maximum (round up). Once you use this feature, you can't do so again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -1590,7 +1594,11 @@
 			"entries": [
 				"In the past, you usually contacted your patron through intermediaries. Now you can communicate directly; you always have the {@spell Contact Other Plane|WOTC} spell prepared. With this feature, you can cast the spell without expending a spell slot to contact your patron, and you automatically succeed on the spell's saving throw.",
 				"Once you cast the spell with this feature, you can't do so in this way again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Otherworldly Patron feature",
@@ -1616,7 +1624,11 @@
 				"At 11th level, your patron bestows upon you a magical secret called an arcanum. Choose one {@filter 6th-level spell from the warlock spell list|spells|level=6|class=Warlock} as this arcanum.",
 				"You can cast your arcanum spell once without expending a spell slot. You must finish a long rest before you can do so again.",
 				"At higher levels, you gain more warlock spells of your choice that can be cast in this way: one 7th-level spell at 13th level, one 8th-level spell at 15th level, and one 9th-level spell at 17th level. You regain all uses of your Mystic Arcanum when you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -1643,7 +1655,11 @@
 			"entries": [
 				"At 13th level, your patron bestows upon you a magical secret called an arcanum. Choose one {@filter 7th-level spell from the warlock spell list|spells|level=7|class=Warlock} as this arcanum.",
 				"You can cast your arcanum spell once without expending a spell slot. You must finish a long rest before you can do so again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Otherworldly Patron feature",
@@ -1668,7 +1684,11 @@
 			"entries": [
 				"At 15th level, your patron bestows upon you a magical secret called an arcanum. Choose one {@filter 8th-level spell from the warlock spell list|spells|level=8|class=Warlock} as this arcanum.",
 				"You can cast your arcanum spell once without expending a spell slot. You must finish a long rest before you can do so again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -1695,7 +1715,11 @@
 			"entries": [
 				"At 17th level, your patron bestows upon you a magical secret called an arcanum. Choose one {@filter 9th-level spell from the warlock spell list|spells|level=9|class=Warlock} as this arcanum.",
 				"You can cast your arcanum spell once without expending a spell slot. You must finish a long rest before you can do so again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -1747,7 +1771,11 @@
 			"entries": [
 				"You act as emissary for your patron's vengeance. You gain proficiency in {@skill Intimidation} checks. You also learn the {@spell hex} spell, always have it prepared and can cast it once per short rest at your highest warlock spell slot level without expending it. It doesn't count towards your spells known and acts as a curse for you if you cast it with the free or with a warlock spell slot.",
 				"When you cast a curse, You gain {@dice 1d10} + your Charisma Modifier Temporary Hitpoints."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Vengeful Pact Spells",
@@ -1808,7 +1836,11 @@
 			"entries": [
 				"You learn the {@spell bestow curse}, always have it prepared and can cast it once per short rest at your highest warlock spell slot level without expending it. It doesn't count towards your spells known and acts as a curse for you.",
 				"You can now cast it at a target you can see within 30 feet and if the target succeeds on the initial wisdom save from this spell, the slot is not lost."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Spiteful Infliction",
@@ -1873,7 +1905,11 @@
 					]
 				},
 				"You know two curses now and learn an additional curse at 10th and 14th levels. Each time you level up in this class you may choose to replace one of them for another you meet the requirements for."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Virulent Curse",
@@ -2158,7 +2194,11 @@
 			"entries": [
 				"As an action, a stellar portal opens and shadowy tendrils from within grab into the portal leaving an astral copy in its place similar to the one produced by the astral projection spell. It functions virtually the same as you but with half health (rounded down).",
 				"You may use a bonus action at any point to make the copy disappear as you reappear in a place within 5 feet of it. Any effects suffered by the copy do not transfer to you and when it's destroyed, you immediately appear within 5 feet of it. You may create this copy once per long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Astrological Compact",
@@ -2387,7 +2427,11 @@
 				"At the 10th level, your patron hides a few tricks up your sleeve.",
 				"Once per long rest, you may cast a warlock spell that you haven't prepared using an available slot.",
 				"You also gain a wild card in the form of an additional special warlock spell slot. When casting with the wild card, you may use any applicable Trick you know in conjuction with it without spending a use of the Trick. You regain use of it after a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "The House Always Wins",
@@ -2476,7 +2520,11 @@
 				"{@i 1st-level Archfey feature}",
 				"Starting at 1st level, your patron bestows upon you the ability to project the beguiling and fearsome presence of the fey. As an action, you can cause each creature in a 10-foot radius originating from you to make a Wisdom saving throw against your warlock spell save DC. The creatures that fail their saving throws are all {@condition charmed} or {@condition frightened} by you (your choice) until the end of your next turn.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Steps of the Fey",
@@ -2579,7 +2627,11 @@
 				"Your patron teaches you how to guard your mind and body. You are immune to the {@condition charmed} condition.",
 				"In addition, immediately after a creature you can see hits you with an attack roll, you can use your reaction to reduce the damage you take by half (round down), and you can force that attacker to make a Wisdom saving throw against your spell save DC. On a failed save, the attacker takes Psychic damage equal to the damage you take.",
 				"Once you use this reaction, you can't use it again until you finish a Long Rest, unless you expend a spell slot when you use it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Guardian Coil",
@@ -2825,7 +2877,11 @@
 				"{@i 6th-level Great Old One feature}",
 				"You learn to read the attacks of minds you touch. When you form a telepathic bond with a creature with your Awakened Mind feature, you can force that creature to make a Wisdom saving throw against your spell save DC. On a failed save, the creature has Disadvantage on attack rolls against you, and you have advantage on attack rolls against that creature for the duraton of the bond.",
 				"Once you use this feature, you can't use it again until you finish a Short or Long rest. You can also restore your use of it by expending a spell slot of level 2 or higher (no action required)."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Eldritch Hex",
@@ -2997,7 +3053,11 @@
 				"{@i 1st-level Raven Queen feature}",
 				"Starting at 1st level, the Raven Queen grants you a Raven spirit that watches over you. A spectral raven only you or a creature with truesight can see, appears perched on your shoulders. It cannot be targeted by any spell or attack and cannot take any damage. It grants you advantage on death saving throws and bonus to perception checks equal to your charisma modifier.",
 				"You can send your raven spirit to protect those on the border of life and death. As a bonus action on your turn or as a reaction when a creature rolls a death saving throw while within 30 ft of you, you stabilize the dying creature and grant it the effects of the Sanctuary spell. You can use this feature proficiency bonus number of times per long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Boon of the Raven Spirit",
@@ -3061,7 +3121,11 @@
 			"header": 1,
 			"entries": [
 				"Your pact weapon deals an extra 1d6 damage when it hits. You can change the damage type of your pact weapon to necrotic or cold when you deal damage to a creature with it. Additionally when you hit a creature, it must succeed on a constitution saving throw against your spell save dc or be restrained until the end of your next turn. You can do so for a number of times equal to your proficiency bonus per long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Pact of the Talisman",
@@ -3143,7 +3207,11 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Pact of the Chain",
@@ -3175,7 +3243,11 @@
 				"For one minute, you enter a state of frenzy and you become unable to cast spells for the same duration. Your pact weapon deals a critical when you roll 19 or 20 on the d20 for the attack roll and once per turn, you take the maximum possible result on any damage die when you land a critical hit with your pact weapon.",
 				"While in the state of frenzy, when you take damage that reduces you to 0 hit points and doesn't kill you outright, you do not fall unconcious until the end of your next turn. Taking damage in this state causes death saving throw failures as normal and three failures can still kill you.",
 				"On the subsequent turn after you activate this feature, you can only take the attack action to make attacks with your pact weapon and at the end of your turn, you heal for half the highest damage dealt by you in a single attack. This feature can be used only once per long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Pact of the Talisman",
@@ -3226,7 +3298,11 @@
 						"You gain proficiency in Dexterity(Stealth) checks and your proficiency bonus is doubled when making them."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Pact of the Marksman",
@@ -3267,7 +3343,11 @@
 						"Once per short rest as a bonus action you can fill a sphere of 30ft radius with the energy of Shadowfell plane for one minute, and you can move the area upto 30ft as a bonus action. The area is filled with magical Dim Light and hostile creatures have disadvantage on attacks against allied creatures in the area. Allied creatures are unaffected by the Dim Light and when they enter or are inside the sphere, they can spend 10ft of movement to teleport and end up in another space of their choice within the sphere."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Pact of the Marksman",
@@ -3491,7 +3571,11 @@
 						"While this ability is active, you can use an action to compress the energy used to distort the spacetime around you, thereby ending this ability and creating a gravitational bomb that you shoot at a point within 120ft of you. The bomb then explodes dealing {@dice 4d8} Force damage to all creatures in a 60ft radius and an additional {@dice 3d8} Force damage for each {@b 'ZEL'} charge used since your last rest. A creature takes half the damage on a successful Constitution Saving Throw against your Spell Save DC."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Dark Delirium",
@@ -3507,7 +3591,11 @@
 				"Starting at 14th level, you can plunge a creature into an illusory realm. As an action, choose a creature that you can see within 60 feet of you. It must make a Wisdom saving throw against your warlock spell save DC. On a failed save, it is {@condition charmed} or {@condition frightened} by you (your choice) for 1 minute or until your {@status concentration} is broken (as if you are {@status concentration||concentrating} on a spell). This effect ends early if the creature takes any damage.",
 				"Until this illusion ends, the creature thinks it is lost in a misty realm, the appearance of which you choose. The creature can see and hear only itself, you, and the illusion.",
 				"You must finish a short or long rest before you can use this feature again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Hurl Through Hell",
@@ -3524,7 +3612,11 @@
 			"entries": [
 				"Once per turn when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes. The target must succeed on a Charisma saving throw against your spell save DC, or the target disappears and hurtles through a nightmare landscape. The target takes {@damage 8d10} Psychic damage if it isn't a Fiend, and it has the {@condition Incapacitated|XPHB} condition until the end of your next turn, when it returns to the space it previously occupied or the nearest unoccupied space.",
 				"Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB} unless you expend a Pact Magic spell slot (no action required) to restore your use of it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Thought Shield",
@@ -3627,7 +3719,11 @@
 			"entries": [
 				"Starting at 6th level, you can give yourself vitality when you cheat death or when you help someone else cheat it. You can regain hit points equal to {@dice 1d8} + your Constitution modifier (minimum of 1 hit point) when you succeed on a death saving throw or when you stabilize a creature with {@spell spare the dying}.",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Undying Nature",
@@ -3657,7 +3753,11 @@
 			"entries": [
 				"When you reach 14th level, you partake some of the true secrets of the Undying. On your turn, you can use a bonus action to regain hit points equal to {@dice 1d8} + your warlock level. Additionally, if you put a severed body part of yours back in place when you use this feature, the part reattaches.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "The Celestial",
@@ -3763,7 +3863,11 @@
 			"entries": [
 				"When you or an ally within 60 feet of you is about to make a {@variantrule Death Saving Throw|XPHB}, you can unleash radiant energy to save the creature. The creature regains {@variantrule Hit Points|XPHB} equal to half its {@variantrule Hit Points|XPHB|Hit Point} maximum and can end the {@condition Prone|XPHB} condition on itself. Each creature of your choice that is within 30 feet of the creature takes Radiant damage equal to {@damage 2d8} plus your Charisma modifier, and each has the {@condition Blinded|XPHB} condition until the end of the current turn.",
 				"Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Accursed Specter",
@@ -3779,7 +3883,11 @@
 				"Starting at 6th level, you can curse the soul of a person you slay, temporarily binding it to your service. When you slay a humanoid, you can cause its spirit to rise from its corpse as a {@creature specter}, the statistics for which are in the Monster Manual. When the specter appears, it gains temporary hit points equal to half your warlock level. Roll initiative for the specter, which has its own turns. It obeys your verbal commands, and it gains a special bonus to its attack rolls equal to your Charisma modifier (minimum of +0).",
 				"The specter remains in your service until the end of your next long rest, at which point it vanishes to the afterlife.",
 				"Once you bind a specter with this feature, you can't use the feature again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Armor of Hexes",
@@ -3903,7 +4011,11 @@
 				"{@i 14th-level Fathomless feature}",
 				"You can magically open temporary conduits to watery destinations. As an action, you can teleport yourself and up to five other willing creatures that you can see within 30 feet of you. Amid a whirl of tentacles, you all vanish and then reappear up to 1 mile away in a body of water you've seen (pond size or larger) or within 30 feet of it, each of you appearing in an unoccupied space within 30 feet of the others.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "The Genie",
@@ -4051,7 +4163,11 @@
 				"{@i 6th-level Genie feature}",
 				"You begin to take on characteristics of your patron's kind. You now have resistance to a damage type determined by your patron's kind: bludgeoning (dao), thunder (djinni), fire (efreeti), or cold (marid).",
 				"In addition, as a bonus action, you can give yourself a flying speed of 30 feet that lasts for 10 minutes, during which you can hover. You can use this bonus action a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Sanctuary Vessel",
@@ -4208,7 +4324,11 @@
 						"Once you use this benefit, you can't use it again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Superior Dread",
@@ -4266,7 +4386,11 @@
 					]
 				},
 				"You can't use this feature again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Hex Warrior",
@@ -4344,7 +4468,11 @@
 				"When you create the tentacle, you can make a melee spell attack against one creature within 10 feet of it. On a hit, the target takes {@damage 1d8} cold damage, and its speed is reduced by 10 feet until the start of your next turn. When you reach 10th level in this class, the damage increases to {@damage 2d8}.",
 				"As a bonus action on your turn, you can move the tentacle up to 30 feet and repeat the attack.",
 				"You can summon the tentacle a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Gift of the Sea",
@@ -4454,7 +4582,11 @@
 				},
 				"You can transform a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.",
 				"The appearance of your Form of Dread reflects some aspect of your patron. For example, your form could be a shroud of shadows forming the crown and robes of your lich patron, or your body might glow with glyphs from ancient funerary rites and be surrounded by desert winds, suggesting your mummy patron."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Bottled Respite",
@@ -4467,7 +4599,11 @@
 			"level": 1,
 			"entries": [
 				"As an action, you can magically vanish and enter your vessel, which remains in the space you left. The interior of the vessel is an extradimensional space in the shape of a 20-foot-radius cylinder, 20 feet high, and resembles your vessel. The interior is appointed with cushions and low tables and is a comfortable temperature. While inside, you can hear the area around your vessel as if you were in its space. You can remain inside the vessel up to a number of hours equal to twice your proficiency bonus. You exit the vessel early if you use a bonus action to leave, if you die, or if the vessel is destroyed. When you exit the vessel, you appear in the unoccupied space closest to it. Any objects left in the vessel remain there until carried out, and if the vessel is destroyed, every object stored there harmlessly appears in the unoccupied spaces closest to the vessel's former space. Once you enter the vessel, you can't enter again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Genie's Wrath",

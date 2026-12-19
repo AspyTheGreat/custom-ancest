@@ -2095,7 +2095,12 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"maxSource": "classLevel",
+				"resetOn": "short",
+				"notes": "reset: short rest; max = Monk class level table"
+			}
 		},
 		{
 			"name": "Patient Defense",
@@ -2622,7 +2627,13 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"name": "Focus Points",
+				"maxSource": "classLevel",
+				"resetOn": "short",
+				"notes": "reset: short rest; max = Monk class level table"
+			}
 		},
 		{
 			"name": "Patient Defense",
@@ -2683,7 +2694,11 @@
 			"entries": [
 				"When you roll {@variantrule Initiative|XPHB}, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of {@variantrule Hit Points|XPHB} equal to your Monk level plus the number rolled.",
 				"Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Deflect Attacks",
@@ -3105,7 +3120,11 @@
 				"You can channel destructive waves of energy, like those created by the dragons you emulate. When you take the {@action Attack} action on your turn, you can replace one of the attacks with an exhalation of draconic energy in either a 20-foot cone or a 30-foot line that is 5 feet wide (your choice). Choose a damage type: acid, cold, fire, lightning, or poison. Each creature in that area must make a Dexterity saving throw against your ki save DC, taking damage of the chosen type equal to two rolls of your Martial Arts die on a failed save, or half as much damage on a successful one.",
 				"At 11th level, the damage of this feature increases to three rolls of your Martial Arts die.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest. While you have no uses available, you can spend 2 ki points to use this feature again."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Draconic Disciple",
@@ -3141,7 +3160,11 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Wings Unfurled",
@@ -3157,7 +3180,11 @@
 				"{@i 6th-level Way of the Ascendant Dragon feature}",
 				"When you use your Step of the Wind, you can unfurl spectral draconic wings from your back that vanish at the end of your turn. While the wings exist, you have a flying speed equal to your walking speed.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Aspect of the Wyrm",
@@ -3189,7 +3216,11 @@
 					]
 				},
 				"Once you create this aura, you can't create it again until you finish a long rest, unless you expend 3 ki points to create it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Ascendant Aspect",
@@ -3503,7 +3534,11 @@
 			"header": 2,
 			"entries": [
 				"You gain the ability to heal yourself. As an action, you can regain hit points equal to three times your monk level. You must finish a long rest before you can use this feature again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Tranquility",
@@ -4036,7 +4071,11 @@
 				"{@i 17th-level Way of Mercy feature}",
 				"Your mastery of life energy opens the door to the ultimate mercy. As an action, you can touch the corpse of a creature that died within the past 24 hours and expend 5 ki points. The creature then returns to life, regaining a number of hit points equal to {@dice 4d10} + your Wisdom modifier. If the creature died while subject to any of the following conditions, it revives with them removed: {@condition blinded}, {@condition deafened}, {@condition paralyzed}, {@condition poisoned}, and {@condition stunned}.",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Way of the Drunken Master",
@@ -5101,7 +5140,11 @@
 			"entries": [
 				"Your mastery of life energy opens the door to the ultimate mercy. As a {@action Magic|XPHB} action, you can touch the corpse of a creature that died within the past 24 hours and expend 5 Focus Points. The creature then returns to life with a number of {@variantrule Hit Points|XPHB} equal to {@dice 4d10} plus your Wisdom modifier. If the creature died with any of the following conditions, the creature revives with the conditions removed: {@condition Blinded|XPHB}, {@condition Deafened|XPHB}, {@condition Paralyzed|XPHB}, {@condition Poisoned|XPHB}, and {@condition Stunned|XPHB}.",
 				"Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Open Hand Technique",

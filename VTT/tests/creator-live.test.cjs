@@ -62,6 +62,44 @@ test("sheet roll modes never wait for an embedded browser prompt", () => {
   assert.equal(rollModeFor(), "advantage");
 });
 
+test("sheet roll formulas apply Halfling Luck, Reliable Talent, and per-skill bonuses", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function normaliseMod(");
+  const end = source.indexOf("\nfunction formulaForModeCheck(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const context = {
+    character: { settings: { coreDie: "1d20" }, proficiencies: { reliableTalent: {}, skillBonuses: {} } },
+    safeCoreDie: () => "1d20",
+    diceModifierExpressions: value => {
+      const raw = String(value ?? "").trim();
+      return raw && !Number.isFinite(Number(raw)) ? [raw] : [];
+    },
+    appendFormulaExpression: (formula, expression) => {
+      const extra = String(expression || "").trim();
+      if (!extra) return formula;
+      return `${formula}${extra.startsWith("+") || extra.startsWith("-") ? "" : "+"}${extra}`;
+    },
+  };
+  const helpers = vm.runInNewContext(
+    `(() => {\n${source.slice(start, end)}\nreturn { checkFormula, checkFormulaWithReliable, checkFormulaWithExpressions, skillCheckFormulaWithGlobal, applyHalflingLuck };\n})()`,
+    context,
+  );
+  context.character.proficiencies.reliableTalent = { perception: "reliable" };
+  context.character.proficiencies.skillBonuses = { perception: "1d4", athletics: "2" };
+  assert.equal(helpers.skillCheckFormulaWithGlobal(3, "perception"), "1d20r10<10+3+1d4");
+  assert.equal(helpers.skillCheckFormulaWithGlobal(3, "stealth"), "1d20+3");
+  assert.equal(helpers.applyHalflingLuck("1d20+3"), "1d20+3");
+  context.character.proficiencies.halflingLuck = true;
+  assert.equal(helpers.skillCheckFormulaWithGlobal(3, "perception"), "1d20ro<2r10<10+3+1d4");
+  assert.equal(helpers.skillCheckFormulaWithGlobal(3, "stealth"), "1d20ro<2+3");
+  assert.equal(helpers.checkFormula(2), "1d20ro<2+2");
+  assert.equal(helpers.applyHalflingLuck("1d20+3"), "1d20ro<2+3");
+  assert.equal(helpers.applyHalflingLuck("2d20kh1ro<2+3"), "2d20kh1ro<2+3");
+  assert.equal(helpers.checkFormulaWithExpressions(2, "1d4 + 1"), "1d20ro<2+2+1d4 + 1");
+  assert.equal(helpers.checkFormulaWithExpressions(2, "-1d4"), "1d20ro<2+2-1d4");
+});
+
 test("spell chat messages split to fit VTT chat while preserving the full description", () => {
   const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
   const start = source.indexOf("function spellPostChatMessages(");
@@ -79,6 +117,23 @@ test("spell chat messages split to fit VTT chat while preserving the full descri
   }
   assert.match(messages[0], /^Fireball \| Save: DC 15 Dexterity saving throw \| Damage: 8d6 fire - Sentence 1 /);
   assert.equal(messages.join(" "), `Fireball | Save: DC 15 Dexterity saving throw | Damage: 8d6 fire - ${description}`);
+});
+
+test("feature post data uses notes or snapshot description for chat broadcasts", () => {
+  const source = readFileSync(resolve(__dirname, "../../sheet-prototype/prototype.js"), "utf8");
+  const start = source.indexOf("function featurePostData(");
+  const end = source.indexOf("\nasync function postInfoToChat(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const featurePostData = vm.runInNewContext(`(${source.slice(start, end)})`, {
+    featureNotes: entity => Array.isArray(entity.entries) ? entity.entries.join(" ") : "",
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(featurePostData({ name: "Sneak Attack", notes: "  Deal extra damage once per turn.  " }, "Sneak Attack"))), {
+    name: "Sneak Attack", description: "Deal extra damage once per turn.", save: "", damage: "",
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(featurePostData({ name: "Second Wind", snapshot: { name: "Second Wind", entries: ["Regain hit points."] } }, "Second Wind"))), {
+    name: "Second Wind", description: "Regain hit points.", save: "", damage: "",
+  });
 });
 
 test("live renderer authenticates its parent and hydrates without echoing a save", async () => {

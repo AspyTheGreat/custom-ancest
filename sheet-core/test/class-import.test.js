@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   addClassImport,
   addEntryToCharacter,
@@ -10,6 +11,7 @@ import {
   collectNestedFeatureRefs,
   createCharacter,
   createMemoryProvider,
+  derive,
   featureKeyOf,
   parseClassFeatureRef,
   parseClassImportLevel,
@@ -367,4 +369,107 @@ test('addEntryToCharacter extracts limited-use resources from species traits', (
       { name: 'Otherworldly Presence', max: 1, current: 1, resetOn: 'short' },
     ],
   );
+});
+
+const realClassCache = new Map();
+function loadRealClass(file, source) {
+  const key = `${file}|${source}`;
+  if (realClassCache.has(key)) return realClassCache.get(key);
+  const obj = JSON.parse(readFileSync(new URL(`../../compendium/data/class/${file}`, import.meta.url), 'utf8'));
+  const classEntity = (obj.class || []).find((entry) => entry.source === source);
+  assert.ok(classEntity, `missing class fixture ${file} ${source}`);
+  const features = obj.classFeature || [];
+  const resolveFeature = (_kind, parsed) => features.find((entry) => (
+    entry.name === parsed.name
+    && (!parsed.source || entry.source === parsed.source)
+    && entry.className === parsed.className
+    && (parsed.level == null || entry.level === parsed.level)
+  )) || null;
+  const loaded = { classEntity, resolveFeature };
+  realClassCache.set(key, loaded);
+  return loaded;
+}
+
+async function importRealClass(file, source, level) {
+  const { classEntity, resolveFeature } = loadRealClass(file, source);
+  return addClassImport(createCharacter(), { classEntity, level, resolveFeature });
+}
+
+function derivedResourceMap(character) {
+  const d = derive(character);
+  return Object.fromEntries(character.resources.map((resource, index) => [
+    resource.name,
+    { max: d.resources[index].max, current: resource.current, resetOn: resource.resetOn },
+  ]));
+}
+
+test('real class imports scale embedded resource tables by class level', async () => {
+  const expectations = [
+    ['class-barbarian.json', 'PHB', 1, { Rage: { max: 2, current: 2, resetOn: 'long' } }],
+    ['class-barbarian.json', 'PHB', 17, { Rage: { max: 6, current: 6, resetOn: 'long' } }],
+    ['class-barbarian.json', 'XPHB', 6, { Rage: { max: 4, current: 4, resetOn: 'long' } }],
+    ['class-n1hb-barbarian.json', 'N1HB', 20, { Rage: { max: 7, current: 7, resetOn: 'long' } }],
+    ['class-cleric.json', 'PHB', 18, {
+      'Channel Divinity': { max: 3, current: 3, resetOn: 'short' },
+      'Channel Divinity: Harness Divine Power': { max: 3, current: 3, resetOn: 'long' },
+    }],
+    ['class-cleric.json', 'XPHB', 18, { 'Channel Divinity': { max: 4, current: 4, resetOn: 'long' } }],
+    ['class-n1hb-cleric.json', 'N1HB', 18, {
+      'Channel Divinity': { max: 4, current: 4, resetOn: 'long' },
+      'Channel Divinity: Harness Divine Power': { max: 3, current: 3, resetOn: 'long' },
+    }],
+    ['class-paladin.json', 'PHB', 3, {
+      'Channel Divinity': { max: 1, current: 1, resetOn: 'short' },
+      'Channel Divinity: Harness Divine Power': { max: 1, current: 1, resetOn: 'long' },
+    }],
+    ['class-paladin.json', 'XPHB', 11, { 'Channel Divinity': { max: 3, current: 3, resetOn: 'long' } }],
+    ['class-n1hb-paladin.json', 'N1HB', 11, {
+      'Channel Divinity': { max: 3, current: 3, resetOn: 'long' },
+      'Channel Divinity: Harness Divine Power': { max: 2, current: 2, resetOn: 'long' },
+    }],
+    ['class-fighter.json', 'PHB', 17, {
+      'Action Surge': { max: 2, current: 2, resetOn: 'short' },
+      'Indomitable': { max: 3, current: 3, resetOn: 'long' },
+    }],
+    ['class-fighter.json', 'XPHB', 17, {
+      'Action Surge': { max: 2, current: 2, resetOn: 'short' },
+      'Indomitable': { max: 3, current: 3, resetOn: 'long' },
+      'Second Wind': { max: 4, current: 4, resetOn: 'long' },
+    }],
+    ['class-n1hb-fighter.json', 'N1HB', 17, {
+      'Action Surge': { max: 2, current: 2, resetOn: 'short' },
+      'Indomitable': { max: 3, current: 3, resetOn: 'long' },
+    }],
+    ['class-druid.json', 'XPHB', 17, { 'Wild Shape': { max: 4, current: 4, resetOn: 'long' } }],
+    ['class-ranger.json', 'XPHB', 17, { 'Favored Enemy': { max: 6, current: 6, resetOn: 'long' } }],
+    ['class-n1hb-ranger.json', 'N1HB', 20, { "Ranger's Quarry": { max: 8, current: 8, resetOn: 'long' } }],
+    ['class-monk.json', 'PHB', 10, { Ki: { max: 10, current: 10, resetOn: 'short' } }],
+    ['class-monk.json', 'XPHB', 10, { 'Focus Points': { max: 10, current: 10, resetOn: 'short' } }],
+    ['class-n1hb-monk.json', 'N1HB', 19, { Ki: { max: 20, current: 20, resetOn: 'short' } }],
+    ['class-sorcerer.json', 'PHB', 10, { 'Sorcery Points': { max: 10, current: 10, resetOn: 'long' } }],
+    ['class-sorcerer.json', 'XPHB', 10, { 'Sorcery Points': { max: 10, current: 10, resetOn: 'long' } }],
+    ['class-n1hb-sorcerer.json', 'N1HB', 10, { 'Sorcery Points': { max: 10, current: 10, resetOn: 'long' } }],
+  ];
+
+  for (const [file, source, level, expected] of expectations) {
+    const result = await importRealClass(file, source, level);
+    const actual = derivedResourceMap(result.character);
+    for (const [name, resource] of Object.entries(expected)) {
+      assert.deepEqual(actual[name], resource, `${file} ${source} L${level} ${name}`);
+    }
+    // Repeated level entries for a scaling feature collapse into one counter.
+    const names = result.character.resources.map((resource) => resource.name);
+    assert.equal(new Set(names).size, names.length, `${file} ${source} L${level} duplicate resource names`);
+  }
+});
+
+test('re-importing a real class at a higher level updates the scaled resource max', async () => {
+  const { classEntity, resolveFeature } = loadRealClass('class-barbarian.json', 'PHB');
+  const first = await addClassImport(createCharacter(), { classEntity, level: 3, resolveFeature });
+  assert.equal(derivedResourceMap(first.character).Rage.max, 3);
+
+  const second = await addClassImport(first.character, { classEntity, level: 17, resolveFeature });
+  const rageResources = second.character.resources.filter((resource) => resource.name === 'Rage');
+  assert.equal(rageResources.length, 1);
+  assert.equal(derivedResourceMap(second.character).Rage.max, 6);
 });

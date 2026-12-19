@@ -5,6 +5,7 @@
 // anything uncertain is FLAGGED, never blocking. User derivedOverrides win.
 // Full rules-validation engine is a later phase (cl.6).
 import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod, migrate, normalizeGlobalModifierList } from './schema.js';
+import { resourceMaxForCharacter } from './resource-level.js';
 import {
   FULL_CASTER_SLOTS,
   isCasterOverride,
@@ -208,13 +209,15 @@ export function derive(character, resolved = {}) {
     }
   }
   const abilityOverrides = (character.proficiencies && character.proficiencies.skillAbilityOverrides) || {};
+  const customSkillBonuses = (character.proficiencies && character.proficiencies.skillBonuses) || {};
   const skills = SKILLS.map((s) => {
     const exp = expertise.has(s.id);
     const proficient = skillProf.has(s.id) || exp;
     const originalAbility = s.ability; // default governing ability (rendered bold in dropdown)
     const ability = (abilityOverrides[s.id] && ABILITIES.includes(abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
     const jackBonus = jackOfAllTrades && !proficient ? Math.floor(prof / 2) : 0;
-    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + numericModifierTotal(globalModifiers.skill);
+    const customBonus = numericSkillBonus(customSkillBonuses[s.id]);
+    const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + customBonus + numericModifierTotal(globalModifiers.skill);
     return { ...s, ability, originalAbility, proficient, expertise: exp, mod: bonus };
   });
 
@@ -251,7 +254,7 @@ export function derive(character, resolved = {}) {
   const visibleFlags = flags.filter((f) => !ignored.has(f.id));
 
   // --- other resources (up to 6 rendered slots)
-  const resources = normalizeResources(character.resources);
+  const resources = normalizeResources(character, character.resources, prof);
 
   return {
     schemaVersion: character.schemaVersion,
@@ -270,6 +273,8 @@ export function derive(character, resolved = {}) {
 }
 
 function normSkill(s) { return SKILL_NAME_TO_ID[String(s).toLowerCase()] || String(s); }
+// Per-skill custom bonus: plain numbers modify the derived modifier; dice expressions are appended to the roll.
+function numericSkillBonus(value) { const n = Number(String(value ?? '').trim()); return Number.isFinite(n) ? n : 0; }
 function nonNegativeInteger(value) { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : 0; }
 
 /** Materialize the same integer modifier used by sheet rolls for the VTT transaction. */
@@ -284,15 +289,18 @@ export function projectInitiative(character, { required = true } = {}) {
   return { ...character, combat: { ...character.combat, initiativeModifier: modifier } };
 }
 
-function normalizeResources(resources) {
+function normalizeResources(character, resources, prof) {
   const arr = Array.isArray(resources) ? resources : [];
   // at least 2 default slots; render as many as the user has added (no hard cap; add one by one)
   const count = Math.max(2, arr.length);
   const out = [];
   for (let i = 0; i < count; i++) {
     const r = arr[i] || {};
-    const resetOn = r.resetOn === 'short' || r.resetOn === 'long' ? r.resetOn : 'none';
-    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '', maxSource: r.maxSource ?? null, resetOn });
+    const resetOn = r.resetOn === 'short' || r.resetOn === 'long' || r.resetOn === 'dawn' ? r.resetOn : 'none';
+    const maxSource = r.maxSource || null;
+    const resolvedMax = resourceMaxForCharacter(character, r, prof);
+    const max = resolvedMax == null ? '' : resolvedMax;
+    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max, notes: r.notes || '', maxSource, resetOn });
   }
   return out;
 }

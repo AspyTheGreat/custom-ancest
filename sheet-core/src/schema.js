@@ -131,6 +131,8 @@ export function createCharacter(overrides = {}) {
       customSkills: [], // user-defined skills: [{ id, name, ability, proficient, expertise, notes }]
       skillAbilityOverrides: {}, // per-skill governing-ability override: { skillId: 'str'|... }
       reliableTalent: {}, // per-skill Reliable Talent option: { skillKey: 'reliable' | 'default' }
+      skillBonuses: {}, // per-skill custom bonus (number or dice expression): { skillKey: string }
+      halflingLuck: false, // reroll natural 1s on d20 rolls (Halfling Luck)
       jackOfAllTrades: false, guidance: false, skillBonus: 0, saveBonus: 0,
     },
     features: [], // [{ ref|null, snapshot|null, grantedBy, level, name, appended, notes }]
@@ -150,7 +152,7 @@ export function createCharacter(overrides = {}) {
     movement: { speed: null, climb: null, swim: null, fly: null, burrow: null, doubleSpeed: false, bonusSpeed: 0 },
     senses: defaultSenses(), // per-sense tri-state checkbox + range in feet: { darkvision: { state, value }, ... }
     deathSaves: { successes: 0, failures: 0 },
-    resources: [], // trackables; [{ id, name, current, max, notes, resetOn: 'none' | 'short' | 'long' }]
+    resources: [], // trackables; [{ id, name, current, max, notes, resetOn: 'none' | 'short' | 'long' | 'dawn' }]
     attacks: [], // player-defined attacks; [{ name, bonus, damage, notes }]
     settings: structuredSettingsDefault(),
     derivedOverrides: {}, // user overrides always win; flagged, never block
@@ -178,12 +180,13 @@ export function migrate(doc) {
   };
   out.proficiencies = {
     skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
-    customSkills: [], skillAbilityOverrides: {}, reliableTalent: {}, saveBonus: 0,
+    customSkills: [], skillAbilityOverrides: {}, reliableTalent: {}, skillBonuses: {}, halflingLuck: false, saveBonus: 0,
     ...(doc.proficiencies || {}),
   };
   if (!Array.isArray(out.proficiencies.customSkills)) out.proficiencies.customSkills = [];
   if (out.proficiencies.skillAbilityOverrides == null || typeof out.proficiencies.skillAbilityOverrides !== 'object') out.proficiencies.skillAbilityOverrides = {};
   if (out.proficiencies.reliableTalent == null || typeof out.proficiencies.reliableTalent !== 'object' || Array.isArray(out.proficiencies.reliableTalent)) out.proficiencies.reliableTalent = {};
+  if (out.proficiencies.skillBonuses == null || typeof out.proficiencies.skillBonuses !== 'object' || Array.isArray(out.proficiencies.skillBonuses)) out.proficiencies.skillBonuses = {};
   out.classes = Array.isArray(doc.classes) ? doc.classes : [];
   out.features = Array.isArray(doc.features) ? doc.features : [];
   out.feats = Array.isArray(doc.feats) ? doc.feats : [];

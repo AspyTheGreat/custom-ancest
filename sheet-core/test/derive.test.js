@@ -81,6 +81,18 @@ test('Jack of All Trades and a skill bonus affect only the intended modifiers', 
   assert.equal(athletics.mod, d.mods.str + 2 * d.proficiencyBonus + 1);
 });
 
+test('per-skill custom bonuses add numeric values and keep dice expressions out of the modifier', () => {
+  const c = level3Fighter();
+  c.proficiencies.skillBonuses = { acrobatics: '2', athletics: ' 1d4 ', stealth: '1d4 + 1' };
+  const d = derive(c);
+  const acrobatics = d.skills.find((s) => s.id === 'acrobatics');
+  const athletics = d.skills.find((s) => s.id === 'athletics');
+  const stealth = d.skills.find((s) => s.id === 'stealth');
+  assert.equal(acrobatics.mod, d.mods.dex + 2);
+  assert.equal(athletics.mod, d.mods.str);
+  assert.equal(stealth.mod, d.mods.dex);
+});
+
 test('saving throw expertise adds double proficiency bonus', () => {
   const c = level3Fighter();
   c.proficiencies.saveExpertise = ['dex'];
@@ -175,10 +187,99 @@ test('resource reset timing is preserved and invalid values default to none', ()
   c.resources = [
     { name: 'Short-rest resource', resetOn: 'short' },
     { name: 'Long-rest resource', resetOn: 'long' },
+    { name: 'Dawn resource', resetOn: 'dawn' },
     { name: 'Invalid reset resource', resetOn: 'weekly' },
   ];
 
-  assert.deepEqual(derive(c).resources.map((resource) => resource.resetOn), ['short', 'long', 'none']);
+  assert.deepEqual(derive(c).resources.map((resource) => resource.resetOn), ['short', 'long', 'dawn', 'none']);
+});
+
+test('resource max uses derived proficiency bonus when maxSource is proficiencyBonus', () => {
+  const c = level3Fighter();
+  c.resources = [
+    { name: 'Uses proficiency', current: 1, max: 99, maxSource: 'proficiencyBonus', resetOn: 'short' },
+    { name: 'Manual max', current: 1, max: 5, maxSource: null, resetOn: 'long' },
+  ];
+
+  let d = derive(c);
+  assert.equal(d.proficiencyBonus, 2);
+  assert.equal(d.resources[0].max, 2);
+  assert.equal(d.resources[0].maxSource, 'proficiencyBonus');
+  assert.equal(d.resources[1].max, 5);
+
+  c.classes[0].level = 9;
+  d = derive(c);
+  assert.equal(d.proficiencyBonus, 4);
+  assert.equal(d.resources[0].max, 4);
+});
+
+test('level-scaled resources recalculate max from class and character levels', () => {
+  const c = level3Fighter();
+  c.classes = [
+    { ref: { type: 'class', name: 'Barbarian', source: 'N1HB' }, level: 1, appended: [] },
+    { ref: { type: 'class', name: 'Cleric', source: 'PHB' }, level: 2, appended: [] },
+  ];
+  c.resources = [
+    {
+      name: 'Rage',
+      current: 1,
+      max: 99,
+      maxSource: 'classLevel',
+      maxByLevel: [{ level: 1, max: 2 }, { level: 6, max: 4 }, { level: 17, max: 6 }],
+      className: 'Barbarian',
+      classSource: 'N1HB',
+      resetOn: 'long',
+    },
+    {
+      name: 'Shared',
+      max: 99,
+      maxSource: 'characterLevel',
+      maxByLevel: [{ level: 1, max: 1 }, { level: 4, max: 2 }],
+      resetOn: 'short',
+    },
+    {
+      name: 'Focus',
+      max: 99,
+      maxSource: 'classLevel',
+      className: 'Cleric',
+      classSource: 'PHB',
+      resetOn: 'short',
+    },
+    {
+      name: 'Manual',
+      max: 7,
+      resetOn: 'long',
+    },
+  ];
+
+  let d = derive(c);
+  assert.deepEqual(d.resources.map((resource) => resource.max), [2, 1, 2, 7]);
+  assert.deepEqual(d.resources.map((resource) => resource.maxSource), ['classLevel', 'characterLevel', 'classLevel', null]);
+  assert.equal(c.resources[0].max, 99);
+
+  c.classes[0].level = 6;
+  c.classes[1].level = 4;
+  d = derive(c);
+  assert.deepEqual(d.resources.map((resource) => resource.max), [4, 2, 4, 7]);
+
+  c.classes[0].level = 20;
+  d = derive(c);
+  assert.equal(d.resources[0].max, 6);
+});
+
+test('level-scaled resource falls back to its feature level when the owning class is absent', () => {
+  const c = level3Fighter();
+  c.classes = [];
+  c.resources = [{
+    name: 'Rage',
+    maxSource: 'classLevel',
+    maxByLevel: [{ level: 1, max: 2 }, { level: 6, max: 4 }],
+    className: 'Barbarian',
+    classSource: 'N1HB',
+    fallbackLevel: 6,
+    resetOn: 'long',
+  }];
+  assert.equal(derive(c).resources[0].max, 4);
 });
 
 test('full caster slot table level 5', () => {

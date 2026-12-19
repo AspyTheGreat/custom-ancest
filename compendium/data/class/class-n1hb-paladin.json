@@ -1539,7 +1539,25 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 0
+					},
+					{
+						"level": 3,
+						"max": 2
+					},
+					{
+						"level": 11,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Paladin class level table"
+			}
 		},
 		{
 			"name": "Sacred Oath",
@@ -1824,7 +1842,25 @@
 			"entries": [
 				"{@i 3rd-level paladin {@variantrule optional class features|tce|optional feature}}",
 				"You can expend a use of your Channel Divinity to fuel your spells. As a bonus action, you touch your holy symbol, utter a prayer, and regain one expended spell slot, the level of which can be no higher than half your proficiency bonus (rounded up). The number of times you can use this feature is based on the level you've reached in this class: 3rd level, once; 7th level, twice; and 15th level, thrice. You regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 3,
+						"max": 1
+					},
+					{
+						"level": 7,
+						"max": 2
+					},
+					{
+						"level": 15,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Paladin class level table"
+			}
 		}
 	],
 	"subclassFeature": [
@@ -2698,7 +2734,11 @@
 					]
 				},
 				"Once you use this feature, you can't use it again until you finish a Long Rest. You can also restore your use of it by expending a level 5 spell slot (no action required)."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of the Open Sea",
@@ -2936,7 +2976,11 @@
 					]
 				},
 				"Once you use this feature, you can't use it again until you finish a long rest. You can also restore your use of it by expending a level 5 spell slot (no action required)."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of Devotion",
@@ -3039,7 +3083,11 @@
 						"The aura is filled with {@variantrule Bright Light|XPHB} that is sunlight."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of the Ancients",
@@ -3099,7 +3147,11 @@
 			"entries": [
 				"When you are reduced to 0 {@variantrule Hit Points|XPHB} and not killed outright, you can drop to 1 {@variantrule Hit Points|XPHB|Hit Point} instead, and you regain a number of {@variantrule Hit Points|XPHB} equal to three times your Paladin level. Once you use this feature, you can't do so again until you finish a {@variantrule Long Rest|XPHB}.",
 				"Additionally, you can't be aged magically, and you cease visibly aging."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Elder Champion",
@@ -3134,7 +3186,11 @@
 						"Whenever you cast a spell that has a casting time of an action, you can cast it using a {@variantrule Bonus Action|XPHB} instead."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of Vengeance",
@@ -3221,7 +3277,11 @@
 						"Whenever an enemy starts its turn in your Aura of Protection, that creature must succeed on a Wisdom saving throw or have the {@condition Frightened|XPHB} condition for 1 minute or until it takes any damage. {@action Attack|XPHB} rolls against the {@condition Frightened|XPHB} creature have {@variantrule Advantage|XPHB}."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oathbreaker",
@@ -3364,7 +3424,11 @@
 					]
 				},
 				"This effect ends early if you are {@condition incapacitated} or die. Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of Conquest",
@@ -3443,7 +3507,11 @@
 					]
 				},
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of Redemption",
@@ -3620,7 +3688,11 @@
 						"Once on each of your turns when you make an attack roll with a weapon and miss, you can cause that attack to hit instead."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of the Watchers",
@@ -3701,7 +3773,11 @@
 					]
 				},
 				"Once you use this bonus action, you can't use it again until you finish a long rest, unless you expend a 5th-level spell slot to use it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of the Noble Genies",
@@ -3797,7 +3873,11 @@
 						"When you or an ally in your {@classFeature Aura of Protection|Paladin|XPHB|6|XPHB} fails a {@variantrule D20 Test|XPHB}, you can take a {@variantrule Reaction|XPHB} to make the {@variantrule D20 Test|XPHB} succeed instead."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Oath of Devotion Spells",
