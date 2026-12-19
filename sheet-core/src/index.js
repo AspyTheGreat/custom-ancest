@@ -8,6 +8,7 @@ export * from './compendium.js';
 export * from './render.js';
 export * from './class-progression.js';
 export * from './derive.js';
+export * from './resource-level.js';
 export * from './persistence.js';
 export * from './eligibility.js';
 export * from './add.js';

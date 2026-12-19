@@ -2010,7 +2010,11 @@
 			"entries": [
 				"You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to {@dice 1d10} + your fighter level.",
 				"Once you use this feature, you must finish a short or long rest before you can use it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Action Surge",
@@ -2024,7 +2028,21 @@
 			"entries": [
 				"Starting at 2nd level, you can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action.",
 				"Once you use this feature, you must finish a short or long rest before you can use it again. Starting at 17th level, you can use it twice before a rest, but only once on the same turn."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 2,
+						"max": 1
+					},
+					{
+						"level": 17,
+						"max": 2
+					}
+				],
+				"resetOn": "short",
+				"notes": "reset: short rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Martial Archetype",
@@ -2140,7 +2158,25 @@
 			"entries": [
 				"Beginning at 9th level, you can reroll a saving throw that you fail. If you do so, you must use the new roll, and you can't use this feature again until you finish a long rest.",
 				"You can use this feature twice between long rests starting at 13th level and three times between long rests starting at 17th level."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 9,
+						"max": 1
+					},
+					{
+						"level": 13,
+						"max": 2
+					},
+					{
+						"level": 17,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Martial Archetype feature",
@@ -2193,7 +2229,26 @@
 			"level": 13,
 			"entries": [
 				"At 13th level, you can use Indomitable twice between long rests."
-			]
+			],
+			"resource": {
+				"name": "Indomitable",
+				"maxByLevel": [
+					{
+						"level": 9,
+						"max": 1
+					},
+					{
+						"level": 13,
+						"max": 2
+					},
+					{
+						"level": 17,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -2247,7 +2302,22 @@
 			"level": 17,
 			"entries": [
 				"At 17th level, you can use Action Surge twice before a rest, but only once on the same turn."
-			]
+			],
+			"resource": {
+				"name": "Action Surge",
+				"maxByLevel": [
+					{
+						"level": 2,
+						"max": 1
+					},
+					{
+						"level": 17,
+						"max": 2
+					}
+				],
+				"resetOn": "short",
+				"notes": "reset: short rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Indomitable (three uses)",
@@ -2260,7 +2330,26 @@
 			"level": 17,
 			"entries": [
 				"At 17th level, you can use Indomitable three times between long rests."
-			]
+			],
+			"resource": {
+				"name": "Indomitable",
+				"maxByLevel": [
+					{
+						"level": 9,
+						"max": 1
+					},
+					{
+						"level": 13,
+						"max": 2
+					},
+					{
+						"level": 17,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Martial Archetype feature",
@@ -2329,7 +2418,25 @@
 				"You have a limited well of physical and mental stamina that you can draw on. As a {@variantrule Bonus Action|XPHB}, you can use it to regain {@variantrule Hit Points|XPHB} equal to {@dice 1d10} plus your Fighter level.",
 				"You can use this feature twice. You regain one expended use when you finish a {@variantrule Short Rest|XPHB}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}.",
 				"When you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 2
+					},
+					{
+						"level": 4,
+						"max": 3
+					},
+					{
+						"level": 10,
+						"max": 4
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Weapon Mastery",
@@ -2357,7 +2464,21 @@
 			"entries": [
 				"You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the {@action Magic|XPHB} action.",
 				"Once you use this feature, you can't do so again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}. Starting at level 17, you can use it twice before a rest but only once on a turn."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 2,
+						"max": 1
+					},
+					{
+						"level": 17,
+						"max": 2
+					}
+				],
+				"resetOn": "short",
+				"notes": "reset: short rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Tactical Mind",
@@ -2475,7 +2596,25 @@
 			"entries": [
 				"If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level. You must use the new roll, and you can't use this feature again until you finish a {@variantrule Long Rest|XPHB}.",
 				"You can use this feature twice before a {@variantrule Long Rest|XPHB} starting at level 13 and three times before a {@variantrule Long Rest|XPHB} starting at level 17."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 9,
+						"max": 1
+					},
+					{
+						"level": 13,
+						"max": 2
+					},
+					{
+						"level": 17,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Tactical Master",
@@ -2541,7 +2680,25 @@
 			"entries": [
 				"If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level. You must use the new roll, and you can't use this feature again until you finish a {@variantrule Long Rest|XPHB}.",
 				"You can use this feature twice before a {@variantrule Long Rest|XPHB} starting at level 13 and three times before a {@variantrule Long Rest|XPHB} starting at level 17."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 9,
+						"max": 1
+					},
+					{
+						"level": 13,
+						"max": 2
+					},
+					{
+						"level": 17,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Studied Attacks",
@@ -2607,7 +2764,21 @@
 			"entries": [
 				"You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the {@action Magic|XPHB} action.",
 				"Once you use this feature, you can't do so again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}. Starting at level 17, you can use it twice before a rest but only once on a turn."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 2,
+						"max": 1
+					},
+					{
+						"level": 17,
+						"max": 2
+					}
+				],
+				"resetOn": "short",
+				"notes": "reset: short rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Indomitable",
@@ -2621,7 +2792,25 @@
 			"entries": [
 				"If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level. You must use the new roll, and you can't use this feature again until you finish a {@variantrule Long Rest|XPHB}.",
 				"You can use this feature twice before a {@variantrule Long Rest|XPHB} starting at level 13 and three times before a {@variantrule Long Rest|XPHB} starting at level 17."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 9,
+						"max": 1
+					},
+					{
+						"level": 13,
+						"max": 2
+					},
+					{
+						"level": 17,
+						"max": 3
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Fighter class level table"
+			}
 		},
 		{
 			"name": "Subclass Feature",
@@ -2755,7 +2944,11 @@
 				"{@i 10th-level Echo Knight feature}",
 				"You can make your echo throw itself in front of an attack directed at another creature that you can see. Before the attack roll is made, you can use your reaction to teleport the echo to an unoccupied space within 5 feet of the targeted creature. The attack roll that triggered the reaction is instead made against your echo.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Reclaim Potential",
@@ -3609,7 +3802,11 @@
 			"level": 3,
 			"entries": [
 				"You can move an object or a creature with your mind. As an action, you target one loose object that is Large or smaller or one willing creature, other than yourself. If you can see the target and it is within 30 feet of you, you can move it up to 30 feet to an unoccupied space you can see. Alternatively, if it is a Tiny object, you can move it to or from your hand. Either way, you can move the target horizontally, vertically, or both. Once you take this action, you can't do so again until you finish a short or long rest, unless you expend a Psionic Energy die to take it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Psionic Power",
@@ -3658,7 +3855,11 @@
 			"level": 7,
 			"entries": [
 				"As a bonus action, you can propel your body with your mind. You gain a flying speed equal to twice your walking speed until the end of the current turn. Once you take this bonus action, you can't do so again until you finish a short or long rest, unless you expend a Psionic Energy die to take it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Telekinetic Thrust",
@@ -3731,7 +3932,11 @@
 				"{@i 15th-level Psi Warrior feature}",
 				"You can shield yourself and others with telekinetic force. As a bonus action, you can choose creatures, which can include you, that you can see within 30 feet of you, up to a number of creatures equal to your Intelligence modifier (minimum of one creature). Each of the chosen creatures is protected by {@quickref Cover||3||half cover} for 1 minute or until you're {@condition incapacitated}.",
 				"Once you take this bonus action, you can't do so again until you finish a long rest, unless you expend a Psionic Energy die to take it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Telekinetic Master",
@@ -3747,7 +3952,11 @@
 				"{@i 18th-level Psi Warrior feature}",
 				"Your ability to move creatures and objects with your mind is matched by few. You can cast the {@spell telekinesis} spell, requiring no components, and your spellcasting ability for the spell is Intelligence. On each of your turns while you concentrate on the spell, including the turn when you cast it, you can make one attack with a weapon as a bonus action.",
 				"Once you cast the spell with this feature, you can't do so again until you finish a long rest, unless you expend a Psionic Energy die to cast it again."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Rune Knight",
@@ -3811,7 +4020,11 @@
 					]
 				},
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses of it when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Rune Carver",
@@ -3921,7 +4134,11 @@
 				"{@i 7th-level Rune Knight feature}",
 				"You learn to invoke your rune magic to protect your allies. When another creature you can see within 60 feet of you is hit by an attack roll, you can use your reaction to force the attacker to reroll the {@dice d20} and use the new roll.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Additional Rune Known",
@@ -4388,7 +4605,11 @@
 			"entries": [
 				"Starting at 3rd level, your intensity in battle can shield you and help you strike true. As a bonus action on your turn, you can give yourself advantage on weapon attack rolls until the end of the current turn. When you do so, you also gain 5 temporary hit points. The number of temporary hit points increases when you reach certain levels in this class, increasing to 10 at 10th level and 15 at 15th level.",
 				"You can use this feature three times, and you regain all expended uses of it when you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 3,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Elegant Courtier",
@@ -4446,7 +4667,11 @@
 			"entries": [
 				"Starting at 18th level, your fighting spirit can delay the grasp of death. If you take damage that reduces you to 0 hit points and doesn't kill you outright, you can use your reaction to delay falling {@condition unconscious}, and you can immediately take an extra turn, interrupting the current turn. While you have 0 hit points during that extra turn, taking damage causes death saving throw failures as normal, and three death saving throw failures can still kill you. When the extra turn ends, you fall {@condition unconscious} if you still have 0 hit points.",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Arcane Archer",
@@ -4655,7 +4880,11 @@
 						"A 120-foot-long vine grows from the ammunition. You and other creatures can then climb it. The vine withers away after 10 minutes."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Ever-Ready Shot",
@@ -4733,7 +4962,11 @@
 			"level": 3,
 			"entries": [
 				"When you use your Second Wind to regain {@variantrule Hit Points|XPHB}, you can choose a number of allies within a 30-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} originating from yourself, up to a number of allies equal to your Charisma modifier (minimum of one). Each of those allies regains {@variantrule Hit Points|XPHB} equal to {@dice 1d4} plus your Fighter level. Once you use this ability, you can't use it again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Knightly Envoy",
@@ -5063,7 +5296,11 @@
 			"entries": [
 				"As a {@variantrule Bonus Action|XPHB}, you can discern certain strengths and weaknesses of a creature you can see within 30 feet of yourself; you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are.",
 				"Once you use this feature, you can't do so again until you finish a {@variantrule Long Rest|XPHB}. You can also restore a use of the feature by expending one Superiority Die (no action required)."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Improved Combat Superiority",
@@ -5560,7 +5797,11 @@
 			"entries": [
 				"You can move an object or a creature with your mind. As a {@action Magic|XPHB} action, choose one target you can see within 30 feet of yourself; the target must be a loose object that is Large or smaller or one willing creature other than you. You transport the target up to 30 feet to an unoccupied space you can see. Alternatively, if the target is a Tiny object, you can transport it to or from your hand.",
 				"Once you take this action, you can't do so again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB} unless you expend a Psionic Energy Die (no action required) to restore your use of it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Psi-Powered Leap",
@@ -5577,7 +5818,11 @@
 			},
 			"entries": [
 				"As a {@variantrule Bonus Action|XPHB}, you gain a {@variantrule Fly Speed|XPHB} equal to twice your {@variantrule Speed|XPHB} until the end of the current turn. Once you take this {@variantrule Bonus Action|XPHB}, you can't do so again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB} unless you expend a Psionic Energy Die (no action required) to restore your use of it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Telekinetic Adept",
@@ -5648,7 +5893,11 @@
 			"entries": [
 				"You can shield yourself and others with telekinetic force. As a {@variantrule Bonus Action|XPHB}, you can choose creatures, including yourself, within 30 feet of yourself, up to a number of creatures equal to your Intelligence modifier (minimum of one creature). Each of the chosen creatures has {@variantrule Cover|XPHB|Half Cover} for 1 minute or until you have the {@condition Incapacitated|XPHB} condition.",
 				"Once you use this feature, you can't do so again until you finish a {@variantrule Long Rest|XPHB} unless you expend a Psionic Energy Die (no action required) to restore your use of it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Telekinetic Master",
@@ -5666,7 +5915,11 @@
 			"entries": [
 				"You always have the {@spell Telekinesis|WOTC} spell prepared. With this feature, you can cast it without a spell slot or components, and your spellcasting ability for it is Intelligence. On each of your turns while you maintain {@status Concentration|XPHB} on it, including the turn when you cast it, you can make one attack with a weapon as a {@variantrule Bonus Action|XPHB}.",
 				"Once you cast the spell with this feature, you can't do so in this way again until you finish a {@variantrule Long Rest|XPHB} unless you expend a Psionic Energy Die (no action required) to restore your use of it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		}
 	]
 }

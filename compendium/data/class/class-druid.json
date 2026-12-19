@@ -2183,7 +2183,11 @@
 						"You choose whether your equipment falls to the ground in your space, merges into your new form, or is worn by it. Worn equipment functions as normal, but the DM decides whether it is practical for the new form to wear a piece of equipment, based on the creature's shape and size. Your equipment doesn't change size or shape to match the new form, and any equipment that the new form can't wear must either fall to the ground or merge with it. Equipment that merges with the form has no effect until you leave the form."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 2,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -2619,7 +2623,29 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 0
+					},
+					{
+						"level": 2,
+						"max": 2
+					},
+					{
+						"level": 6,
+						"max": 3
+					},
+					{
+						"level": 17,
+						"max": 4
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Druid class level table"
+			}
 		},
 		{
 			"name": "Druid Subclass",
@@ -2659,7 +2685,11 @@
 			"entries": [
 				"Once on each of your turns, if you have no uses of Wild Shape left, you can give yourself one use by expending a spell slot (no action required).",
 				"In addition, you can expend one use of Wild Shape (no action required) to give yourself a level 1 spell slot, but you can't do so again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Subclass Feature",
@@ -2894,7 +2924,11 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		}
 	],
 	"subclassFeature": [
@@ -3209,7 +3243,11 @@
 			"entries": [
 				"Starting at 2nd level, you can regain some of your magical energy by sitting in meditation and communing with nature. During a short rest, you choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your druid level (rounded up), and none of the slots can be 6th level or higher. You can't use this feature again until you finish a long rest.",
 				"For example, when you are a 4th-level druid, you can recover up to two levels worth of spell slots. You can recover either a 2nd-level slot or two 1st-level slots."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Land's Stride",
@@ -3694,7 +3732,11 @@
 					]
 				},
 				"If you lose the map, you can perform a 1-hour ceremony to magically create a replacement. This ceremony can be performed during a short or long rest, and it destroys the previous map."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Starry Form",
@@ -3800,7 +3842,11 @@
 					]
 				},
 				"You can use this reaction a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Twinkling Constellations",
@@ -3956,7 +4002,11 @@
 				"{@i 10th-level Circle of Wildfire feature}",
 				"You gain the ability to turn death into magical flames that can heal or incinerate. When a Small or larger creature dies within 30 feet of you or your wildfire spirit, a harmless spectral flame springs forth in the dead creature's space and flickers there for 1 minute. When a creature you can see enters that space, you can use your reaction to extinguish the spectral flame there and either heal the creature or deal fire damage to it. The healing or damage equals {@dice 2d10} + your Wisdom modifier.",
 				"You can use this reaction a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Blazing Revival",
@@ -3972,7 +4022,11 @@
 				"{@i 14th-level Circle of Wildfire feature}",
 				"The bond with your wildfire spirit can save you from death. If the spirit is within 120 feet of you when you are reduced to 0 hit points and thereby fall {@condition unconscious}, you can cause the spirit to drop to 0 hit points. You then regain half your hit points and immediately rise to your feet.",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Circle of Dreams",
@@ -4128,7 +4182,11 @@
 						"The unicorn spirit lends its protection to those nearby. You and your allies gain advantage on all ability checks made to detect creatures in the spirit's aura. In addition, if you cast a spell using a spell slot that restores hit points to any creature inside or outside the aura, each creature of your choice in the aura also regains hit points equal to your druid level."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Mighty Summoner",
@@ -4178,7 +4236,11 @@
 			"entries": [
 				"Starting at 14th level, the nature spirits you commune with protect you when you are the most defenseless. If you are reduced to 0 hit points or are {@condition incapacitated} against your will, you can immediately gain the benefits of {@spell conjure animals} as if it were cast using a 9th-level spell slot. It summons four beasts of your choice that are challenge rating 2 or lower. The conjured beasts appear within 20 feet of you. If they receive no commands from you, they protect you from harm and attack your foes. The spell lasts for 1 hour, requiring no {@status concentration}, or until you dismiss it (no action required).",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Circle of the Land",

@@ -2431,7 +2431,29 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 0
+					},
+					{
+						"level": 2,
+						"max": 2
+					},
+					{
+						"level": 6,
+						"max": 3
+					},
+					{
+						"level": 17,
+						"max": 4
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains one use); max = Druid class level table"
+			}
 		},
 		{
 			"name": "Druidic",
@@ -3307,7 +3329,11 @@
 			"entries": [
 				"When a creature dies within 30 feet of you, you may use your reaction to drain its essence, healing a willing target within 30 feet for a number of hitpoints equal to your druid level + Your Wisdom modifier.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Earth to Earth",
@@ -3730,7 +3756,11 @@
 			"entries": [
 				"Starting at 2nd level when you choose this circle, you can use a bonus action to corrupt a patch of land or an area of water in a 10-foot radius circle centered on a point within 60 feet of you. This corruption lasts for 1 minute. The corrupted area is difficult terrain for creatures that are hostile to you. Additionally, when a creature in the area takes damage from an attack or spell for the first time on a turn, it takes an extra {@damage 1d6} necrotic damage. You can move this patch of corruption up to 30 feet as a bonus action. Flying creatures are unaffected by the corruption.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Call of the Shadowseeds",
@@ -3754,7 +3784,11 @@
 					"tag": "creature",
 					"collapsed": true
 				}
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Defile Ground (10th Level)",
@@ -4182,7 +4216,11 @@
 			"entries": [
 				"Starting at 14th level, the nature spirits you commune with protect you when you are the most defenseless. If you are reduced to 0 hit points or are {@condition incapacitated} against your will, you can immediately gain the benefits of {@spell conjure animals} as if it were cast using a 9th-level spell slot. It summons four beasts of your choice that are challenge rating 2 or lower. The conjured beasts appear within 20 feet of you. If they receive no commands from you, they protect you from harm and attack your foes. The spell lasts for 1 hour, requiring no {@status concentration}, or until you dismiss it (no action required).",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Fungal Infestation",
@@ -4300,7 +4338,11 @@
 					]
 				},
 				"You can use this reaction a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Twinkling Constellations",
@@ -4363,7 +4405,11 @@
 				"{@i 10th-level Circle of Wildfire feature}",
 				"You gain the ability to turn death into magical flames that can heal or incinerate. When a Small or larger creature dies within 30 feet of you or your wildfire spirit, a harmless spectral flame springs forth in the dead creature's space and flickers there for 1 minute. When a creature you can see enters that space, you can use your reaction to extinguish the spectral flame there and either heal the creature or deal fire damage to it. The healing or damage equals {@dice 2d10} + your Wisdom modifier.",
 				"You can use this reaction a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Blazing Revival",
@@ -4379,7 +4425,11 @@
 				"{@i 14th-level Circle of Wildfire feature}",
 				"The bond with your wildfire spirit can save you from death. If the spirit is within 120 feet of you when you are reduced to 0 hit points and thereby fall {@condition unconscious}, you can cause the spirit to drop to 0 hit points. You then regain half your hit points and immediately rise to your feet.",
 				"Once you use this feature, you can't use it again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Circle of the Sea Spells",
@@ -4773,7 +4823,11 @@
 						"The unicorn spirit lends its protection to those nearby. You and your allies gain advantage on all ability checks made to detect creatures in the spirit's aura. In addition, if you cast a spell using a spell slot that restores hit points to any creature inside or outside the aura, each creature of your choice in the aura also regains hit points equal to your druid level."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Star Map",
@@ -4836,7 +4890,11 @@
 					]
 				},
 				"If you lose the map, you can perform a 1-hour ceremony to magically create a replacement. This ceremony can be performed during a short or long rest, and it destroys the previous map."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Starry Form",

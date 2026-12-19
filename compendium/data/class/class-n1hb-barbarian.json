@@ -1203,7 +1203,37 @@
 				"If you are able to cast spells, you can't cast them or concentrate on them while raging.",
 				"Your rage lasts for up to 10 minutes. It ends early if you are knocked {@condition unconscious} or if your turn ends and you haven't attacked a hostile creature since your last turn or taken damage since then. You can also end your rage on your turn as a bonus action.",
 				"Once you have raged the maximum number of times for your barbarian level, you must finish a long rest before you can rage again. You may rage 2 times at 1st level, 3 at 3rd, 4 at 6th, 5 at 12th, and 6 at 17th."
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 2
+					},
+					{
+						"level": 3,
+						"max": 3
+					},
+					{
+						"level": 6,
+						"max": 4
+					},
+					{
+						"level": 12,
+						"max": 5
+					},
+					{
+						"level": 17,
+						"max": 6
+					},
+					{
+						"level": 20,
+						"max": 7
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest; max = Barbarian class level table"
+			}
 		},
 		{
 			"name": "Reckless Attack",
@@ -1446,7 +1476,11 @@
 			"entries": [
 				"When you roll {@variantrule Initiative|XPHB}, you can regain all expended uses of Rage. After you regain uses of Rage in this way, you can't do so again until you finish a {@variantrule Long Rest|XPHB}.",
 				"In addition, your Rage is so fierce that it now lasts for 10 minutes without you needing to do anything to extend it from round to round. Your Rage ends early if you have the {@condition Unconscious|XPHB} condition (not just the {@condition Incapacitated|XPHB} condition) or don Heavy armor."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Ability Score Improvement",
@@ -1661,7 +1695,11 @@
 				"{@i 14th-level Berserker feature}",
 				"You can strike terror into others with your menacing presence as you swell with primal power as a bonus action. When you do so, each creature that you can see within 30 feet of you, or 60 feet of you if you are raging must succeed on a Wisdom saving throw (DC equal to 8 + your proficiency bonus + your Strength modifier), provided the creature isn't behind total cover. On a failed save, a creature has the {@condition frightened} condition for 1 minute. At the end of each of the creature's turns, the creature repeats the saving throw, ending the effect on itself on a successful save.",
 				"Once you use this feature, you can't use it again until you finish a long rest. If you've run out of uses of this feature, you can expend a use of your rage, choosing to activate intimidation presence instead of rage."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Spirit Shield",
@@ -2200,7 +2238,11 @@
 					]
 				},
 				"You can take this action a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Overloaded Surge",
@@ -2619,7 +2661,11 @@
 			"entries": [
 				"At 10th level, you learn to channel divine power to inspire zealotry in others. As a bonus action, you unleash a battle cry infused with divine energy. Up to ten other creatures of your choice within 60 feet of you that can hear you gain advantage on attack rolls and saving throws until the start of your next turn.",
 				"Once you use this feature, you can't use it again until you finish a long rest unless you expend a use of your rage (no action required) to restore your use of it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Path of the Four Horsemen",
@@ -2651,7 +2697,11 @@
 				"In combat, the steed shares your initiative count, and it takes its turn during yours. It can move and use its reaction on its own, but the only action it takes on its turn is the {@action Dodge} action, unless you take a bonus action on your turn to command it to take another action. That action can be one in its stat block or some other action. If you are {@condition incapacitated}, the steed can take any action of its choice, not just {@action Dodge}.",
 				"The steed remains until it is reduced to 0 hit points, until you use this feature to summon the steed again, or until you die. Anything the steed was wearing or carrying is left behind when the steed vanishes.",
 				"Once you summon the steed, you can't do so again until you finish a long rest, unless you expend a use of rage to summon it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Aspect of the Rider",
@@ -2883,7 +2933,11 @@
 				"You learn the {@spell legend lore} spell, and can cast it once per day without expending a spell slot. While you are casting this spell, the visage of your chosen rider covers your face, as you recite the knowledge from the spell.",
 				"You and any creature of your choice within 30 feet of you have advantage on Constitution saving throws against {@condition exhaustion} due to malnourishment, extreme weather, or disease.",
 				"Your steed now ignores difficult terrain, and can get back up from being {@condition prone} by using only 5 feet of movement."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Path of the World Tree",
@@ -2954,7 +3008,11 @@
 				"{@i 14th-level World Tree feature}",
 				"As an action, you touch a Huge or larger tree or a Teleportation Circle to create a link through the World Tree to a Teleportation Circle somewhere else on the same world or on another plance of existence. When you do so, you can specify a target destination in general terms, such as the city of brass on the Elemental Plane of fire, and you and up to five willing creatures within 30 feet of you appear at the teleportation circle closest to that destination. If a Teleportation Circle is too small to hold all the creatures you transported, they appear in the unoccupied spaces closest to the circle.",
 				"Once you use this feature, you can't use it again until you finish a Long Rest. If you've run out of uses of this feature, you can expend three uses of your Rage, choosing to activate this feature instead of Rage."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Path of the Aberrant Scourge",
@@ -3385,7 +3443,11 @@
 				"{@i 6th-level Pulsing Engine feature}",
 				"You gain access to level 2 spells. Additionally, when you make a {@dice d20} Roll, you can roll the wrath die you get at your current level and add it as a bonus to the roll. You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.",
 				"When you take the attack action on your turn, you can replace one of the attacks with a casting of one of your cantrips that has a casting time of an action."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Auxiliary Power",
@@ -3401,7 +3463,11 @@
 				"{@i 10th-level Pulsing Engine feature}",
 				"You gain access to level 3 spells. You gain resistance to Force damage and while raging, your weapon can deal Force damage instead of it's usual damage type.",
 				"Once per long rest, you can use your Bonus action to regain hitpoints equal to half your maximum hitpoint, and you also gain the maximum amount of Wrath charges you can hold."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Brutal Clarity",
@@ -3717,7 +3783,11 @@
 					]
 				},
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Unstable Backlash",
@@ -3833,7 +3903,11 @@
 				"{@i 3rd-level Path of Wild Magic feature}",
 				"As an action, you can open your awareness to the presence of concentrated magic. Until the end of your next turn, you know the location of any spell or magic item within 60 feet of you that isn't behind {@quickref Cover||3||total cover}. When you sense a spell, you learn which school of magic it belongs to.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Animal Speaker",

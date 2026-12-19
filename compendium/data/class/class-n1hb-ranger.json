@@ -1450,7 +1450,41 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"maxByLevel": [
+					{
+						"level": 1,
+						"max": 2
+					},
+					{
+						"level": 3,
+						"max": 3
+					},
+					{
+						"level": 10,
+						"max": 4
+					},
+					{
+						"level": 13,
+						"max": 5
+					},
+					{
+						"level": 17,
+						"max": 6
+					},
+					{
+						"level": 18,
+						"max": 7
+					},
+					{
+						"level": 20,
+						"max": 8
+					}
+				],
+				"resetOn": "long",
+				"notes": "reset: long rest (short rest regains half uses); max = Ranger class level table"
+			}
 		},
 		{
 			"name": "Ranger's Hunt",
@@ -2210,7 +2244,11 @@
 				"In combat, the drake shares your initiative count, but it takes its turn immediately after yours. It can move and use its reaction on its own, but the only action it takes on its turn is the {@action Dodge} action, unless you take a bonus action on your turn to command it to take another action. That action can be one in its stat block or some other action. If you are {@condition incapacitated}, the drake can take any action of its choice, not just {@action Dodge}.",
 				"The drake remains until it is reduced to 0 hit points, until you use this feature to summon the drake again, or until you die. Anything the drake was wearing or carrying is left behind when the drake vanishes.",
 				"Once you summon the drake, you can't do so again until you finish a long rest, unless you expend a spell slot of 1st level or higher to summon it."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Bond of Fang and Scale",
@@ -2271,7 +2309,11 @@
 				"This damage increases to {@dice 10d6} when you reach 15th level in this class.",
 				"Once you use this feature, you can't do so again until you finish a long rest, unless you expend a spell slot of 3rd level or higher to use it again.",
 				"Additionally, the drake grows to Large size. When you ride your drake, it is no longer prohibited from using the flying speed of Bond of Fang and Scale."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Perfected Bond",
@@ -2313,7 +2355,11 @@
 						}
 					]
 				}
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Beast Master",
@@ -2561,7 +2607,11 @@
 			"entries": [
 				"When a creature attempts to attack you with a melee weapon attack, you can use your reaction to make a weapon attack at it before it's attack is made. If your attack hits, the creature's attack is then made at disadvantage.",
 				"This feature can be used a number of times equal to your Proficiency bonus, and you regain all of its expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Steel Will",
@@ -3059,7 +3109,11 @@
 				"{@i 7th-level Swarmkeeper feature}",
 				"You can condense part of your swarm into a focused mass that lifts you up. As a bonus action, you gain a flying speed of 30 feet and can hover. This effect lasts for 1 minute or until you are {@condition incapacitated}.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Mighty Swarm",
@@ -3099,7 +3153,11 @@
 				"You can discorporate into your swarm, avoiding danger. When you take damage, you can use your reaction to give yourself resistance to that damage. You vanish into your swarm and then teleport to an unoccupied space that you can see within 30 feet of you, where you reappear with the swarm.",
 				"Alternatively, you can use your reaction to retaliate, commanding your swarm to strike the creature that hurt you. The creature takes {@damage 2d6} piercing damage, and must immediately use its reaction to use all of its movement to move in a random direction unless it succeeds on a Dexterity saving throw against your spell save DC.",
 				"You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-			]
+			],
+			"resource": {
+				"proficiency": true,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Gloom Stalker",
@@ -3293,7 +3351,11 @@
 				"You gain the ability to magically sense the presence of a planar portal. As an action, you detect the distance and direction to the closest planar portal within 1 mile of you.",
 				"Once you use this feature, you can't use it again until you finish a short or long rest.",
 				"See the \"Planar Travel\" section in chapter 2 of the Dungeon Master's Guide for examples of planar portals."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Horizon Walker Magic",
@@ -3746,7 +3808,11 @@
 					"subclassFeature": "Reeling Hallucinations|Ranger|N1HB|Dune Warrior|N1HB|15"
 				},
 				"The clones last for 1 minute, or until they are destroyed. Once you use this feature, you cannot do so again until you finish a long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Dazing Flurry",
@@ -3829,7 +3895,11 @@
 			"entries": [
 				"Your experience surviving harrowing environments allows you to bolster your allies in addition to yourself. As a {@action Magic|XPHB} action, choose a number of creatures you can see equal to your Wisdom modifier (minimum of one). Each chosen creature regains {@variantrule Hit Points|XPHB} equal to {@dice 1d10} plus your Ranger level and has {@variantrule Advantage|XPHB} on saving throws to avoid or end the {@condition Frightened|XPHB} condition for 1 hour.",
 				"Once you use this feature, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Chilling Retribution",
@@ -3874,7 +3944,11 @@
 						"You have {@variantrule Immunity|XPHB} to the {@condition Grappled|XPHB}, {@condition Prone|XPHB}, and {@condition Restrained|XPHB} conditions. You can move through creatures and objects as if they were {@variantrule Difficult Terrain|XPHB}, but you take {@damage 1d10} Force damage if you end your turn inside a creature or an object. If the form ends while you are inside a creature or an object, you are shunted to the nearest unoccupied space."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Hollow Warden",
@@ -3974,7 +4048,11 @@
 						"You have {@variantrule Immunity|XPHB} to the {@condition Exhaustion|XPHB} condition."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Hunter's Lore",

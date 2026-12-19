@@ -1266,7 +1266,11 @@
 					]
 				},
 				"You can use Mirage Cloak once per short rest. As a bonus Action, you can choose to end mirage cloak. The sand coallesses into a sandball that you can lob upto 60ft. On impact, the ball explodes in a 20ft radius zone, dealing {@dice 8d6} bludgeoning damage to creatures that fail a dexterity saving throw."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "short"
+			}
 		},
 		{
 			"name": "Healing Sands",
@@ -1280,7 +1284,11 @@
 			"entries": [
 				"{@i 10th-level Mirage feature}",
 				"Your connection to the sands passively heal you. You recover 5 hitpoints every hour. Additionally, when you fall to 0 hitpoints, you instead fall to half your hitpoint maximum once per long rest."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Infinite Horizons",
@@ -1379,7 +1387,11 @@
 				"- Choose up to three creatures within the flux. Each target must make a strength saving throw or be pushed 20 feet away from you.",
 				"- Choose up to three creatures. Each target gains 60ft flying speed in the flux as you manipulate gravity around them till the end of your next turn.",
 				"- Choose an object weighing up to 1000 lbs times your level. You can move it up to 30 feet in any direction."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Maximum Presence",

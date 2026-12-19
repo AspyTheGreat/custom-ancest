@@ -223,7 +223,11 @@
 			"entries": [
 				"This feature replaces the Paladin's {@classFeature Paladin's Smite|Paladin|XPHB|2|XPHB|Smite} feature of the Paladin class.",
 				"You always have the {@spell Rune Strike|WoW} spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a {@variantrule Long Rest|XPHB}."
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Death Knight Subclass",
@@ -484,7 +488,11 @@
 						"When you cast {@spell Summon Undead|WOTC}, you can modify it so that the spell doesn't require {@status Concentration|XPHB}. If you do so, the spell's duration becomes 1 minute for that casting, and when summoned, the {@b Undead Spirit} has a number of {@variantrule Temporary Hit Points|XPHB} equal to your Paladin level plus your Charisma modifier. In addition, the first time each turn the spirit hits a creature, the spirit deals extra Necrotic damage equal to half your Paladin level (round up)."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		},
 		{
 			"name": "Aspect of the Horsemen",
@@ -511,7 +519,11 @@
 						"When you use your {@subclassFeature Runic Power|Death Knight|WoW|Ebon Blade|WoW|3|WoW} and {@subclassFeature Runic Mastery|Death Knight|WoW|Ebon Blade|WoW|15|WoW} features, you can choose any effect, not just the one that corresponds to the rune inscribed on your weapon."
 					]
 				}
-			]
+			],
+			"resource": {
+				"max": 1,
+				"resetOn": "long"
+			}
 		}
 	]
 }

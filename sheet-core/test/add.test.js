@@ -3,7 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacter, addEntryToCharacter, customAncestryToRace, hasMartialWeaponProficiency, refFromEntry, addTargetFor, INELIGIBLE } from '../src/index.js';
+import { readFileSync } from 'node:fs';
+import { createCharacter, addEntryToCharacter, customAncestryToRace, derive, hasMartialWeaponProficiency, refFromEntry, addTargetFor, INELIGIBLE } from '../src/index.js';
 
 const feat = { name: 'Alert', source: 'XPHB' };
 const item = { name: 'Longsword', source: 'XPHB' };
@@ -59,6 +60,94 @@ test('item added to inventory with quantity/equipped/attuned', () => {
   assert.equal(r.character.inventory[0].name, 'Longsword');
   assert.equal(r.character.inventory[0].quantity, 1);
   assert.equal(r.character.inventory[0].equipped, false);
+});
+
+test('item charge pools create resources; dice and partial recharges stay manual', () => {
+  const wand = {
+    name: 'Wand of Magic Missiles',
+    source: 'DMG',
+    charges: 7,
+    recharge: 'dawn',
+    rechargeAmount: '{@dice 1d6 + 1}',
+  };
+  const character = addEntryToCharacter(createCharacter(), 'item', wand).character;
+  assert.deepEqual(
+    character.resources.map(({ name, max, current, resetOn, notes }) => ({ name, max, current, resetOn, notes })),
+    [{
+      name: 'Wand of Magic Missiles',
+      max: 7,
+      current: 7,
+      resetOn: 'none',
+      notes: 'recharge: 1d6 + 1 at dawn (manual)',
+    }],
+  );
+
+  const ring = {
+    name: 'Ring of Three Wishes',
+    source: 'DMG',
+    charges: 3,
+    recharge: 'dawn',
+    rechargeAmount: 3,
+  };
+  const withRing = addEntryToCharacter(character, 'item', ring).character;
+  assert.deepEqual(
+    withRing.resources.map(({ name, max, resetOn }) => ({ name, max, resetOn })),
+    [
+      { name: 'Wand of Magic Missiles', max: 7, resetOn: 'none' },
+      { name: 'Ring of Three Wishes', max: 3, resetOn: 'dawn' },
+    ],
+  );
+});
+
+test('explicit item resource tags override native charge fields', () => {
+  const itemWithTag = {
+    name: 'Homebrew Charge Item',
+    source: 'HB',
+    charges: 9,
+    recharge: 'dawn',
+    rechargeAmount: 9,
+    resource: { max: 4, resetOn: 'short', notes: 'custom item note' },
+  };
+  const resources = addEntryToCharacter(createCharacter(), 'item', itemWithTag).character.resources;
+  assert.deepEqual(
+    resources.map(({ name, max, current, resetOn, notes }) => ({ name, max, current, resetOn, notes })),
+    [{ name: 'Homebrew Charge Item', max: 4, current: 4, resetOn: 'short', notes: 'custom item note' }],
+  );
+
+  const suppressed = addEntryToCharacter(createCharacter(), 'item', {
+    name: 'Suppressed Item',
+    source: 'HB',
+    charges: 5,
+    recharge: 'dawn',
+    resource: false,
+  }).character.resources;
+  assert.deepEqual(suppressed, []);
+});
+
+test('real item data tags import as charge resources with conservative reset timing', () => {
+  const items = JSON.parse(readFileSync(new URL('../../compendium/data/items.json', import.meta.url), 'utf8')).item;
+  const find = (name, source) => {
+    const item = items.find((entry) => entry.name === name && entry.source === source);
+    assert.ok(item, `missing item fixture ${name} ${source}`);
+    return item;
+  };
+  const expectations = [
+    ['Wand of Magic Missiles', 'DMG', { max: 7, current: 7, resetOn: 'none', notes: 'recharge: 1d6 + 1 at dawn (manual)' }],
+    ['Azuredge', 'WDH', { max: 3, current: 3, resetOn: 'dawn', notes: 'reset: dawn' }],
+    ['Ring of Treachery', 'CoA', { max: 3, current: 3, resetOn: 'long', notes: 'reset: long rest' }],
+    ['Circlet of Barbed Vision (Dormant)', 'TalDoreiCampaignSettingReborn', { max: 1, current: 1, resetOn: 'short', notes: 'reset: short rest' }],
+    ['Balance Card', 'BMT', { max: 1, current: 1, resetOn: 'dawn', notes: 'reset: dawn' }],
+    ['Gloves of Embers', 'tct', { max: 3, current: 3, resetOn: 'none', notes: 'recharge: 1d4 - 1 at dawn (manual)' }],
+    ['Bag of Tricks, Gray', 'DMG', { max: 3, current: 3, resetOn: 'dawn', notes: 'reset: dawn' }],
+  ];
+  for (const [name, source, expected] of expectations) {
+    const resources = addEntryToCharacter(createCharacter(), 'item', find(name, source)).character.resources;
+    assert.deepEqual(
+      resources.map(({ name: resourceName, max, current, resetOn, notes }) => ({ name: resourceName, max, current, resetOn, notes })),
+      [{ name, ...expected }],
+      `${name} [${source}]`,
+    );
+  }
 });
 
 test('importing a martial weapon creates a proficient attack with its weapon data', () => {
@@ -207,6 +296,205 @@ test('importing a Halfling or custom ancestry with Halfling Luck auto-enables it
   const elf = { name: 'Elf', source: 'XPHB', entries: [{ name: 'Darkvision', entries: ['You have Darkvision.'] }] };
   const fromElf = addEntryToCharacter(createCharacter(), 'race', elf).character;
   assert.equal(fromElf.proficiencies.halflingLuck, false);
+});
+
+test('explicit resource tags on race features drive imported counters and override text heuristics', () => {
+  const species = {
+    name: 'Testfolk',
+    source: 'TEST',
+    entries: [
+      {
+        type: 'entries',
+        name: 'Tagged Feature',
+        resource: { max: 2, resetOn: 'short', notes: 'custom note' },
+        entries: ['No limited-use wording here.'],
+      },
+      {
+        type: 'entries',
+        name: 'Override Feature',
+        resource: { max: 3, resetOn: 'dawn' },
+        entries: ['Once per long rest you can use this feature.'],
+      },
+      {
+        type: 'entries',
+        name: 'Proficiency Feature',
+        resource: { maxSource: 'proficiencyBonus', resetOn: 'long' },
+        entries: ['Tagged only.'],
+      },
+      {
+        type: 'entries',
+        name: 'Suppressed Feature',
+        resource: false,
+        entries: ['Once per long rest you can use this feature.'],
+      },
+      {
+        type: 'entries',
+        name: 'Untagged Feature',
+        entries: ['Once per long rest you can use this feature.'],
+      },
+    ],
+  };
+  const c = createCharacter();
+  c.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB' }, level: 5, appended: [] }];
+  const resources = addEntryToCharacter(c, 'race', species).character.resources;
+  assert.deepEqual(
+    resources.map(({ name, max, current, resetOn, maxSource, notes }) => ({ name, max, current, resetOn, maxSource, notes })),
+    [
+      { name: 'Tagged Feature', max: 2, current: 2, resetOn: 'short', maxSource: null, notes: 'custom note' },
+      { name: 'Override Feature', max: 3, current: 3, resetOn: 'dawn', maxSource: null, notes: 'reset: dawn' },
+      { name: 'Proficiency Feature', max: 3, current: 3, resetOn: 'long', maxSource: 'proficiencyBonus', notes: 'reset: long rest; max = proficiency bonus' },
+      { name: 'Untagged Feature', max: 1, current: 1, resetOn: 'long', maxSource: null, notes: 'reset: long rest' },
+    ],
+  );
+});
+
+test('custom ancestry traits preserve resource tags into the sheet', () => {
+  const race = customAncestryToRace({
+    raceName: 'Tagged Folk',
+    traits: [
+      {
+        name: 'Tagged Trait',
+        desc: 'No limited-use wording here.',
+        resource: { name: 'Tagged Resource', maxSource: 'proficiencyBonus', resetOn: 'short' },
+      },
+      { name: 'Plain Trait', desc: 'No resource here.' },
+    ],
+  });
+  assert.deepEqual(race.traits[0].resource, { name: 'Tagged Resource', maxSource: 'proficiencyBonus', resetOn: 'short' });
+  assert.equal('resource' in race.traits[1], false);
+
+  const resources = addEntryToCharacter(createCharacter(), 'race', race).character.resources;
+  assert.deepEqual(
+    resources.map(({ name, max, current, resetOn, maxSource, notes }) => ({ name, max, current, resetOn, maxSource, notes })),
+    [{
+      name: 'Tagged Resource', max: 2, current: 2, resetOn: 'short', maxSource: 'proficiencyBonus',
+      notes: 'reset: short rest; max = proficiency bonus',
+    }],
+  );
+});
+
+test('proficiency resource tag derives max from the character proficiency bonus', () => {
+  const race = customAncestryToRace({
+    raceName: 'Healing Folk',
+    traits: [{
+      name: 'Aasimar:healing hands',
+      desc: 'As an action, you can touch a creature and roll a number of d4s equal to your proficiency bonus.',
+      resource: { proficiency: true, resetOn: 'long' },
+    }],
+  });
+  const character = createCharacter();
+  character.classes = [{ ref: { type: 'class', name: 'Fighter', source: 'N1HB' }, level: 5, appended: [] }];
+  const resources = addEntryToCharacter(character, 'race', race).character.resources;
+  assert.deepEqual(
+    resources.map(({ name, max, current, resetOn, maxSource, notes }) => ({ name, max, current, resetOn, maxSource, notes })),
+    [{
+      name: 'Aasimar:healing hands', max: 3, current: 3, resetOn: 'long', maxSource: 'proficiencyBonus',
+      notes: 'reset: long rest; max = proficiency bonus',
+    }],
+  );
+});
+
+test('level-table resource tags store scaling metadata and derive max from class level', () => {
+  const feature = {
+    name: 'Rage',
+    source: 'TEST',
+    className: 'TestBarbarian',
+    classSource: 'TEST',
+    level: 1,
+    entries: ['No limited-use wording here.'],
+    resource: { maxByLevel: [[1, 2], [3, 3], [6, 4]], resetOn: 'long' },
+  };
+  const c = createCharacter();
+  c.classes = [{ ref: { type: 'class', name: 'TestBarbarian', source: 'TEST' }, level: 1, appended: [] }];
+  const character = addEntryToCharacter(c, 'classfeature', feature).character;
+
+  assert.deepEqual(character.resources, [{
+    id: 'feat_rage_0',
+    name: 'Rage',
+    current: 2,
+    max: 2,
+    notes: 'reset: long rest; max = TestBarbarian class level table',
+    maxSource: 'classLevel',
+    resetOn: 'long',
+    maxByLevel: [{ level: 1, max: 2 }, { level: 3, max: 3 }, { level: 6, max: 4 }],
+    className: 'TestBarbarian',
+    classSource: 'TEST',
+    fallbackLevel: 1,
+  }]);
+  assert.equal(derive(character).resources[0].max, 2);
+
+  character.classes[0].level = 3;
+  assert.equal(derive(character).resources[0].max, 3);
+  character.classes[0].level = 6;
+  assert.equal(derive(character).resources[0].max, 4);
+});
+
+test('character-level resource tags derive max from total class levels', () => {
+  const feature = {
+    name: 'Combined Pool',
+    source: 'TEST',
+    entries: ['No limited-use wording here.'],
+    resource: { maxByLevel: { 1: 1, 4: 2, 8: 3 }, maxSource: 'characterLevel', resetOn: 'short' },
+  };
+  const c = createCharacter();
+  c.classes = [
+    { ref: { type: 'class', name: 'Fighter', source: 'TEST' }, level: 2, appended: [] },
+    { ref: { type: 'class', name: 'Cleric', source: 'TEST' }, level: 1, appended: [] },
+  ];
+  const character = addEntryToCharacter(c, 'classfeature', feature).character;
+  assert.equal(character.resources[0].maxSource, 'characterLevel');
+  assert.deepEqual(character.resources[0].maxByLevel, [
+    { level: 1, max: 1 }, { level: 4, max: 2 }, { level: 8, max: 3 },
+  ]);
+  assert.equal(derive(character).resources[0].max, 1);
+
+  character.classes[1].level = 3;
+  assert.equal(derive(character).resources[0].max, 2);
+});
+
+test('classLevel maxSource without a level table uses the owning class level', () => {
+  const feature = {
+    name: 'Ki',
+    source: 'TEST',
+    className: 'TestMonk',
+    classSource: 'TEST',
+    level: 2,
+    entries: ['No limited-use wording here.'],
+    resource: { maxSource: 'classLevel', resetOn: 'short' },
+  };
+  const c = createCharacter();
+  c.classes = [{ ref: { type: 'class', name: 'TestMonk', source: 'TEST' }, level: 2, appended: [] }];
+  const character = addEntryToCharacter(c, 'classfeature', feature).character;
+  assert.equal(character.resources[0].max, 2);
+  assert.equal(character.resources[0].notes, 'reset: short rest; max = TestMonk class level');
+  character.classes[0].level = 7;
+  assert.equal(derive(character).resources[0].max, 7);
+});
+
+test('invalid level-table resource tags are ignored', () => {
+  for (const resource of [
+    { maxByLevel: [], resetOn: 'long' },
+    { maxByLevel: { 0: 2 }, resetOn: 'long' },
+    { maxByLevel: { 1: -1 }, resetOn: 'long' },
+  ]) {
+    const feature = { name: 'Broken', source: 'TEST', entries: ['No limited-use wording here.'], resource };
+    const resources = addEntryToCharacter(createCharacter(), 'classfeature', feature).character.resources;
+    assert.deepEqual(resources, [], JSON.stringify(resource));
+  }
+});
+
+test('explicit resource tags on feature entities create resources without text matching', () => {
+  const feature = {
+    name: 'Tagged Feature',
+    source: 'TEST',
+    entries: ['No limited-use wording here.'],
+    resource: { max: 2, resetOn: 'long' },
+  };
+  const resources = addEntryToCharacter(createCharacter(), 'classfeature', feature).character.resources;
+  assert.deepEqual(
+    resources.map(({ name, max, current, resetOn, maxSource, notes }) => ({ name, max, current, resetOn, maxSource, notes })),
+    [{ name: 'Tagged Feature', max: 2, current: 2, resetOn: 'long', maxSource: null, notes: 'reset: long rest' }],
+  );
 });
 
 test('refFromEntry produces name|source key', () => {

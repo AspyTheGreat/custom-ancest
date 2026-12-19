@@ -1769,6 +1769,21 @@ function render() {
     character.updatedAt = new Date().toISOString();
     persist(); render();
   }));
+  root.querySelectorAll('[data-resource-proficiency]').forEach((input) => input.addEventListener('change', () => {
+    const i = +input.dataset.resourceProficiency;
+    character.resources = Array.isArray(character.resources) ? character.resources : [];
+    while (character.resources.length < i) {
+      character.resources.push({ id: `res_${Date.now().toString(36)}_${character.resources.length}`, name: '', current: '', max: '', notes: '', resetOn: 'none' });
+    }
+    let resource = character.resources[i];
+    if (!resource || typeof resource !== 'object') {
+      resource = { id: `res_${Date.now().toString(36)}`, name: '', current: '', max: '', notes: '', resetOn: 'none' };
+      character.resources[i] = resource;
+    }
+    resource.maxSource = input.checked ? 'proficiencyBonus' : null;
+    character.updatedAt = new Date().toISOString();
+    persist(); render();
+  }));
   // attacks (page 1): settings toggle + delete + add, same pattern as resources
   root.querySelectorAll('[data-attack-settings]').forEach((btn) => btn.addEventListener('click', () => {
     if (LIVE || !character) return;
@@ -2222,6 +2237,17 @@ function page1(d) {
     const key = String(i);
     const editing = resourceUi.editing.has(key);
     const isReal = i < realResourceCount;   // backed by character.resources (vs padded empty slot)
+    const usesProficiency = r.maxSource === 'proficiencyBonus';
+    const usesClassLevel = r.maxSource === 'classLevel';
+    const usesCharacterLevel = r.maxSource === 'characterLevel';
+    const usesLevelScaling = usesClassLevel || usesCharacterLevel;
+    const maxTitle = usesProficiency
+      ? "Max equals the character's proficiency bonus"
+      : usesClassLevel
+        ? 'Max scales with the class level'
+        : usesCharacterLevel
+          ? 'Max scales with character level'
+          : '';
     const rname = (r.name || (isReal ? '(untitled resource)' : ''));
     return `
     <div class="resource${editing ? ' is-editing' : ''}">
@@ -2235,9 +2261,14 @@ function page1(d) {
       <div class="resource__io">
         <input type="number" data-path="resources.${i}.current" value="${esc(r.current ?? '')}" placeholder="cur" class="num">
         <span>/</span>
-        <input type="number" data-path="resources.${i}.max" value="${esc(r.max ?? '')}" placeholder="max" class="num">
+        <input type="number" data-path="resources.${i}.max" value="${esc(r.max ?? '')}" placeholder="max" class="num"${usesProficiency || usesLevelScaling ? ` disabled aria-disabled="true" title="${esc(maxTitle)}"` : ''}>
       </div>
       ${editing ? `
+        ${usesLevelScaling ? `<span class="resource__proficiency">${usesClassLevel ? 'max scales with class level' : 'max scales with character level'}</span>` : `
+        <label class="c resource__proficiency" title="Max equals the character's proficiency bonus">
+          <input type="checkbox" data-resource-proficiency="${key}" ${usesProficiency ? 'checked' : ''}>
+          <span>use proficiency</span>
+        </label>`}
         <label class="resource__reset" title="Short-rest resources also reset on a long rest">
           Reset on
           <select data-path="resources.${i}.resetOn" aria-label="Resource reset timing">
@@ -3487,14 +3518,17 @@ function bindInputs(root) {
   // Long rests also reset resources that recover on a short rest.
   root.querySelectorAll('[data-rest]').forEach((btn) => btn.addEventListener('click', () => {
     const type = btn.dataset.rest; // 'short' | 'long' | 'dawn'
+    const derived = derive(character);
+    const derivedResources = derived.resources || [];
     let didResetResource = false;
-    (Array.isArray(character.resources) ? character.resources : []).forEach((resource) => {
+    (Array.isArray(character.resources) ? character.resources : []).forEach((resource, index) => {
       if (!resource) return;
       const resetsOnRest = type === 'dawn'
         ? resource.resetOn === 'dawn'
         : resource.resetOn === 'short' || (type === 'long' && resource.resetOn === 'long');
-      if (!resetsOnRest || resource.max == null || resource.max === '') return;
-      const max = Number(resource.max);
+      const maxValue = derivedResources[index] ? derivedResources[index].max : resource.max;
+      if (!resetsOnRest || maxValue == null || maxValue === '') return;
+      const max = Number(maxValue);
       if (!Number.isFinite(max) || resource.current === max) return;
       resource.current = max;
       didResetResource = true;

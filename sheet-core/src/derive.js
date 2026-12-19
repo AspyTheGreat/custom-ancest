@@ -5,6 +5,7 @@
 // anything uncertain is FLAGGED, never blocking. User derivedOverrides win.
 // Full rules-validation engine is a later phase (cl.6).
 import { ABILITIES, SKILLS, SKILL_NAME_TO_ID, PROFICIENCY_BONUS_BY_LEVEL, abilityMod, migrate, normalizeGlobalModifierList } from './schema.js';
+import { resourceMaxForCharacter } from './resource-level.js';
 import {
   FULL_CASTER_SLOTS,
   isCasterOverride,
@@ -253,7 +254,7 @@ export function derive(character, resolved = {}) {
   const visibleFlags = flags.filter((f) => !ignored.has(f.id));
 
   // --- other resources (up to 6 rendered slots)
-  const resources = normalizeResources(character.resources);
+  const resources = normalizeResources(character, character.resources, prof);
 
   return {
     schemaVersion: character.schemaVersion,
@@ -288,7 +289,7 @@ export function projectInitiative(character, { required = true } = {}) {
   return { ...character, combat: { ...character.combat, initiativeModifier: modifier } };
 }
 
-function normalizeResources(resources) {
+function normalizeResources(character, resources, prof) {
   const arr = Array.isArray(resources) ? resources : [];
   // at least 2 default slots; render as many as the user has added (no hard cap; add one by one)
   const count = Math.max(2, arr.length);
@@ -296,7 +297,10 @@ function normalizeResources(resources) {
   for (let i = 0; i < count; i++) {
     const r = arr[i] || {};
     const resetOn = r.resetOn === 'short' || r.resetOn === 'long' || r.resetOn === 'dawn' ? r.resetOn : 'none';
-    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max: r.max ?? '', notes: r.notes || '', maxSource: r.maxSource ?? null, resetOn });
+    const maxSource = r.maxSource || null;
+    const resolvedMax = resourceMaxForCharacter(character, r, prof);
+    const max = resolvedMax == null ? '' : resolvedMax;
+    out.push({ id: r.id || `res${i + 1}`, name: r.name || '', current: r.current ?? '', max, notes: r.notes || '', maxSource, resetOn });
   }
   return out;
 }

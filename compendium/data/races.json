@@ -267,7 +267,11 @@
           "entries": [
             "Starting at 3rd level, you can cast the {@spell gust of wind} spell with this trait, without requiring a material component. Once you cast the spell with this trait, you can't do so again until you finish a long rest. You can also cast the spell using any spell slots you have of 2nd level or higher.",
             "Intelligence, Wisdom, or Charisma is your spellcasting ability for when you cast {@spell gust of wind} with this trait (choose when you select this race)."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -446,6 +450,10 @@
         {
           "type": "entries",
           "name": "Healing Hands",
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          },
           "entries": [
             "As an action, you can touch a creature and roll a number of d4s equal to your proficiency bonus. The creature regains a number of hit points equal to the total rolled. Once you use this trait, you can't use it again until you finish a long rest."
           ]
@@ -460,6 +468,10 @@
         {
           "type": "entries",
           "name": "Celestial Revelation",
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          },
           "entries": [
             "When you reach 3rd level, choose one of the revelation options below. Thereafter, you can use a bonus action to unleash the celestial energy within yourself, gaining the benefits of that revelation. Your transformation lasts for 1 minute or until you end it as a bonus action. Once you transform using your revelation below, you can't use it again until you finish a long rest.",
             {
@@ -635,6 +647,10 @@
         {
           "type": "entries",
           "name": "Healing Hands",
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          },
           "entries": [
             "As an action, you can touch a creature and cause it to regain a number of hit points equal to your level. Once you use this trait, you can't use it again until you finish a long rest."
           ]
@@ -714,6 +730,10 @@
         {
           "type": "entries",
           "name": "Healing Hands",
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          },
           "entries": [
             "As a {@action Magic|XPHB} action, you touch a creature and roll a number of d4s equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}. The creature regains a number of {@variantrule Hit Points|XPHB} equal to the total rolled. Once you use this trait, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
           ]
@@ -728,6 +748,10 @@
         {
           "type": "entries",
           "name": "Celestial Revelation",
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          },
           "entries": [
             "When you reach character level 3, you can transform as a {@variantrule Bonus Action|XPHB} using one of the options below (choose the option each time you transform). The transformation lasts for 1 minute or until you end it (no action required). Once you transform, you can't do so again until you finish a {@variantrule Long Rest|XPHB}.",
             "Once on each of your turns before the transformation ends, you can deal extra damage to one target when you deal damage to it with an attack or a spell. The extra damage equals your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and the extra damage's type is either Necrotic for Necrotic Shroud or Radiant for Heavenly Wings and Inner Radiance.",
@@ -1007,7 +1031,11 @@
           "name": "Starlight Step",
           "entries": [
             "As a bonus action, you can magically teleport up to 30 feet to an unoccupied space you can see. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -1068,7 +1096,11 @@
           "name": "Built for Success",
           "entries": [
             "You can add a {@dice d4} to one attack roll, ability check, or saving throw you make, and you can do so after seeing the {@dice d20} roll but before the effects of the roll are resolved. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -2317,7 +2349,11 @@
           "name": "Svirfneblin Camouflage",
           "entries": [
             "When you make a Dexterity ({@skill Stealth}) check, you can make the check with advantage. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -2404,7 +2440,11 @@
               ]
             },
             "You can empower yourself with this trait a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -2481,7 +2521,11 @@
               ]
             },
             "You can empower yourself with this bite a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -2544,7 +2588,11 @@
           "name": "Draconic Flight",
           "entries": [
             "When you reach character level 5, you can use your natural form's wings to fly short distances. As a {@variantrule Bonus Action|XPHB}, you leap into the air and give yourself a {@variantrule Fly Speed|XPHB} equal to your {@variantrule Speed|XPHB} that lasts for 10 minutes. Once you use this trait, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -2772,7 +2820,11 @@
           "name": "Heroic Presence",
           "entries": [
             "When you cast a spell granted by your Eredar Lineage, if you don't have {@variantrule Heroic Inspiration|XPHB}, you gain it. You can gain {@variantrule Heroic Inspiration|XPHB} in this way once, and you regain the ability to do so when you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         }
       ],
       "hasFluff": true,
@@ -3145,7 +3197,11 @@
             "You can use your action to exhale destructive energy. Your draconic ancestry determines the size, shape, and damage type of the exhalation.",
             "When you use your breath weapon, each creature in the area of the exhalation must make a saving throw, the type of which is determined by your draconic ancestry. The DC for this saving throw equals 8 + your Constitution modifier + your proficiency bonus. A creature takes {@damage 2d6} damage on a failed save, and half as much damage on a successful one. The damage increases to {@damage 3d6} at 6th level, {@damage 4d6} at 11th level, and {@damage 5d6} at 16th level.",
             "After you use your breath weapon, you can't use it again until you complete a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -3272,7 +3328,11 @@
           "entries": [
             "When you take the {@action Attack|XPHB} action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot {@variantrule Cone [Area of Effect]|XPHB|Cone} or a 30-foot {@variantrule Line [Area of Effect]|XPHB|Line} that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw ({@dc 8} plus your Constitution modifier and {@variantrule Proficiency|XPHB|Proficiency Bonus}). On a failed save, a creature takes {@damage 1d10} damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by {@damage 1d10} when you reach character levels 5 ({@damage 2d10}), 11 ({@damage 3d10}), and 17 ({@damage 4d10}).",
             "You can use this Breath Weapon a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -3293,7 +3353,11 @@
           "name": "Draconic Flight",
           "entries": [
             "When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a {@variantrule Bonus Action|XPHB}, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the {@condition Incapacitated|XPHB} condition. During that time, you have a {@variantrule Fly Speed|XPHB} equal to your {@variantrule Speed|XPHB}. Your wings appear to be made of the same energy as your Breath Weapon. Once you use this trait, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -3507,7 +3571,11 @@
           "entries": [
             "When you take the {@action Attack} action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 30-foot line that is 5 feet wide. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes {@damage 1d10} damage of the type associated with your Chromatic Ancestry. On a successful save, it takes half as much damage. This damage increases by {@damage 1d10} when you reach 5th level ({@damage 2d10}), 11th level ({@damage 3d10}), and 17th level ({@damage 4d10}).",
             "You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -3521,7 +3589,11 @@
           "name": "Chromatic Warding",
           "entries": [
             "Starting at 5th level, as an action, you can channel your draconic energy to protect yourself. For 1 minute, you become immune to the damage type associated with your Chromatic Ancestry. Once you use this trait, you can't do so again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -3687,7 +3759,11 @@
           "entries": [
             "When you take the {@action Attack} action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes {@damage 1d10} damage of the type associated with your Gem Ancestry. On a successful save, it takes half as much damage. This damage increases by {@damage 1d10} when you reach 5th level ({@damage 2d10}), 11th level ({@damage 3d10}), and 17th level ({@damage 4d10}).",
             "You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -3708,7 +3784,11 @@
           "name": "Gem Flight",
           "entries": [
             "Starting at 5th level, you can use a bonus action to manifest spectral wings on your body. These wings last for 1 minute. For the duration, you gain a flying speed equal to your walking speed and can hover. Once you use this trait, you can't do so again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -3876,7 +3956,11 @@
           "entries": [
             "When you take the {@action Attack} action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes {@damage 1d10} damage of the type associated with your Metallic Ancestry. On a successful save, it takes half as much damage. This damage increases by {@damage 1d10} when you reach 5th level ({@damage 2d10}), 11th level ({@damage 3d10}), and 17th level ({@damage 4d10}).",
             "You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -3911,7 +3995,11 @@
               ]
             },
             "Once you use your Metallic Breath Weapon, you can't do so again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -4288,7 +4376,11 @@
           "entries": [
             "As a {@variantrule Bonus Action|XPHB}, you gain {@sense Tremorsense|XPHB} with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this {@sense Tremorsense|XPHB}. The stone can be natural or worked.",
             "You can use this {@variantrule Bonus Action|XPHB} a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -4430,7 +4522,11 @@
             "When you take the {@action Attack|XPHB} action on your turn, you can replace one of the attacks with a blast of Azerite energy in a 15-foot {@variantrule Cone [Area of Effect]|XPHB|Cone}. Each creature of your choice in the {@variantrule Cone [Area of Effect]|XPHB|Cone} regains {@dice 1d10} {@variantrule Hit Points|XPHB}. Each other creature in the {@variantrule Cone [Area of Effect]|XPHB|Cone} makes a Dexterity saving throw ({@dc 8} plus your Constitution modifier and your {@variantrule Proficiency|XPHB|Proficiency Bonus}), taking {@damage 1d10} Radiant damage on a failed save or half as much damage on a successful one.",
             "Both the damage and the healing increase by {@dice 1d10} when you reach character levels 5 ({@dice 2d10}), 11 ({@dice 3d10}), and 17 ({@dice 4d10}).",
             "You can use this ability a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -4548,7 +4644,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -6319,7 +6419,11 @@
           "name": "Hidden Step",
           "entries": [
             "As a bonus action, you can magically turn {@condition invisible} until the start of your next turn or until you attack, make a damage roll, or force someone to make a saving throw. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -6428,7 +6532,11 @@
           "name": "Hidden Step",
           "entries": [
             "As a bonus action, you can magically turn {@condition invisible} until the start of your next turn or until you attack, make a damage roll, or force someone to make a saving throw. Once you use this trait, you can't use it again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -6578,7 +6686,11 @@
           "entries": [
             "When you deal damage to a creature, you can roll a number of d4s equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}. You deal extra Necrotic damage to the creature equal to the total rolled, and you regain a number of {@variantrule Hit Points|XPHB} equal to the extra damage dealt.",
             "Once you use this benefit, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -6740,7 +6852,11 @@
           "entries": [
             "Your psychic connection to the Astral Plane enables you to mystically access a spark of divine power, which you can channel through your weapons. When you hit a target with a {@filter simple or martial weapon|items|source=phb|category=basic|type=martial weapon;simple weapon}, you can cause the target to take extra force damage equal to your proficiency bonus.",
             "You can use this trait a number of times equal to your proficiency bonus, but you can use it no more than once per turn. You regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -7246,7 +7362,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -7630,7 +7750,11 @@
           "entries": [
             "When you damage a creature with an attack or a spell and the creature's size is larger than yours, you can cause the attack or spell to deal extra damage to the creature. The extra damage equals your proficiency bonus.",
             "You can use this trait a number of times equal to your proficiency bonus, regaining all expended uses when you finish a long rest, and you can use it no more than once per turn."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -7799,7 +7923,11 @@
           "name": "Fury of the Small",
           "entries": [
             "When you damage a creature with an attack or a spell and the creature's size is larger than yours, you can cause the attack or spell to deal extra damage to the creature. The extra damage equals your level. Once you use this trait, you can't use it again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -7860,7 +7988,11 @@
           "entries": [
             "When you damage a creature with an attack or a spell and the creature's size is larger than yours, you can cause the attack or spell to deal extra damage to the creature. The extra damage equals your {@variantrule Proficiency|XPHB|Proficiency Bonus} and is the same damage type as the other damage dealt.",
             "You can use this trait a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, regaining all expended uses when you finish a {@variantrule Long Rest|XPHB}, and you can use it no more than once per turn."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -7976,7 +8108,11 @@
           "entries": [
             "You can supernaturally draw on unyielding stone to shrug off harm. When you take damage, you can use your reaction to roll a {@dice d12}. Add your Constitution modifier to the number rolled and reduce the damage by that total.",
             "You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -8072,7 +8208,11 @@
           "name": "Stone's Endurance",
           "entries": [
             "You can focus yourself to occasionally shrug off injury. When you take damage, you can use your reaction to roll a {@dice d12}. Add your Constitution modifier to the number rolled, and reduce the damage by that total. After you use this trait, you can't use it again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -8181,14 +8321,22 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
           "name": "Large Form",
           "entries": [
             "Starting at character level 5, you can change your size to Large as a {@variantrule Bonus Action|XPHB} if you're in a big enough space. This transformation lasts for 10 minutes or until you end it (no action required). For that duration, you have {@variantrule Advantage|XPHB} on Strength checks, and your {@variantrule Speed|XPHB} increases by 10 feet. Once you use this trait, you can't use it again until you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -8601,7 +8749,11 @@
           "entries": [
             "The magic that runs in your veins heightens your natural defenses. When you take damage, you can use your reaction to roll a {@dice d6}. Add your proficiency bonus to the number rolled, and reduce the damage you take by an amount equal to that total (minimum of 0 damage).",
             "You can use this trait a number of times equal to your proficiency bonus. You regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -8789,7 +8941,11 @@
           "name": "Relentless Endurance",
           "entries": [
             "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -9088,7 +9244,11 @@
           "name": "Rabbit Hop",
           "entries": [
             "As a bonus action, you can jump a number of feet equal to five times your proficiency bonus, without provoking opportunity attacks. You can use this trait only if your speed is greater than 0. You can use it a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -9146,7 +9306,11 @@
           "name": "Rabbit Hop",
           "entries": [
             "As a bonus action, you can jump a number of feet equal to five times your proficiency bonus, without provoking opportunity attacks. You can use this trait only if your speed is greater than 0. You can use it a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -9332,7 +9496,11 @@
               ]
             },
             "Once you create a token using this feature, you can't do so again until you finish a long rest, at which point your missing part regrows."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -9510,14 +9678,22 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
           "name": "Fortune from the Many",
           "entries": [
             "If you miss with an attack roll or fail an ability check or a saving throw, you can draw on your bonds of reciprocity to gain a bonus to the roll equal to the number of allies you can see within 30 feet of you (maximum bonus of +3). You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -9617,7 +9793,11 @@
           "name": "Saving Face",
           "entries": [
             "Hobgoblins are careful not to show weakness in front of their allies, for fear of losing status. If you miss with an attack roll or fail an ability check or a saving throw, you can gain a bonus to the roll equal to the number of allies you can see within 30 feet of you (maximum bonus of +5). Once you use this trait, you can't use it again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -10189,7 +10369,11 @@
           "name": "Fearless",
           "entries": [
             "You have advantage on saving throws you make to avoid or end the {@condition frightened} condition on yourself. When you fail a saving throw to avoid or end the {@condition frightened} condition on yourself, you can choose to succeed instead. Once you succeed on a saving throw in this way, you can't do so again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -10204,7 +10388,11 @@
           "entries": [
             "You have an extraordinary ability to fluster creatures. As a bonus action, you can unleash a string of provoking words at a creature within 60 feet of yourself that can hear and understand you. The target must succeed on a Wisdom saving throw, or it has disadvantage on attack rolls against targets other than you until the start of your next turn. The DC equals 8 + your proficiency bonus + your Intelligence, Wisdom, or Charisma modifier (choose when you select this race).",
             "You can use this bonus action a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -10301,7 +10489,11 @@
           "entries": [
             "Thanks to your supernaturally good memory, you have proficiency in two skills of your choice.",
             "Moreover, when you make an ability check using any skill in which you have proficiency, you can give yourself advantage on the check before rolling the {@dice d20}. You can give yourself advantage in this way a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -10782,7 +10974,11 @@
           "name": "Draconic Cry",
           "entries": [
             "As a bonus action, you let out a cry at your enemies within 10 feet of you. Until the start of your next turn, you and your allies have advantage on attack rolls against any of those enemies who could hear you. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -10940,7 +11136,11 @@
           "name": "Grovel, Cower, and Beg",
           "entries": [
             "As an action on your turn, you can cower pathetically to distract nearby foes. Until the end of your next turn, your allies gain advantage on attack rolls against enemies within 10 feet of you that you can see. Once you use this trait, you can't use it again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -11226,7 +11426,11 @@
           "name": "Daunting Roar",
           "entries": [
             "As a bonus action, you can let out an especially menacing roar. Creatures of your choice within 10 feet of you that can hear you must succeed on a Wisdom saving throw or become {@condition frightened} of you until the end of your next turn. The DC of the save equals 8 + your proficiency bonus + your Constitution modifier. Once you use this trait, you can't use it again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -11355,7 +11559,11 @@
           "name": "Hungry Jaws",
           "entries": [
             "You can throw yourself into a feeding frenzy. As a bonus action, you can make a special attack with your Bite. If the attack hits, it deals its normal damage, and you gain temporary hit points equal to your proficiency bonus. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -11495,7 +11703,11 @@
           "name": "Hungry Jaws",
           "entries": [
             "In battle, you can throw yourself into a vicious feeding frenzy. As a bonus action, you can make a special attack with your bite. If the attack hits, it deals its normal damage, and you gain temporary hit points equal to your Constitution modifier (minimum of 1), and you can't use this trait again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -11834,7 +12046,11 @@
           "entries": [
             "As a {@variantrule Bonus Action|XPHB}, you let out an unearthly howl. Each creature of your choice within 15 feet of you must succeed on a Wisdom saving throw (DC 8 plus your Constitution modifier and {@variantrule Proficiency|XPHB|Proficiency Bonus}) or have {@variantrule Disadvantage|XPHB} on attack rolls and saving throws until the start of your next turn.",
             "You can use this trait a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -11883,14 +12099,22 @@
           "name": "Built for Success",
           "entries": [
             "You can add {@dice 1d4} to one {@variantrule D20 Test|XPHB} you make, and you can do so after rolling the die but before resolving the effects of the roll. You can use this trait a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
           "name": "Emergency Fail-Safe",
           "entries": [
             "When you become {@status Bloodied|XPHB}, you can take a {@variantrule Reaction|XPHB} to spend one {@variantrule Hit Point Dice|XPHB|Hit Point Die}, roll it, and regain a number of {@variantrule Hit Points|XPHB} equal to the roll plus your Constitution modifier (minimum of 1 {@variantrule Hit Points|XPHB|Hit Point}). Once you use this trait, you can't use it again until you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -12333,7 +12557,11 @@
           "name": "Relentless Endurance",
           "entries": [
             "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -12736,7 +12964,11 @@
           "entries": [
             "You can take the {@action Dash} action as a bonus action. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.",
             "Whenever you use this trait, you gain a number of temporary hit points equal to your proficiency bonus."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -12757,7 +12989,11 @@
           "name": "Relentless Endurance",
           "entries": [
             "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. Once you use this trait, you can't do so again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -12920,7 +13156,11 @@
           "entries": [
             "You can take the {@action Dash|XPHB} action as a {@variantrule Bonus Action|XPHB}. When you do so, you gain a number of {@variantrule Temporary Hit Points|XPHB} equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}.",
             "You can use this trait a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Short Rest|XPHB|Short} or {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -12934,7 +13174,11 @@
           "name": "Relentless Endurance",
           "entries": [
             "When you are reduced to 0 {@variantrule Hit Points|XPHB} but not killed outright, you can drop to 1 {@variantrule Hit Points|XPHB|Hit Point} instead. Once you use this trait, you can't do so again until you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -13008,7 +13252,11 @@
           "name": "Relentless Endurance",
           "entries": [
             "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -13275,7 +13523,11 @@
           "entries": [
             "You gain proficiency in one skill of your choice.",
             "In addition, you can temporarily peer into the past to aid you in the present. When you fail an ability check, you can roll {@dice 1d6} and add the number rolled to the {@dice d20}, potentially turning the failure into a success. You can do this a number of times equal to your {@variantrule Proficiency|XPHB|Proficiency Bonus}, and you regain all expended uses when you finish a {@variantrule Long Rest|XPHB}."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -13344,7 +13596,11 @@
           "name": "Knowledge from a Past Life",
           "entries": [
             "You temporarily remember glimpses of the past, perhaps faded memories from ages ago or a previous life. When you make an ability check that uses a skill, you can roll a {@dice d6} immediately after seeing the number on the {@dice d20} and add the number on the {@dice d6} to the check. You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -13769,7 +14025,11 @@
           "entries": [
             "As a bonus action, you can magically teleport up to 30 feet to an unoccupied space you can see. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.",
             "Starting at 3rd level, you also gain resistance to all damage when you teleport using this trait. The resistance lasts until the start of your next turn. During that time, you appear ghostly and translucent."
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -13899,7 +14159,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -14057,7 +14321,11 @@
           "entries": [
             "As a bonus action, you can assume a more bestial appearance. This transformation lasts for 1 minute, until you die, or until you revert to your normal appearance as a bonus action. When you shift, you gain temporary hit points equal to your level + your Constitution modifier (minimum of 1 temporary hit point). You also gain additional benefits that depend on your shifter subrace, described below.",
             "Once you shift, you can't do so again until you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
@@ -14142,7 +14410,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -16275,7 +16547,11 @@
           "name": "Partially Amphibious",
           "entries": [
             "By absorbing oxygen through your skin, you can breathe underwater for up to 1 hour. Once you've reached that limit, you can't use this trait again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -16777,7 +17053,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "proficiency": true,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -16877,7 +17157,11 @@
           "entries": [
             "You know the {@spell poison spray} cantrip. You can cast {@spell animal friendship} an unlimited number of times with this trait, but you can target only snakes with it. Starting at 3rd level, you can also cast {@spell suggestion} with this trait. Once you cast it, you can't do so again until you finish a long rest. You can also cast it using any spell slots you have of 2nd level or higher.",
             "Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -16981,7 +17265,11 @@
           "name": "Innate Spellcasting",
           "entries": [
             "You know the {@spell poison spray} cantrip. You can cast {@spell animal friendship} an unlimited number of times with this trait, but you can target only snakes with it. Starting at 3rd level, you can also cast {@spell suggestion} with this trait. Once you cast it, you can't do so again until you finish a long rest. Charisma is your spellcasting ability for these spells."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -17798,7 +18086,11 @@
             "Starting at 3rd level, you can use your action to unleash the divine energy within yourself, causing your eyes to turn into pools of darkness and two skeletal, ghostly, flightless wings to sprout from your back. The instant you transform, other creatures within 10 feet of you that can see you must succeed on a Charisma saving throw ({@dc 8} + your proficiency bonus + your Charisma modifier) or become {@condition frightened} of you until the end of your next turn.",
             "Your transformation lasts for 1 minute or until you end it as a bonus action. During it, once on each of your turns, you can deal extra necrotic damage to one target when you deal damage to it with an attack or a spell. The extra necrotic damage equals your level.",
             "Once you use this trait, you can't use it again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -17827,7 +18119,11 @@
             "Starting at 3rd level, you can use your action to unleash the divine energy within yourself, causing your eyes to glimmer and two luminous, incorporeal wings to sprout from your back.",
             "Your transformation lasts for 1 minute or until you end it as a bonus action. During it, you have a flying speed of 30 feet, and once on each of your turns, you can deal extra radiant damage to one target when you deal damage to it with an attack or a spell. The extra radiant damage equals your level.",
             "Once you use this trait, you can't use it again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -17856,7 +18152,11 @@
             "Starting at 3rd level, you can use your action to unleash the divine energy within yourself, causing a searing light to radiate from you, pour out of your eyes and mouth, and threaten to char you.",
             "Your transformation lasts for 1 minute or until you end it as a bonus action. During it, you shed bright light in a 10-foot radius and dim light for an additional 10 feet, and at the end of each of your turns, you and each creature within 10 feet of you take radiant damage equal to half your level (rounded up). In addition, once on each of your turns, you can deal extra radiant damage to one target when you deal damage to it with an attack or a spell. The extra radiant damage equals your level.",
             "Once you use this trait, you can't use it again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -18107,6 +18407,10 @@
           ],
           "data": {
             "overwrite": "Damage Resistance"
+          },
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
           }
         },
         {
@@ -18334,6 +18638,10 @@
           ],
           "data": {
             "overwrite": "Damage Resistance"
+          },
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
           }
         },
         {
@@ -18961,7 +19269,11 @@
           "name": "Fey Step",
           "entries": [
             "You can cast the {@spell misty step} spell once using this trait. You regain the ability to do so when you finish a short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         }
       ]
     },
@@ -19019,7 +19331,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         }
       ],
       "hasFluff": true,
@@ -19180,7 +19496,11 @@
           "name": "Shape Shadows",
           "entries": [
             "You know the {@spell minor illusion} cantrip. Starting at 3rd level, you can cast the {@spell invisibility} spell once with this trait, and you regain the ability to cast it when you finish a long rest. Charisma is your spellcasting ability for these spells."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -19404,7 +19724,11 @@
           "entries": [
             "As a bonus action, you can magically teleport up to 30 feet to an unoccupied space you can see. Once you use this trait, you can't do so again until you finish a long rest.",
             "Starting at 3rd level, you also gain resistance to all damage when you teleport using this trait. The resistance lasts until the start of your next turn. During that time, you appear ghostly and translucent."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true
@@ -19744,7 +20068,11 @@
           "name": "Mingle with the Wind",
           "entries": [
             "You can cast the {@spell levitate} spell once with this trait, requiring no material components, and you regain the ability to cast it this way when you finish a long rest. Constitution is your spellcasting ability for this spell."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -19787,7 +20115,11 @@
           "name": "Merge with Stone",
           "entries": [
             "You can cast the {@spell pass without trace} spell once with this trait, requiring no material components, and you regain the ability to cast it this way when you finish a long rest. Constitution is your spellcasting ability for this spell."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -19850,7 +20182,11 @@
           "name": "Reach to the Blaze",
           "entries": [
             "You know the {@spell produce flame} cantrip. Once you reach 3rd level, you can cast the {@spell burning hands} spell once with this trait as a 1st-level spell, and you regain the ability to cast it this way when you finish a long rest. Constitution is your spellcasting ability for these spells."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -19926,7 +20262,11 @@
           "name": "Call to the Wave",
           "entries": [
             "You know the {@spell shape water|xge} cantrip. When you reach 3rd level, you can cast the {@spell create or destroy water} spell as a 2nd-level spell once with this trait, and you regain the ability to cast it this way when you finish a long rest. Constitution is your spellcasting ability for these spells."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         }
       ],
       "hasFluff": true,
@@ -21332,7 +21672,11 @@
           "name": "Headwinds",
           "entries": [
             "You know the {@spell gust|XGE} cantrip. Starting at 3rd level, you can cast the {@spell gust of wind} spell once with this trait, and you regain the ability to cast it when you finish a long rest. Charisma is your spellcasting ability for these spells."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -22516,7 +22860,11 @@
           "name": "Spellsmith",
           "entries": [
             "You know the {@spell mending} cantrip. You can also cast the {@spell magic weapon} spell with this trait. When you do so, the spell lasts for 1 hour and doesn't require {@status concentration}. Once you cast the spell with this trait, you can't do so again until you finish a long rest. Intelligence is your spellcasting ability for these spells."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -22643,7 +22991,11 @@
           "name": "Magical Passage",
           "entries": [
             "You can cast the {@spell misty step} spell once with this trait, and you regain the ability to cast it when you finish a long rest. Dexterity is your spellcasting ability for this spell."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -22754,14 +23106,22 @@
           "name": "Guardian's Shield",
           "entries": [
             "You can cast the {@spell shield} spell once with this trait, and you regain the ability to cast it after you finish a long rest. Wisdom is your spellcasting ability for this spell."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
           "name": "Vigilant Guardian",
           "entries": [
             "When a creature you can see within 5 feet of you is hit by an attack roll, you can use your reaction to swap places with that creature, and you are hit by the attack instead. Once you use this trait, you can't do so again until you finish a long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "long"
+          }
         },
         {
           "type": "entries",
@@ -24638,7 +24998,11 @@
           "name": "Bright-eyed and Bushy-tailed",
           "entries": [
             "You gain proficiency in the {@skill Persuasion} skill and can roll the check with advantage once per short or long rest."
-          ]
+          ],
+          "resource": {
+            "max": 1,
+            "resetOn": "short"
+          }
         },
         {
           "type": "entries",
