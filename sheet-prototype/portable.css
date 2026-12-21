@@ -169,3 +169,68 @@
     transition:none;
   }
 }
+
+/* Pin controls: stacked above Save (bottom 60px) and Cancel (bottom 8px). */
+.nat1-portable-side{bottom:112px;background:#334155;color:#fff;font:700 13px/1 Roboto,sans-serif;letter-spacing:-2px;}
+.nat1-portable-pin{bottom:164px;background:#334155;color:#fff;}
+.nat1-portable-side:hover,
+.nat1-portable-pin:hover{filter:brightness(1.1);}
+.nat1-portable-pin.is-active{background:#2563eb;}
+
+/* Pinned mode: attach the sheet to the chosen side and fill the full height. */
+body.nat1-sheet-pinned .nat1-portable-tab{display:none;}
+.nat1-portable-dock.is-pinned{
+  top:0;
+  bottom:auto;
+  left:auto;
+  right:auto;
+  width:var(--nat1-sheet-width,clamp(320px,38vw,620px));
+  min-width:0;
+  min-height:0;
+  max-width:100vw;
+  height:100vh;
+  height:100dvh;
+  max-height:100vh;
+  max-height:100dvh;
+  border-radius:0;
+  display:flex;
+  flex-direction:column;
+  opacity:1;
+  transform:none;
+  visibility:visible;
+}
+.nat1-portable-dock.is-pinned.pin-left{left:0;right:auto;border-left:none;}
+.nat1-portable-dock.is-pinned.pin-right{right:0;left:auto;border-right:none;}
+.nat1-portable-dock.is-pinned .nat1-portable-resize-handle{display:none;}
+.nat1-portable-dock.is-pinned .nat1-portable-content{padding-top:12px;padding-bottom:12px;}
+body.nat1-sheet-pinned-left .nat1-portable-dock.is-pinned .nat1-portable-content{padding-left:60px;}
+body.nat1-sheet-pinned-right .nat1-portable-dock.is-pinned .nat1-portable-content{padding-right:60px;}
+body.nat1-sheet-pinned-right .nat1-portable-btn{left:auto;right:8px;}
+
+/* Split layout: move the compendium page to the side opposite the pinned sheet. */
+body.nat1-sheet-pinned .container{max-width:100%;}
+body.nat1-sheet-pinned .cancer__wrp-sidebar{display:none;}
+
+/* 5etools list/detail pages: the viewport wrapper holds every page element. */
+body.nat1-sheet-pinned.nat1-sheet-layout-viewport .viewport-wrapper{width:auto;}
+body.nat1-sheet-pinned-left.nat1-sheet-layout-viewport .viewport-wrapper{left:var(--nat1-sheet-width);right:0;}
+body.nat1-sheet-pinned-right.nat1-sheet-layout-viewport .viewport-wrapper{left:0;right:var(--nat1-sheet-width);}
+
+/* Compendium home. */
+body.nat1-sheet-pinned-left.nat1-sheet-layout-wrap .compendium-wrap{margin-left:var(--nat1-sheet-width);margin-right:0;max-width:none;box-sizing:border-box;}
+body.nat1-sheet-pinned-right.nat1-sheet-layout-wrap .compendium-wrap{margin-right:var(--nat1-sheet-width);margin-left:0;max-width:none;box-sizing:border-box;}
+
+/* Pages without a single content wrapper. */
+body.nat1-sheet-pinned.nat1-sheet-layout-flow{box-sizing:border-box;}
+body.nat1-sheet-pinned-left.nat1-sheet-layout-flow{padding-left:var(--nat1-sheet-width);}
+body.nat1-sheet-pinned-right.nat1-sheet-layout-flow{padding-right:var(--nat1-sheet-width);}
+
+/* Custom Ancestry builder: move its fixed side panels into the opposite half's flow. */
+body.nat1-sheet-pinned.nat1-sheet-layout-custom-ancest{box-sizing:border-box;max-width:none;}
+body.nat1-sheet-pinned-left.nat1-sheet-layout-custom-ancest{margin-left:var(--nat1-sheet-width);margin-right:0;}
+body.nat1-sheet-pinned-right.nat1-sheet-layout-custom-ancest{margin-left:0;margin-right:var(--nat1-sheet-width);}
+body.nat1-sheet-pinned.nat1-sheet-layout-custom-ancest .points-display,
+body.nat1-sheet-pinned.nat1-sheet-layout-custom-ancest #description-panel,
+body.nat1-sheet-pinned.nat1-sheet-layout-custom-ancest #summary-panel{position:static;width:auto;max-width:800px;max-height:none;margin:0 auto 20px;}
+body.nat1-sheet-pinned-left.nat1-sheet-layout-custom-ancest .popup-overlay{left:var(--nat1-sheet-width);right:0;width:auto;}
+body.nat1-sheet-pinned-right.nat1-sheet-layout-custom-ancest .popup-overlay{right:var(--nat1-sheet-width);left:0;width:auto;}

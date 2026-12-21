@@ -77,6 +77,20 @@
     file: cls.file || cls.name.toLowerCase()
   }));
 
+  // Case- and whitespace-insensitive lookup, so free-form class text such as
+  // "blood hunter", "Blood  Hunter", or "BLOODHUNTER" still finds its icon.
+  function normalizeClassKey(text) {
+    return String(text || "").toLowerCase().replace(/\s+/g, "");
+  }
+
+  const CLASS_BY_KEY = new Map();
+  CLASSES.forEach(cls => {
+    [cls.name, ...cls.aliases].forEach(alias => {
+      const key = normalizeClassKey(alias);
+      if (key && !CLASS_BY_KEY.has(key)) CLASS_BY_KEY.set(key, cls);
+    });
+  });
+
   // Longest aliases first so compound names are matched whole.
   const MATCHERS = CLASSES
     .flatMap(cls => cls.aliases.map(alias => ({ cls, alias })))
@@ -175,6 +189,47 @@
     );
   }
 
+  function renderEntry(entry, options, highlighted) {
+    const className = [entry.subclass, entry.name]
+      .filter(Boolean)
+      .join(" ");
+    const label = entry.level > 0
+      ? `${className} · Level ${entry.level}`
+      : className;
+    const iconFile = options.highRes
+      ? encodeURIComponent(`${entry.name}.png`)
+      : encodeURIComponent(`${entry.file} compressed.webp`);
+    const styles = [
+      `--class-icon-bg:${entry.color}`,
+      options.size ? `width:${options.size}px` : "",
+      options.size ? `height:${options.size}px` : ""
+    ]
+      .filter(Boolean)
+      .join(";");
+
+    const iconClasses = ["class-icon"];
+    if (highlighted.has(entry.name)) iconClasses.push("is-level-up");
+    if (options.enlarge) iconClasses.push("is-enlargeable");
+
+    const enlargeAttrs = options.enlarge
+      ? ` data-enlarge-src="${ICON_BASE}${encodeURIComponent(`${entry.name}.png`)}"` +
+        ` role="button" tabindex="0"`
+      : "";
+
+    return (
+      `<img class="${iconClasses.join(" ")}"` +
+      ` src="${ICON_BASE}${iconFile}"` +
+      ` alt="${entry.name}"` +
+      ` data-tip="${escapeAttr(label)}"` +
+      ` aria-label="${escapeAttr(label)}"` +
+      ` loading="lazy"` +
+      ` decoding="async"` +
+      ` draggable="false"` +
+      enlargeAttrs +
+      ` style="${styles}">`
+    );
+  }
+
   /**
    * Build the icon row for a class string. Returns "" when no
    * supported class is found. `options.highlightClasses` marks the
@@ -189,40 +244,33 @@
     return (
       '<span class="class-icon-row">' +
       entries
-        .map(entry => {
-          const className = [entry.subclass, entry.name]
-            .filter(Boolean)
-            .join(" ");
-          const label = entry.level > 0
-            ? `${className} · Level ${entry.level}`
-            : className;
-          const iconFile = options.highRes
-            ? encodeURIComponent(`${entry.name}.png`)
-            : encodeURIComponent(`${entry.file} compressed.webp`);
-          const styles = [
-            `--class-icon-bg:${entry.color}`,
-            options.size ? `width:${options.size}px` : "",
-            options.size ? `height:${options.size}px` : ""
-          ]
-            .filter(Boolean)
-            .join(";");
-
-          const iconClasses = ["class-icon"];
-          if (highlighted.has(entry.name)) iconClasses.push("is-level-up");
-
-          return (
-            `<img class="${iconClasses.join(" ")}"` +
-            ` src="${ICON_BASE}${iconFile}"` +
-            ` alt="${entry.name}"` +
-            ` data-tip="${escapeAttr(label)}"` +
-            ` aria-label="${escapeAttr(label)}"` +
-            ` loading="lazy"` +
-            ` decoding="async"` +
-            ` draggable="false"` +
-            ` style="${styles}">`
-          );
-        })
+        .map(entry => renderEntry(entry, options, highlighted))
         .join("") +
+      "</span>"
+    );
+  }
+
+  /**
+   * Build the icon row for a single class name. Matching ignores case and
+   * whitespace. Returns "" when the class has no icon.
+   */
+  function iconFor(className, options = {}) {
+    const cls = CLASS_BY_KEY.get(normalizeClassKey(className));
+    if (!cls) return "";
+
+    return (
+      '<span class="class-icon-row">' +
+      renderEntry(
+        {
+          name: cls.name,
+          file: cls.file,
+          level: 0,
+          subclass: "",
+          color: CLASS_COLORS[cls.name] || "#111"
+        },
+        options,
+        new Set()
+      ) +
       "</span>"
     );
   }
@@ -300,5 +348,91 @@
     if (tip) tip.classList.remove("is-visible");
   });
 
-  global.ClassIcons = { parse, html, iconBase: ICON_BASE };
+  // Lightbox for enlargeable icons (e.g. the class table header).
+  const LIGHTBOX_ID = "class-icon-lightbox";
+
+  function ensureLightbox() {
+    let lightbox = document.getElementById(LIGHTBOX_ID);
+
+    if (!lightbox) {
+      lightbox = document.createElement("div");
+      lightbox.id = LIGHTBOX_ID;
+      lightbox.className = "class-icon-lightbox";
+      lightbox.setAttribute("role", "dialog");
+      lightbox.setAttribute("aria-modal", "true");
+      lightbox.setAttribute("aria-label", "Enlarged class icon");
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "class-icon-lightbox__close";
+      closeBtn.setAttribute("aria-label", "Close enlarged icon");
+      closeBtn.textContent = "\u00D7";
+
+      const img = document.createElement("img");
+      img.className = "class-icon-lightbox__img";
+      img.alt = "";
+
+      lightbox.append(closeBtn, img);
+      document.body.appendChild(lightbox);
+    }
+
+    return lightbox;
+  }
+
+  function openLightbox(icon) {
+    const src = icon.dataset.enlargeSrc;
+    if (!src) return;
+
+    const lightbox = ensureLightbox();
+    const img = lightbox.querySelector(".class-icon-lightbox__img");
+    img.src = src;
+    img.alt = icon.alt || "";
+
+    const tip = document.getElementById(TOOLTIP_ID);
+    if (tip) tip.classList.remove("is-visible");
+
+    const background = getComputedStyle(icon)
+      .getPropertyValue("--class-icon-bg")
+      .trim();
+    img.style.backgroundColor = background || "#111";
+
+    lightbox.classList.add("is-visible");
+  }
+
+  function closeLightbox() {
+    const lightbox = document.getElementById(LIGHTBOX_ID);
+    if (lightbox) lightbox.classList.remove("is-visible");
+  }
+
+  document.addEventListener("click", event => {
+    const icon = event.target.closest(".class-icon.is-enlargeable");
+    if (icon) {
+      openLightbox(icon);
+      return;
+    }
+
+    if (
+      event.target.closest(".class-icon-lightbox__close") ||
+      event.target.classList.contains("class-icon-lightbox")
+    ) {
+      closeLightbox();
+    }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      closeLightbox();
+      return;
+    }
+
+    if (event.key !== "Enter" && event.key !== " ") return;
+
+    const icon = event.target.closest(".class-icon.is-enlargeable");
+    if (!icon) return;
+
+    event.preventDefault();
+    openLightbox(icon);
+  });
+
+  global.ClassIcons = { parse, html, iconFor, findClass: className => CLASS_BY_KEY.get(normalizeClassKey(className)) || null, iconBase: ICON_BASE };
 })(window);

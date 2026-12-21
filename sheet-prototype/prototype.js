@@ -2134,6 +2134,17 @@ function classDescriptionString() {
   }).join(' / ');
 }
 
+function classDescriptionHtml() {
+  const classes = Array.isArray(character.classes) ? character.classes : [];
+  if (!classes.length) return esc(classDescriptionString());
+  return classes.map((c) => {
+    const name = (c && c.ref && c.ref.name) || 'Unnamed class';
+    const level = Math.max(0, Number(c && c.level) || 0);
+    const icon = window.ClassIcons ? window.ClassIcons.iconFor(name, { size: 22 }) : '';
+    return `<span class="classes-description__class">${icon}<span class="classes-description__text">${esc(name)} ${level}</span></span>`;
+  }).join('<span class="classes-description__sep" aria-hidden="true"> / </span>');
+}
+
 function blankClass() {
   return {
     ref: { type: 'class', name: '', source: '', mode: 'reference', appended: [], key: '' },
@@ -2307,7 +2318,7 @@ function page1(d) {
       <div class="hrow">
         <div class="f classes-description">
           <span class="f__label">CLASSES</span>
-          <div class="classes-description__value" aria-label="Classes">${esc(classDescriptionString())}</div>
+          <div class="classes-description__value" aria-label="Classes">${classDescriptionHtml()}</div>
         </div>
         ${field('RACE', speciesName(), '__readonly_race', 'readonly')}
         ${field('BACKGROUND', backgroundName(), 'identity.background.name', '')}

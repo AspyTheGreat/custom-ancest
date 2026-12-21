@@ -453,3 +453,58 @@ body.compendium-home::before { opacity: 0 !important; }
   text-align: center; font-size: 0.82rem; color: var(--nat1-text-dim);
 }
 .compendium-footer a { color: var(--nat1-accent-2) !important; }
+
+/* ---- class icons on the Classes page ---- */
+.cls__list { max-height: 70vh; }
+.cls__list .class-icon-row { margin-right: 6px; }
+.ve-cls-tbl__disp-name .class-icon-row { margin-right: 8px; }
+.ve-cls-tbl__disp-name .class-icon { vertical-align: middle; }
+.ve-cls-tbl__disp-name .class-icon.is-enlargeable { cursor: zoom-in; }
+.class-icon-lightbox {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+.class-icon-lightbox.is-visible {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity 0.2s ease, visibility 0s linear 0s;
+}
+.class-icon-lightbox__img {
+  width: min(70vmin, 480px); height: min(70vmin, 480px);
+  object-fit: cover; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7);
+}
+.class-icon-lightbox__close {
+  position: absolute; top: 16px; right: 20px;
+  width: 40px; height: 40px; border: none; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+  font-size: 26px; line-height: 1; cursor: pointer;
+}
+.class-icon-lightbox__close:hover { background: rgba(255, 255, 255, 0.28); }
+
+.class-icon-row {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+}
+.class-icon {
+  border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: var(--class-icon-bg, #111);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.class-icon-tooltip {
+  position: fixed; z-index: 9999; max-width: 260px; padding: 6px 10px;
+  background: var(--class-icon-bg, #111);
+  border: 1px solid rgba(214, 198, 255, 0.35); border-radius: 8px;
+  color: #f0f0ff; font-family: inherit; font-size: 0.9rem; line-height: 1.25;
+  white-space: nowrap; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+.class-icon-tooltip.is-visible {
+  opacity: 1; visibility: visible;
+  transition: opacity 0.5s ease, visibility 0s linear 0s;
+}
