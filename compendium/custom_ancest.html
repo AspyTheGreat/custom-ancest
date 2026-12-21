@@ -397,6 +397,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 Import
             </button>
         </div>
+        <div style="margin-top: 6px;">
+            <button onclick="exportRaceToSheet()" class="my-button" style="width: 100%; padding: 6px 10px; font-size: 12px;" title="Send this race to the active character sheet">
+                Export to Sheet
+            </button>
+        </div>
     </div>
 </div>
 
@@ -2439,6 +2444,30 @@ function exportRace() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
+
+async function exportRaceToSheet() {
+    const state = getRaceState();
+    try {
+        const { isTagActive, sendToSheet } = await import("../sheet-prototype/portable.js");
+        if (!isTagActive()) {
+            alert("No active character sheet. Start character creation mode first.");
+            return;
+        }
+        if (!sendToSheet({ type: "nat1:import-custom-ancestry", payload: state })) {
+            alert("No active character sheet. Start character creation mode first.");
+        }
+    } catch (err) {
+        console.error("Failed to export custom ancestry to sheet", err);
+        alert("Could not export race to character sheet.");
+    }
+}
+
+window.addEventListener("message", (event) => {
+    if (event.origin !== location.origin || !event.data || event.data.type !== "nat1:import-custom-ancestry-result") return;
+    alert(event.data.ok
+        ? "Race exported to the active character sheet."
+        : "Could not export race to the active character sheet.");
+});
 
 function loadRace(name) {
     const data = localStorage.getItem("custom_ancestry_" + name);

@@ -2531,6 +2531,10 @@ width: 320px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+.class-icon.is-enlargeable {
+  cursor: zoom-in;
+}
+
 .class-icon:hover {
   transform: translateY(-1px) scale(1.08);
 
@@ -2540,6 +2544,55 @@ width: 320px;
 
   position: relative;
   z-index: 2;
+}
+
+.class-icon-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.class-icon-lightbox.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.2s ease, visibility 0s linear 0s;
+}
+
+.class-icon-lightbox__img {
+  width: min(70vmin, 480px);
+  height: min(70vmin, 480px);
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7);
+}
+
+.class-icon-lightbox__close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.class-icon-lightbox__close:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 /* Shared, immediate tooltip for class icons. Uses the same background

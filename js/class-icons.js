@@ -407,6 +407,8 @@
   document.addEventListener("click", event => {
     const icon = event.target.closest(".class-icon.is-enlargeable");
     if (icon) {
+      event.preventDefault();
+      event.stopPropagation();
       openLightbox(icon);
       return;
     }
@@ -417,7 +419,7 @@
     ) {
       closeLightbox();
     }
-  });
+  }, true);
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {

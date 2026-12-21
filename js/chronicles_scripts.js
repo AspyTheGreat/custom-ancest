@@ -3525,8 +3525,7 @@ function renderClassGroupsHTML(classMap, subclassMap) {
 
   return sortedClasses.map(([classKey, classVal]) => {
     const normalizedKey = classKey.trim().toLowerCase();
-    const isClassesPage = document.body.classList.contains("records-classes-page");
-    const icon = classIconHTML(classKey, 76, { highRes: isClassesPage });
+    const icon = classIconHTML(classKey, 76, { enlarge: true });
     const subclasses = (subclassesByClass[normalizedKey] || []).sort(
       (a, b) => b.levels - a.levels || b.count - a.count || a.name.localeCompare(b.name)
     );
