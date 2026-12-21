@@ -11,6 +11,8 @@ const TAG_KEY = 'nat1.characterCreator.active';
 const SHEET_KEY = 'nat1.sheet-core.prototype';
 const LEGACY_SHEET_KEY = 'nat1.characterCreator.sheet';
 const FOOTER_KEY = 'nat1.characterCreator.footerSheet';
+const PIN_KEY = 'nat1.characterCreator.pinned';
+const SIDE_KEY = 'nat1.characterCreator.pinnedSide';
 const LEAVE_WARNING = 'You are in character-creation mode. Leaving the compendium may erase your character sheet data. Leave anyway?';
 
 export function isLoggedIn() {
@@ -45,6 +47,118 @@ export function cancelSheet() {
 
 let minimizeTimer = null;
 
+// Pin state: a pinned sheet fills one side of the viewport. The chosen side is
+// remembered so the next creator session keeps the same layout.
+let pinned = false;
+let pinnedSide = 'left';
+let prePinGeometry = null;
+
+function readPinState() {
+  try {
+    pinned = localStorage.getItem(PIN_KEY) === 'true';
+    const side = localStorage.getItem(SIDE_KEY);
+    if (side === 'left' || side === 'right') pinnedSide = side;
+  } catch (e) { /* storage unavailable */ }
+}
+
+function persistPinState() {
+  try {
+    localStorage.setItem(PIN_KEY, pinned ? 'true' : 'false');
+    localStorage.setItem(SIDE_KEY, pinnedSide);
+  } catch (e) { /* storage unavailable */ }
+}
+
+// Compendium pages use a few different layout shells. Detect which one is present
+// so the whole page can be moved into the half opposite the pinned sheet.
+function detectPageLayout() {
+  if (document.querySelector('.viewport-wrapper')) return 'viewport';
+  if (document.querySelector('.compendium-wrap')) return 'wrap';
+  if (document.getElementById('description-panel') && document.getElementById('summary-panel')) return 'custom-ancest';
+  return 'flow';
+}
+
+function updatePinnedPageMetrics() {
+  const body = document.body;
+  const layout = detectPageLayout();
+  ['viewport', 'wrap', 'custom-ancest', 'flow'].forEach((name) => {
+    body.classList.toggle(`nat1-sheet-layout-${name}`, pinned && layout === name);
+  });
+  body.classList.remove('nat1-sheet-pinned', 'nat1-sheet-pinned-left', 'nat1-sheet-pinned-right');
+  body.style.removeProperty('--nat1-sheet-width');
+  if (!pinned) return;
+
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth || 0;
+  const half = Math.max(0, Math.round(viewportWidth / 2));
+  body.classList.add('nat1-sheet-pinned');
+  body.classList.add(pinnedSide === 'right' ? 'nat1-sheet-pinned-right' : 'nat1-sheet-pinned-left');
+  body.style.setProperty('--nat1-sheet-width', `${half}px`);
+}
+
+function updatePinControls() {
+  const pin = document.getElementById('nat1-portable-pin');
+  if (pin) {
+    pin.classList.toggle('is-active', pinned);
+    pin.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+    pin.title = pinned ? 'Unpin character sheet' : 'Pin character sheet';
+    pin.setAttribute('aria-label', pin.title);
+  }
+  const side = document.getElementById('nat1-portable-side');
+  if (side) {
+    const target = pinnedSide === 'left' ? 'right' : 'left';
+    side.title = pinned ? `Move pinned sheet to the ${target}` : `Pin sheet to the ${target}`;
+    side.setAttribute('aria-label', pinned ? `Move pinned character sheet to the ${target} side` : `Pin character sheet to the ${target} side`);
+  }
+}
+
+function applyPinState() {
+  const dock = document.getElementById('nat1-portable-dock');
+  updatePinnedPageMetrics();
+  if (!dock) {
+    updatePinControls();
+    return;
+  }
+
+  dock.classList.toggle('is-pinned', pinned);
+  dock.classList.toggle('pin-left', pinned && pinnedSide === 'left');
+  dock.classList.toggle('pin-right', pinned && pinnedSide === 'right');
+
+  if (pinned) {
+    if (!prePinGeometry) {
+      prePinGeometry = { left: dock.style.left, top: dock.style.top, width: dock.style.width, height: dock.style.height };
+    }
+    dock.style.left = '';
+    dock.style.top = '';
+    dock.style.width = '';
+    dock.style.height = '';
+    clearTimeout(minimizeTimer);
+    hideMini();
+    dock.hidden = false;
+    dock.classList.remove('is-minimized');
+    loadPortableSheet();
+    setTab(true);
+  } else {
+    if (prePinGeometry) {
+      Object.assign(dock.style, prePinGeometry);
+      prePinGeometry = null;
+    }
+    setTab(!dock.hidden && !dock.classList.contains('is-minimized'));
+  }
+  updatePinControls();
+}
+
+function togglePin() {
+  pinned = !pinned;
+  persistPinState();
+  applyPinState();
+}
+
+function togglePinnedSide() {
+  pinnedSide = pinnedSide === 'left' ? 'right' : 'left';
+  pinned = true;
+  persistPinState();
+  applyPinState();
+}
+
 function hideDock() {
   clearTimeout(minimizeTimer);
   const dock = document.getElementById('nat1-portable-dock');
@@ -52,7 +166,7 @@ function hideDock() {
   hideMini();
   setTab(false);
 }
-function setTab(on) { const t = document.getElementById('nat1-portable-tab'); if (t) { t.setAttribute('aria-expanded', on ? 'true' : 'false'); t.textContent = on ? '▶' : '◀'; } }
+function setTab(on) { const t = document.getElementById('nat1-portable-tab'); if (t) { t.setAttribute('aria-expanded', on ? 'true' : 'false'); const right = pinned && pinnedSide === 'right'; t.textContent = right ? (on ? '◀' : '▶') : (on ? '▶' : '◀'); } }
 function currentCharacterName() {
   try {
     const iframe = document.getElementById('nat1-portable-iframe');
@@ -124,7 +238,7 @@ function bindDockDrag(dock, handle) {
   let drag = null;
 
   const constrainToViewport = () => {
-    if (dock.hidden) return;
+    if (dock.hidden || dock.classList.contains('is-pinned')) return;
     const rect = dock.getBoundingClientRect();
     const maxLeft = Math.max(0, window.innerWidth - rect.width);
     const maxTop = Math.max(0, window.innerHeight - rect.height);
@@ -133,7 +247,7 @@ function bindDockDrag(dock, handle) {
   };
 
   handle.addEventListener('pointerdown', (evt) => {
-    if (evt.button !== 0) return;
+    if (evt.button !== 0 || dock.classList.contains('is-pinned')) return;
     const rect = dock.getBoundingClientRect();
     drag = {
       pointerId: evt.pointerId,
@@ -224,7 +338,7 @@ function bindDockResize(dock) {
     let resize = null;
 
     handle.addEventListener('pointerdown', (evt) => {
-      if (evt.button !== 0) return;
+      if (evt.button !== 0 || dock.classList.contains('is-pinned')) return;
       const rect = dock.getBoundingClientRect();
       resize = {
         pointerId: evt.pointerId,
@@ -283,6 +397,7 @@ function bindDockResize(dock) {
 
 const FLOPPY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h14l4 4v14H3V3zm2 2v14h14V9.83L14.17 5H5zm3 0h6v4H8V5zm0 8h8v6H8v-6z"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
+const PIN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14.5 2.5a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1-1.4 1.4l-.5-.5-3.3 3.3.6 3.4a1 1 0 0 1-1.7.9l-3.8-3.8-4.6 4.6a1 1 0 0 1-1.4-1.4l4.6-4.6-3.8-3.8a1 1 0 0 1 .9-1.7l3.4.6 3.3-3.3-.5-.5a1 1 0 0 1 0-1.4z"/></svg>';
 
 let portableSheetSrc = '';
 let sheetReady = false;
@@ -336,6 +451,7 @@ export function initPortableSheet(opts = {}) {
   if (!force && !isTagActive()) return null;
   if (document.getElementById('nat1-portable-tab')) return document.getElementById('nat1-portable-tab');
   if (!isTagActive()) setTag(true);
+  readPinState();
 
   // sheet url: sheet-prototype sibling of compendium (or provided); loaded only when first opened
   const sheetUrl = opts.sheetUrl || (isInsideCompendium() ? '../sheet-prototype/index.html' : './index.html');
@@ -390,6 +506,16 @@ export function initPortableSheet(opts = {}) {
   cancel.id = 'nat1-portable-cancel'; cancel.type = 'button'; cancel.className = 'nat1-portable-btn nat1-portable-cancel';
   cancel.title = 'Cancel character creation'; cancel.innerHTML = CROSS; cancel.addEventListener('click', cancelSheet);
 
+  const pin = document.createElement('button');
+  pin.id = 'nat1-portable-pin'; pin.type = 'button'; pin.className = 'nat1-portable-btn nat1-portable-pin';
+  pin.title = 'Pin character sheet'; pin.setAttribute('aria-pressed', 'false'); pin.setAttribute('aria-label', 'Pin character sheet');
+  pin.innerHTML = PIN; pin.addEventListener('click', togglePin);
+
+  const side = document.createElement('button');
+  side.id = 'nat1-portable-side'; side.type = 'button'; side.className = 'nat1-portable-btn nat1-portable-side';
+  side.title = 'Move pinned sheet to the right'; side.setAttribute('aria-label', 'Move pinned character sheet to the right side');
+  side.textContent = '←→'; side.addEventListener('click', togglePinnedSide);
+
   tab.addEventListener('click', () => {
     if (dock.classList.contains('is-minimized')) {
       restoreDock(dock);
@@ -402,9 +528,16 @@ export function initPortableSheet(opts = {}) {
   bindDockCompendiumDrop(dock);
   setupSheetReady();
 
-  document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel); document.body.appendChild(mini);
+  document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel);
+  document.body.appendChild(pin); document.body.appendChild(side); document.body.appendChild(mini);
+  applyPinState();
   syncMiniName();
   setupLeaveWarning();
+  window.addEventListener('resize', () => { if (pinned) updatePinnedPageMetrics(); });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { if (pinned) updatePinnedPageMetrics(); }, { once: true });
+  }
+  window.addEventListener('load', () => { if (pinned) updatePinnedPageMetrics(); }, { once: true });
   return tab;
 }
 
@@ -433,7 +566,13 @@ function bindDockCompendiumDrop(dock) {
 
 export function removePortable() {
   clearTimeout(minimizeTimer);
-  ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-mini', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
+  ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-pin', 'nat1-portable-side', 'nat1-portable-mini', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
+  document.body.classList.remove(
+    'nat1-sheet-pinned', 'nat1-sheet-pinned-left', 'nat1-sheet-pinned-right',
+    'nat1-sheet-layout-viewport', 'nat1-sheet-layout-wrap', 'nat1-sheet-layout-custom-ancest', 'nat1-sheet-layout-flow',
+  );
+  document.body.style.removeProperty('--nat1-sheet-width');
+  prePinGeometry = null;
   portableSheetSrc = '';
   sheetReady = false;
   pendingSheetMessages = [];

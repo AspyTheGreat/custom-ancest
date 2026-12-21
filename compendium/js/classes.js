@@ -906,8 +906,11 @@ class ClassesPage extends MixinComponentGlobalState(MixinBaseComponent(MixinProx
 		const hash = UrlUtil.autoEncodeHash(cls);
 		const source = Parser.sourceJsonToAbv(cls.source);
 
+		// Shared helper returns "" for classes without an icon.
+		const iconList = window.ClassIcons ? window.ClassIcons.html(cls.name, {size: 18}) : "";
+
 		const lnk = veT`<a href="#${hash}" class="ve-lst__row-border ve-lst__row-inner">
-			<span class="ve-bold ve-col-8 ve-pl-0 ve-pr-1">${cls.name}</span>
+			<span class="ve-bold ve-col-8 ve-pl-0 ve-pr-1">${iconList}${cls.name}</span>
 			<span class="ve-col-4 ve-pl-0 ve-pr-1 ve-text-center ${Parser.sourceJsonToSourceClassname(cls.source)} ve-pr-0" title="${Parser.sourceJsonToFull(cls.source).qq()}">${source.qq()}</span>
 		</a>`;
 		// Native anchor dragging already works; these attributes make the emitted import payload explicit.
@@ -1225,10 +1228,12 @@ class ClassesPage extends MixinComponentGlobalState(MixinBaseComponent(MixinProx
 			});
 		};
 
+		const iconTable = window.ClassIcons ? window.ClassIcons.html(cls.name, {size: 32, enlarge: true}) : "";
+
 		veT`<table class="ve-cls-tbl ve-shadow-big ve-w-100 ve-mb-2">
 			<tbody>
 			<tr><th class="ve-tbl-border" colspan="999"></th></tr>
-			<tr><th class="ve-text-left ve-cls-tbl__disp-name" colspan="999">${cls.name}</th></tr>
+			<tr><th class="ve-text-left ve-cls-tbl__disp-name" colspan="999">${iconTable}${cls.name}</th></tr>
 			<tr>
 				<th colspan="3"></th> <!-- spacer to match the 3 default cols (level, prof, features) -->
 				${elesTblGroupHeaders}
