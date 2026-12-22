@@ -1,0 +1,647 @@
+<!--
+SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crafting Browser</title>
+    <link rel="icon" type="image/png" href="assets/favicon.ico">
+    <style>
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: #181818;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            padding: 24px clamp(16px, 3vw, 40px);
+            max-width: 1680px;
+            margin: auto;
+        }
+
+        h1, h2 { color: #689FD9; }
+        h1 { margin: 0 0 4px; }
+        h3 { color: #e8c97a; margin: 0 0 8px; }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background-color: rgba(55, 55, 55, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+        }
+
+        .page-heading { min-width: 0; }
+        .page-subtitle { color: #aaa; margin: 0; }
+
+        .back-button {
+            flex: 0 0 auto;
+            color: #e0e0e0;
+            text-decoration: none;
+            background-color: rgba(60, 60, 60, 0.8);
+            border: 1px solid #747474;
+            border-radius: 4px;
+            padding: 8px 14px;
+        }
+
+        .back-button:hover, .back-button:focus-visible {
+            color: white;
+            border-color: #689FD9;
+            outline: none;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            background-color: rgba(35, 35, 35, 0.85);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 16px;
+        }
+
+        #data-source {
+            color: #bbb;
+            font-size: 0.85rem;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        #data-source.is-error { color: #ff8a80; }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+
+        #toolbar-status {
+            color: #9fd6a0;
+            font-size: 0.82rem;
+            min-height: 1.2em;
+        }
+
+        #toolbar-status.is-error { color: #ff8a80; }
+
+        button {
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 7px 13px;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled), button:focus-visible:not(:disabled) {
+            background-color: #33475b;
+            border-color: #689FD9;
+            outline: none;
+        }
+
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+        button.small { padding: 4px 10px; font-size: 0.82rem; }
+        button.danger { border-color: #7a2f2f; }
+        button.danger:hover:not(:disabled), button.danger:focus-visible:not(:disabled) {
+            background-color: #5a1f1f;
+            border-color: #c05050;
+        }
+
+        input, select, textarea {
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+            background-color: #1b1b1b;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 7px 9px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #689FD9;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: minmax(240px, 1fr) minmax(0, 1.9fr) minmax(250px, 1fr);
+            align-items: start;
+            gap: 16px;
+        }
+
+        .section {
+            background-color: rgba(55, 55, 55, 0.65);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .column-panel { min-width: 0; }
+        .column-panel > h2 { font-size: 18px; margin: 0 0 10px; }
+
+        .control-section { margin-bottom: 20px; }
+        .control-section:last-child { margin-bottom: 0; }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: space-between;
+            font-size: 16px;
+            margin: 0 0 8px;
+        }
+
+        .count-badge {
+            display: inline-block;
+            background-color: #26323f;
+            border: 1px solid #3f6fa5;
+            border-radius: 10px;
+            padding: 1px 9px;
+            font-size: 0.78rem;
+            color: #cbd6e2;
+            vertical-align: middle;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .filter-row input { flex: 1 1 130px; min-width: 0; }
+        .filter-row select { flex: 1 1 100%; min-width: 0; }
+
+        #recipe-search { width: 100%; margin-bottom: 8px; }
+
+        .selection-list {
+            display: flex;
+            flex-direction: column;
+            max-height: 280px;
+            overflow-y: auto;
+            border: 1px solid #2c2c2c;
+            border-radius: 6px;
+            background-color: #1a1a1a;
+        }
+
+        #ingredient-list { max-height: 330px; }
+
+        .selection-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: 1px solid #2b2b2b;
+            border-radius: 0;
+            padding: 7px 10px;
+            cursor: pointer;
+        }
+
+        .selection-row:last-child { border-bottom-color: transparent; }
+        .selection-row:hover { background-color: #232323; }
+
+        .selection-row.is-selected {
+            background-color: #243447;
+            border-color: #3f6fa5;
+        }
+
+        .selection-row-name { font-weight: 600; overflow-wrap: anywhere; }
+        .selection-row-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75rem;
+            color: #aaa;
+        }
+
+        .selection-row-summary { color: #888; font-size: 0.72rem; }
+
+        .list-empty { padding: 10px; }
+
+        .rarity-tag, .category-tag, .grade-tag, .custom-tag, .fluff-badge, .source-tag {
+            display: inline-block;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            padding: 1px 7px;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            color: #ccc;
+        }
+
+        .rarity-tag { text-transform: capitalize; }
+        .rarity-common { border-color: #7a7a7a; }
+        .rarity-uncommon { border-color: #4f8a4f; color: #9fd6a0; }
+        .rarity-rare { border-color: #3f6fa5; color: #8fbdf0; }
+        .rarity-very-rare { border-color: #7a4fa5; color: #c9a6f0; }
+        .rarity-legendary { border-color: #b8862f; color: #f0c874; }
+        .rarity-artifact { border-color: #c05050; color: #ff9a8f; }
+        .rarity-divine-arm { border-color: #d4a017; color: #ffe08a; }
+
+        .source-tag { color: #9aa7b5; background-color: transparent; border-color: #46586b; }
+        .category-tag { border-color: #46586b; color: #b8d0e8; }
+        .custom-tag, .fluff-badge {
+            border-color: #b8862f;
+            background-color: #3a3220;
+            color: #e8c97a;
+        }
+        .custom-tag { background-color: #26323f; border-color: #3f6fa5; color: #b8d0e8; }
+        .grade-tag { border-color: #7a4fa5; color: #c9a6f0; }
+
+        .list-note { color: #888; font-size: 0.78rem; margin: 6px 2px 0; }
+
+        .empty-note { color: #888; margin: 0; }
+
+        /* ---- Selection details ---- */
+        #selection-column { position: relative; overflow: hidden; }
+        .selection-content { padding-bottom: 105px; }
+
+        #selection-title { margin: 0 0 6px; }
+
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            min-height: 0;
+        }
+
+        #selection-description { margin: 0 0 14px; color: #bbb; }
+
+        .requirement-group {
+            border: 1px solid #2f2f2f;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            background-color: rgba(35, 35, 35, 0.4);
+        }
+
+        .requirement-group:last-child { margin-bottom: 0; }
+
+        .requirement-group h3 {
+            margin: 0 0 8px;
+            font-size: 0.95rem;
+        }
+
+        .requirement-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .material-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            background-color: #202020;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 6px 9px;
+        }
+
+        .material-amount { color: #e8c97a; font-weight: 600; }
+
+        .option-inline {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .summary-choice {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ingredient-link {
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: #9fc7ee;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+            text-underline-offset: 2px;
+            font-size: 0.9rem;
+            border-radius: 2px;
+        }
+
+        .ingredient-link:hover, .ingredient-link:focus-visible {
+            background: transparent;
+            color: #d2e8ff;
+            border-color: transparent;
+            text-decoration-style: solid;
+        }
+
+        .material-choice-group {
+            border: 1px dashed #46586b;
+            border-radius: 8px;
+            background-color: #1b2229;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .choice-label {
+            color: #e8c97a;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .choice-or {
+            color: #8aa4bb;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding-left: 2px;
+        }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background-color: #26323f;
+            border: 1px solid #3f6fa5;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 0.82rem;
+            color: #d6e4f2;
+        }
+
+        .tag-pill .choice-or {
+            padding-left: 0;
+        }
+
+        /* ---- Ingredient fluff ---- */
+        .ingredient-fluff,
+        .fluff-editor {
+            border: 1px solid #554b35;
+            border-radius: 8px;
+            background-color: rgba(58, 50, 32, 0.35);
+            padding: 12px 14px;
+        }
+
+        .ingredient-fluff { margin-bottom: 10px; }
+
+        .ingredient-fluff h3,
+        .fluff-editor h3 {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 4px;
+        }
+
+        .fluff-source-tag {
+            border: 1px solid #b8862f;
+            border-radius: 10px;
+            padding: 1px 7px;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #e8c97a;
+            background-color: #2f2818;
+        }
+
+        .fluff-content {
+            color: #e0d9c8;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .fluff-hint { color: #aaa; font-size: 0.8rem; margin: 0 0 8px; }
+
+        #ingredient-fluff-input {
+            display: block;
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .fluff-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        #fluff-status { color: #9fd6a0; font-size: 0.8rem; min-height: 1.2em; }
+        #fluff-status.is-error { color: #ff8a80; }
+
+        /* ---- Illustration ---- */
+        .crafting-illustration {
+            position: absolute;
+            right: 16px;
+            bottom: 12px;
+            width: min(130px, 32%);
+            margin: 0;
+            color: #689FD9;
+            opacity: 0.68;
+            pointer-events: none;
+        }
+
+        .crafting-illustration svg { display: block; width: 100%; height: auto; }
+
+        /* ---- Summary ---- */
+        .primary-reading {
+            font-size: 20px;
+            font-weight: bold;
+            color: #689FD9;
+            border: 1px solid #689FD9;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 12px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .selection-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .selection-stat {
+            background-color: rgba(42, 42, 42, 0.85);
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+        .selection-stat-label { display: block; font-size: 12px; color: #aaa; }
+        .selection-stat-value { color: #e8c97a; font-weight: bold; overflow-wrap: anywhere; }
+
+        .summary-section h3 { margin: 0 0 8px; font-size: 0.95rem; }
+
+        .summary-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .summary-list li {
+            background-color: rgba(42, 42, 42, 0.85);
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 6px 9px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .summary-recipe-link {
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: #9fc7ee;
+            font-weight: 600;
+            text-align: left;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+            text-underline-offset: 2px;
+            font-size: 0.88rem;
+        }
+
+        .summary-recipe-link:hover, .summary-recipe-link:focus-visible {
+            background: transparent;
+            border-color: transparent;
+            color: #d2e8ff;
+            text-decoration-style: solid;
+        }
+
+        .detail-value { color: #e8c97a; font-weight: 600; }
+
+        @media (max-width: 1050px) {
+            .workspace-grid { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); }
+            #summary-column { grid-column: 1 / -1; }
+            .selection-content { padding-bottom: 80px; }
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 14px; }
+            .page-header { align-items: flex-start; padding: 15px; }
+            .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+            #summary-column { grid-column: auto; }
+            .crafting-illustration { width: 90px; }
+            .toolbar-actions { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="page-header">
+        <div class="page-heading">
+            <h1>Crafting Browser</h1>
+            <p class="page-subtitle">Browse readied crafting recipes and ingredients. Ingredient lore is built in; personal notes stay in this browser.</p>
+        </div>
+        <a class="back-button" href="experimental.html" aria-label="Back to Experimental">&larr; Back</a>
+    </header>
+
+    <section class="toolbar" aria-label="Crafting data status">
+        <span id="data-source" role="status">Loading crafting data&hellip;</span>
+        <div class="toolbar-actions">
+            <span id="toolbar-status" role="status" aria-live="polite"></span>
+            <button id="btn-reload" type="button" class="small">Reload data</button>
+        </div>
+    </section>
+
+    <main class="workspace-grid">
+        <section class="section column-panel" id="controls-column" aria-label="Selections">
+            <h2>Selections</h2>
+
+            <div class="control-section" id="recipe-section">
+                <h3 class="section-heading">
+                    <span>Readied Recipes</span>
+                    <span class="count-badge" id="recipe-count">0</span>
+                </h3>
+                <input id="recipe-search" type="search" placeholder="Search recipes&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search readied recipes">
+                <div class="selection-list" id="recipe-list" role="listbox" aria-label="Readied recipes"></div>
+                <p class="list-note" id="recipe-note"></p>
+            </div>
+
+            <div class="control-section" id="ingredient-section">
+                <h3 class="section-heading">
+                    <span>Crafting Ingredients</span>
+                    <span class="count-badge" id="ingredient-count">0</span>
+                </h3>
+                <div class="filter-row">
+                    <input id="ingredient-search" type="search" placeholder="Search ingredients&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search crafting ingredients">
+                    <select id="ingredient-category" aria-label="Filter ingredients by category"></select>
+                </div>
+                <div class="selection-list" id="ingredient-list" role="listbox" aria-label="Crafting ingredients"></div>
+                <p class="list-note" id="ingredient-note"></p>
+            </div>
+        </section>
+
+        <section class="section column-panel" id="selection-column" aria-labelledby="selection-heading">
+            <div class="selection-content">
+                <h2 id="selection-heading">Selection Details</h2>
+                <h3 id="selection-title">Choose a recipe or ingredient</h3>
+                <div class="detail-meta" id="selection-meta"></div>
+                <p id="selection-description" class="empty-note">Select a readied recipe or a crafting ingredient from the left column.</p>
+                <div id="selection-body"></div>
+            </div>
+            <figure class="crafting-illustration" aria-hidden="true">
+                <svg viewBox="0 0 150 170">
+                    <path d="M58 14h34M64 14v35L32 126c-5 9 1 20 11 20h64c10 0 16-11 11-20L86 49V14"
+                          fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+                    <path d="M46 106c10-7 17 5 28 0s16 4 31-2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="68" cy="84" r="5" fill="currentColor"/>
+                    <circle cx="86" cy="94" r="3" fill="currentColor" opacity=".75"/>
+                    <circle cx="73" cy="58" r="3" fill="currentColor" opacity=".6"/>
+                    <path d="M64 34h22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+            </figure>
+        </section>
+
+        <section class="section column-panel" id="summary-column" aria-labelledby="summary-heading">
+            <h2 id="summary-heading">Summary</h2>
+            <div id="primary-reading" class="primary-reading">Nothing selected</div>
+            <div class="selection-stat-grid" id="summary-stats"></div>
+            <div class="summary-section" id="summary-body">
+                <p class="empty-note">Select a readied recipe or ingredient to see a summary.</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/crafting_data.js"></script>
+    <script src="js/crafting_fluff_data.js"></script>
+    <script src="js/crafting_browser.js"></script>
+</body>
+</html>
