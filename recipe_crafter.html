@@ -1,0 +1,716 @@
+<!--
+SPDX-FileCopyrightText: 2026 Contributors to nat1 (see AUTHORS) <https://github.com/AspyTheGreat/custom-ancest>
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Crafter</title>
+    <link rel="icon" type="image/png" href="assets/favicon.ico">
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: #181818;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+            padding: 24px clamp(16px, 3vw, 40px);
+            max-width: 1680px;
+            margin: auto;
+        }
+
+        h1, h2 { color: #689FD9; }
+        h1 { margin: 0 0 4px; }
+        h2 { margin: 0 0 10px; font-size: 1.2rem; }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background-color: rgba(55, 55, 55, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+        }
+
+        .page-heading { min-width: 0; }
+        .page-subtitle { color: #aaa; margin: 0; }
+
+        .back-button {
+            flex: 0 0 auto;
+            color: #e0e0e0;
+            text-decoration: none;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 8px 14px;
+            background-color: #262626;
+        }
+
+        .back-button:hover, .back-button:focus-visible {
+            background-color: #2c3e50;
+            border-color: #689FD9;
+            outline: none;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            background-color: #202020;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+
+        .toolbar-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .toolbar-status {
+            margin-left: auto;
+            font-size: 0.85rem;
+            color: #9fd6a0;
+            min-height: 1.2em;
+        }
+
+        .toolbar-status.is-error { color: #ff8a80; }
+
+        /* ---------- Page tabs ---------- */
+        .page-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #333;
+        }
+
+        .page-tab {
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            padding: 8px 16px;
+            color: #bbb;
+            margin-bottom: -1px;
+        }
+
+        .page-tab:hover:not(:disabled) {
+            background-color: #232323;
+            border-color: #3a3a3a;
+        }
+
+        .page-tab.is-active {
+            background-color: #202020;
+            border-color: #333;
+            border-bottom: 1px solid #202020;
+            color: #e8c97a;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 7px 13px;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled), button:focus-visible:not(:disabled) {
+            background-color: #33475b;
+            border-color: #689FD9;
+            outline: none;
+        }
+
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        button.small { padding: 4px 10px; font-size: 0.82rem; }
+
+        button.danger { border-color: #7a2f2f; }
+        button.danger:hover:not(:disabled), button.danger:focus-visible:not(:disabled) {
+            background-color: #5a1f1f;
+            border-color: #c05050;
+        }
+
+        .icon-btn {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            line-height: 1;
+            font-size: 1rem;
+            flex: 0 0 auto;
+        }
+
+        input, select {
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+            background-color: #1b1b1b;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 6px 8px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #689FD9;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+            margin-bottom: 18px;
+        }
+
+        .panel {
+            background-color: rgba(32, 32, 32, 0.85);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 16px 18px;
+        }
+
+        /* ---------- Picker ---------- */
+        .picker-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .picker-controls input { flex: 1 1 auto; min-width: 0; }
+        .picker-controls select { flex: 0 0 auto; max-width: 45%; }
+
+        .picker-count { color: #999; font-size: 0.82rem; margin: 0 0 8px; }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            max-height: 62vh;
+            overflow-y: auto;
+            border: 1px solid #2c2c2c;
+            border-radius: 6px;
+            background-color: #1a1a1a;
+        }
+
+        .item-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: 1px solid #262626;
+            border-radius: 0;
+            padding: 7px 10px;
+            cursor: pointer;
+        }
+
+        .item-row:last-child { border-bottom: none; }
+        .item-row:hover { background-color: #232323; }
+
+        .item-row.is-selected {
+            background-color: #243447;
+            border-color: #3f6fa5;
+        }
+
+        .item-row-name { font-weight: 600; }
+        .item-row.has-recipe .item-row-name { color: #e8c97a; }
+
+        .item-row-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            color: #aaa;
+        }
+
+        .rarity-tag {
+            text-transform: capitalize;
+            padding: 1px 7px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            font-size: 0.72rem;
+            color: #ccc;
+        }
+
+        .rarity-common { border-color: #7a7a7a; }
+        .rarity-uncommon { border-color: #4f8a4f; color: #9fd6a0; }
+        .rarity-rare { border-color: #3f6fa5; color: #8fbdf0; }
+        .rarity-very-rare { border-color: #7a4fa5; color: #c9a6f0; }
+        .rarity-legendary { border-color: #b8862f; color: #f0c874; }
+        .rarity-artifact { border-color: #c05050; color: #ff9a8f; }
+        .rarity-divine-arm { border-color: #d4a017; color: #ffe08a; }
+
+        .source-tag { color: #9aa7b5; }
+
+        .recipe-badge {
+            padding: 1px 7px;
+            border-radius: 10px;
+            background-color: #3a3220;
+            border: 1px solid #b8862f;
+            color: #e8c97a;
+            font-size: 0.7rem;
+        }
+
+        /* ---------- Editor ---------- */
+        .editor-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #333;
+        }
+
+        .editor-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0 0;
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .editor-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+
+        .template-copy-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .template-picker { position: relative; }
+        #template-search { width: 240px; max-width: 100%; }
+
+        .template-options {
+            position: absolute;
+            z-index: 20;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            max-width: min(360px, 80vw);
+            max-height: 240px;
+            overflow-y: auto;
+            background-color: #1b1b1b;
+            border: 1px solid #444;
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+            padding: 4px;
+        }
+
+        .template-options .template-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 6px 8px;
+        }
+
+        .template-options .template-option:hover,
+        .template-options .template-option:focus-visible,
+        .template-options .template-option.is-active {
+            background-color: #26323f;
+            border-color: #3f6fa5;
+            outline: none;
+        }
+
+        .template-options .template-option.is-selected { background-color: #3a3220; }
+
+        .template-option-name { display: block; color: #e0e0e0; font-size: 0.85rem; }
+        .template-option-meta { display: block; color: #9aa7b5; font-size: 0.72rem; }
+
+        .template-options-empty {
+            color: #888;
+            font-size: 0.82rem;
+            margin: 0;
+            padding: 6px 8px;
+        }
+
+        .recipe-field {
+            border: 1px solid #2f2f2f;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin: 0 0 14px;
+        }
+
+        .recipe-field legend {
+            color: #e8c97a;
+            padding: 0 6px;
+            font-size: 0.95rem;
+        }
+
+        .field-hint { color: #888; font-weight: normal; font-size: 0.8rem; }
+
+        .material-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .material-field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 0 1 auto;
+        }
+
+        .material-field > span { font-size: 0.75rem; color: #999; }
+
+        .material-field.grow { flex: 1 1 160px; min-width: 120px; }
+        .material-field.amount-field { flex: 0 0 80px; }
+        .amount-input { width: 80px; }
+        .material-field.grade-field { flex: 0 0 120px; }
+
+        .material-add-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .material-choice-group,
+        .tool-choice-group {
+            flex: 1 1 100%;
+            border: 1px dashed #46586b;
+            border-radius: 8px;
+            padding: 10px 12px;
+            background-color: #1b2229;
+        }
+
+        .material-choice-group { margin-bottom: 10px; }
+
+        .material-choice-header,
+        .tool-choice-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .choice-label {
+            color: #e8c97a;
+            font-size: 0.82rem;
+        }
+
+        .choice-or {
+            color: #8aa4bb;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin: 2px 0 6px;
+        }
+
+        .material-choice-options,
+        .tool-choice-options {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .material-choice-options .material-row { margin-bottom: 0; }
+
+        .material-choice-group > .small,
+        .tool-choice-group > .small { margin-top: 8px; }
+
+        .tool-choice-option { display: flex; align-items: center; gap: 8px; }
+        .tool-choice-option input,
+        .tool-choice-option select { flex: 1 1 auto; min-width: 0; }
+
+        .tag-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+            min-height: 24px;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background-color: #26323f;
+            border: 1px solid #3f6fa5;
+            border-radius: 12px;
+            padding: 2px 4px 2px 10px;
+            font-size: 0.82rem;
+        }
+
+        .tag-remove {
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            line-height: 1;
+            border-radius: 50%;
+            border: none;
+            background-color: transparent;
+            color: #cbd6e2;
+            font-size: 0.9rem;
+        }
+
+        .tag-remove:hover { background-color: #5a1f1f; color: #fff; }
+
+        .tags-empty { color: #777; font-size: 0.82rem; }
+
+        .tag-add-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag-add-row input { flex: 1 1 160px; min-width: 0; }
+        .tag-add-row select { flex: 0 1 230px; min-width: 0; max-width: 100%; }
+
+        .inline-field { display: flex; align-items: center; gap: 8px; }
+        .inline-field .unit { color: #aaa; }
+        #gold-input { width: 160px; }
+
+        .empty-note { color: #888; margin: 0; }
+        .empty-note.error { color: #ff8a80; }
+
+        /* ---------- Custom materials ---------- */
+        .panel-note { color: #999; font-size: 0.85rem; margin: 0 0 12px; }
+
+        .custom-material-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .custom-material-form .material-field.grow { flex: 1 1 260px; min-width: 180px; }
+
+        .custom-materials-list { display: flex; flex-direction: column; gap: 6px; }
+
+        .custom-material-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background-color: #1e1e1e;
+            border: 1px solid #2f2f2f;
+            border-radius: 6px;
+            padding: 7px 12px;
+        }
+
+        .custom-material-row-main {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .custom-material-name { font-weight: 600; overflow-wrap: anywhere; }
+
+        .category-tag {
+            padding: 1px 8px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            font-size: 0.72rem;
+            color: #ccc;
+        }
+
+        .custom-tag {
+            padding: 1px 7px;
+            border-radius: 10px;
+            border: 1px solid #b8862f;
+            background-color: #3a3220;
+            color: #e8c97a;
+            font-size: 0.7rem;
+        }
+
+        /* ---------- Authored recipes ---------- */
+        .count-badge {
+            display: inline-block;
+            background-color: #26323f;
+            border: 1px solid #3f6fa5;
+            border-radius: 10px;
+            padding: 1px 9px;
+            font-size: 0.8rem;
+            color: #cbd6e2;
+            vertical-align: middle;
+        }
+
+        #recipes-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .recipe-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background-color: #1e1e1e;
+            border: 1px solid #2f2f2f;
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .recipe-row-title {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .recipe-row-name { font-weight: 600; }
+        .recipe-row-summary { color: #999; font-size: 0.82rem; margin-top: 2px; }
+        .recipe-row-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+        @media (max-width: 860px) {
+            body { padding: 14px; }
+            .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+            .item-list { max-height: 45vh; }
+            .recipe-row { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="page-header">
+        <div class="page-heading">
+            <h1>Recipe Crafter</h1>
+            <p class="page-subtitle">Build crafting recipes for compendium items and export them for integration into the official crafting-recipes data file.</p>
+        </div>
+        <a class="back-button" href="experimental.html" aria-label="Back to Experimental">&larr; Back</a>
+    </header>
+
+    <section class="toolbar" aria-label="Recipe data actions">
+        <div class="toolbar-group">
+            <button id="btn-import" type="button">Import file&hellip;</button>
+            <input id="file-import" type="file" accept=".json,application/json" hidden>
+            <button id="btn-export" type="button">Export file</button>
+            <button id="btn-commit" type="button">Commit to master</button>
+            <button id="btn-load-master" type="button">Load master</button>
+            <button id="btn-clear" type="button">Clear working set</button>
+        </div>
+        <div class="toolbar-status" id="sync-status" aria-live="polite"></div>
+        <div class="toolbar-status" id="toolbar-status" role="status" aria-live="polite"></div>
+    </section>
+
+    <nav class="page-tabs" role="tablist" aria-label="Recipe Crafter sections">
+        <button id="tab-builder" type="button" class="page-tab is-active" role="tab" aria-selected="true" aria-controls="tab-panel-builder">Recipe Builder</button>
+        <button id="tab-custom-materials" type="button" class="page-tab" role="tab" aria-selected="false" aria-controls="tab-panel-custom-materials" tabindex="-1">Custom Materials</button>
+    </nav>
+
+    <div id="tab-panel-builder" role="tabpanel" aria-labelledby="tab-builder">
+    <main class="workspace-grid">
+        <section class="panel" id="picker-panel" aria-label="Compendium items">
+            <h2>Compendium Items</h2>
+            <div class="picker-controls">
+                <input id="item-search" type="search" placeholder="Search items&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search compendium items">
+                <select id="rarity-filter" aria-label="Filter by rarity"></select>
+            </div>
+            <p class="picker-count" id="picker-count"></p>
+            <div class="item-list" id="item-list" role="listbox" aria-label="Compendium items"></div>
+        </section>
+
+        <section class="panel" id="editor-panel" aria-label="Recipe editor">
+            <p id="editor-empty" class="empty-note">Select an item from the compendium to build its recipe.</p>
+
+            <div id="editor" hidden>
+                <div class="editor-header">
+                    <div>
+                        <h2 id="editor-title"></h2>
+                        <p class="editor-meta" id="editor-meta"></p>
+                    </div>
+                    <div class="editor-actions">
+                        <button id="btn-save-recipe" type="button">Add recipe</button>
+                        <div class="template-copy-controls">
+                            <div class="template-picker" id="template-picker">
+                                <input id="template-search" type="search" placeholder="Search recipe templates&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="Search recipes to copy template from" aria-expanded="false" aria-controls="template-options" aria-autocomplete="list">
+                                <div id="template-options" class="template-options" role="listbox" aria-label="Recipe templates" hidden></div>
+                            </div>
+                            <button id="btn-copy-template" type="button" title="Select a recipe template first" disabled>Copy template</button>
+                        </div>
+                        <button id="btn-delete-recipe" type="button" class="danger" hidden>Delete recipe</button>
+                    </div>
+                </div>
+
+                <fieldset class="recipe-field">
+                    <legend>Crafting Materials <span class="field-hint">(optional, up to 7 entries)</span></legend>
+                    <div id="materials-list"></div>
+                    <div class="material-add-actions">
+                        <button id="btn-add-material" type="button" class="small">+ Add material</button>
+                        <button id="btn-add-material-choice" type="button" class="small">+ Add material choice</button>
+                    </div>
+                </fieldset>
+
+                <fieldset class="recipe-field">
+                    <legend>Tool Requirements <span class="field-hint">(optional)</span></legend>
+                    <div class="tag-input" id="tools-tags"></div>
+                    <div class="tag-add-row">
+                        <select id="tool-select" aria-label="Add tool from compendium items"></select>
+                        <input id="tool-input" type="text" placeholder="Add a custom tool&hellip;" aria-label="Add a custom tool requirement">
+                        <button id="btn-add-tool" type="button" class="small">Add</button>
+                        <button id="btn-add-tool-choice" type="button" class="small">+ Add tool choice</button>
+                    </div>
+                </fieldset>
+
+                <fieldset class="recipe-field">
+                    <legend>Gold Requirement <span class="field-hint">(optional)</span></legend>
+                    <div class="inline-field">
+                        <input id="gold-input" type="number" min="0" step="1" placeholder="e.g. 250" aria-label="Gold requirement">
+                        <span class="unit">gp</span>
+                    </div>
+                </fieldset>
+
+                <fieldset class="recipe-field">
+                    <legend>Class Requirements <span class="field-hint">(optional)</span></legend>
+                    <div class="tag-input" id="classes-tags"></div>
+                    <div class="tag-add-row">
+                        <select id="class-select" aria-label="Add class from character creator list"></select>
+                        <input id="class-input" type="text" placeholder="Add a custom class&hellip;" aria-label="Add a custom class requirement">
+                        <button id="btn-add-class" type="button" class="small">Add</button>
+                    </div>
+                </fieldset>
+            </div>
+        </section>
+    </main>
+
+    <section class="panel" id="recipes-panel" aria-label="Authored recipes">
+        <h2>Authored Recipes <span class="count-badge" id="recipes-count">0</span></h2>
+        <div id="recipes-list"></div>
+    </section>
+    </div>
+
+    <section class="panel" id="tab-panel-custom-materials" role="tabpanel" aria-labelledby="tab-custom-materials" hidden>
+        <h2>Custom Materials <span class="count-badge" id="custom-materials-count">0</span></h2>
+        <p class="panel-note">Add crafting materials that are not in the built-in lists. They are appended to the end of their category in the recipe material dropdowns and saved with the working set, master, and exports.</p>
+        <form id="custom-material-form" class="custom-material-form" novalidate>
+            <label class="material-field">
+                <span>Category</span>
+                <select id="custom-material-category" aria-label="Custom material category"></select>
+            </label>
+            <label class="material-field grow">
+                <span>Material name</span>
+                <input id="custom-material-name" type="text" placeholder="e.g. Moonstone Dust" autocomplete="off" maxlength="120" aria-label="Custom material name">
+            </label>
+            <button id="btn-add-custom-material" type="submit" class="small">Add custom material</button>
+        </form>
+        <div class="custom-materials-list" id="custom-materials-list"></div>
+    </section>
+
+    <script src="js/crafting_data.js"></script>
+    <script src="js/recipe_crafter.js"></script>
+</body>
+</html>
