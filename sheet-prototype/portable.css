@@ -234,3 +234,43 @@ body.nat1-sheet-pinned.nat1-sheet-layout-custom-ancest #description-panel,
 body.nat1-sheet-pinned.nat1-sheet-layout-custom-ancest #summary-panel{position:static;width:auto;max-width:800px;max-height:none;margin:0 auto 20px;}
 body.nat1-sheet-pinned-left.nat1-sheet-layout-custom-ancest .popup-overlay{left:var(--nat1-sheet-width);right:0;width:auto;}
 body.nat1-sheet-pinned-right.nat1-sheet-layout-custom-ancest .popup-overlay{right:var(--nat1-sheet-width);left:0;width:auto;}
+<<<<<<< HEAD
+
+/* Pinned navbar: the search bar drops below the main links row, and the theme
+   picker shrinks into whatever horizontal space remains on the links row. */
+@media screen and (min-width: 992px) {
+  body.nat1-sheet-pinned #navbar.page__nav-inner {
+    grid-template-columns: repeat(6, max-content) minmax(0, 1fr);
+  }
+  body.nat1-sheet-pinned #navbar.page__nav-inner > li.navbar-theme-picker {
+    grid-column: 7;
+    grid-row: 1 / span 2;
+    justify-self: stretch;
+    justify-content: flex-end;
+    min-width: 0;
+    max-width: 100%;
+    gap: 6px;
+  }
+  body.nat1-sheet-pinned #navbar .navbar-theme-picker label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.nat1-sheet-pinned #navbar .navbar-theme-picker select {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: min(180px, 100%);
+  }
+  body.nat1-sheet-pinned #navbar.page__nav-inner > .omni__wrp-input {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+}
+=======
+>>>>>>> 3e933b3dbaf896073445a7dedf61c4532232f23c

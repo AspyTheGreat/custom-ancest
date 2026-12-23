@@ -4363,6 +4363,17 @@ async function importJson() {
   inp.click();
 }
 
+async function applyCustomAncestryImport(raw) {
+  if (!isCustomAncestryJson(raw)) return false;
+  const result = addEntryToCharacter(character, 'race', customAncestryToRace(raw));
+  character = applyCharacterDefaults(result.character);
+  capCurrentHp(character);
+  character.updatedAt = new Date().toISOString();
+  await persist();
+  render();
+  return true;
+}
+
 async function importCustomAncestry() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
@@ -4371,12 +4382,7 @@ async function importCustomAncestry() {
     let raw;
     try { raw = JSON.parse(await file.text()); } catch (e) { window.alert(`Could not import "${file.name}": not valid JSON.`); return; }
     if (!isCustomAncestryJson(raw)) { window.alert(`Could not import "${file.name}": not a valid custom-ancestry JSON file.`); return; }
-    const result = addEntryToCharacter(character, 'race', customAncestryToRace(raw));
-    character = applyCharacterDefaults(result.character);
-    capCurrentHp(character);
-    character.updatedAt = new Date().toISOString();
-    await persist();
-    render();
+    await applyCustomAncestryImport(raw);
   };
   inp.click();
 }
@@ -4479,10 +4485,22 @@ function startCreator() {
   document.getElementById('sheet-vault-close').addEventListener('click', () => {
     document.getElementById('sheet-vault-dialog').close();
   });
-  window.addEventListener('message', (event) => {
-    if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
-        event.data?.type !== 'nat1:sheet-save') return;
-    withVaultBusy(saveCurrentToVault);
+  window.addEventListener('message', async (event) => {
+    if (window.parent === window || event.source !== window.parent || event.origin !== location.origin) return;
+    if (event.data?.type === 'nat1:sheet-save') {
+      withVaultBusy(saveCurrentToVault);
+      return;
+    }
+    if (event.data?.type !== 'nat1:import-custom-ancestry') return;
+    let ok = false;
+    try {
+      ok = await applyCustomAncestryImport(event.data.payload);
+    } catch (error) {
+      console.error('Failed to import custom ancestry from the builder.', error);
+    }
+    try {
+      event.source.postMessage({ type: 'nat1:import-custom-ancestry-result', ok }, event.origin);
+    } catch (error) { /* parent unavailable */ }
   });
   // Try to flush a pending debounced save when the creator is hidden or closed.
   document.addEventListener('visibilitychange', () => {

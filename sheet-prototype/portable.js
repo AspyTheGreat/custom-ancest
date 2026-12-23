@@ -426,6 +426,19 @@ function forwardToSheet(message) {
   } catch (e) { /* never break host */ }
 }
 
+/** Queue a message for the active embedded character sheet, loading it if needed. */
+export function sendToSheet(message) {
+  try {
+    if (!isTagActive()) return false;
+    if (!document.getElementById('nat1-portable-tab')) initPortableSheet();
+    if (!portableSheetSrc) return false;
+    forwardToSheet(message);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function setupSheetReady() {
   if (sheetReadySetup) return;
   sheetReadySetup = true;

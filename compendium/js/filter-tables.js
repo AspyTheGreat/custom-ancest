@@ -21,7 +21,8 @@ class PageFilterTables extends PageFilterBase {
 	}
 
 	static _sourceSelFn (val) {
-		return val === Parser.SRC_N1HB || (!SourceUtil.isNonstandardSource(val) && !SourceUtil.isAdventure(val));
+		return val === Parser.SRC_N1HB
+			|| (!PageFilterBase.isDefaultDeselectedSource(val) && !SourceUtil.isNonstandardSource(val) && !SourceUtil.isAdventure(val));
 	}
 	// endregion
 
