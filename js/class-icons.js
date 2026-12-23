@@ -407,16 +407,8 @@
   document.addEventListener("click", event => {
     const icon = event.target.closest(".class-icon.is-enlargeable");
     if (icon) {
-<<<<<<< HEAD
       event.preventDefault();
       event.stopPropagation();
-=======
-<<<<<<< HEAD
-      event.preventDefault();
-      event.stopPropagation();
-=======
->>>>>>> 3e933b3dbaf896073445a7dedf61c4532232f23c
->>>>>>> 749fa8eda7c1b4c05f00b116df2ddb3a60265e6f
       openLightbox(icon);
       return;
     }
@@ -427,15 +419,7 @@
     ) {
       closeLightbox();
     }
-<<<<<<< HEAD
   }, true);
-=======
-<<<<<<< HEAD
-  }, true);
-=======
-  });
->>>>>>> 3e933b3dbaf896073445a7dedf61c4532232f23c
->>>>>>> 749fa8eda7c1b4c05f00b116df2ddb3a60265e6f
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
