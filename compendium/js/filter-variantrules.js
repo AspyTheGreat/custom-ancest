@@ -17,7 +17,9 @@ class PageFilterVariantRules extends PageFilterBase {
 	}
 
 	static getConsolidatedSource (rule) {
-		return rule.source === Parser.SRC_AGI ? Parser.SRC_AGI : Parser.SRC_WOTC;
+		return rule.source === Parser.SRC_AGI || rule.source === Parser.SRC_N1HB
+			? rule.source
+			: Parser.SRC_WOTC;
 	}
 
 	static mutateForFilters (rule) {

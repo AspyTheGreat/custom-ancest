@@ -240,6 +240,7 @@ export class FilterBox extends ProxyBase {
 				const {isPrereleaseDefaultHidden, isBrewDefaultHidden} = this._meta;
 				if (isPrereleaseDefaultHidden || isBrewDefaultHidden) {
 					const selFnAlt = (val) => {
+						if (PageFilterBase.isDefaultDeselectedSource(val)) return false;
 						return PageFilterBase.defaultSourceSelFnStandardPartnered(val)
 							|| SourceUtil.getFilterGroup(val) === SourceUtil.FILTER_GROUP_UNIVERSES_BEYOND
 							|| (SourceUtil.getFilterGroup(val) === SourceUtil.FILTER_GROUP_PRERELEASE && !isPrereleaseDefaultHidden)

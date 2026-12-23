@@ -3759,6 +3759,7 @@ Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AU] = "AU";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AUD] = "AUD";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_WoW] = "WoW";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_ICC] = "ICC";
+Parser.SOURCE_JSON_TO_ABV[Parser.SRC_N1HB] = "N1HB";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_AGI] = "AGI";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_TCT] = "TCT";
 Parser.SOURCE_JSON_TO_ABV[Parser.SRC_DRK] = "DRK";

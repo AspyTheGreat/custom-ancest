@@ -3,7 +3,16 @@ import {MISC_FILTER_VALUE__BASIC_RULES_2014, MISC_FILTER_VALUE__BASIC_RULES_2024
 
 /** @abstract */
 export class PageFilterBase {
+	// Sources which are always deselected by default, regardless of their filter group.
+	static _DEFAULT_DESELECTED_SOURCES = new Set([Parser.SRC_WoW]);
+
+	static isDefaultDeselectedSource (val) {
+		return this._DEFAULT_DESELECTED_SOURCES.has(val);
+	}
+
 	static defaultSourceSelFn (val) {
+		if (PageFilterBase.isDefaultDeselectedSource(val)) return false;
+
 		// Assume the user wants to select their loaded homebrew/prerelease content by default
 		// Overridden by the options:
 		//   - "Deselect Prerelease Content Sources by Default"
