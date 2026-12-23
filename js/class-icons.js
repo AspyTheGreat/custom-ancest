@@ -407,11 +407,8 @@
   document.addEventListener("click", event => {
     const icon = event.target.closest(".class-icon.is-enlargeable");
     if (icon) {
-<<<<<<< HEAD
       event.preventDefault();
       event.stopPropagation();
-=======
->>>>>>> 3e933b3dbaf896073445a7dedf61c4532232f23c
       openLightbox(icon);
       return;
     }
@@ -422,11 +419,7 @@
     ) {
       closeLightbox();
     }
-<<<<<<< HEAD
   }, true);
-=======
-  });
->>>>>>> 3e933b3dbaf896073445a7dedf61c4532232f23c
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
