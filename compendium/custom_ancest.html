@@ -108,6 +108,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             background-color: rgba(51,51,51,0.85);
         }
 
+        .custom-select-dropdown > .dropdown-content {
+            top: auto;
+            bottom: 100%;
+            margin-bottom: 4px;
+        }
+
         .show { display: block; }
 
         select, .my-button {
@@ -136,6 +142,24 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             align-items: center;
             gap: 10px;
             margin-bottom: 10px;
+        }
+        .primary-race-field {
+            margin-bottom: 6px;
+        }
+        .primary-race-count {
+            width: 80px;
+            background-color: rgba(60,60,60,0.8);
+            color: white;
+            border: 1px solid #747474;
+            padding: 8px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        #prereq-warning-details {
+            font-weight: normal;
+            font-size: 12px;
+            margin-top: 4px;
+            color: #ffb3b3;
         }
         #summary-panel {
     position: fixed;
@@ -370,7 +394,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </div>
     </div>
 
-    <div id="prereq-warning" style="display: none; color: #ff4444; font-weight: bold; font-size: 14px; text-align: center; margin-top: 8px; margin-bottom: 4px;">This race is not viable</div>
+    <div id="prereq-warning" style="display: none; color: #ff4444; font-weight: bold; font-size: 14px; text-align: center; margin-top: 8px; margin-bottom: 4px;">
+        <span>This ancestry is not viable</span>
+        <div id="prereq-warning-details"></div>
+    </div>
 
 </div>
 
@@ -409,7 +436,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <div id="summary-panel">
     <h3>Selected Attributes</h3>
 
-    <div><strong>Primary Race:</strong><ul id="summary-primary-race"></ul></div>
+    <div><strong>Primary Races:</strong><ul id="summary-primary-race"></ul></div>
     <div><strong>Creature Type:</strong><ul id="summary-creature-type"></ul></div>
     <div><strong>Size:</strong><ul id="summary-size"></ul></div>
     <div><strong>Speed:</strong><ul id="summary-speed"></ul></div>
@@ -518,8 +545,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </div>
 
         <div class="control-group">
-            <label>Primary Race:</label>
-            <select id="primary-race" onchange="updateValue(); updatePrimaryRaceDesc();">
+            <label for="primary-race-count">Number of Primary Races:</label>
+            <input type="number" id="primary-race-count" class="primary-race-count" value="2" min="1" max="50" step="1" oninput="updatePrimaryRaceCount()" onchange="updatePrimaryRaceCount(true)" aria-label="Number of primary races">
+        </div>
+
+        <div id="primary-race-fields">
+            <div class="control-group primary-race-field">
+                <label for="primary-race">Primary Race 1:</label>
+                <select id="primary-race" class="primary-race-select" onchange="updateValue(); updatePrimaryRaceDesc();">
                 <option value="" data-desc="Primary race works as prerequisites for racial features and feats.">Select a Race</option>
                 <option>Aarakocra</option>
                 <option>Aasimar</option>
@@ -572,9 +605,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <option>Vermkin</option>
                 <option>Warforged</option>
                 <option>Yuan-ti</option>
-            </select>
-            <div id="primary-race-desc" style="font-size: 12px; color: #f8f8f8; margin-top: 5px;"></div>
+                </select>
+            </div>
         </div>
+        <div id="primary-race-desc" style="font-size: 12px; color: #f8f8f8; margin-top: 5px; white-space: pre-line;"></div>
     </div>
 
     <div class="section">
@@ -1433,11 +1467,113 @@ function updateCreatureTypeDesc() {
     document.getElementById("creature-type-desc").innerText = desc || "";
 }
 
-function updatePrimaryRaceDesc() {
-    const select = document.getElementById("primary-race");
-    const text = select.options[select.selectedIndex]?.text || "";
-    document.getElementById("primary-race-desc").innerText = text ? "Selected: " + text : "";
+const DEFAULT_PRIMARY_RACES = 2;
+const MIN_PRIMARY_RACES = 1;
+const MAX_PRIMARY_RACES = 50;
+let primaryRaceOptionTemplate = null;
+
+function getPrimaryRaceSelects() {
+    return Array.from(document.querySelectorAll("#primary-race-fields .primary-race-select"));
 }
+
+function getPrimaryRaces() {
+    return getPrimaryRaceSelects()
+        .map(sel => sel.value.trim())
+        .filter(Boolean);
+}
+
+function clampPrimaryRaceCount(value) {
+    const count = parseInt(value, 10);
+    if (!Number.isFinite(count)) return DEFAULT_PRIMARY_RACES;
+    return Math.min(MAX_PRIMARY_RACES, Math.max(MIN_PRIMARY_RACES, count));
+}
+
+function getPrimaryRaceOptionTemplate() {
+    if (!primaryRaceOptionTemplate) {
+        const base = document.getElementById("primary-race");
+        primaryRaceOptionTemplate = base
+            ? Array.from(base.options).map(opt => opt.cloneNode(true))
+            : [];
+    }
+    return primaryRaceOptionTemplate;
+}
+
+function renderPrimaryRaceSlots(count, values) {
+    const container = document.getElementById("primary-race-fields");
+    if (!container) return;
+
+    const template = getPrimaryRaceOptionTemplate();
+    const currentValues = Array.isArray(values)
+        ? values
+        : getPrimaryRaceSelects().map(sel => sel.value);
+
+    container.innerHTML = "";
+
+    for (let i = 0; i < count; i++) {
+        const field = document.createElement("div");
+        field.className = "control-group primary-race-field";
+
+        const selectId = i === 0 ? "primary-race" : "primary-race-" + (i + 1);
+        const label = document.createElement("label");
+        label.htmlFor = selectId;
+        label.textContent = "Primary Race " + (i + 1) + ":";
+
+        const select = document.createElement("select");
+        select.id = selectId;
+        select.className = "primary-race-select";
+        select.setAttribute("data-primary-race-index", String(i + 1));
+        template.forEach(opt => select.appendChild(opt.cloneNode(true)));
+
+        const wanted = currentValues[i];
+        if (wanted !== undefined && Array.from(select.options).some(opt => opt.value === wanted)) {
+            select.value = wanted;
+        }
+
+        select.addEventListener("change", () => {
+            updateValue();
+            updatePrimaryRaceDesc();
+        });
+
+        field.appendChild(label);
+        field.appendChild(select);
+        container.appendChild(field);
+    }
+}
+
+function updatePrimaryRaceCount(commit) {
+    const input = document.getElementById("primary-race-count");
+    if (!input) return;
+
+    const raw = input.value.trim();
+    if (!commit && !/^\d+$/.test(raw)) return;
+
+    const count = clampPrimaryRaceCount(raw);
+    if (commit) input.value = String(count);
+
+    renderPrimaryRaceSlots(count, getPrimaryRaceSelects().map(sel => sel.value));
+    updateValue();
+    updatePrimaryRaceDesc();
+}
+
+function updatePrimaryRaceDesc() {
+    const lines = getPrimaryRaceSelects()
+        .map((select, index) => {
+            if (!select.value.trim()) return "";
+            const text = select.options[select.selectedIndex]?.text || "";
+            return text ? "Primary Race " + (index + 1) + ": " + text : "";
+        })
+        .filter(Boolean);
+
+    document.getElementById("primary-race-desc").innerText = lines.join("\n");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("primary-race-count");
+    const count = clampPrimaryRaceCount(input ? input.value : DEFAULT_PRIMARY_RACES);
+    if (input) input.value = String(count);
+    renderPrimaryRaceSlots(count, []);
+    updatePrimaryRaceDesc();
+});
 
 function updateSpellcastingDesc() {
     const select = document.getElementById("racial-spellcasting");
@@ -1564,8 +1700,21 @@ function updateAllDescriptions() {
     let hasSpellcasting = false;
 
     // BASIC STATISTICS
+    const primaryRaceDescs = [];
+    getPrimaryRaceSelects().forEach(select => {
+        const opt = select.options[select.selectedIndex];
+        const desc = opt ? opt.getAttribute("data-desc") : "";
+        if (desc && !primaryRaceDescs.includes(desc)) primaryRaceDescs.push(desc);
+    });
+    primaryRaceDescs.forEach(desc => {
+        if (!hasBasicStats) {
+            addHeader("Basic Statistics");
+            hasBasicStats = true;
+        }
+        addDesc(desc);
+    });
+
     const basicSelects = [
-        "primary-race",
         "creature-type",
         "creature-speed",
         "creature-natural-armor",
@@ -1672,7 +1821,7 @@ function copySummary() {
     let text = "=== Custom Ancestry Summary ===\n\n";
 
      const sections = [
-    ["Primary Race", "summary-primary-race"],
+    ["Primary Races", "summary-primary-race"],
     ["Creature Type", "summary-creature-type"],
     ["Size", "summary-size"],
     ["Speed", "summary-speed"],
@@ -1786,19 +1935,30 @@ if (selectedWeapon) {
 
         // per-element prerequisite check. data-prereq = primary-race list (|); data-requires-dragonmark;
         // data-requires-size (e.g. "Small"). If BOTH race + size are present, EITHER satisfies (or).
-        function elementPrereqConflict(el, primaryRace, dragonmarkOk) {
-            if (el.getAttribute("data-requires-dragonmark") === "true" && !dragonmarkOk) return true;
+        function getPrereqConflictReason(el, primaryRaces, dragonmarkOk) {
+            if (el.getAttribute("data-requires-dragonmark") === "true" && !dragonmarkOk) {
+                return "Requires a dragonmark spell list to be selected.";
+            }
             const reqSize = el.getAttribute("data-requires-size");
             const prereq = el.getAttribute("data-prereq");
             const sizeOk = reqSize == null || creatureSizeMatches(reqSize);
             let raceOk = true;
             if (prereq) {
                 const allowed = prereq.split("|").map(s => s.trim());
-                raceOk = allowed.includes(primaryRace);
+                raceOk = primaryRaces.some(race => allowed.includes(race));
             }
-            if (reqSize != null && prereq) return !sizeOk && !raceOk;   // size OR race
-            if (reqSize != null) return !sizeOk;
-            return !raceOk;
+            if (reqSize != null && prereq) {
+                if (sizeOk || raceOk) return "";
+                return "Requires " + reqSize.toLowerCase() + " size or a primary race: " + formatPrereq(prereq) + ".";
+            }
+            if (reqSize != null) {
+                return sizeOk ? "" : "Requires " + reqSize.toLowerCase() + " size.";
+            }
+            return raceOk ? "" : "Requires a primary race: " + formatPrereq(prereq) + ".";
+        }
+
+        function elementPrereqConflict(el, primaryRaces, dragonmarkOk) {
+            return getPrereqConflictReason(el, primaryRaces, dragonmarkOk) !== "";
         }
 
         // creature size counts as matching when "creature-size" selects that size
@@ -1826,28 +1986,26 @@ if (selectedWeapon) {
         }
 
         function validatePrerequisites() {
-            const primaryRace = document.getElementById("primary-race").value;
+            const primaryRaces = getPrimaryRaces();
             const warning = document.getElementById("prereq-warning");
+            const details = document.getElementById("prereq-warning-details");
             if (!warning) return;
 
-            let raceConflict = false;
+            const issues = [];
+            const addIssue = reason => {
+                if (reason && !issues.includes(reason)) issues.push(reason);
+            };
             const dragonmarkOk = hasDragonmarkSpellList();
 
             document.querySelectorAll('input:checked').forEach(el => {
-                if (elementPrereqConflict(el, primaryRace, dragonmarkOk)) {
-                    raceConflict = true;
-                }
+                addIssue(getPrereqConflictReason(el, primaryRaces, dragonmarkOk));
             });
 
-            if (!raceConflict) {
-                document.querySelectorAll('select').forEach(sel => {
-                    const opt = sel.options[sel.selectedIndex];
-                    if (!opt) return;
-                    if (elementPrereqConflict(opt, primaryRace, dragonmarkOk)) {
-                        raceConflict = true;
-                    }
-                });
-            }
+            document.querySelectorAll('select').forEach(sel => {
+                const opt = sel.options[sel.selectedIndex];
+                if (!opt) return;
+                addIssue(getPrereqConflictReason(opt, primaryRaces, dragonmarkOk));
+            });
 
             const groupCounts = {};
             document.querySelectorAll('input[data-exclusive]').forEach(el => {
@@ -1860,17 +2018,18 @@ if (selectedWeapon) {
                 groupCounts[group].push(el);
             });
 
-            let exclusiveConflict = false;
             for (const group in groupCounts) {
                 if (groupCounts[group].length >= 2) {
-                    exclusiveConflict = true;
+                    addIssue('Cannot combine multiple "' + group + '" options.');
                 }
             }
 
-            if (raceConflict || exclusiveConflict) {
+            if (issues.length > 0) {
                 warning.style.display = "block";
+                if (details) details.textContent = issues.join(" ");
             } else {
                 warning.style.display = "none";
+                if (details) details.textContent = "";
             }
         }
 
@@ -1912,7 +2071,7 @@ function updateFullSummary() {
         return el.options[el.selectedIndex].textContent;
     };
 
-    setSingle("summary-primary-race", getText("primary-race"));
+    setList("summary-primary-race", getPrimaryRaces());
     setSingle("summary-creature-type", getText("creature-type"));
     setSingle("summary-size", getText("creature-size"));
     setSingle("summary-speed", getText("creature-speed"));
@@ -1983,6 +2142,11 @@ function clearAll() {
     document.getElementById("creature-speed").selectedIndex = 2; // 30 ft
     document.getElementById("creature-abilityscores").selectedIndex = 2; // +1+1+1 / +2+1
 
+    // Reset primary race slots to the default count
+    const primaryRaceCountInput = document.getElementById("primary-race-count");
+    if (primaryRaceCountInput) primaryRaceCountInput.value = String(DEFAULT_PRIMARY_RACES);
+    renderPrimaryRaceSlots(DEFAULT_PRIMARY_RACES, []);
+
     // Reset all checkboxes
     document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
         cb.checked = false;
@@ -1994,6 +2158,9 @@ function clearAll() {
             rb.checked = true;
         }
     });
+
+    // Keep the custom dropdown controls in sync with the reset selects
+    syncAllCustomSelectDropdowns();
 
     // Reset language button text
     document.getElementById('language-button').textContent = "Languages: Common";
@@ -2008,6 +2175,7 @@ function clearAll() {
     updateValue();
     updateFullSummary();
     updateAllDescriptions();
+    updatePrimaryRaceDesc();
 }
 document.addEventListener("DOMContentLoaded", updateFullSummary);
 
@@ -2302,10 +2470,121 @@ function initHoverTips() {
 // Run on DOM load
 document.addEventListener("DOMContentLoaded", initHoverTips);
 
+// ==========================================================
+// HOVERABLE SELECT DROPDOWNS
+// Racial spellcasting and dragonmark spell lists are native
+// selects whose options carry descriptions. Native select option
+// popups do not receive DOM hover events, so build a hoverable
+// dropdown control that mirrors the select while leaving the
+// select as the single source of truth for form state.
+// ==========================================================
+
+const CUSTOM_SELECT_DROPDOWN_IDS = ["racial-spellcasting", "dragonmark-spells"];
+
+function syncCustomSelectDropdown(select) {
+    if (!select) return;
+    const wrapper = document.getElementById(select.id + "-dropdown");
+    if (!wrapper) return;
+
+    const option = select.options[select.selectedIndex];
+    const button = document.getElementById(select.id + "-button");
+    if (button) {
+        button.textContent = option ? option.textContent.trim() : "";
+        const desc = option ? option.getAttribute("data-desc") || "" : "";
+        if (desc) button.setAttribute("data-desc", desc);
+        else button.removeAttribute("data-desc");
+        button.setAttribute("aria-expanded", "false");
+    }
+
+    const radios = wrapper.querySelectorAll('input[type="radio"]');
+    radios.forEach((radio, index) => {
+        radio.checked = index === select.selectedIndex;
+    });
+}
+
+function syncAllCustomSelectDropdowns() {
+    CUSTOM_SELECT_DROPDOWN_IDS.forEach(id => {
+        syncCustomSelectDropdown(document.getElementById(id));
+    });
+}
+
+function selectCustomOption(selectId, optionIndex) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+
+    select.selectedIndex = optionIndex;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    syncCustomSelectDropdown(select);
+    document.querySelectorAll(".dropdown-content").forEach(menu => menu.classList.remove("show"));
+}
+
+function initCustomSelectDropdowns() {
+    CUSTOM_SELECT_DROPDOWN_IDS.forEach(selectId => {
+        const select = document.getElementById(selectId);
+        if (!select || select.dataset.customDropdownReady === "true") return;
+        select.dataset.customDropdownReady = "true";
+
+        const wrapper = document.createElement("div");
+        wrapper.id = selectId + "-dropdown";
+        wrapper.className = "dropdown custom-select-dropdown";
+
+        const menuId = selectId + "-menu";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = selectId + "-button";
+        button.className = "my-button";
+        button.setAttribute("aria-haspopup", "listbox");
+        button.setAttribute("aria-expanded", "false");
+        button.addEventListener("click", () => {
+            const menu = document.getElementById(menuId);
+            const willShow = menu ? !menu.classList.contains("show") : false;
+            document.querySelectorAll(".dropdown-content").forEach(openMenu => openMenu.classList.remove("show"));
+            if (menu) menu.classList.toggle("show", willShow);
+            button.setAttribute("aria-expanded", String(willShow));
+            hideHoverTip();
+        });
+
+        const menu = document.createElement("div");
+        menu.id = menuId;
+        menu.className = "dropdown-content";
+        menu.setAttribute("role", "listbox");
+        menu.setAttribute("aria-label", selectId === "racial-spellcasting" ? "Racial spellcasting" : "Dragonmark spell list");
+        menu.addEventListener("click", event => event.stopPropagation());
+
+        Array.from(select.options).forEach((option, index) => {
+            const label = document.createElement("label");
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = selectId + "-option";
+            radio.value = String(index);
+            radio.checked = index === select.selectedIndex;
+            const desc = option.getAttribute("data-desc");
+            if (desc) radio.setAttribute("data-desc", desc);
+            radio.addEventListener("change", () => selectCustomOption(selectId, index));
+
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(" " + option.textContent.trim()));
+            menu.appendChild(label);
+        });
+
+        wrapper.appendChild(button);
+        wrapper.appendChild(menu);
+        select.insertAdjacentElement("afterend", wrapper);
+        select.style.display = "none";
+        select.setAttribute("aria-hidden", "true");
+
+        syncCustomSelectDropdown(select);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", initCustomSelectDropdowns);
+
 function getRaceState() {
     const state = {};
     state.raceName = document.getElementById("race-name").value.trim();
-    state.primaryRace = document.getElementById("primary-race").value;
+    state.primaryRaces = getPrimaryRaces();
+    state.primaryRace = state.primaryRaces[0] || "";
+    state.primaryRaceCount = getPrimaryRaceSelects().length;
     const selects = ["creature-type","creature-size","creature-speed","creature-darkvision","creature-abilityscores","creature-natural-armor","racial-spellcasting","dragonmark-spells"];
     selects.forEach(id => {
         const el = document.getElementById(id);
@@ -2377,19 +2656,30 @@ function applyRaceState(state) {
     if (state.raceName) {
         document.getElementById("race-name").value = state.raceName;
     }
-    if (state.primaryRace) {
-        const sel = document.getElementById("primary-race");
-        for (let i = 0; i < sel.options.length; i++) {
-            if (sel.options[i].value === state.primaryRace) {
-                sel.selectedIndex = i;
-                break;
-            }
-        }
+    let primaryRaceValues = [];
+    if (Array.isArray(state.primaryRaces)) {
+        primaryRaceValues = state.primaryRaces
+            .map(value => String(value == null ? "" : value).trim())
+            .filter(Boolean);
+    } else if (state.primaryRace) {
+        primaryRaceValues = [String(state.primaryRace).trim()].filter(Boolean);
     }
+    const savedCount = Number(state.primaryRaceCount);
+    const primaryRaceCount = clampPrimaryRaceCount(
+        Number.isFinite(savedCount) && state.primaryRaceCount !== null && state.primaryRaceCount !== ""
+            ? savedCount
+            : Math.max(DEFAULT_PRIMARY_RACES, primaryRaceValues.length)
+    );
+    const countInput = document.getElementById("primary-race-count");
+    if (countInput) countInput.value = String(primaryRaceCount);
+    renderPrimaryRaceSlots(primaryRaceCount, primaryRaceValues);
     const selects = ["creature-type","creature-size","creature-speed","creature-darkvision","creature-abilityscores","creature-natural-armor","racial-spellcasting","dragonmark-spells"];
     selects.forEach(id => {
         const el = document.getElementById(id);
-        if (el && state[id] !== undefined) el.value = state[id];
+        if (el && state[id] !== undefined) {
+            el.value = state[id];
+            syncCustomSelectDropdown(el);
+        }
     });
     document.querySelectorAll('.prof-checkbox').forEach(el => {
         el.checked = state.racialProficiencies && state.racialProficiencies.includes(el.value);
@@ -2425,14 +2715,14 @@ function applyRaceState(state) {
 }
 
 function saveRace() {
-    const name = document.getElementById("race-name").value.trim() || document.getElementById("primary-race").value || "unnamed";
+    const name = document.getElementById("race-name").value.trim() || getPrimaryRaces()[0] || "unnamed";
     const state = getRaceState();
     localStorage.setItem("custom_ancestry_" + name, JSON.stringify(state));
     alert("Race '" + name + "' saved!");
 }
 
 function exportRace() {
-    const name = document.getElementById("race-name").value.trim() || document.getElementById("primary-race").value || "unnamed";
+    const name = document.getElementById("race-name").value.trim() || getPrimaryRaces()[0] || "unnamed";
     const state = getRaceState();
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
