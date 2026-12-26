@@ -158,7 +158,7 @@
 
     const found = new Map();
 
-    raw.split(/[|,]/).forEach((segment, index) => {
+    raw.split(/[|,]|\.\s*(?=Level\s*-?\s*\d)/i).forEach((segment, index) => {
       const levelMatch = segment.match(/Level\s*-?\s*(\d+)/i);
       const level = levelMatch ? parseInt(levelMatch[1], 10) : 0;
       const cls = detectClass(segment);

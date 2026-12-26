@@ -607,7 +607,7 @@ async function rebuildLevelHistory(
   const normalize = str =>
     str
       .toLowerCase()
-      .split(/[|,]/)
+      .split(/[|,]|\.\s*(?=Level\s*-?\s*\d)/i)
       .map(s => s.trim())
       .sort()
       .join("|");
@@ -674,7 +674,7 @@ function parseLevelClass(levelClassStr) {
   if (!levelClassStr || typeof levelClassStr !== "string") return [];
 
   return levelClassStr
-    .split(/[|,]/)
+    .split(/[|,]|\.\s*(?=Level\s*-?\s*\d)/i)
     .map(e => e.trim())
     .filter(Boolean)
     .map(entry => {
@@ -992,7 +992,7 @@ if (newLevelClass) {
   const normalize = str =>
     str
       .toLowerCase()
-      .split(/[|,]/)
+      .split(/[|,]|\.\s*(?=Level\s*-?\s*\d)/i)
       .map(s => s.trim())
       .sort()
       .join("|");

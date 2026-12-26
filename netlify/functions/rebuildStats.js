@@ -591,7 +591,7 @@ function parseLevelClass(
 
   return levelClassStr
 
-    .split(/[,|]/)
+    .split(/[|,]|\.\s*(?=Level\s*-?\s*\d)/i)
 
     .map(entry => entry.trim())
 

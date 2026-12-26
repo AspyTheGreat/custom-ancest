@@ -2955,7 +2955,7 @@ function parseLevelClass(levelClassStr) {
 
   return levelClassStr
     // ✅ split on comma OR pipe
-    .split(/[,|]/)
+    .split(/[|,]|\.\s*(?=Level\s*-?\s*\d)/i)
     .map(entry => entry.trim())
     .filter(Boolean)
     .map(entry => {
