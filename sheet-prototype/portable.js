@@ -13,6 +13,10 @@ const LEGACY_SHEET_KEY = 'nat1.characterCreator.sheet';
 const FOOTER_KEY = 'nat1.characterCreator.footerSheet';
 const PIN_KEY = 'nat1.characterCreator.pinned';
 const SIDE_KEY = 'nat1.characterCreator.pinnedSide';
+const WIDTH_KEY = 'nat1.characterCreator.pinnedWidth';
+const MIN_SHEET_WIDTH = 280;
+const MIN_PAGE_WIDTH = 280;
+const KEYBOARD_RESIZE_STEP = 24;
 const LEAVE_WARNING = 'You are in character-creation mode. Leaving the compendium may erase your character sheet data. Leave anyway?';
 
 export function isLoggedIn() {
@@ -51,6 +55,7 @@ let minimizeTimer = null;
 // remembered so the next creator session keeps the same layout.
 let pinned = false;
 let pinnedSide = 'left';
+let pinnedWidth = null; // px; null means default split (half of viewport)
 let prePinGeometry = null;
 
 function readPinState() {
@@ -58,6 +63,8 @@ function readPinState() {
     pinned = localStorage.getItem(PIN_KEY) === 'true';
     const side = localStorage.getItem(SIDE_KEY);
     if (side === 'left' || side === 'right') pinnedSide = side;
+    const width = parseFloat(localStorage.getItem(WIDTH_KEY));
+    pinnedWidth = Number.isFinite(width) && width > 0 ? width : null;
   } catch (e) { /* storage unavailable */ }
 }
 
@@ -65,7 +72,25 @@ function persistPinState() {
   try {
     localStorage.setItem(PIN_KEY, pinned ? 'true' : 'false');
     localStorage.setItem(SIDE_KEY, pinnedSide);
+    if (pinnedWidth == null) localStorage.removeItem(WIDTH_KEY);
+    else localStorage.setItem(WIDTH_KEY, String(pinnedWidth));
   } catch (e) { /* storage unavailable */ }
+}
+
+function getViewportWidth() {
+  return document.documentElement.clientWidth || window.innerWidth || 0;
+}
+
+function getPinnedWidthBounds(viewportWidth) {
+  const half = Math.floor(viewportWidth / 2);
+  const min = Math.min(MIN_SHEET_WIDTH, half);
+  const max = Math.max(min, viewportWidth - Math.min(MIN_PAGE_WIDTH, half));
+  return {min, max};
+}
+
+function clampPinnedWidth(width, viewportWidth) {
+  const {min, max} = getPinnedWidthBounds(viewportWidth);
+  return Math.round(Math.min(Math.max(width, min), max));
 }
 
 // Compendium pages use a few different layout shells. Detect which one is present
@@ -87,11 +112,69 @@ function updatePinnedPageMetrics() {
   body.style.removeProperty('--nat1-sheet-width');
   if (!pinned) return;
 
-  const viewportWidth = document.documentElement.clientWidth || window.innerWidth || 0;
-  const half = Math.max(0, Math.round(viewportWidth / 2));
+  const viewportWidth = getViewportWidth();
+  const width = clampPinnedWidth(pinnedWidth == null ? Math.round(viewportWidth / 2) : pinnedWidth, viewportWidth);
   body.classList.add('nat1-sheet-pinned');
   body.classList.add(pinnedSide === 'right' ? 'nat1-sheet-pinned-right' : 'nat1-sheet-pinned-left');
-  body.style.setProperty('--nat1-sheet-width', `${half}px`);
+  body.style.setProperty('--nat1-sheet-width', `${width}px`);
+
+  const divider = document.getElementById('nat1-portable-divider');
+  if (divider) {
+    const {min, max} = getPinnedWidthBounds(viewportWidth);
+    divider.setAttribute('aria-valuemin', String(min));
+    divider.setAttribute('aria-valuemax', String(max));
+    divider.setAttribute('aria-valuenow', String(width));
+  }
+}
+
+// Draggable separator between the pinned sheet and the compendium page.
+function bindPinnedDivider(divider) {
+  let drag = null;
+
+  const applyWidth = (rawWidth) => {
+    const viewportWidth = getViewportWidth();
+    pinnedWidth = clampPinnedWidth(rawWidth, viewportWidth);
+    updatePinnedPageMetrics();
+  };
+
+  divider.addEventListener('pointerdown', (evt) => {
+    if (evt.button !== 0 || !pinned) return;
+    const viewportWidth = getViewportWidth();
+    const startWidth = clampPinnedWidth(pinnedWidth == null ? Math.round(viewportWidth / 2) : pinnedWidth, viewportWidth);
+    drag = {pointerId: evt.pointerId, startX: evt.clientX, startWidth};
+    divider.setPointerCapture(evt.pointerId);
+    document.body.classList.add('nat1-sheet-resizing');
+    evt.preventDefault();
+  });
+
+  divider.addEventListener('pointermove', (evt) => {
+    if (!drag || evt.pointerId !== drag.pointerId) return;
+    const dx = evt.clientX - drag.startX;
+    // The divider sits on the inner edge of the sheet, so moving it right grows a
+    // left-pinned sheet and shrinks a right-pinned one.
+    applyWidth(pinnedSide === 'right' ? drag.startWidth - dx : drag.startWidth + dx);
+  });
+
+  const stopDragging = (evt) => {
+    if (!drag || evt.pointerId !== drag.pointerId) return;
+    drag = null;
+    document.body.classList.remove('nat1-sheet-resizing');
+    persistPinState();
+  };
+
+  divider.addEventListener('pointerup', stopDragging);
+  divider.addEventListener('pointercancel', stopDragging);
+
+  divider.addEventListener('keydown', (evt) => {
+    if (!pinned || (evt.key !== 'ArrowLeft' && evt.key !== 'ArrowRight')) return;
+    const viewportWidth = getViewportWidth();
+    const current = clampPinnedWidth(pinnedWidth == null ? Math.round(viewportWidth / 2) : pinnedWidth, viewportWidth);
+    const direction = evt.key === 'ArrowRight' ? 1 : -1;
+    const next = pinnedSide === 'right' ? current - direction * KEYBOARD_RESIZE_STEP : current + direction * KEYBOARD_RESIZE_STEP;
+    applyWidth(next);
+    persistPinState();
+    evt.preventDefault();
+  });
 }
 
 function updatePinControls() {
@@ -538,11 +621,20 @@ export function initPortableSheet(opts = {}) {
   });
   bindMiniDrag(mini, dock);
 
+  const divider = document.createElement('div');
+  divider.id = 'nat1-portable-divider'; divider.className = 'nat1-portable-divider';
+  divider.setAttribute('role', 'separator');
+  divider.setAttribute('aria-orientation', 'vertical');
+  divider.setAttribute('aria-label', 'Resize character sheet and page');
+  divider.title = 'Drag to resize the character sheet and page';
+  divider.tabIndex = 0;
+  bindPinnedDivider(divider);
+
   bindDockCompendiumDrop(dock);
   setupSheetReady();
 
   document.body.appendChild(tab); document.body.appendChild(dock); document.body.appendChild(save); document.body.appendChild(cancel);
-  document.body.appendChild(pin); document.body.appendChild(side); document.body.appendChild(mini);
+  document.body.appendChild(pin); document.body.appendChild(side); document.body.appendChild(mini); document.body.appendChild(divider);
   applyPinState();
   syncMiniName();
   setupLeaveWarning();
@@ -579,13 +671,14 @@ function bindDockCompendiumDrop(dock) {
 
 export function removePortable() {
   clearTimeout(minimizeTimer);
-  ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-pin', 'nat1-portable-side', 'nat1-portable-mini', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
+  ['nat1-portable-tab', 'nat1-portable-dock', 'nat1-portable-save', 'nat1-portable-cancel', 'nat1-portable-pin', 'nat1-portable-side', 'nat1-portable-mini', 'nat1-portable-divider', 'nat1-portable-css'].forEach((id) => { const e = document.getElementById(id); if (e) e.remove(); });
   document.body.classList.remove(
-    'nat1-sheet-pinned', 'nat1-sheet-pinned-left', 'nat1-sheet-pinned-right',
+    'nat1-sheet-pinned', 'nat1-sheet-pinned-left', 'nat1-sheet-pinned-right', 'nat1-sheet-resizing',
     'nat1-sheet-layout-viewport', 'nat1-sheet-layout-wrap', 'nat1-sheet-layout-custom-ancest', 'nat1-sheet-layout-flow',
   );
   document.body.style.removeProperty('--nat1-sheet-width');
   prePinGeometry = null;
+  pinnedWidth = null;
   portableSheetSrc = '';
   sheetReady = false;
   pendingSheetMessages = [];

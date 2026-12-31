@@ -123,15 +123,18 @@ export function createCharacter(overrides = {}) {
     classes: [], // [{ ref, subclass, level, appended, spellcastingChoice, casterOverride, notes }]
     abilities: {
       scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, // base scores entered
+      custom: [], // user-defined attributes: [{ id, name, score }]
       scoreSources: [], // provenance of applied adjustments
       appendedBonuses: [], // player-defined modifications
     },
     proficiencies: {
       skills: [], saves: [], saveExpertise: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
       customSkills: [], // user-defined skills: [{ id, name, ability, proficient, expertise, notes }]
+      customSaves: [], // user-defined saving throws: [{ id, name, ability, proficient, expertise, notes }]
       skillAbilityOverrides: {}, // per-skill governing-ability override: { skillId: 'str'|... }
       reliableTalent: {}, // per-skill Reliable Talent option: { skillKey: 'reliable' | 'default' }
       skillBonuses: {}, // per-skill custom bonus (number or dice expression): { skillKey: string }
+      saveBonuses: {}, // per-saving-throw custom bonus (number or dice expression): { saveKey: string }
       halflingLuck: false, // reroll natural 1s on d20 rolls (Halfling Luck)
       jackOfAllTrades: false, guidance: false, skillBonus: 0, saveBonus: 0,
     },
@@ -173,20 +176,31 @@ export function migrate(doc) {
   out.schemaVersion = SCHEMA_VERSION;
   // backfill required containers without discarding user data
   out.identity = { ...createCharacterSafeIdentity(), ...(doc.identity || {}) };
+  const rawAbilities = doc.abilities && typeof doc.abilities === 'object' ? doc.abilities : {};
   out.abilities = {
-    scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...((doc.abilities && doc.abilities.scores) || {}) },
-    scoreSources: (doc.abilities && doc.abilities.scoreSources) || [],
-    appendedBonuses: (doc.abilities && doc.abilities.appendedBonuses) || [],
+    scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...(rawAbilities.scores || {}) },
+    custom: Array.isArray(rawAbilities.custom) ? rawAbilities.custom : [],
+    scoreSources: rawAbilities.scoreSources || [],
+    appendedBonuses: rawAbilities.appendedBonuses || [],
   };
+  out.abilities.custom = out.abilities.custom
+    .filter((entry) => entry && typeof entry === 'object')
+    .map((entry, index) => ({
+      id: String(entry.id || `attr-${index + 1}`),
+      name: String(entry.name || ''),
+      score: Number.isFinite(Number(entry.score)) ? Number(entry.score) : 10,
+    }));
   out.proficiencies = {
     skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
-    customSkills: [], skillAbilityOverrides: {}, reliableTalent: {}, skillBonuses: {}, halflingLuck: false, saveBonus: 0,
+    customSkills: [], customSaves: [], skillAbilityOverrides: {}, reliableTalent: {}, skillBonuses: {}, saveBonuses: {}, halflingLuck: false, saveBonus: 0,
     ...(doc.proficiencies || {}),
   };
   if (!Array.isArray(out.proficiencies.customSkills)) out.proficiencies.customSkills = [];
+  if (!Array.isArray(out.proficiencies.customSaves)) out.proficiencies.customSaves = [];
   if (out.proficiencies.skillAbilityOverrides == null || typeof out.proficiencies.skillAbilityOverrides !== 'object') out.proficiencies.skillAbilityOverrides = {};
   if (out.proficiencies.reliableTalent == null || typeof out.proficiencies.reliableTalent !== 'object' || Array.isArray(out.proficiencies.reliableTalent)) out.proficiencies.reliableTalent = {};
   if (out.proficiencies.skillBonuses == null || typeof out.proficiencies.skillBonuses !== 'object' || Array.isArray(out.proficiencies.skillBonuses)) out.proficiencies.skillBonuses = {};
+  if (out.proficiencies.saveBonuses == null || typeof out.proficiencies.saveBonuses !== 'object' || Array.isArray(out.proficiencies.saveBonuses)) out.proficiencies.saveBonuses = {};
   out.classes = Array.isArray(doc.classes) ? doc.classes : [];
   out.features = Array.isArray(doc.features) ? doc.features : [];
   out.feats = Array.isArray(doc.feats) ? doc.feats : [];

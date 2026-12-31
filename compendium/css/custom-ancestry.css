@@ -165,15 +165,62 @@ a:hover { color: var(--nat1-accent) !important; }
   line-height: 1;
 }
 
-#navbar > li.navbar-theme-picker {
+#navbar > li.navbar-options {
   grid-column: 8;
   grid-row: 1 / span 2;
   align-self: center;
   justify-self: end;
+}
+
+#navbar > li.navbar-options > a {
+  white-space: nowrap;
+}
+
+#navbar .navbar-options-menu {
+  min-width: 240px;
+  margin-top: 0;
+  padding: 4px 0;
+  border: 1px solid var(--nat1-border) !important;
+  background: var(--nat1-panel-solid) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#navbar .navbar-options__row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+
+#navbar .navbar-options__label {
+  margin: 0;
   color: var(--nat1-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+#navbar .navbar-options__select {
+  max-width: 140px;
+  padding: 4px 8px;
+  border: 1px solid var(--nat1-border) !important;
+  border-radius: 4px;
+  background: var(--nat1-panel-solid) !important;
+  color: var(--nat1-text) !important;
+}
+
+#navbar .navbar-options__select option {
+  background: var(--nat1-panel-solid);
+  color: var(--nat1-text);
+}
+
+#navbar .navbar-options__checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--nat1-accent);
+  cursor: pointer;
 }
 
 #navbar > .omni__wrp-input {
@@ -201,25 +248,6 @@ a:hover { color: var(--nat1-accent) !important; }
   top: auto;
 }
 
-#navbar .navbar-theme-picker label {
-  margin: 0;
-  color: var(--nat1-text);
-}
-
-#navbar .navbar-theme-picker select {
-  max-width: 180px;
-  padding: 6px 10px;
-  border: 1px solid var(--nat1-border) !important;
-  border-radius: 4px;
-  background: var(--nat1-panel-solid) !important;
-  color: var(--nat1-text) !important;
-}
-
-#navbar .navbar-theme-picker option {
-  background: var(--nat1-panel-solid);
-  color: var(--nat1-text);
-}
-
 #navbar .page__nav-hidden-mobile { display: block !important; }
 #navigation .page__btn-toggle-nav { display: none !important; }
 
@@ -240,7 +268,7 @@ a:hover { color: var(--nat1-accent) !important; }
     justify-self: start;
   }
 
-  #navbar > li.navbar-theme-picker {
+  #navbar > li.navbar-options {
     grid-column: 1 / -1;
     grid-row: auto;
     justify-self: end;
@@ -508,3 +536,143 @@ body.compendium-home::before { opacity: 0 !important; }
   opacity: 1; visibility: visible;
   transition: opacity 0.5s ease, visibility 0s linear 0s;
 }
+
+/* ---- Wide Mode: scale text in page content (all containers except the header) by ~20% ---- */
+html.style-switch__wide body { font-size: 16.8px; }
+html.style-switch__wide [data-cancer-id="cancer-header"] { font-size: 14px; }
+@layer vetools {
+  :where(html.style-switch__wide) :is(h1):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 43.2px; }
+  :where(html.style-switch__wide) :is(h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
+  :where(html.style-switch__wide) :is(h3):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 28.8px; }
+  :where(html.style-switch__wide) :is(h4):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(h5):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(h6):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(blockquote):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21px; }
+  :where(html.style-switch__wide) :is(pre):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 15.6px; }
+  :where(html.style-switch__wide) :is(legend):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 25.2px; }
+  :where(html.style-switch__wide) :is(output):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-form-control):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-input-sm):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-input-lg):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.ve-btn):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-btn-group-lg>.ve-btn):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.ve-btn-lg):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.ve-btn-group-sm>.ve-btn):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-btn-sm):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-btn-group-xs>.ve-btn):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-btn-xs):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-dropdown-menu):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-dropdown-header):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.input-group-lg>.ve-form-control):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.input-group-sm>.ve-form-control):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-input-xs):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-btn-xxs):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-font-size-24p):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 28.8px !important; }
+  :where(html.style-switch__wide) :is(.ve-accordion__wrp-preview):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 15.12px; }
+  :where(html.style-switch__wide) :is(.ve-rd__title-link):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-rd__title-link--inset):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-rd__image-label-map-region):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-rd__image-label-map-region--chars-3):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.8px; }
+  :where(html.style-switch__wide) :is(.ve-rd__image-label-map-region--chars-4):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 8.4px; }
+  :where(html.style-switch__wide) :is(.ve-rd__h-toggle):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-rd__stats-name-page):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-rd__stats-name-brew-link):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 15.6px; }
+  :where(html.style-switch__wide) :is(.ve-hwin .ve-stats__th-name):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 26.88px; }
+  :where(html.style-switch__wide) :is(.ve-hoverborder .ve-window-title):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-source-marker--stats-name):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-hwin__top-border-icon):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-lst__btn-collapse-all-previews):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 13.44px; }
+  :where(html.style-switch__wide) :is(.initial-message--large):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 4.8vmin; }
+  :where(html.style-switch__wide) :is(.bkmv__spacer-name):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.rll__prompt-header):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 38.4px; }
+  :where(html.style-switch__wide) :is(.omni__disp-srd):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.2px; }
+  :where(html.style-switch__wide) :is(.initp__meta):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 1.92rem; }
+  :where(html.style-switch__wide) :is(.ve-stats):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 15.12px; }
+  :where(html.style-switch__wide) :is(.ve-stats__token-footer):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 19.2px; }
+  :where(html.style-switch__wide) :is(.ve-stats__sect-header-inner):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 20.4px; }
+  :where(html.style-switch__wide) :is(.ve-stats__sect-header-inner--non-statblock):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.mon__btn-reset-cr):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12px; }
+  :where(html.style-switch__wide) :is(.mon__btn-scale-cr):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12px; }
+  :where(html.style-switch__wide) :is(.cancer__disp-cancer):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.8px; }
+  :where(html.style-switch__wide) :is(.edge__title):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 86.4px; }
+  :where(html.style-switch__wide) :is(.edge__btn-close):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 19.2px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__h):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 18px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__summary_item):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__summary_nest):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__btn_nest):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12.6px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__pill):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12.6px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__mini-pill):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 11.28px; }
+  :where(html.style-switch__wide) :is(.ve-fltr__h-summary):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 13.2px; }
+  :where(html.style-switch__wide) :is(.ve-fltr-search__disp-name):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12.6px; }
+  :where(html.style-switch__wide) :is(.ve-ui-list__wrp):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 13.44px; }
+  :where(html.style-switch__wide) :is(.ve-ui-modal__inner):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-ui-search__wrp-results):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 13.44px; }
+  :where(html.style-switch__wide) :is(.ve-ui-search__message):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 1.68rem; }
+  :where(html.style-switch__wide) :is(.ve-ui-tab-side__disp-active-tab-name):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 33.6px; }
+  :where(html.style-switch__wide) :is(.ve-ui-prof__btn-cycle[data-state="2"]):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-ui-icn__wrp-icon):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 28.8px; }
+  :where(html.style-switch__wide) :is(.ve-ui-drag__patch):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-ui-resize__ele-resize):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12px; }
+  :where(html.style-switch__wide) :is(.ve-ui-ctx__wrp):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-ui-pick__btn-add):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.ve-ui-pick__btn-add--sub):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 19.2px; }
+  :where(html.style-switch__wide) :is(.ve-ui-pick__btn-remove):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.fa--btn-sm):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 18px; }
+  :where(html.style-switch__wide) :is(.fa--btn-xs):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-clp__disp-copied):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-ui-ideco__btn-ticker):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ve-ui-sel2__disp-arrow):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-ui-slidr__wrp):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.best-ecgen__btn-list):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.8px; }
+  :where(html.style-switch__wide) :is(.cls__btn-toggle-sidebar):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 19.2px; }
+  :where(html.style-switch__wide) :is(.cls-side__btn-toggle):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 19.2px; }
+  :where(html.style-switch__wide) :is(.cls-tabs__sc-not-shown):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12px; }
+  :where(html.style-switch__wide) :is(.conv__disp-message):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 15.6px; }
+  :where(html.style-switch__wide) :is(.deck-spread__disp-card-back):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 144px; }
+  :where(html.style-switch__wide) :is(.decks__h-cards):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 24px; }
+  :where(html.style-switch__wide) :is(.dm-time__sep-time):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 38.4px; }
+  :where(html.style-switch__wide) :is(.dm-time__ipt-time):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 24px; }
+  :where(html.style-switch__wide) :is(.dm-time__btn-weather):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 25.2px; }
+  :where(html.style-switch__wide) :is(.dm-time__disp-calendar-day):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.dm-time__disp-day-entry):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 19.2px; }
+  :where(html.style-switch__wide) :is(.dm-time__disp-clock-entry):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 24px; }
+  :where(html.style-switch__wide) :is(.dm-time__day-entry-header):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 18px; }
+  :where(html.style-switch__wide) :is(.dm-time__wind-speed):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12px; }
+  :where(html.style-switch__wide) :is(.dm-time__calendar-moon-phase .glyphicon):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 9.6px; }
+  :where(html.style-switch__wide) :is(.dm-init__btn-creature):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.8px; }
+  :where(html.style-switch__wide) :is(.dm-map__picker-disp-name):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.panel-control-icon):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.panel-add):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 6rem; }
+  :where(html.style-switch__wide) :is(.content-tab):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.ve-btn-text-insert):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.panel-history-control-remove):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 14.4px; }
+  :where(html.style-switch__wide) :is(.dmsm__ipt-name-short):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.ecgen-player__btn-inline):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 12px; }
+  :where(html.style-switch__wide) :is(.home__icn-page):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 60px; }
+  :where(html.style-switch__wide) :is(.home__lbl-page):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 20.4px; }
+  :where(html.style-switch__wide) :is(.home__stripe-header):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 38.4px; }
+  @media screen and (width <= 991px) {
+    :where(html.style-switch__wide) :is(.home__icn-page):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 60px; }
+  }
+  :where(html.style-switch__wide) :is(.ve-itm__side-label):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 21.6px; }
+  :where(html.style-switch__wide) :is(.rlng__output):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 86.4px; }
+  :where(html.style-switch__wide) :is(.languages__sample):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 24px; }
+  :where(html.style-switch__wide) :is(.ve-lst__item-group-header):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 16.8px; }
+  :where(html.style-switch__wide) :is(.maps-menu):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 1.344rem; }
+  :where(html.style-switch__wide) :is(.pg-search__disp-srd):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.2px; }
+  :where(html.style-switch__wide) :is(.pg-search__disp-source-marker):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.2px; }
+}
+:where(html.style-switch__wide) :is(.compendium-hero h1):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: clamp(2.88rem, 7.2vw, 10.8rem); }
+:where(html.style-switch__wide) :is(.compendium-section h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
+:where(html.style-switch__wide) :is(.compendium-credits h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
+:where(html.style-switch__wide) :is(.compendium-import h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
+:where(html.style-switch__wide) :is(.compendium-credits__list li span):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 1.02rem; }
+:where(html.style-switch__wide) :is(.tile):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 15.6px; }
+@media screen and (max-width: 600px) {
+  :where(html.style-switch__wide) :is(.compendium-section h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 27.6px; }
+  :where(html.style-switch__wide) :is(.compendium-credits h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 27.6px; }
+  :where(html.style-switch__wide) :is(.compendium-import h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 27.6px; }
+}
+:where(html.style-switch__wide) :is(.compendium-footer):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 0.984rem; }
+:where(html.style-switch__wide) :is(.class-icon-lightbox__close):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 31.2px; }
+:where(html.style-switch__wide) :is(.class-icon-tooltip):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 1.08rem; }

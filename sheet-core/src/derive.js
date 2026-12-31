@@ -170,6 +170,18 @@ export function derive(character, resolved = {}) {
     const bonus = Number(abilityModifiers[ability]);
     if (Number.isFinite(bonus)) mods[ability] += bonus;
   }
+  const customAbilities = ((character.abilities && character.abilities.custom) || [])
+    .filter((entry) => entry && entry.id != null && String(entry.id).trim())
+    .map((entry) => {
+      const id = String(entry.id);
+      const score = Number(entry.score);
+      const normalizedScore = Number.isFinite(score) ? score : 10;
+      const bonus = Number(abilityModifiers[id]);
+      const mod = abilityMod(normalizedScore) + (Number.isFinite(bonus) ? bonus : 0);
+      scores[id] = normalizedScore;
+      mods[id] = mod;
+      return { id, name: String(entry.name || ''), score: normalizedScore, mod };
+    });
   const globalModifiers = settings.globalModifiers || {};
   const prof = proficiencyBonus(character);
   const level = totalLevel(character);
@@ -184,12 +196,32 @@ export function derive(character, resolved = {}) {
   }
   const saveBonusRaw = Number(character.proficiencies && character.proficiencies.saveBonus);
   const saveBonus = (Number.isFinite(saveBonusRaw) ? saveBonusRaw : 0) + numericModifierTotal(globalModifiers.savingThrow);
+  const saveBonuses = (character.proficiencies && character.proficiencies.saveBonuses) || {};
   const savingThrows = {};
   for (const a of ABILITIES) {
     const expertise = saveExpertise.has(a);
     const proficient = saveProf.has(a) || expertise;
-    savingThrows[a] = { mod: mods[a] + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus, proficient, expertise };
+    const customBonus = numericSkillBonus(saveBonuses[a]);
+    savingThrows[a] = { mod: mods[a] + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus + customBonus, proficient, expertise };
   }
+  const customSavingThrows = ((character.proficiencies && character.proficiencies.customSaves) || []).map((cs, index) => {
+    const rawId = cs && cs.id != null && String(cs.id) ? String(cs.id) : String(index);
+    const key = `custom-${rawId.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+    const ability = cs && Object.prototype.hasOwnProperty.call(mods, cs.ability) ? cs.ability : 'str';
+    const expertise = !!(cs && cs.expertise);
+    const proficient = !!(cs && (cs.proficient || expertise));
+    const customBonus = numericSkillBonus(saveBonuses[key]);
+    return {
+      ...cs,
+      id: rawId,
+      key,
+      name: String((cs && cs.name) || ''),
+      ability,
+      proficient,
+      expertise,
+      mod: (mods[ability] ?? 0) + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus + customBonus,
+    };
+  });
 
   // --- skills
   const skillProf = new Set();
@@ -214,7 +246,7 @@ export function derive(character, resolved = {}) {
     const exp = expertise.has(s.id);
     const proficient = skillProf.has(s.id) || exp;
     const originalAbility = s.ability; // default governing ability (rendered bold in dropdown)
-    const ability = (abilityOverrides[s.id] && ABILITIES.includes(abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
+    const ability = (abilityOverrides[s.id] && Object.prototype.hasOwnProperty.call(mods, abilityOverrides[s.id])) ? abilityOverrides[s.id] : s.ability;
     const jackBonus = jackOfAllTrades && !proficient ? Math.floor(prof / 2) : 0;
     const customBonus = numericSkillBonus(customSkillBonuses[s.id]);
     const bonus = mods[ability] + (proficient ? prof : 0) + (exp ? prof : 0) + jackBonus + skillBonus + customBonus + numericModifierTotal(globalModifiers.skill);
@@ -241,6 +273,7 @@ export function derive(character, resolved = {}) {
     armor: collect(character, 'armor'), weapons: collect(character, 'weapons'), tools: collect(character, 'tools'),
     languages: collect(character, 'languages'), appended: (character.proficiencies && character.proficiencies.appended) || [],
     customSkills: (character.proficiencies && character.proficiencies.customSkills) || [],
+    customSaves: (character.proficiencies && character.proficiencies.customSaves) || [],
   };
 
   // --- spellcasting
@@ -259,7 +292,7 @@ export function derive(character, resolved = {}) {
   return {
     schemaVersion: character.schemaVersion,
     level, proficiencyBonus: prof,
-    scores, mods, savingThrows, skills, passivePerception, resources,
+    scores, mods, customAbilities, savingThrows, customSavingThrows, skills, passivePerception, resources,
     ac: { value: ac, ...acInfo }, initiative, speed,
     hp, inventory, proficiencies, spellcasting,
     inspiration: !!character.inspiration,

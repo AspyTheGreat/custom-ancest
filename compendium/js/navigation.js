@@ -13,6 +13,9 @@ class NavBar {
 	static _CAT_SETTINGS = "Settings";
 	static _CAT_CACHE = "Preload Data";
 	static _PAGE_THEME_STORAGE_KEY = "nat1-compendium-page-theme";
+	static _WIDE_STORAGE_KEY = "StyleSwitcher_style-wide";
+	static _WIDE_CLASS = "style-switch__wide";
+	static _ROLLBOX_STORAGE_KEY = "StyleSwitcher_style-rollbox";
 	static _PAGE_THEMES = [
 		{name: "Dark navy", color: "#1B232E"},
 		{name: "Dark Poison", color: "#182724"},
@@ -116,27 +119,53 @@ class NavBar {
 		this._addElement_li({keyPath: [NavBar._CAT_REFERENCES], page: "languages.html", aText: "Languages"});
 		this._addElement_li({keyPath: [NavBar._CAT_REFERENCES], page: "spells.html", aText: "Spells"});
 
-		this._addThemePicker();
+		this._addOptionsMenu();
 		this._alignPageTitle();
 		window.addEventListener("resize", () => requestAnimationFrame(NavBar._alignPageTitle));
 	}
 
-	static _addThemePicker () {
+	static _addOptionsMenu () {
 		const item = document.createElement("li");
-		item.className = "navbar-theme-picker";
+		item.className = "dropdown dropdown--navbar navbar-options page__nav-hidden-mobile";
 		item.setAttribute("role", "presentation");
 
-		const label = document.createElement("label");
-		label.htmlFor = "compendium-theme-picker";
-		label.textContent = "Theme";
+		const toggle = document.createElement("a");
+		toggle.className = "ve-dropdown-toggle";
+		toggle.href = "#";
+		toggle.setAttribute("role", "button");
+		toggle.setAttribute("aria-haspopup", "true");
+		toggle.setAttribute("aria-expanded", "false");
+		toggle.innerHTML = `Options <span class="ve-caret"></span>`;
 
-		const select = document.createElement("select");
-		select.id = "compendium-theme-picker";
+		const menu = document.createElement("ul");
+		menu.className = "ve-dropdown-menu ve-dropdown-menu--top navbar-options-menu";
+		menu.setAttribute("role", "menu");
+		menu.onclick = function (event) { event.stopPropagation(); };
+
+		const createRow = (labelText, control, labelFor) => {
+			const row = document.createElement("li");
+			row.className = "navbar-options__row";
+			row.setAttribute("role", "none");
+
+			const label = document.createElement("label");
+			label.className = "navbar-options__label";
+			if (labelFor) label.htmlFor = labelFor;
+			label.textContent = labelText;
+
+			row.append(label, control);
+			return row;
+		};
+
+		// region Theme
+		const themeLabel = "Theme";
+		const themeSelect = document.createElement("select");
+		themeSelect.id = "compendium-theme-picker";
+		themeSelect.className = "navbar-options__select";
 		for (const theme of this._PAGE_THEMES) {
 			const option = document.createElement("option");
 			option.value = theme.color;
 			option.textContent = theme.name;
-			select.appendChild(option);
+			themeSelect.appendChild(option);
 		}
 
 		let savedColor = null;
@@ -153,11 +182,11 @@ class NavBar {
 
 		document.documentElement.classList.add("compendium-content-page");
 		document.documentElement.style.setProperty("--compendium-page-bg", selectedTheme.color);
-		select.value = selectedTheme.color;
-		select.addEventListener("change", () => {
-			const theme = this._PAGE_THEMES.find(option => option.color === select.value);
+		themeSelect.value = selectedTheme.color;
+		themeSelect.addEventListener("change", () => {
+			const theme = this._PAGE_THEMES.find(option => option.color === themeSelect.value);
 			if (!theme) {
-				console.error("Ignoring an unrecognized compendium theme selection.", select.value);
+				console.error("Ignoring an unrecognized compendium theme selection.", themeSelect.value);
 				return;
 			}
 
@@ -168,8 +197,111 @@ class NavBar {
 				console.error("Could not save the compendium theme preference.", error);
 			}
 		});
+		// endregion
 
-		item.append(label, select);
+		// region Dice roller position
+		const rollboxSelect = document.createElement("select");
+		rollboxSelect.id = "compendium-rollbox-picker";
+		rollboxSelect.className = "navbar-options__select";
+		[["right", "Right"], ["left", "Left"]].forEach(([value, text]) => {
+			const option = document.createElement("option");
+			option.value = value;
+			option.textContent = text;
+			rollboxSelect.appendChild(option);
+		});
+
+		const getRollboxPosition = () => {
+			try {
+				const current = window.styleSwitcher?._styleRollbox;
+				if (current === "left" || current === "right") return current;
+			} catch (error) { /* fall through to storage */ }
+			try {
+				return window.localStorage.getItem(NavBar._ROLLBOX_STORAGE_KEY) === "left" ? "left" : "right";
+			} catch (error) {
+				return "right";
+			}
+		};
+
+		rollboxSelect.value = getRollboxPosition();
+		rollboxSelect.addEventListener("change", () => {
+			const value = rollboxSelect.value === "left" ? "left" : "right";
+			try {
+				if (window.styleSwitcher && typeof window.styleSwitcher._setActiveStyleRollbox === "function") {
+					window.styleSwitcher._setActiveStyleRollbox(value);
+					return;
+				}
+			} catch (error) {
+				console.error("Could not apply the dice roller position.", error);
+			}
+
+			document.documentElement.classList.remove(
+				"ve-rollbox-mode--default",
+				"ve-rollbox-mode--right",
+				"ve-rollbox-mode--left",
+			);
+			document.documentElement.classList.add(value === "left" ? "ve-rollbox-mode--left" : "ve-rollbox-mode--right");
+			try {
+				window.localStorage.setItem(NavBar._ROLLBOX_STORAGE_KEY, value);
+			} catch (error) {
+				console.error("Could not save the dice roller position.", error);
+			}
+		});
+		// endregion
+
+		// region Wide mode
+		const wideModeToggle = document.createElement("input");
+		wideModeToggle.id = "compendium-wide-mode-toggle";
+		wideModeToggle.type = "checkbox";
+		wideModeToggle.className = "navbar-options__checkbox";
+		wideModeToggle.title = "Experimental; expands containers to the full page width.";
+
+		const getWideMode = () => {
+			try {
+				if (window.styleSwitcher && typeof window.styleSwitcher.getIsWideMode === "function") {
+					return window.styleSwitcher.getIsWideMode();
+				}
+			} catch (error) {
+				console.error("Could not read the wide mode preference.", error);
+			}
+			return document.documentElement.classList.contains(NavBar._WIDE_CLASS);
+		};
+
+		const setWideMode = isOn => {
+			try {
+				if (window.styleSwitcher && typeof window.styleSwitcher._setActiveWide === "function") {
+					window.styleSwitcher._setActiveWide(!!isOn);
+					return;
+				}
+			} catch (error) {
+				console.error("Could not apply the wide mode preference.", error);
+			}
+			document.documentElement.classList.toggle(NavBar._WIDE_CLASS, !!isOn);
+			try {
+				window.localStorage.setItem(NavBar._WIDE_STORAGE_KEY, isOn ? "true" : "false");
+			} catch (error) {
+				console.error("Could not save the wide mode preference.", error);
+			}
+		};
+
+		wideModeToggle.checked = getWideMode();
+		wideModeToggle.addEventListener("change", () => setWideMode(wideModeToggle.checked));
+		// endregion
+
+		menu.append(
+			createRow(themeLabel, themeSelect, themeSelect.id),
+			createRow("Dice Roller", rollboxSelect, rollboxSelect.id),
+			createRow("Wide Mode", wideModeToggle, wideModeToggle.id),
+		);
+
+		toggle.onclick = function (event) {
+			NavBar._handleDropdownClick(this, event, false);
+			if (NavBar._isDropdownOpen(this)) {
+				rollboxSelect.value = getRollboxPosition();
+				wideModeToggle.checked = getWideMode();
+			}
+		};
+
+		item.append(toggle, menu);
 		this._navbar.appendChild(item);
 	}
 
