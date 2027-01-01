@@ -540,6 +540,9 @@ body.compendium-home::before { opacity: 0 !important; }
 /* ---- Wide Mode: scale text in page content (all containers except the header) by ~20% ---- */
 html.style-switch__wide body { font-size: 16.8px; }
 html.style-switch__wide [data-cancer-id="cancer-header"] { font-size: 14px; }
+/* Compendium homepage: keep its header (back link + hero) at normal size; zoom only non-header content. */
+html.style-switch__wide body.compendium-home :is(.compendium-back, .compendium-hero) { font-size: 14px; }
+html.style-switch__wide body.compendium-home .compendium-hero h1 { font-size: clamp(2.4rem, 6vw, 9rem); }
 @layer vetools {
   :where(html.style-switch__wide) :is(h1):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 43.2px; }
   :where(html.style-switch__wide) :is(h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
@@ -662,7 +665,6 @@ html.style-switch__wide [data-cancer-id="cancer-header"] { font-size: 14px; }
   :where(html.style-switch__wide) :is(.pg-search__disp-srd):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.2px; }
   :where(html.style-switch__wide) :is(.pg-search__disp-source-marker):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 10.2px; }
 }
-:where(html.style-switch__wide) :is(.compendium-hero h1):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: clamp(2.88rem, 7.2vw, 10.8rem); }
 :where(html.style-switch__wide) :is(.compendium-section h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
 :where(html.style-switch__wide) :is(.compendium-credits h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }
 :where(html.style-switch__wide) :is(.compendium-import h2):where(:not([data-cancer-id="cancer-header"], [data-cancer-id="cancer-header"] *)) { font-size: 36px; }

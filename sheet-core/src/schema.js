@@ -114,7 +114,8 @@ export function createCharacter(overrides = {}) {
     identity: {
       playerName: '', alignment: '', age: '', height: '', weight: '',
       eyes: '', skin: '', hair: '', size: null,
-      appearance: '', backstory: '', personalityTraits: '', ideals: '', bonds: '', flaws: '',
+      appearance: '', backstory: '', backstoryPages: [], campaignNotes: '', campaignNotesPages: [],
+      personalityTraits: '', ideals: '', bonds: '', flaws: '',
       alliesOrganizations: '', additionalFeaturesTraits: '', treasure: '', notes: '',
       species: null, // ContentRef + choices + appended
       background: null,
@@ -176,6 +177,12 @@ export function migrate(doc) {
   out.schemaVersion = SCHEMA_VERSION;
   // backfill required containers without discarding user data
   out.identity = { ...createCharacterSafeIdentity(), ...(doc.identity || {}) };
+  const normalizeBioPages = (pages, fallback) => {
+    const list = Array.isArray(pages) ? pages.map((page) => String(page ?? '')) : [];
+    return list.length ? list : [String(fallback ?? '')];
+  };
+  out.identity.backstoryPages = normalizeBioPages(out.identity.backstoryPages, out.identity.backstory);
+  out.identity.campaignNotesPages = normalizeBioPages(out.identity.campaignNotesPages, out.identity.campaignNotes);
   const rawAbilities = doc.abilities && typeof doc.abilities === 'object' ? doc.abilities : {};
   out.abilities = {
     scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...(rawAbilities.scores || {}) },
@@ -183,13 +190,24 @@ export function migrate(doc) {
     scoreSources: rawAbilities.scoreSources || [],
     appendedBonuses: rawAbilities.appendedBonuses || [],
   };
+  const usedAbilityIds = new Set(ABILITIES);
   out.abilities.custom = out.abilities.custom
     .filter((entry) => entry && typeof entry === 'object')
-    .map((entry, index) => ({
-      id: String(entry.id || `attr-${index + 1}`),
-      name: String(entry.name || ''),
-      score: Number.isFinite(Number(entry.score)) ? Number(entry.score) : 10,
-    }));
+    .map((entry, index) => {
+      let id = String(entry.id ?? '').trim().replace(/[^A-Za-z0-9_-]/g, '_');
+      if (!id || usedAbilityIds.has(id)) {
+        let n = index + 1;
+        while (usedAbilityIds.has(`attr-${n}`)) n += 1;
+        id = `attr-${n}`;
+      }
+      usedAbilityIds.add(id);
+      const score = entry.score == null || entry.score === '' ? 10 : Number(entry.score);
+      return {
+        id,
+        name: String(entry.name || ''),
+        score: Number.isFinite(score) ? score : 10,
+      };
+    });
   out.proficiencies = {
     skills: [], saves: [], armor: [], weapons: [], tools: [], languages: [], expertise: [], appended: [],
     customSkills: [], customSaves: [], skillAbilityOverrides: {}, reliableTalent: {}, skillBonuses: {}, saveBonuses: {}, halflingLuck: false, saveBonus: 0,
@@ -263,7 +281,8 @@ function mergeSheetSettings(settings = {}) {
 function createCharacterSafeIdentity() {
   return {
     playerName: '', alignment: '', age: '', height: '', weight: '', eyes: '', skin: '', hair: '', size: null,
-    appearance: '', backstory: '', personalityTraits: '', ideals: '', bonds: '', flaws: '',
+    appearance: '', backstory: '', backstoryPages: [], campaignNotes: '', campaignNotesPages: [],
+    personalityTraits: '', ideals: '', bonds: '', flaws: '',
     alliesOrganizations: '', additionalFeaturesTraits: '', treasure: '', notes: '', species: null, background: null, symbol: '',
   };
 }

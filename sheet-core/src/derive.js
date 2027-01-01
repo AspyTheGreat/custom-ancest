@@ -171,17 +171,19 @@ export function derive(character, resolved = {}) {
     if (Number.isFinite(bonus)) mods[ability] += bonus;
   }
   const customAbilities = ((character.abilities && character.abilities.custom) || [])
-    .filter((entry) => entry && entry.id != null && String(entry.id).trim())
+    .filter((entry) => entry && entry.id != null && String(entry.id).trim() && !ABILITIES.includes(String(entry.id)))
     .map((entry) => {
       const id = String(entry.id);
-      const score = Number(entry.score);
+      if (Object.prototype.hasOwnProperty.call(mods, id)) return null;
+      const score = entry.score == null || entry.score === '' ? NaN : Number(entry.score);
       const normalizedScore = Number.isFinite(score) ? score : 10;
       const bonus = Number(abilityModifiers[id]);
       const mod = abilityMod(normalizedScore) + (Number.isFinite(bonus) ? bonus : 0);
       scores[id] = normalizedScore;
       mods[id] = mod;
       return { id, name: String(entry.name || ''), score: normalizedScore, mod };
-    });
+    })
+    .filter(Boolean);
   const globalModifiers = settings.globalModifiers || {};
   const prof = proficiencyBonus(character);
   const level = totalLevel(character);
@@ -204,24 +206,36 @@ export function derive(character, resolved = {}) {
     const customBonus = numericSkillBonus(saveBonuses[a]);
     savingThrows[a] = { mod: mods[a] + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus + customBonus, proficient, expertise };
   }
-  const customSavingThrows = ((character.proficiencies && character.proficiencies.customSaves) || []).map((cs, index) => {
-    const rawId = cs && cs.id != null && String(cs.id) ? String(cs.id) : String(index);
-    const key = `custom-${rawId.replace(/[^A-Za-z0-9_-]/g, '_')}`;
-    const ability = cs && Object.prototype.hasOwnProperty.call(mods, cs.ability) ? cs.ability : 'str';
-    const expertise = !!(cs && cs.expertise);
-    const proficient = !!(cs && (cs.proficient || expertise));
-    const customBonus = numericSkillBonus(saveBonuses[key]);
-    return {
-      ...cs,
-      id: rawId,
-      key,
-      name: String((cs && cs.name) || ''),
-      ability,
-      proficient,
-      expertise,
-      mod: (mods[ability] ?? 0) + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus + customBonus,
-    };
-  });
+  const customAbilityIds = new Set(customAbilities.map((entry) => entry.id));
+  const isAttributeSave = (cs) => !!(cs && (
+    cs.source === 'attribute'
+    || (cs.source == null && customAbilityIds.has(String(cs.ability ?? '')))
+  ));
+  const customSavingThrows = ((character.proficiencies && character.proficiencies.customSaves) || [])
+    .map((cs, index) => ({ cs, index, attributeSave: isAttributeSave(cs) }))
+    .sort((a, b) => {
+      if (a.attributeSave !== b.attributeSave) return a.attributeSave ? -1 : 1;
+      return a.index - b.index;
+    })
+    .map(({ cs, index }) => {
+      const rawId = cs && cs.id != null && String(cs.id) ? String(cs.id) : String(index);
+      const key = `custom-${rawId.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+      const ability = cs && Object.prototype.hasOwnProperty.call(mods, cs.ability) ? cs.ability : 'str';
+      const expertise = !!(cs && cs.expertise);
+      const proficient = !!(cs && (cs.proficient || expertise));
+      const customBonus = numericSkillBonus(saveBonuses[key]);
+      return {
+        ...cs,
+        id: rawId,
+        sourceIndex: index,
+        key,
+        name: String((cs && cs.name) || ''),
+        ability,
+        proficient,
+        expertise,
+        mod: (mods[ability] ?? 0) + (expertise ? 2 * prof : (proficient ? prof : 0)) + saveBonus + customBonus,
+      };
+    });
 
   // --- skills
   const skillProf = new Set();

@@ -111,6 +111,55 @@ test('saving throw bonus modifier applies to all saves', () => {
   assert.equal(d.savingThrows.dex.mod, d.mods.dex + 2);
 });
 
+test('custom attributes feed standard skills and custom saving throws', () => {
+  const c = level3Fighter();
+  c.abilities.custom = [{ id: 'luck', name: 'Luck', score: 18 }];
+  c.settings.abilityModifiers.luck = 1;
+  c.proficiencies.saves = ['str'];
+  c.proficiencies.skills = ['Athletics'];
+  c.proficiencies.skillAbilityOverrides = { athletics: 'luck' };
+  c.proficiencies.saveBonuses = { str: '2', 'custom-fear': '3', 'custom-hex': '1d4' };
+  c.proficiencies.customSaves = [
+    { id: 'fear', name: 'Fear', ability: 'luck', proficient: true },
+    { id: 'hex', name: 'Hex', ability: 'luck', expertise: true },
+  ];
+  const d = derive(c);
+  assert.deepEqual(d.customAbilities, [{ id: 'luck', name: 'Luck', score: 18, mod: 5 }]);
+  assert.equal(d.scores.luck, 18);
+  assert.equal(d.mods.luck, 5);
+  assert.equal(d.savingThrows.str.mod, d.mods.str + d.proficiencyBonus + 2);
+  const athletics = d.skills.find((skill) => skill.id === 'athletics');
+  assert.equal(athletics.ability, 'luck');
+  assert.equal(athletics.mod, 5 + d.proficiencyBonus);
+  assert.equal(d.customSavingThrows.length, 2);
+  assert.equal(d.customSavingThrows[0].key, 'custom-fear');
+  assert.equal(d.customSavingThrows[0].mod, 5 + d.proficiencyBonus + 3);
+  assert.equal(d.customSavingThrows[1].expertise, true);
+  assert.equal(d.customSavingThrows[1].proficient, true);
+  assert.equal(d.customSavingThrows[1].mod, 5 + 2 * d.proficiencyBonus);
+  assert.deepEqual(d.proficiencies.customSaves, c.proficiencies.customSaves);
+});
+
+test('attribute saving throws sort above manually added custom saving throws', () => {
+  const c = level3Fighter();
+  c.abilities.custom = [
+    { id: 'luck', name: 'Luck', score: 10 },
+    { id: 'fate', name: 'Fate', score: 10 },
+  ];
+  c.proficiencies.customSaves = [
+    { id: 'fear', name: 'Fear', ability: 'str', source: 'custom' },
+    { id: 'manual-luck', name: 'Manual Luck', ability: 'luck', source: 'custom' },
+    { id: 'fate', name: 'Fate', ability: 'fate', source: 'attribute' },
+    { id: 'legacy-luck', name: 'Legacy Luck', ability: 'luck' },
+    { id: 'luck', name: 'Luck', ability: 'luck', source: 'attribute' },
+  ];
+  const originalOrder = c.proficiencies.customSaves.map((save) => save.id);
+  const d = derive(c);
+  assert.deepEqual(d.customSavingThrows.map((save) => save.id), ['fate', 'legacy-luck', 'luck', 'fear', 'manual-luck']);
+  assert.deepEqual(d.customSavingThrows.map((save) => save.sourceIndex), [2, 3, 4, 0, 1]);
+  assert.deepEqual(d.proficiencies.customSaves.map((save) => save.id), originalOrder);
+});
+
 test('AC unarmored 10+dex; derivedOverrides win and are flagged', () => {
   const c = level3Fighter();
   let d = derive(c, {});

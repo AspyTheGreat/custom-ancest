@@ -97,6 +97,7 @@ const PAGES = [
 let character = null;
 let page = 1;
 let backstoryPageIndex = 0;
+let campaignNotesPageIndex = 0;
 let healthSettingsOpen = false;
 let compendiumProvider = null;
 let classHitDice = new Map();
@@ -523,15 +524,33 @@ function applyCharacterDefaults(c) {
   if (typeof c.name !== 'string') c.name = '';
   if (typeof c.campaign !== 'string') c.campaign = '';
   else c.campaign = c.campaign.trim().slice(0, CAMPAIGN_LIMIT);
+  c.abilities = c.abilities && typeof c.abilities === 'object' ? c.abilities : {};
+  if (!c.abilities.scores || typeof c.abilities.scores !== 'object') c.abilities.scores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+  const usedAbilityIds = new Set(ABILITIES);
+  c.abilities.custom = (Array.isArray(c.abilities.custom) ? c.abilities.custom : [])
+    .filter((entry) => entry && typeof entry === 'object')
+    .map((entry, index) => {
+      let id = String(entry.id ?? '').trim().replace(/[^A-Za-z0-9_-]/g, '_');
+      if (!id || usedAbilityIds.has(id)) {
+        let n = index + 1;
+        while (usedAbilityIds.has(`attr-${n}`)) n += 1;
+        id = `attr-${n}`;
+      }
+      usedAbilityIds.add(id);
+      const score = entry.score == null || entry.score === '' ? 10 : Number(entry.score);
+      return { ...entry, id, name: String(entry.name || ''), score: Number.isFinite(score) ? score : 10 };
+    });
   c.proficiencies = c.proficiencies || {};
   c.proficiencies.skills = c.proficiencies.skills || [];
   c.proficiencies.saves = c.proficiencies.saves || [];
   c.proficiencies.saveExpertise = c.proficiencies.saveExpertise || [];
   c.proficiencies.tools = c.proficiencies.tools || [];
   c.proficiencies.customSkills = c.proficiencies.customSkills || [];
+  c.proficiencies.customSaves = c.proficiencies.customSaves || [];
   c.proficiencies.skillAbilityOverrides = c.proficiencies.skillAbilityOverrides || {};
   if (!c.proficiencies.reliableTalent || typeof c.proficiencies.reliableTalent !== 'object' || Array.isArray(c.proficiencies.reliableTalent)) c.proficiencies.reliableTalent = {};
   if (!c.proficiencies.skillBonuses || typeof c.proficiencies.skillBonuses !== 'object' || Array.isArray(c.proficiencies.skillBonuses)) c.proficiencies.skillBonuses = {};
+  if (!c.proficiencies.saveBonuses || typeof c.proficiencies.saveBonuses !== 'object' || Array.isArray(c.proficiencies.saveBonuses)) c.proficiencies.saveBonuses = {};
   c.hp = c.hp || {};
   if (!c.hp.hitDiceSpent || typeof c.hp.hitDiceSpent !== 'object' || Array.isArray(c.hp.hitDiceSpent)) c.hp.hitDiceSpent = {};
   c.movement = c.movement || { speed: null, climb: null, swim: null, fly: null, burrow: null };
@@ -704,6 +723,74 @@ function applyHalflingLuck(formula) {
 function customSkillKey(cs, index) {
   const raw = cs && cs.id != null && String(cs.id) ? String(cs.id) : String(index);
   return `custom-${raw.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
+function customSaveKey(cs, index) {
+  const raw = cs && cs.id != null && String(cs.id) ? String(cs.id) : String(index);
+  return `custom-${raw.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
+function newCustomEntryId(prefix) {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function customAbilityLabel(id, d = null) {
+  if (ABILITY_LABEL[id]) return ABILITY_LABEL[id];
+  const key = String(id ?? '');
+  const entry = d && Array.isArray(d.customAbilities)
+    ? d.customAbilities.find((item) => item && String(item.id) === key)
+    : (character && character.abilities && Array.isArray(character.abilities.custom)
+      ? character.abilities.custom.find((item) => item && String(item.id) === key)
+      : null);
+  const name = entry && String(entry.name || '').trim();
+  return name || key || '—';
+}
+
+function customAbilityName(id, d = null) {
+  if (ABILITY_NAME[id]) return ABILITY_NAME[id];
+  return customAbilityLabel(id, d);
+}
+
+function abilityChoiceOptions(d, selected, { includeStandard = true } = {}) {
+  const options = [];
+  if (includeStandard) {
+    for (const ability of ABILITIES) options.push({ value: ability, label: ABILITY_LABEL[ability] });
+  }
+  const custom = d && Array.isArray(d.customAbilities)
+    ? d.customAbilities
+    : ((character && character.abilities && character.abilities.custom) || []).map((entry) => ({
+      id: String(entry.id), name: String(entry.name || ''),
+    }));
+  for (const entry of custom) {
+    if (!entry || entry.id == null) continue;
+    const value = String(entry.id);
+    if (options.some((option) => option.value === value)) continue;
+    options.push({ value, label: String(entry.name || '').trim() || value });
+  }
+  const current = selected == null ? '' : String(selected);
+  if (current && !options.some((option) => option.value === current)) options.push({ value: current, label: current });
+  return options;
+}
+
+function abilityOptionsHtml(d, selected) {
+  const current = selected == null ? '' : String(selected);
+  return abilityChoiceOptions(d, current).map(({ value, label }) =>
+    `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
+}
+
+function saveCustomBonus(key) {
+  const map = character && character.proficiencies && character.proficiencies.saveBonuses;
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
+  const raw = map[key];
+  return raw == null ? '' : String(raw).trim();
+}
+
+function saveCheckFormulaWithGlobal(mod, key) {
+  const modifiers = (character.settings.globalModifiers && character.settings.globalModifiers.savingThrow) || [];
+  let formula = appendDiceExpressions(checkFormula(mod), modifiers);
+  const customBonus = saveCustomBonus(key);
+  if (customBonus) formula = appendDiceExpressions(formula, customBonus);
+  return formula;
 }
 
 function skillIsReliableTalent(key) {
@@ -1402,36 +1489,56 @@ function bindViewControls() {
     render();
   }));
 
-  root.querySelectorAll('[data-backstory-page]').forEach((ta) => ta.addEventListener('input', () => {
-    const idx = Number(ta.dataset.backstoryPage) || 0;
-    const id = character.identity || (character.identity = {});
-    if (!Array.isArray(id.backstoryPages) || !id.backstoryPages.length) {
-      id.backstoryPages = [id.backstory || ''];
-    }
-    id.backstoryPages[idx] = ta.value;
-    if (idx === 0) id.backstory = ta.value;
-    character.updatedAt = new Date().toISOString();
-    persist();
-  }));
-
-  root.querySelectorAll('[data-backstory-nav]').forEach((btn) => btn.addEventListener('click', () => {
-    const id = character.identity || (character.identity = {});
-    if (!Array.isArray(id.backstoryPages) || !id.backstoryPages.length) {
-      id.backstoryPages = [id.backstory || ''];
-    }
-    const action = btn.dataset.backstoryNav;
-    if (action === 'prev' && backstoryPageIndex > 0) {
-      backstoryPageIndex -= 1;
-    } else if (action === 'next' && backstoryPageIndex < id.backstoryPages.length - 1) {
-      backstoryPageIndex += 1;
-    } else if (action === 'add') {
-      id.backstoryPages.push('');
-      backstoryPageIndex = id.backstoryPages.length - 1;
+  const bindPagedBioText = ({ pageAttr, navAttr, pagesKey, summaryKey, getIndex, setIndex }) => {
+    root.querySelectorAll(`[${pageAttr}]`).forEach((ta) => ta.addEventListener('input', () => {
+      const idx = Number(ta.getAttribute(pageAttr)) || 0;
+      const id = character.identity || (character.identity = {});
+      if (!Array.isArray(id[pagesKey]) || !id[pagesKey].length) {
+        id[pagesKey] = [id[summaryKey] || ''];
+      }
+      id[pagesKey][idx] = ta.value;
+      if (idx === 0) id[summaryKey] = ta.value;
       character.updatedAt = new Date().toISOString();
       persist();
-    }
-    render();
-  }));
+    }));
+
+    root.querySelectorAll(`[${navAttr}]`).forEach((btn) => btn.addEventListener('click', () => {
+      const id = character.identity || (character.identity = {});
+      if (!Array.isArray(id[pagesKey]) || !id[pagesKey].length) {
+        id[pagesKey] = [id[summaryKey] || ''];
+      }
+      const action = btn.getAttribute(navAttr);
+      const current = getIndex();
+      if (action === 'prev' && current > 0) {
+        setIndex(current - 1);
+      } else if (action === 'next' && current < id[pagesKey].length - 1) {
+        setIndex(current + 1);
+      } else if (action === 'add') {
+        id[pagesKey].push('');
+        setIndex(id[pagesKey].length - 1);
+        character.updatedAt = new Date().toISOString();
+        persist();
+      }
+      render();
+    }));
+  };
+
+  bindPagedBioText({
+    pageAttr: 'data-backstory-page',
+    navAttr: 'data-backstory-nav',
+    pagesKey: 'backstoryPages',
+    summaryKey: 'backstory',
+    getIndex: () => backstoryPageIndex,
+    setIndex: (index) => { backstoryPageIndex = index; },
+  });
+  bindPagedBioText({
+    pageAttr: 'data-campaign-notes-page',
+    navAttr: 'data-campaign-notes-nav',
+    pagesKey: 'campaignNotesPages',
+    summaryKey: 'campaignNotes',
+    getIndex: () => campaignNotesPageIndex,
+    setIndex: (index) => { campaignNotesPageIndex = index; },
+  });
 
   root.querySelectorAll('[data-img-upload]').forEach((input) => input.addEventListener('change', () => {
     const file = input.files && input.files[0];
@@ -1941,7 +2048,7 @@ const CASTER_OVERRIDE_OPTIONS = [
   ['pact', 'pact caster'],
 ];
 
-function classSettingsPanel(d) {
+function classSettingsPanel(d, customAttributeRows = '') {
   const classes = Array.isArray(character.classes) ? character.classes : [];
   const canRemove = classes.length > 1;
   const rows = classes.map((classEntry, index) => {
@@ -2038,6 +2145,15 @@ function classSettingsPanel(d) {
       <div class="class-settings-panel__column">
         <div class="section-title">ABILITY &amp; INITIATIVE</div>
         <div class="sheet-settings__grid">${abilityModifiers}</div>
+        <section class="box box--attribute-settings add-attribute-window" aria-label="Add attribute">
+          <div class="section-title">ADD ATTRIBUTE</div>
+          <p class="muted">Adds a custom attribute with a matching saving throw.</p>
+          <div class="custom-attribute-list">${customAttributeRows || '<p class="muted">No custom attributes yet.</p>'}</div>
+          <div class="custom-add-row">
+            <input type="text" data-add-custom-attribute-input placeholder="Custom attribute" aria-label="Custom attribute name">
+            <button type="button" class="feature-add" data-add-custom-attribute aria-label="Add attribute" title="Add attribute">+</button>
+          </div>
+        </section>
         <div class="initiative-settings">
           <label>Initiative style
             <select data-path="settings.initiative.rollMode">
@@ -2170,7 +2286,7 @@ function classesChanged() {
 // ================= PAGE 1 =================
 function page1(d) {
   // Requirement 2: shorten ability names to first 3 letters, slightly larger but still inside box
-  const abilities = ABILITIES.map((a) => {
+  const standardAbilities = ABILITIES.map((a) => {
     const label = `${ABILITY_NAME[a]} check`;
     const formula = checkFormula(d.mods[a]);
     return `
@@ -2182,6 +2298,21 @@ function page1(d) {
       <input class="ability__score" type="number" data-path="abilities.scores.${a}" value="${esc(d.scores[a])}" min="1" max="30">
     </div>`;
   }).join('');
+  const customAbilities = (d.customAbilities || []).map((ability, i) => {
+    const name = ability.name || 'Custom attribute';
+    const label = `${name} check`;
+    const mod = ability.mod ?? d.mods[ability.id] ?? 0;
+    const formula = checkFormula(mod);
+    return `
+    <div class="ability ability--custom" data-custom-attribute="${esc(ability.id)}">
+      <button type="button" class="ability__roll rollable" data-roll-formula="${formula}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">
+        <span class="ability__name" title="${esc(name)}">${esc(name)}</span>
+        <span class="ability__mod">${fmtMod(mod)}</span>
+      </button>
+      <input class="ability__score" type="number" data-path="abilities.custom.${i}.score" value="${esc(ability.score)}" min="1" max="30" aria-label="${esc(name)} score">
+    </div>`;
+  }).join('');
+  const abilities = standardAbilities + customAbilities;
   const showGlobalModifiers = character.settings.showGlobalModifiers || {};
   const saveOptions = showGlobalModifiers.savingThrow
     ? `<div class="save-options">${globalModifierEditor('savingThrow', 'Saving throw modifier')}</div>`
@@ -2190,11 +2321,26 @@ function page1(d) {
   const saves = ABILITIES.map((a) => {
     const label = `${ABILITY_NAME[a]} saving throw`;
     const mod = d.savingThrows[a].mod;
-    const formula = checkFormulaWithGlobal(mod, 'savingThrow');
+    const formula = saveCheckFormulaWithGlobal(mod, a);
     return `
     <div class="save">
       ${stateCircle(proficiencyState(d.savingThrows[a].proficient, d.savingThrows[a].expertise), 'save-circle', a, `${ABILITY_NAME[a]} saving throw`)}
       <button type="button" class="save__name rollable" data-roll-formula="${checkFormula(mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${ABILITY_NAME[a]}</button>
+      <button type="button" class="save__mod rollable" data-roll-formula="${checkFormula(mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(mod)}</button>
+    </div>`;
+  }).join('');
+
+  const customSaves = (d.customSavingThrows || []).map((cs, i) => {
+    const name = cs.name || 'Custom saving throw';
+    const label = `${name} saving throw`;
+    const sourceIndex = Number.isInteger(cs.sourceIndex) ? cs.sourceIndex : i;
+    const key = cs.key || customSaveKey(cs, sourceIndex);
+    const mod = cs.mod ?? 0;
+    const formula = saveCheckFormulaWithGlobal(mod, key);
+    return `
+    <div class="save custom-save">
+      ${stateCircle(proficiencyState(!!cs.proficient, !!cs.expertise), 'custom-save-circle', sourceIndex, name)}
+      <button type="button" class="save__name rollable" data-roll-formula="${checkFormula(mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${esc(name)}</button>
       <button type="button" class="save__mod rollable" data-roll-formula="${checkFormula(mod)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(mod)}</button>
     </div>`;
   }).join('');
@@ -2207,7 +2353,7 @@ function page1(d) {
     <div class="skill">
       ${stateCircle(proficiencyState(sk.proficient, sk.expertise), 'skill-circle', s.id, s.name)}
       <button type="button" class="skill__name rollable" data-roll-formula="${skillCheckFormula(sk.mod, s.id)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${s.name}</button>
-      ${abilityDropdown(sk)}
+      ${abilityDropdown(sk, d)}
       <button type="button" class="skill__mod rollable" data-roll-formula="${skillCheckFormula(sk.mod, s.id)}" data-roll-full-formula="${formula}" data-roll-key="${esc(label)}" data-roll-label="${esc(label)}" title="${esc(rollTitle(label, sk.mod))}" aria-label="Roll ${esc(label)} (${formula})">${fmtMod(sk.mod)}</button>
     </div>`;
   }).join('');
@@ -2220,10 +2366,8 @@ function page1(d) {
     return `
     <div class="skill custom-skill">
       ${stateCircle(proficiencyState(!!cs.proficient, !!cs.expertise), 'custom-skill-circle', i, cs.name || 'Custom skill')}
-      <input class="skill__name custom-name" type="text" data-path="proficiencies.customSkills.${i}.name" value="${esc(cs.name || '')}" placeholder="custom skill">
-      <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability">
-        ${ABILITIES.map((a) => `<option value="${a}" ${cs.ability === a ? 'selected' : ''}>${ABILITY_LABEL[a]}</option>`).join('')}
-      </select>
+      <input class="skill__name custom-name" type="text" data-path="proficiencies.customSkills.${i}.name" value="${esc(cs.name || '')}" placeholder="custom skill" aria-label="Custom skill name">
+      <select class="ability-select" data-path="proficiencies.customSkills.${i}.ability" aria-label="${esc(cs.name || 'Custom skill')} ability">${abilityOptionsHtml(d, cs.ability || 'str')}</select>
       <button type="button" class="skill__mod rollable" data-roll-formula="${skillCheckFormula(customMod, key)}" data-roll-full-formula="${formula}" data-roll-key="${esc(customLabel)}" data-roll-label="${esc(customLabel)}" title="${esc(rollTitle(customLabel, customMod))}" aria-label="Roll ${esc(customLabel)} (${formula})">${fmtMod(customMod)}</button>
       <button type="button" class="rm" data-remove-custom="${i}" title="remove">x</button>
     </div>`;
@@ -2335,7 +2479,7 @@ function page1(d) {
             <div class="col1-right box">
               <div class="insp">${inspirationsList(d)}</div>
               <div class="prof-bonus box"><span class="f__label">PROFICIENCY BONUS</span><div class="big">${fmtMod(d.proficiencyBonus)}</div></div>
-              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${saveOptions}</div>
+              <div class="box"><div class="section-title">SAVING THROWS</div>${saves}${customSaves}${saveOptions}</div>
               <div class="box"><div class="section-title">SKILLS</div><div class="skills">${skills}</div>${skillOptions}</div>
               <div class="box passive-perception-box"><div class="section-title">PASSIVE PERCEPTION</div><div class="passive-perception__value">${d.passivePerception}</div></div>
               <div class="box senses-box"><div class="section-title">SENSES</div><div class="senses-list">${sensesList}</div></div>
@@ -2437,14 +2581,15 @@ function page1(d) {
   `);
 }
 
-function abilityDropdown(sk) {
-  return `<select class="ability-select" data-path="proficiencies.skillAbilityOverrides.${sk.id}" title="governing ability">
-    ${ABILITIES.map((a) => `<option value="${a}" ${sk.ability === a ? 'selected' : ''} ${a === sk.originalAbility ? 'class="orig"' : ''}><span>${ABILITY_LABEL[a]}</span></option>`).join('')}
+function abilityDropdown(sk, d = null) {
+  return `<select class="ability-select" data-path="proficiencies.skillAbilityOverrides.${sk.id}" title="governing ability" aria-label="${esc(sk.name || sk.id)} governing ability">
+    ${abilityChoiceOptions(d, sk.ability).map(({ value, label }) => `<option value="${esc(value)}" ${sk.ability === value ? 'selected' : ''} ${value === sk.originalAbility ? 'class="orig"' : ''}>${esc(label)}</option>`).join('')}
   </select>`;
 }
 
 function customSkillMod(cs, d, index = 0) {
-  const ab = cs.ability || 'str';
+  const requested = cs.ability || 'str';
+  const ab = Object.prototype.hasOwnProperty.call(d.mods, requested) ? requested : 'str';
   const base = d.mods[ab] ?? 0;
   const proficient = !!cs.proficient || !!cs.expertise;
   const proficiency = cs.expertise ? 2 * d.proficiencyBonus : (proficient ? d.proficiencyBonus : (character.proficiencies.jackOfAllTrades ? Math.floor(d.proficiencyBonus / 2) : 0));
@@ -2455,8 +2600,28 @@ function customSkillMod(cs, d, index = 0) {
 }
 
 // ================= PAGE 2 (Background) =================
+function pagedBioWindow(label, windowKey, pages, index, pageAttr, navAttr) {
+  const idx = Math.max(0, Math.min(index, pages.length - 1));
+  return `<div class="backstory-window" data-bio-window="${windowKey}">
+    <div class="f f--area">
+      <label>${label}</label>
+      <textarea ${pageAttr}="${idx}" aria-label="${label}">${esc(pages[idx] || '')}</textarea>
+      <div class="backstory-pager">
+        <button type="button" class="backstory-pager__btn" ${navAttr}="prev" ${idx === 0 ? 'disabled' : ''} title="Previous page" aria-label="${label} previous page">&larr;</button>
+        <span class="backstory-pager__count">Page ${idx + 1} of ${pages.length}</span>
+        <button type="button" class="backstory-pager__btn" ${navAttr}="next" ${idx >= pages.length - 1 ? 'disabled' : ''} title="Next page" aria-label="${label} next page">&rarr;</button>
+        <button type="button" class="backstory-pager__btn" ${navAttr}="add" title="Add page" aria-label="${label} add page">+</button>
+      </div>
+    </div>
+  </div>`;
+}
+
 function page2(d) {
   const id = character.identity || {};
+  const backstoryPages = Array.isArray(id.backstoryPages) && id.backstoryPages.length ? id.backstoryPages : [id.backstory || ''];
+  backstoryPageIndex = Math.max(0, Math.min(backstoryPageIndex, backstoryPages.length - 1));
+  const campaignNotesPages = Array.isArray(id.campaignNotesPages) && id.campaignNotesPages.length ? id.campaignNotesPages : [id.campaignNotes || ''];
+  campaignNotesPageIndex = Math.max(0, Math.min(campaignNotesPageIndex, campaignNotesPages.length - 1));
   return el(`
   <div class="page2">
     <div class="hrow">${field('CHARACTER NAME', character.name, 'name', 'class="charname"')}</div>
@@ -2495,22 +2660,9 @@ function page2(d) {
       <div>${area('PERSONALITY TRAITS', id.personalityTraits, 'identity.personalityTraits', 'class="tall"')}${area('IDEALS', id.ideals, 'identity.ideals', 'class="tall"')}</div>
       <div>${area('BONDS', id.bonds, 'identity.bonds', 'class="tall"')}${area('FLAWS', id.flaws, 'identity.flaws', 'class="tall"')}</div>
     </div>
-    <div class="backstory-full">
-      ${(() => {
-        const pages = Array.isArray(id.backstoryPages) && id.backstoryPages.length ? id.backstoryPages : [id.backstory || ''];
-        const idx = Math.max(0, Math.min(backstoryPageIndex, pages.length - 1));
-        backstoryPageIndex = idx;
-        return `<div class="f f--area">
-          <label>CHARACTER BACKSTORY</label>
-          <textarea data-backstory-page="${idx}">${esc(pages[idx] || '')}</textarea>
-          <div class="backstory-pager">
-            <button type="button" class="backstory-pager__btn" data-backstory-nav="prev" ${idx === 0 ? 'disabled' : ''} title="Previous page">&larr;</button>
-            <span class="backstory-pager__count">Page ${idx + 1} of ${pages.length}</span>
-            <button type="button" class="backstory-pager__btn" data-backstory-nav="next" ${idx >= pages.length - 1 ? 'disabled' : ''} title="Next page">&rarr;</button>
-            <button type="button" class="backstory-pager__btn" data-backstory-nav="add" title="Add page">+</button>
-          </div>
-        </div>`;
-      })()}
+    <div class="grid2 backstory-split">
+      ${pagedBioWindow('CHARACTER BACKSTORY', 'backstory', backstoryPages, backstoryPageIndex, 'data-backstory-page', 'data-backstory-nav')}
+      ${pagedBioWindow('CAMPAIGN NOTES', 'campaign-notes', campaignNotesPages, campaignNotesPageIndex, 'data-campaign-notes-page', 'data-campaign-notes-nav')}
     </div>
     <div class="flags">${(d.flags||[]).length ? '' : ''}</div>
   </div>`);
@@ -3156,22 +3308,63 @@ function page4(d) {
       </label>
     </div>`;
   const reliableTalent = character.proficiencies.reliableTalent || {};
+  const customAttributes = (character.abilities && Array.isArray(character.abilities.custom))
+    ? character.abilities.custom
+    : [];
+  const customAttributeRows = customAttributes.map((attribute, i) => {
+    const id = String(attribute.id);
+    return `
+      <div class="custom-attribute-row" data-custom-attribute-setting="${esc(id)}">
+        <input class="custom-attribute__name" type="text" data-path="abilities.custom.${i}.name" value="${esc(attribute.name || '')}" placeholder="Attribute name" aria-label="Custom attribute name">
+        <label class="custom-attribute__score"><span>Score</span><input type="number" min="1" max="30" step="1" data-path="abilities.custom.${i}.score" value="${esc(attribute.score ?? 10)}"></label>
+        <label class="custom-attribute__mod"><span>Modifier</span><input type="number" step="1" data-path="settings.abilityModifiers.${esc(id)}" value="${esc(settings.abilityModifiers[id] ?? 0)}"></label>
+        <button type="button" class="rm" data-remove-custom-attribute="${i}" title="Remove custom attribute" aria-label="Remove ${esc(attribute.name || 'custom attribute')}">x</button>
+      </div>`;
+  }).join('');
   const skillSettingEntries = [
-    ...SKILLS.map((s) => ({ key: s.id, name: s.name })),
-    ...(character.proficiencies.customSkills || []).map((cs, i) => ({ key: customSkillKey(cs, i), name: cs.name || `Custom skill ${i + 1}` })),
+    ...SKILLS.map((s) => ({ key: s.id, name: s.name, customIndex: null })),
+    ...(character.proficiencies.customSkills || []).map((cs, i) => ({ key: customSkillKey(cs, i), name: cs.name || `Custom skill ${i + 1}`, customIndex: i })),
   ];
-  const skillSettingRows = skillSettingEntries.map(({ key, name }) => {
+  const skillSettingRows = skillSettingEntries.map(({ key, name, customIndex }) => {
     const reliable = reliableTalent[key] === 'reliable';
     const customBonus = skillCustomBonus(key);
+    const remove = customIndex == null ? '' : `<button type="button" class="rm skill-setting__remove" data-remove-custom="${customIndex}" title="Remove custom skill" aria-label="Remove ${esc(name)}">x</button>`;
     return `
-      <label class="skill-setting__row">
+      <div class="skill-setting__row">
         <span class="skill-setting__name">${esc(name)}</span>
         <input class="skill-setting__bonus" type="text" data-path="proficiencies.skillBonuses.${esc(key)}" value="${esc(customBonus)}" placeholder="Bonus" aria-label="${esc(name)} custom bonus" title="Custom bonus: number or dice expression, e.g. 2 or 1d4">
         <select data-path="proficiencies.reliableTalent.${esc(key)}" aria-label="${esc(name)} reliable talent">
           <option value="default"${reliable ? '' : ' selected'}>Default</option>
           <option value="reliable"${reliable ? ' selected' : ''}>Reliable Talent</option>
         </select>
-      </label>`;
+        ${remove}
+      </div>`;
+  }).join('');
+  const saveSettingEntries = [
+    ...ABILITIES.map((ability) => ({ key: ability, name: ABILITY_NAME[ability], customIndex: null })),
+    ...(d.customSavingThrows || []).map((cs, i) => ({
+      key: cs.key || customSaveKey(cs, i),
+      name: cs.name || `Custom save ${i + 1}`,
+      customIndex: Number.isInteger(cs.sourceIndex) ? cs.sourceIndex : i,
+      ability: cs.ability || 'str',
+    })),
+  ];
+  const saveSettingRows = saveSettingEntries.map(({ key, name, customIndex, ability }) => {
+    const customBonus = saveCustomBonus(key);
+    if (customIndex == null) {
+      return `
+      <div class="skill-setting__row save-setting__row">
+        <span class="skill-setting__name">${esc(name)}</span>
+        <input class="skill-setting__bonus" type="text" data-path="proficiencies.saveBonuses.${esc(key)}" value="${esc(customBonus)}" placeholder="Bonus" aria-label="${esc(name)} saving throw custom bonus" title="Custom bonus: number or dice expression, e.g. 2 or 1d4">
+      </div>`;
+    }
+    return `
+      <div class="skill-setting__row save-setting__row save-setting__row--custom">
+        <input class="save-setting__name" type="text" data-path="proficiencies.customSaves.${customIndex}.name" value="${esc(character.proficiencies.customSaves[customIndex].name || '')}" placeholder="Custom save" aria-label="Custom saving throw name">
+        <select class="save-setting__ability" data-path="proficiencies.customSaves.${customIndex}.ability" aria-label="${esc(name)} ability">${abilityOptionsHtml(d, ability)}</select>
+        <input class="skill-setting__bonus" type="text" data-path="proficiencies.saveBonuses.${esc(key)}" value="${esc(customBonus)}" placeholder="Bonus" aria-label="${esc(name)} saving throw custom bonus" title="Custom bonus: number or dice expression, e.g. 2 or 1d4">
+        <button type="button" class="rm skill-setting__remove" data-remove-custom-save="${customIndex}" title="Remove custom saving throw" aria-label="Remove ${esc(name)}">x</button>
+      </div>`;
   }).join('');
   return el(`
   <div class="page4">
@@ -3205,13 +3398,27 @@ function page4(d) {
       </section>
       <section class="box box--class-settings">
         <div class="section-title">CLASS SETTINGS</div>
-        ${classSettingsPanel(d)}
+        ${classSettingsPanel(d, customAttributeRows)}
       </section>
       <section class="box box--skill-settings">
         <div class="section-title">SKILLS</div>
         <div class="skill-settings-list">${skillSettingRows}</div>
+        <div class="custom-add-row">
+          <input type="text" data-add-custom-skill-input placeholder="Custom skill" aria-label="Custom skill name">
+          <select data-add-custom-skill-ability aria-label="Custom skill ability">${abilityOptionsHtml(d, 'str')}</select>
+          <button type="button" class="feature-add" data-add-custom-skill aria-label="Add custom skill" title="Add custom skill">+</button>
+        </div>
         ${check('Jack of All Trades', !!character.proficiencies.jackOfAllTrades, 'proficiencies.jackOfAllTrades')}
         ${check('Halfling Luck', !!character.proficiencies.halflingLuck, 'proficiencies.halflingLuck')}
+      </section>
+      <section class="box box--save-settings">
+        <div class="section-title">SAVING THROWS</div>
+        <div class="skill-settings-list save-settings-list">${saveSettingRows}</div>
+        <div class="custom-add-row">
+          <input type="text" data-add-custom-save-input placeholder="Custom saving throw" aria-label="Custom saving throw name">
+          <select data-add-custom-save-ability aria-label="Custom saving throw ability">${abilityOptionsHtml(d, 'str')}</select>
+          <button type="button" class="feature-add" data-add-custom-save aria-label="Add custom saving throw" title="Add custom saving throw">+</button>
+        </div>
       </section>
     </div>
     <div class="section-title">CHARACTER SHEET</div>
@@ -3271,8 +3478,8 @@ function bindInputs(root) {
         return;
       }
       input.setCustomValidity('');
-      const skillBonusMatch = path.match(/^proficiencies\.skillBonuses\./);
-      if (skillBonusMatch && typeof val === 'string') {
+      const customBonusMatch = path.match(/^proficiencies\.(?:skillBonuses|saveBonuses)\./);
+      if (customBonusMatch && typeof val === 'string') {
         val = val.trim();
         if (!isValidBonusExpression(val)) {
           input.setCustomValidity('Enter a number or dice expression such as 1d4 or 1d4 + 2.');
@@ -3357,6 +3564,9 @@ function bindInputs(root) {
       if (path.startsWith('inspirations.') && !Array.isArray(character.inspirations)) character.inspirations = [];
       if (path.startsWith('resources.') && !Array.isArray(character.resources)) character.resources = [];
       if (path.startsWith('proficiencies.customSkills.') && !Array.isArray(character.proficiencies.customSkills)) character.proficiencies.customSkills = [];
+      if (path.startsWith('proficiencies.customSaves.') && !Array.isArray(character.proficiencies.customSaves)) character.proficiencies.customSaves = [];
+      if (path.startsWith('abilities.custom.') && !Array.isArray(character.abilities.custom)) character.abilities.custom = [];
+      if (path.startsWith('proficiencies.saveBonuses.') && (character.proficiencies.saveBonuses == null || typeof character.proficiencies.saveBonuses !== 'object')) character.proficiencies.saveBonuses = {};
       if (path.startsWith('proficiencies.skillAbilityOverrides.') && (character.proficiencies.skillAbilityOverrides == null)) character.proficiencies.skillAbilityOverrides = {};
       // requirement 1: keep sheet-core `inspiration` boolean in sync with the inspiration list
       if (path.startsWith('inspirations.')) syncInspiration(character);
@@ -3402,6 +3612,14 @@ function bindInputs(root) {
     skill.expertise = state === 'blue';
     character.updatedAt = new Date().toISOString(); persist(); render();
   }));
+  root.querySelectorAll('[data-custom-save-circle]').forEach((btn) => btn.addEventListener('click', () => {
+    const save = (character.proficiencies.customSaves || [])[+btn.dataset.customSaveCircle];
+    if (!save) return;
+    const state = nextProfState(proficiencyState(!!save.proficient, !!save.expertise));
+    save.proficient = state !== 'white';
+    save.expertise = state === 'blue';
+    character.updatedAt = new Date().toISOString(); persist(); render();
+  }));
   root.querySelectorAll('[data-sense-circle]').forEach((btn) => btn.addEventListener('click', () => {
     const key = btn.dataset.senseCircle;
     if (!SENSES.some((sense) => sense.key === key)) return;
@@ -3414,9 +3632,156 @@ function bindInputs(root) {
     character.updatedAt = new Date().toISOString(); persist(); render();
   }));
 
-  // custom skills add/remove
+  // custom attributes, skills, and saving throws: add/remove
+  ['[data-add-custom-attribute-input]', '[data-add-custom-skill-input]', '[data-add-custom-save-input]'].forEach((selector) => {
+    root.querySelector(selector)?.addEventListener('input', (event) => event.target.setCustomValidity(''));
+  });
+  root.querySelectorAll('[data-add-custom-attribute]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!character) return;
+    const input = root.querySelector('[data-add-custom-attribute-input]');
+    if (!input) return;
+    input.setCustomValidity('');
+    const raw = input.value.trim();
+    if (!raw) {
+      input.setCustomValidity('Enter a custom attribute name.');
+      input.reportValidity();
+      return;
+    }
+    const normalized = raw.toLowerCase();
+    character.abilities = character.abilities && typeof character.abilities === 'object' ? character.abilities : {};
+    const list = Array.isArray(character.abilities.custom) ? character.abilities.custom : (character.abilities.custom = []);
+    const reserved = ABILITIES.some((ability) => ability === normalized || ABILITY_NAME[ability].toLowerCase() === normalized || ABILITY_LABEL[ability].toLowerCase() === normalized);
+    if (reserved || list.some((entry) => String((entry && entry.name) || '').trim().toLowerCase() === normalized)) {
+      input.setCustomValidity(`An attribute named "${raw}" already exists.`);
+      input.reportValidity();
+      return;
+    }
+    const id = newCustomEntryId('attr');
+    list.push({ id, name: raw, score: 10 });
+    character.settings = character.settings || {};
+    character.settings.abilityModifiers = character.settings.abilityModifiers || {};
+    if (character.settings.abilityModifiers[id] == null) character.settings.abilityModifiers[id] = 0;
+    character.proficiencies = character.proficiencies || {};
+    const customSaves = Array.isArray(character.proficiencies.customSaves) ? character.proficiencies.customSaves : (character.proficiencies.customSaves = []);
+    const matchingSave = customSaves.find((entry) => String((entry && entry.name) || '').trim().toLowerCase() === normalized);
+    if (matchingSave) {
+      matchingSave.ability = id;
+      matchingSave.source = 'attribute';
+    } else {
+      customSaves.push({ id: newCustomEntryId('save'), name: raw, ability: id, source: 'attribute', proficient: false, expertise: false, notes: '' });
+    }
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
+  root.querySelectorAll('[data-remove-custom-attribute]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!character) return;
+    const index = +btn.dataset.removeCustomAttribute;
+    const list = character.abilities && Array.isArray(character.abilities.custom) ? character.abilities.custom : [];
+    if (index < 0 || index >= list.length) return;
+    const [removed] = list.splice(index, 1);
+    const removedId = removed && removed.id != null ? String(removed.id) : '';
+    if (removedId) {
+      if (character.settings && character.settings.abilityModifiers) delete character.settings.abilityModifiers[removedId];
+      for (const skill of (character.proficiencies.customSkills || [])) {
+        if (skill && skill.ability === removedId) skill.ability = 'str';
+      }
+      for (const save of (character.proficiencies.customSaves || [])) {
+        if (save && save.ability === removedId) {
+          save.ability = 'str';
+          if (save.source === 'attribute') save.source = 'custom';
+        }
+      }
+      const overrides = character.proficiencies.skillAbilityOverrides;
+      if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
+        for (const [skillId, ability] of Object.entries(overrides)) {
+          if (ability === removedId) delete overrides[skillId];
+        }
+      }
+    }
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
+  root.querySelectorAll('[data-add-custom-skill]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!character) return;
+    const input = root.querySelector('[data-add-custom-skill-input]');
+    if (!input) return;
+    input.setCustomValidity('');
+    const raw = input.value.trim();
+    if (!raw) {
+      input.setCustomValidity('Enter a custom skill name.');
+      input.reportValidity();
+      return;
+    }
+    const normalized = raw.toLowerCase();
+    character.proficiencies = character.proficiencies || {};
+    const list = Array.isArray(character.proficiencies.customSkills) ? character.proficiencies.customSkills : (character.proficiencies.customSkills = []);
+    const exists = SKILLS.some((skill) => skill.name.toLowerCase() === normalized || skill.id.toLowerCase() === normalized)
+      || list.some((entry) => String((entry && entry.name) || '').trim().toLowerCase() === normalized);
+    if (exists) {
+      input.setCustomValidity(`A skill named "${raw}" already exists.`);
+      input.reportValidity();
+      return;
+    }
+    const abilitySelect = root.querySelector('[data-add-custom-skill-ability]');
+    const ability = abilitySelect && abilitySelect.value ? abilitySelect.value : 'str';
+    list.push({ id: newCustomEntryId('skill'), name: raw, ability, proficient: false, expertise: false, notes: '' });
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
   root.querySelectorAll('[data-remove-custom]').forEach((btn) => btn.addEventListener('click', () => {
-    character.proficiencies.customSkills.splice(+btn.dataset.removeCustom, 1); persist(); render();
+    if (!character) return;
+    const index = +btn.dataset.removeCustom;
+    const list = character.proficiencies && Array.isArray(character.proficiencies.customSkills) ? character.proficiencies.customSkills : [];
+    if (index < 0 || index >= list.length) return;
+    const [removed] = list.splice(index, 1);
+    const key = customSkillKey(removed, index);
+    if (character.proficiencies.skillBonuses && typeof character.proficiencies.skillBonuses === 'object') delete character.proficiencies.skillBonuses[key];
+    if (character.proficiencies.reliableTalent && typeof character.proficiencies.reliableTalent === 'object') delete character.proficiencies.reliableTalent[key];
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
+  root.querySelectorAll('[data-add-custom-save]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!character) return;
+    const input = root.querySelector('[data-add-custom-save-input]');
+    if (!input) return;
+    input.setCustomValidity('');
+    const raw = input.value.trim();
+    if (!raw) {
+      input.setCustomValidity('Enter a custom saving throw name.');
+      input.reportValidity();
+      return;
+    }
+    const normalized = raw.toLowerCase();
+    character.proficiencies = character.proficiencies || {};
+    const list = Array.isArray(character.proficiencies.customSaves) ? character.proficiencies.customSaves : (character.proficiencies.customSaves = []);
+    const reserved = ABILITIES.some((ability) => ability === normalized || `${ABILITY_NAME[ability]} saving throw`.toLowerCase() === normalized);
+    if (reserved || list.some((entry) => String((entry && entry.name) || '').trim().toLowerCase() === normalized)) {
+      input.setCustomValidity(`A saving throw named "${raw}" already exists.`);
+      input.reportValidity();
+      return;
+    }
+    const abilitySelect = root.querySelector('[data-add-custom-save-ability]');
+    const ability = abilitySelect && abilitySelect.value ? abilitySelect.value : 'str';
+    list.push({ id: newCustomEntryId('save'), name: raw, ability, source: 'custom', proficient: false, expertise: false, notes: '' });
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
+  }));
+  root.querySelectorAll('[data-remove-custom-save]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!character) return;
+    const index = +btn.dataset.removeCustomSave;
+    const list = character.proficiencies && Array.isArray(character.proficiencies.customSaves) ? character.proficiencies.customSaves : [];
+    if (index < 0 || index >= list.length) return;
+    const [removed] = list.splice(index, 1);
+    const key = customSaveKey(removed, index);
+    if (character.proficiencies.saveBonuses && typeof character.proficiencies.saveBonuses === 'object') delete character.proficiencies.saveBonuses[key];
+    character.updatedAt = new Date().toISOString();
+    void persist();
+    render();
   }));
 
   // Features & Traits: collapse / settings(edit) / add. Feature field edits reuse [data-path="features.N.<field>"].
